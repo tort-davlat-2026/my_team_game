@@ -468,6 +468,10 @@ Ochiq taklif bo'lsa, o'qituvchiga ro'yxatni ko'rsat va so'ra: "Skillni yangilaym
 3. Qoidani buyruq darajasida aniq tekshirsa bo'ladigan bo'lsa (masalan, ma'lum buyruqni to'xtatish), qo'riqchiga
    ham qo'sh. Bunda `.claude/hooks/jamoa-qorovul.test.mjs` ga yangi holat qo'shib, testlarni ishga tushir:
    `node .claude/hooks/jamoa-qorovul.test.mjs` - hammasi `OK` bo'lishi shart.
+   Testlar muhitga (haqiqiy `gh` login, joriy branch) bog'liq bo'lmasin: `{self}`/`{other}` va aniq
+   `git switch` bilan yoziladi, shunda har jamoa a'zosining kompyuterida bir xil natija beradi.
+   Qo'riqchining o'ziga login'ni soxtalashtirish yo'li (muhit o'zgaruvchisi va h.k.) QO'SHILMAYDI:
+   uni aylanib o'tish uchun ishlatish mumkin bo'lardi.
 4. Fayl oxiridagi "Yangilanishlar tarixi"ga (10.5) 1 qator qo'sh.
 5. PR: tavsifida `Closes #<N>` (har taklif uchun), o'qituvchi merge qiladi. Keyin o'quvchilarga `git pull` eslatmasi.
 
@@ -530,6 +534,7 @@ Faqat **o'qituvchi yoki Savron** Issue'da tayinlaganda qilinadi (TZ, 9-xavf). O'
 | 2026-12-10 | v2: bitta skill, akkaunt nazorati, qo'riqchi, 25 ta xato | O'qituvchi |
 | 2026-12-10 | Qo'riqchi heredoc/qo'shtirnoq ichidagi matnni buyruq deb olmaydigan qilindi (PR matnidagi `--admin` so'zi tufayli noto'g'ri to'xtatish bo'lgan edi) | Birinchi sinov |
 | 2026-12-10 | Klonlash (2.0) va avtomatik sessiya boshi tekshiruvi (`sessiya-boshi.mjs`: fetch, eskirganlik, main'ni yangilash, skill yangilanganini aytish); `docs/BOSHLASH.md` | O'qituvchi |
+| 2026-12-10 | Qo'riqchi testlari har kompyuterda ishlaydi (`{self}`/`{other}`), 9.3 ga qoida | SKILL-TAKLIF #10 (Savron) - birinchi taklif |
 | 2026-12-10 | Analiz: bo'sh bo'lmagan papkada sozlash (2.0), `.claude/.gitignore`, X29-X31, merge faqat "merge commit", merge bo'lgan branch'lar avtomatik o'chiriladi | O'qituvchi |
 | 2026-12-10 | Qo'riqchi bitta buyruq ichidagi `git switch -c x && ... git push` ni to'g'ri tushunadi (oldin hozirgi branch'ni tekshirib, noto'g'ri to'xtatardi); `.gitattributes` egasi Savron | O'qituvchining sinovi |
 | 2026-12-10 | Jamoa jurnali (`jurnal/<ism>.md`, 10-bo'lim): yozish shakli, sessiya boshida avtomatik o'qish (merge bo'lgan va bo'lmagan), boshqaning ishini davom ettirish; qo'riqchi begona jurnalni to'xtatadi | O'qituvchi |

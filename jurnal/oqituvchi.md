@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-10 (kech) · oqituvchi/skill-taklif-10 · PR (yangi)
+**Holat:** ko'rib chiqishda
+**Qildim:** SKILL-TAKLIF #10 (Savron) hal qilindi: qo'riqchi testlari endi kompyuterdagi haqiqiy gh login'ni aniqlab ({self}), begona akkaunt holatlarini boshqa a'zo nomidan ({other}) tekshiradi. 25 ta test. Skill 9.3 ga qoida. PR #8, #9 merge; repo: faqat merge commit, branch'lar avtomatik o'chadi; eski branch'lar o'chirildi.
+**Fayllar:** .claude/hooks/jamoa-qorovul.test.mjs, .claude/skills/jamoa-ishi/SKILL.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** @Hamma - `node .claude/hooks/jamoa-qorovul.test.mjs` endi har kimning kompyuterida o'tishi kerak; o'tmasa sozlamangizda (gh login yoki noreply email) muammo bor. @Savron - taklifingiz uchun rahmat, aynan shunday ishlashi kerak edi.
+**Keyingi qadam:** PR #3 -> #6 -> #11 merge; "Tekshiruv" status check.
+**Davom ettirish uchun:** -
+**To'siq / savol:** PR #6 da Sardorning 8 ta izohi javob kutyapti.
+**O'rgandim:** Testni yozgan odamning kompyuterida o'tishi yetarli emas - jamoaning hamma kompyuterida o'tishi kerak.
+
 ## 2026-12-10 (kech) · oqituvchi/jamoa-skill-v2 · PR #5
 **Holat:** ko'rib chiqishda
 **Qildim:** PR #6 (Savron) lokal tekshirildi: lint toza, 89 test o'tdi, build va validate ishlaydi, `src/sim` toza. PR #7 (Sardor) ko'rildi. `.gitattributes` ikkala PR'da bor edi: PR #5 dan olib tashlandi, egasi endi Savron.
