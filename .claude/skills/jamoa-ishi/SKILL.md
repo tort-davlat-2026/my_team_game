@@ -48,6 +48,12 @@ git rev-parse --is-inside-work-tree     # "true" bo'lishi kerak
 ```
 - Papka bo'sh bo'lsa: `git clone https://github.com/tort-davlat-2026/my_team_game.git .`
   (oxiridagi nuqta "shu papkaga" degani: ichma-ich papka bo'lmasin).
+- Papkada faqat `.claude/settings.local.json` bo'lsa (Claude Code ruxsatlarni shu faylga yozadi va
+  `clone` "not an empty directory" deydi), shu papkaning o'zida:
+  ```bash
+  git init && git remote add origin https://github.com/tort-davlat-2026/my_team_game.git
+  git fetch origin && git checkout -b main --track origin/main
+  ```
 - Papkada boshqa fayllar bor, lekin repo yo'q bo'lsa: yangi bo'sh papka ochib, o'sha yerga klonlash kerak.
   Kompyuterdagi bir nechta nusxadan bittasini tanlab, faqat o'shanda ishlash kerak.
 - **Klonlagandan keyin Claude Code'ni shu papkada QAYTA ochish shart** (`/exit`, keyin `claude`). *Nega:*
@@ -389,6 +395,9 @@ Har biri uchun: qanday bilinadi -> qanday oldi olinadi -> yuz bersa nima qilinad
 | X26 | Repo klonlanmagan, ichma-ich klonlangan yoki kompyuterda 2 ta nusxa bor | Skill va qo'riqchi yuklanmaydi; o'zgarish "yo'qolib" qoladi | 2.0: `clone ... .`, bitta papka | To'g'ri papkada Claude Code'ni qayta ochish |
 | X27 | Eskirgan nusxada ish boshlanadi (pull qilinmagan) | Yangi skill yoki kontrakt ko'rinmaydi, keyin conflict | `sessiya-boshi.mjs` (avtomatik), 3-bo'lim | `git merge origin/main` (5.6) |
 | X28 | Jurnal yozilmaydi yoki "ba'zi narsalarni tuzatdim" deb umumiy yoziladi | Sherik o'zgarishni bilmay qoladi, ishni davom ettirib bo'lmaydi | 5.4, 5.10, 10.1 shakli | Review'da: "jurnal yozuvi yo'q" deb izoh |
+| X29 | PR "Squash" yoki "Rebase" bilan merge qilinadi | `git branch -d` "not fully merged" deydi, `-D` esa qo'riqchida taqiqlangan | Repoda faqat "Create a merge commit" yoqilgan; `gh pr merge --merge` | Lokal branch'ni qoldir, o'qituvchiga ayt |
+| X30 | `.claude/settings.local.json` (shaxsiy Claude ruxsatlari) commit qilinadi | `git status` da ko'rinadi | `.claude/.gitignore` | `git rm --cached .claude/settings.local.json` |
+| X31 | PR merge bo'lgach muallif yana push qiladi (oxirgi commit main'ga tushmay qoladi) | Branch'da main'da yo'q commit qoladi | Merge'dan oldin "Yana o'zgarish yo'qmi?" deb so'ra; merge'dan keyin push qilma | Yangi branch + cherry-pick + yangi PR |
 
 ---
 
@@ -521,5 +530,6 @@ Faqat **o'qituvchi yoki Savron** Issue'da tayinlaganda qilinadi (TZ, 9-xavf). O'
 | 2026-12-10 | v2: bitta skill, akkaunt nazorati, qo'riqchi, 25 ta xato | O'qituvchi |
 | 2026-12-10 | Qo'riqchi heredoc/qo'shtirnoq ichidagi matnni buyruq deb olmaydigan qilindi (PR matnidagi `--admin` so'zi tufayli noto'g'ri to'xtatish bo'lgan edi) | Birinchi sinov |
 | 2026-12-10 | Klonlash (2.0) va avtomatik sessiya boshi tekshiruvi (`sessiya-boshi.mjs`: fetch, eskirganlik, main'ni yangilash, skill yangilanganini aytish); `docs/BOSHLASH.md` | O'qituvchi |
+| 2026-12-10 | Analiz: bo'sh bo'lmagan papkada sozlash (2.0), `.claude/.gitignore`, X29-X31, merge faqat "merge commit", merge bo'lgan branch'lar avtomatik o'chiriladi | O'qituvchi |
 | 2026-12-10 | Qo'riqchi bitta buyruq ichidagi `git switch -c x && ... git push` ni to'g'ri tushunadi (oldin hozirgi branch'ni tekshirib, noto'g'ri to'xtatardi); `.gitattributes` egasi Savron | O'qituvchining sinovi |
 | 2026-12-10 | Jamoa jurnali (`jurnal/<ism>.md`, 10-bo'lim): yozish shakli, sessiya boshida avtomatik o'qish (merge bo'lgan va bo'lmagan), boshqaning ishini davom ettirish; qo'riqchi begona jurnalni to'xtatadi | O'qituvchi |

@@ -47,9 +47,13 @@ const cases = [
   ['sardor', 'gh issue create --label skill-taklif --title t --body-file f.md', 2],
 ];
 
+// "sardor" holatlari faqat Sardor akkaunti KIRMAGAN kompyuterda ma'noli (o'qituvchi kompyuteri)
+const ghLogin = spawnSync('gh', ['api', 'user', '--jq', '.login'], { encoding: 'utf8' }).stdout?.trim();
+const runCases = ghLogin === 'saxobesanov2-hash' ? cases.filter(([ism]) => ism !== 'sardor') : cases;
+
 let fail = 0;
 try {
-  for (const [ism, cmd, want] of cases) {
+  for (const [ism, cmd, want] of runCases) {
     setIsm(ism);
     const r = spawnSync('node', [hook], {
       input: JSON.stringify({ tool_input: { command: cmd } }),
@@ -64,5 +68,5 @@ try {
 } finally {
   setIsm(original || null);
 }
-console.log(fail ? `\n${fail} ta test YIQILDI` : `\nHammasi to'g'ri (${cases.length} ta)`);
+console.log(fail ? `\n${fail} ta test YIQILDI` : `\nHammasi to'g'ri (${runCases.length} ta)`);
 process.exit(fail ? 1 : 0);

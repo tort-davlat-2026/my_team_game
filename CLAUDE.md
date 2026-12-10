@@ -43,7 +43,7 @@ kutiladigan xatolar, ish jadvali, birlashtirish, yakuniy tekshirish).
      savollarini yozishni va Savronning kontraktini kutishni ayt. Fozil bu vaqtda CI va deploy'ni
      (o'z TZ'sidagi 1-qadam) qila oladi.
    - `CONTRACTS.md` bor bo'lsa — uni to'liq o'qi va unga qat'iy amal qil.
-   - `PROGRESS.md` ni o'qi: kim nima qilgan, nima to'xtab qolgan.
+   - `PROGRESS.md` va `jurnal/*.md` ni o'qi: kim nima qilgan, nima to'xtab qolgan, sizga qanday ta'siri bor.
 4. **O'quvchiga qisqa reja ber:** uning TZ'sidagi qaysi qadam navbatda ekanini, bugun nima
    qilinishini 3–5 qatorda ayt va boshla.
 
@@ -72,7 +72,7 @@ ISHLASH QOIDALARI
 4. Kodga o'zbekcha qisqa izohlar yoz. O'zgaruvchi va funksiya nomlari inglizcha bo'lsin.
 5. Ishni kichik qadamlarga bo'l. Har qadamdan keyin TO'XTA va o'quvchiga yoz:
    (a) nima qilinganini, (b) qanday tekshirishni (`npm run dev` / `npm test`),
-   (c) `PROGRESS.md` ga qo'shiladigan 1–2 qatorni (va uni o'zing qo'sh).
+   (c) `PROGRESS.md` ga 1 qatorlik xulosani va `jurnal/<ism>.md` ga to'liq yozuvni (ikkalasini o'zing qo'sh).
 6. Simulyatsiyadagi har bir yangi funksiya uchun Vitest testi yoz.
 7. Xato haqida xabar kelsa (konsol matni), avval sababini tushuntir, keyin tuzat. Taxmin qilma — faylni o'qi.
 8. Git: hech qachon `main`ga to'g'ridan-to'g'ri push qilma (u himoyalangan). Branch nomi:
