@@ -1,0 +1,54 @@
+# Jamoa boti (egasi: o'qituvchi): Telegram guruhiga kim nima qilishi kerakligini yozadi.
+# Kod: .github/jamoa-bot/bot.mjs. Token va guruh ID faqat GitHub Secrets'da:
+#   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID  (Settings -> Secrets and variables -> Actions)
+#
+# XAVFSIZLIK: pull_request_target asosiy branch'dagi kodni ishga tushiradi, PR'dagi kodni emas.
+# Shuning uchun PR orqali bot kodini o'zgartirib, tokenni o'g'irlab bo'lmaydi. Bu yerda PR kodi
+# hech qachon checkout qilinmaydi va ishga tushirilmaydi.
+name: Jamoa boti
+
+on:
+  schedule:
+    - cron: '0 4 * * *'    # 09:00 Toshkent - ertalabki hisobot
+    - cron: '0 12 * * *'   # 17:00 Toshkent - kechki hisobot
+  workflow_dispatch:       # Actions sahifasidan qo'lda: "Run workflow"
+  pull_request_target:
+    types: [opened, ready_for_review, review_requested, closed]
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+  checks: read
+
+concurrency:
+  group: jamoa-bot
+  cancel-in-progress: false
+
+jobs:
+  xabar:
+    name: Telegram xabari
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Bot kodini olish (faqat main)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/jamoa-bot
+          persist-credentials: false
+
+      - name: Xabar yuborish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BOT_MODE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'digest' || 'event' }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::warning::TELEGRAM_BOT_TOKEN yoki TELEGRAM_CHAT_ID secret'i yo'q - xabar yuborilmadi."
+            exit 0
+          fi
+          node .github/jamoa-bot/bot.mjs
