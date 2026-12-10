@@ -118,6 +118,7 @@ Keyin:
 - Saqlanmagan ish bo'lsa: avval uni commit qilamiz (yo'qolmasin).
 - O'quvchi `main`da bo'lsa: `git pull origin main`. O'z branch'ida bo'lsa: `git merge origin/main` (5.6).
 - `PROGRESS.md` ni o'qi: jamoada kim nima qilgan, kim nimani kutyapti.
+- O'qituvchi bilan ishlayotgan bo'lsang: ochiq `skill-taklif` Issue'larini ham ko'r (9.3).
 
 **O'quvchiga reja (5 qator, shu shaklda):**
 ```
@@ -273,7 +274,8 @@ Sherikning branch'iga O'ZING push qilma - izoh yoz, u tuzatadi.
    o'zgarishi yoki buzilishi mumkin, GitHub'dagi ish yo'qolmaydi.
 2. `PROGRESS.md` qatori (PR ichida).
 3. O'quvchiga: nima qilindi, nima kutilyapti, ertaga birinchi ish, **📚 Bugun o'rgandik**.
-4. **Umumiy kompyuter bo'lsa:** `gh auth logout` (keyingi o'quvchi sizning nomingizdan push qilmasin).
+4. Sessiyada skillda yo'q xato yoki noto'g'ri ko'rsatma uchradimi? Ha bo'lsa - SKILL-TAKLIF (9-bo'lim).
+5. **Umumiy kompyuter bo'lsa:** `gh auth logout` (keyingi o'quvchi sizning nomingizdan push qilmasin).
 
 ---
 
@@ -363,3 +365,68 @@ Har biri uchun: qanday bilinadi -> qanday oldi olinadi -> yuz bersa nima qilinad
 - Bitta xato 2 marta tuzatishdan keyin ham qaytyapti: to'xta, holatni tushuntir.
 - PR'ni merge qilish, Issue yopish, review natijasi: o'quvchining tasdig'i bilan.
 - Tarix yoki himoya bilan bog'liq har qanday narsa: o'qituvchi.
+
+---
+
+## 9. O'zini rivojlantirish: yangi xatodan skill o'rganadi
+
+Bu skill har bir yangi xatodan keyin yaxshilanib boradi. Tartib quyidagicha:
+**o'quvchining Claude'i xatoni yozib qoldiradi -> o'qituvchining Claude'i skillni yangilaydi -> o'qituvchi
+tasdiqlaydi -> hamma `git pull` qiladi.** O'quvchining Claude'i `SKILL.md` ni o'zi o'zgartirmaydi
+(qo'riqchi `.claude/` ga push'ni to'xtatadi). *Nega:* tekshirilmagan o'zgarish 4 kishining hammasini
+birdan noto'g'ri yo'lga olib ketishi mumkin.
+
+### 9.1. Qachon SKILL-TAKLIF yoziladi (o'quvchining Claude'i, o'zi)
+Quyidagilardan biri bo'lsa, ish tugagach, sessiya oxirida (5.10) yoz:
+1. Xato chiqdi va u 7-bo'limdagi jadvalda **yo'q**.
+2. Jadvalda bor, lekin u yerdagi yechim **ishlamadi** yoki yetarli emas edi.
+3. Skilldagi buyruq yoki ko'rsatma **noto'g'ri yoki eskirgan** bo'lib chiqdi.
+4. Qo'riqchi **to'g'ri buyruqni** to'xtatdi (noto'g'ri to'xtatish) yoki **xavfli buyruqni o'tkazib yubordi**.
+5. Bitta xato bir sessiyada **2 marta** takrorlandi.
+6. O'quvchi bitta joyda **qayta-qayta adashdi**: tushuntirishni yaxshilash kerak.
+
+Kichik xatolar (imlo, o'quvchi o'zi tez tushunib olgan narsa) uchun yozilmaydi.
+
+### 9.2. Qanday yoziladi
+Avval takrorlanmasligini tekshir:
+```bash
+gh issue list --label skill-taklif --state open --search "<kalit so'z>"
+```
+- **Bunday Issue bor** -> yangisini ochma, unga izoh qo'sh: `gh issue comment <N> --body "Yana bo'ldi: <kim>, <sana>, <qisqa holat>"`.
+  Izohlar soni qancha ko'p bo'lsa, xato shuncha muhim hisoblanadi.
+- **Yo'q** -> o'quvchiga "Bu xatoni skillga qo'shishni taklif qilaman" deb ayt va Issue och. Matnni avval
+  Write bilan faylga yoz, keyin `--body-file` bilan yubor:
+```bash
+gh issue create --label skill-taklif --title "SKILL-TAKLIF: <xatoning qisqa nomi>" --body-file <fayl>
+```
+Issue matni (shu shaklda):
+```
+**Turi:** yangi xato | yechim ishlamadi | ko'rsatma noto'g'ri | qo'riqchi xatosi | tushuntirish yetmadi
+**Kim, qachon:** <ism>, <sana>, branch <branch>
+**Nima bo'ldi:** <1-3 gap; xato matnining kerakli qismi. Token, parol, email YOZILMAYDI>
+**Sababi:** <aniqlangan sabab>
+**Qanday tuzatildi:** <aniq buyruqlar yoki qadamlar>
+**Skillga taklif:** <qaysi bo'lim (masalan 7-bo'lim, X26), qo'shiladigan aniq matn>
+**Qo'riqchiga taklif (bo'lsa):** <qanday qoida qo'shish yoki o'zgartirish>
+```
+
+### 9.3. O'qituvchining Claude'i: skillni yangilash (`jamoa.ism = oqituvchi`)
+Sessiya boshida (3-bo'limdan keyin) tekshir:
+```bash
+gh issue list --label skill-taklif --state open
+```
+Ochiq taklif bo'lsa, o'qituvchiga ro'yxatni ko'rsat va so'ra: "Skillni yangilaymi?" Rozi bo'lsa:
+1. Har taklifni tekshir: sabab to'g'rimi, yechim haqiqatan ishlaydimi. Ishonch bo'lmasa, Issue'ga savol yoz.
+2. `oqituvchi/skill-<qisqa-nom>` branch'ida `SKILL.md` ni yangila: 7-bo'limga yangi `X<raqam>` qatori
+   yoki kerakli bo'limni aniqlashtir. Eski qatorlarni o'chirma, faqat tuzat. Fayl ixcham qolsin.
+3. Qoidani buyruq darajasida aniq tekshirsa bo'ladigan bo'lsa (masalan, ma'lum buyruqni to'xtatish), qo'riqchiga
+   ham qo'sh. Bunda `.claude/hooks/jamoa-qorovul.test.mjs` ga yangi holat qo'shib, testlarni ishga tushir:
+   `node .claude/hooks/jamoa-qorovul.test.mjs` - hammasi `OK` bo'lishi shart.
+4. Pastdagi "Yangilanishlar tarixi"ga 1 qator qo'sh.
+5. PR: tavsifida `Closes #<N>` (har taklif uchun), o'qituvchi merge qiladi. Keyin o'quvchilarga `git pull` eslatmasi.
+
+### 9.4. Yangilanishlar tarixi
+| Sana | Nima o'zgardi | Manba |
+| --- | --- | --- |
+| 2026-12-10 | v2: bitta skill, akkaunt nazorati, qo'riqchi, 25 ta xato | O'qituvchi |
+| 2026-12-10 | Qo'riqchi heredoc/qo'shtirnoq ichidagi matnni buyruq deb olmaydigan qilindi (PR matnidagi `--admin` so'zi tufayli noto'g'ri to'xtatish bo'lgan edi) | Birinchi sinov |

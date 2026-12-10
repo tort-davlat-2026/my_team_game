@@ -59,7 +59,8 @@ function block(lines) {
     "⛔ JAMOA QO'RIQCHISI buyruqni to'xtatdi.\n" +
       lines.map((l) => '- ' + l).join('\n') +
       "\nO'quvchiga sababini sodda tushuntir va jamoa-ishi skillidagi ko'rsatma bo'yicha to'g'rila. " +
-      "Qo'riqchini aylanib o'tishga urinma.\n",
+      "Qo'riqchini aylanib o'tishga urinma. Agar bu to'xtatish noto'g'ri bo'lsa yoki skillda yechim " +
+      "yo'q bo'lsa, sessiya oxirida SKILL-TAKLIF Issue yoz (skill, 9-bo'lim).\n",
   );
   process.exit(2);
 }
