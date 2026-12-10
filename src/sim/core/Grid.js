@@ -1,0 +1,110 @@
+// Grid.js — plitkalar to'ri: relyef, bandlik, koordinata o'girish (egasi: Savron).
+import { MAP_TILES, TILE_SIZE, BASE_SIZE, TERRAIN, CORNERS } from './constants.js';
+
+export class Grid {
+  /**
+   * @param {Uint8Array} [terrain] — MAP_TILES*MAP_TILES uzunlikda, TERRAIN qiymatlari. Berilmasa hammasi o't.
+   */
+  constructor(terrain) {
+    this.width = MAP_TILES;
+    this.height = MAP_TILES;
+    this.terrain = terrain ? Uint8Array.from(terrain) : new Uint8Array(MAP_TILES * MAP_TILES);
+    // Har plitkani qaysi bino egallagan (entity id), 0 — bo'sh
+    this.occupiedBy = new Int32Array(MAP_TILES * MAP_TILES);
+  }
+
+  /** Plitka indeksi. */
+  index(tx, ty) {
+    return ty * this.width + tx;
+  }
+
+  /** Plitka xarita ichidami. */
+  inBounds(tx, ty) {
+    return tx >= 0 && ty >= 0 && tx < this.width && ty < this.height;
+  }
+
+  /** Plitka turi (xaritadan tashqarida -1). */
+  terrainAt(tx, ty) {
+    return this.inBounds(tx, ty) ? this.terrain[this.index(tx, ty)] : -1;
+  }
+
+  /** Relyef bo'yicha o'tsa bo'ladimi (binolarni hisobga olmaydi). */
+  isWalkableTerrain(tx, ty) {
+    return this.terrainAt(tx, ty) === TERRAIN.GRASS;
+  }
+
+  /** Birlik shu plitkadan o'ta oladimi: xarita ichida, o't, bino yo'q. */
+  passable(tx, ty) {
+    return this.isWalkableTerrain(tx, ty) && this.occupiedBy[this.index(tx, ty)] === 0;
+  }
+
+  /** Plitkani egallagan bino id'si (0 — bo'sh). */
+  occupantAt(tx, ty) {
+    return this.inBounds(tx, ty) ? this.occupiedBy[this.index(tx, ty)] : 0;
+  }
+
+  /** To'rtburchak (tx,ty,w,h) bino qo'yish uchun bo'shmi. */
+  isAreaFree(tx, ty, w, h) {
+    for (let y = ty; y < ty + h; y++) {
+      for (let x = tx; x < tx + w; x++) {
+        if (!this.passable(x, y)) return false;
+      }
+    }
+    return true;
+  }
+
+  /** To'rtburchakni bino id'si bilan band qilish. */
+  occupy(tx, ty, w, h, id) {
+    for (let y = ty; y < ty + h; y++) {
+      for (let x = tx; x < tx + w; x++) {
+        if (this.inBounds(x, y)) this.occupiedBy[this.index(x, y)] = id;
+      }
+    }
+  }
+
+  /** To'rtburchakni bo'shatish (faqat shu id egallagan plitkalar). */
+  release(tx, ty, w, h, id) {
+    for (let y = ty; y < ty + h; y++) {
+      for (let x = tx; x < tx + w; x++) {
+        if (this.inBounds(x, y) && this.occupiedBy[this.index(x, y)] === id) {
+          this.occupiedBy[this.index(x, y)] = 0;
+        }
+      }
+    }
+  }
+
+  /** Piksel → plitka. */
+  worldToTile(x, y) {
+    return { tx: Math.floor(x / TILE_SIZE), ty: Math.floor(y / TILE_SIZE) };
+  }
+
+  /** Plitka → uning markazi pikselda. */
+  tileToWorld(tx, ty) {
+    return { x: (tx + 0.5) * TILE_SIZE, y: (ty + 0.5) * TILE_SIZE };
+  }
+
+  /** Davlat bazasi hududining chap-yuqori plitkasi. */
+  baseOrigin(owner) {
+    const c = CORNERS[owner];
+    if (!c) throw new Error(`Noma'lum davlat: ${owner}`);
+    return { tx: c.flipX ? this.width - BASE_SIZE : 0, ty: c.flipY ? this.height - BASE_SIZE : 0 };
+  }
+
+  /** Plitka shu davlatning 24×24 baza hududidami. */
+  isInBaseArea(owner, tx, ty) {
+    const o = this.baseOrigin(owner);
+    return tx >= o.tx && ty >= o.ty && tx < o.tx + BASE_SIZE && ty < o.ty + BASE_SIZE;
+  }
+
+  /**
+   * Bazaning mahalliy koordinatasini (0..23, chap-yuqori burchak uchun) xarita koordinatasiga o'giradi.
+   * w,h — bino o'lchami: aks ettirilganda bino chap-yuqori burchagi to'g'ri joyga tushishi uchun.
+   */
+  localToMap(owner, lx, ly, w = 1, h = 1) {
+    const c = CORNERS[owner];
+    if (!c) throw new Error(`Noma'lum davlat: ${owner}`);
+    const tx = c.flipX ? this.width - lx - w : lx;
+    const ty = c.flipY ? this.height - ly - h : ly;
+    return { tx, ty };
+  }
+}

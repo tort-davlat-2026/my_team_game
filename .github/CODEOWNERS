@@ -1,0 +1,53 @@
+# CODEOWNERS: har papkaning egasi. O'qituvchi hamma joyda egasi.
+# Pastdagi qator yuqoridagidan ustun turadi (GitHub qoidasi).
+
+# Standart: Savron (loyiha fayllari) + o'qituvchi
+*                                   @Savronbek12 @mamarizayev-mashrab
+
+# --- Savron: Yadro asosi, kontrakt, birlashtirish ---
+/src/sim/core/                      @Savronbek12 @mamarizayev-mashrab
+/src/view/GameScene.js              @Savronbek12 @mamarizayev-mashrab
+/src/view/MapRenderer.js            @Savronbek12 @mamarizayev-mashrab
+/src/view/CameraControl.js          @Savronbek12 @mamarizayev-mashrab
+/src/countries/index.js             @Savronbek12 @mamarizayev-mashrab
+/src/countries/_template/           @Savronbek12 @mamarizayev-mashrab
+/src/countries/usa/                 @Savronbek12 @mamarizayev-mashrab
+/src/main.js                        @Savronbek12 @mamarizayev-mashrab
+/CONTRACTS.md                       @Savronbek12 @mamarizayev-mashrab
+/PROGRESS.md                        @Savronbek12 @mamarizayev-mashrab
+/.github/CODEOWNERS                 @Savronbek12 @mamarizayev-mashrab
+/tests/core/                        @Savronbek12 @mamarizayev-mashrab
+/tests/contract.test.js             @Savronbek12 @mamarizayev-mashrab
+
+# --- Sardor: birliklar, yo'l topish, jang ---
+/src/sim/units/                     @saxobesanov2-hash @mamarizayev-mashrab
+/src/view/UnitRenderer.js           @saxobesanov2-hash @mamarizayev-mashrab
+/src/view/Selection.js              @saxobesanov2-hash @mamarizayev-mashrab
+/src/countries/russia/              @saxobesanov2-hash @mamarizayev-mashrab
+/tests/units/                       @saxobesanov2-hash @mamarizayev-mashrab
+
+# --- Salohiddin: iqtisod, binolar, qobiliyatlar, balans ---
+/src/sim/economy/                   @alizoyka-cloud @mamarizayev-mashrab
+/src/sim/balance/                   @alizoyka-cloud @mamarizayev-mashrab
+/src/view/BuildingRenderer.js       @alizoyka-cloud @mamarizayev-mashrab
+/src/view/BuildMenu.js              @alizoyka-cloud @mamarizayev-mashrab
+/src/countries/britain/             @alizoyka-cloud @mamarizayev-mashrab
+/tools/validate.js                  @alizoyka-cloud @mamarizayev-mashrab
+/tests/economy/                     @alizoyka-cloud @mamarizayev-mashrab
+/tests/balance/                     @alizoyka-cloud @mamarizayev-mashrab
+
+# --- Fozil: interfeys, AI, turnir, CI va deploy ---
+/src/sim/ai/                        @Jumanovv @mamarizayev-mashrab
+/src/view/HUD.js                    @Jumanovv @mamarizayev-mashrab
+/src/view/Minimap.js                @Jumanovv @mamarizayev-mashrab
+/src/view/StatsPanel.js             @Jumanovv @mamarizayev-mashrab
+/src/view/MenuScene.js              @Jumanovv @mamarizayev-mashrab
+/src/view/ResultScene.js            @Jumanovv @mamarizayev-mashrab
+/src/countries/uzbekistan/          @Jumanovv @mamarizayev-mashrab
+/tools/tournament.js                @Jumanovv @mamarizayev-mashrab
+/.github/workflows/                 @Jumanovv @mamarizayev-mashrab
+/tests/ai/                          @Jumanovv @mamarizayev-mashrab
+
+# --- Hujjatlar: o'qituvchi ---
+/CLAUDE.md                          @mamarizayev-mashrab @Savronbek12
+/docs/                              @mamarizayev-mashrab

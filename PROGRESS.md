@@ -4,4 +4,9 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-10 | Savron | `CONTRACTS.md` v1.1: Sardorning Issue #2 savollariga javob — `ATTACK_MOVE`, `world.units`/`world.economy`, `effects` ma'nosi, `UNIT_TUNING`, `?test=stress` (240 birlik + FPS). 94 test o'tadi. Fozilning PR #3 ko'rib chiqildi | PR #6 ni Fozil ko'rib chiqishi kerak |
+| 2026-12-10 | Savron | 5-qadam: GameScene (accumulator, x1/x2/x5/x10, Space pauza, interpolyatsiya), MapRenderer (relyef, quduqlar, baza chegaralari, bezaklar), CameraControl (WASD, chetlar, zoom 0.5–2, `jumpTo`), `?seed=` va urug' ekranda. Brauzerda tekshirildi: konsol toza, x10 da 2 s ≈ 200 tik | — |
+| 2026-12-10 | Savron | 3–4-qadam: Rng (mulberry32), Grid, MapGen (simmetrik, 8 quduq, BFS yo'l tekshiruvi), World, Commands, Simulation (tik tartibi, baza aks ettirish, ochko, chiqish, g'olib, 15000 tik). 89 test o'tadi | Iqtisod/birliklar stub — haqiqiy o'yin Sardor va Salohiddin qismlaridan keyin |
+| 2026-12-10 | Savron | 2-qadam: `CONTRACTS.md` v1.0 va barcha stub'lar (units, economy, balance, ai, view, tools), `_template` va 4 davlat papkasi; AQSh (`usa`) config/base/special yozildi; `tests/contract.test.js` | Hamma kontraktni o'qisin. BUILD buyrug'ida bino turi `buildingType` (TZ'dagi `type` emas) |
+| 2026-12-10 | Savron | 1-qadam: loyiha skeleti — `package.json` (dev/build/preview/test/lint/tournament/validate), Vite (`base: './'`), Vitest, ESLint (`src/sim` da Phaser/window/document/Math.random/Date.now taqiq), `.nvmrc` 20, `CODEOWNERS`, `index.html` | `tournament`/`validate` skriptlari fayllari 2-qadamda stub sifatida qo'shiladi |
 | 2026-12-10 | O'qituvchi | Repo, tashkilot, `main` himoyasi, CLAUDE.md va TZ fayllari qo'shildi | Keyingi qadam: Savron 0-bosqichni boshlaydi (CONTRACTS.md va stub'lar) |

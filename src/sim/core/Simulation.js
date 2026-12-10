@@ -1,0 +1,279 @@
+// Simulation.js — simulyatsiya sikli (egasi: Savron).
+// Har step() = 1 tik (100 ms o'yin vaqti). Tizimlar CONTRACTS.md dagi qat'iy tartibda chaqiriladi.
+import {
+  COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE,
+} from './constants.js';
+import { World } from './World.js';
+import { generateMap } from './MapGen.js';
+import { EVENTS } from './Events.js';
+import { processCommand } from './Commands.js';
+import { COUNTRIES as DEFAULT_COUNTRIES } from '../../countries/index.js';
+import { updateEconomy } from '../economy/Economy.js';
+import { updateProduction, createBuilding } from '../economy/Building.js';
+import { updateAbilities } from '../economy/Abilities.js';
+import { updateMovement } from '../units/Unit.js';
+import { updateCombat } from '../units/Combat.js';
+import { updateProjectiles } from '../units/Projectile.js';
+import { validateCountry } from '../balance/validateCountry.js';
+
+export class Simulation {
+  /**
+   * @param {object} [opts]
+   * @param {number} [opts.seed=1] — urug'
+   * @param {object} [opts.countries] — id → {config, base, drawSpecial}. Standart: src/countries/index.js
+   * @param {object} [opts.controllers] — id → boshqaruvchi ({onTick(view) → cmd[]}) yoki null (odam o'yinchi)
+   */
+  constructor({ seed = 1, countries = DEFAULT_COUNTRIES, controllers = {} } = {}) {
+    // 1) Har davlatni validator bilan tekshiramiz: qoidaga zid davlat bilan o'yin boshlanmaydi
+    const ids = COUNTRY_IDS.filter((id) => countries[id]);
+    for (const id of ids) {
+      const { ok, errors } = validateCountry(countries[id].config, countries[id].base);
+      if (!ok) throw new Error(`Davlat '${id}' qoidalarga mos emas:\n- ${errors.join('\n- ')}`);
+    }
+
+    // 2) Xarita va dunyo
+    this.seed = seed;
+    this.world = new World({ seed, map: generateMap(seed) });
+    this.events = this.world.events;
+    /** Ko'rinish uchun tezlik (simulyatsiya buni ishlatmaydi, GameScene o'qiydi). */
+    this.speed = 1;
+    /** Navbatdagi buyruqlar: keyingi step() boshida bajariladi. */
+    this.commandQueue = [];
+
+    // 3) Davlatlar va ularning bazalari
+    for (const id of ids) {
+      this.world.addCountry(id, countries[id].config, controllers[id] ?? null);
+      this.loadBase(id, countries[id].base);
+    }
+    this.updateScores();
+  }
+
+  /** Joriy tik. */
+  get tick() {
+    return this.world.tick;
+  }
+
+  /** O'yin tugadimi. */
+  get isOver() {
+    return this.world.over;
+  }
+
+  /** G'olib davlat ID'si (tugamagan yoki g'olibsiz bo'lsa null). */
+  get winner() {
+    return this.world.winner;
+  }
+
+  /**
+   * base.js ni (mahalliy koordinata 0..23) davlat burchagiga aks ettirib joylaydi.
+   * Joy band yoki xaritadan tashqari bo'lsa — xato (validator buni oldinroq ushlashi kerak).
+   */
+  loadBase(owner, base) {
+    const grid = this.world.grid;
+    const place = (type, lx, ly) => {
+      const s = BUILDING_STATS[type];
+      if (!s) throw new Error(`Baza '${owner}': noma'lum bino turi '${type}'`);
+      const { tx, ty } = grid.localToMap(owner, lx, ly, s.w, s.h);
+      const b = createBuilding(this.world, owner, type, tx, ty, true);
+      if (!b) throw new Error(`Baza '${owner}': ${type} (${lx},${ly}) joyi band yoki xaritadan tashqarida`);
+      return b;
+    };
+    for (const b of base.buildings) place(b.type, b.tx, b.ty);
+    for (const [lx, ly] of base.walls ?? []) place('wall', lx, ly);
+    this.world.countries[owner].decor = (base.decor ?? []).map((d) => {
+      const w = d.w ?? 1;
+      const h = d.h ?? 1;
+      return { ...d, w, h, ...grid.localToMap(owner, d.tx, d.ty, w, h) };
+    });
+  }
+
+  /**
+   * Buyruq yuborish. Darhol bajarilmaydi: keyingi step() boshida navbat tartibida bajariladi.
+   * Natija: rad etilsa 'commandRejected' hodisasi.
+   */
+  issueCommand(countryId, cmd) {
+    this.commandQueue.push({ countryId, cmd });
+    return true;
+  }
+
+  /** Bitta tik. Tizimlar tartibi CONTRACTS.md da — o'zgartirilmaydi. */
+  step() {
+    const world = this.world;
+    if (world.over) return;
+
+    // Interpolyatsiya uchun oldingi joylar
+    for (const e of world.entities.values()) {
+      e.prevX = e.x;
+      e.prevY = e.y;
+    }
+
+    // 0) Boshqaruvchilardan buyruqlar (COUNTRY_IDS tartibida)
+    for (const id of COUNTRY_IDS) {
+      const c = world.countries[id];
+      if (!c || !c.alive || !c.controller) continue;
+      const cmds = c.controller.onTick(this.getView(id)) ?? [];
+      for (const cmd of cmds) this.issueCommand(id, cmd);
+    }
+
+    // 1) Buyruqlar
+    const queue = this.commandQueue;
+    this.commandQueue = [];
+    for (const { countryId, cmd } of queue) processCommand(world, countryId, cmd);
+
+    // 2) Iqtisod → 3) qurilish/ishlab chiqarish → 4) qobiliyatlar
+    updateEconomy(world);
+    updateProduction(world);
+    updateAbilities(world);
+    // 5) Harakat → 6) jang → 7) o'qlar
+    updateMovement(world);
+    updateCombat(world);
+    updateProjectiles(world);
+    // 8) O'liklarni tozalash
+    this.removeDead();
+    // 9) Ochko va g'alaba tekshiruvi
+    world.tick += 1;
+    this.updateScores();
+    this.checkVictory();
+  }
+
+  /** hp ≤ 0 bo'lgan entity'larni o'chiradi, hodisa chiqaradi, o'ldirganga ochko yozadi. */
+  removeDead() {
+    const world = this.world;
+    const dead = [];
+    for (const e of world.entities.values()) if (e.hp <= 0) dead.push(e);
+
+    for (const e of dead) {
+      if (!world.entities.has(e.id)) continue; // davlat chiqib ketganda allaqachon o'chgan
+      const killerOwner = e.lastAttackerOwner;
+      if (e.kind === 'unit') {
+        const value = e.cost ?? 0;
+        world.removeEntity(e.id);
+        this.creditKill(killerOwner, e.owner, value);
+        world.emit(EVENTS.UNIT_KILLED, {
+          unitId: e.id, owner: e.owner, type: e.type, x: e.x, y: e.y,
+          killerId: e.lastAttackerId, killerOwner, value,
+        });
+      } else {
+        const value = BUILDING_STATS[e.type]?.cost ?? 0;
+        world.removeEntity(e.id);
+        this.creditKill(killerOwner, e.owner, value);
+        world.emit(EVENTS.BUILDING_DESTROYED, {
+          buildingId: e.id, owner: e.owner, type: e.type, tx: e.tx, ty: e.ty, killerOwner, value,
+        });
+        if (e.type === 'hq') this.eliminate(e.owner, killerOwner);
+      }
+    }
+  }
+
+  /** O'ldirgan davlatga yo'q qilingan dushman qiymatini yozadi. */
+  creditKill(killerOwner, victimOwner, value) {
+    if (!killerOwner || killerOwner === victimOwner) return;
+    const k = this.world.countries[killerOwner];
+    if (k) k.killValue += value;
+  }
+
+  /** Davlatni o'yindan chiqaradi: barcha birlik/binolari yo'qoladi, quduqlari bo'shaydi. */
+  eliminate(countryId, byCountryId) {
+    const world = this.world;
+    const c = world.countries[countryId];
+    if (!c || !c.alive) return;
+    c.alive = false;
+    c.abilityCooldown = 0;
+    for (const e of [...world.entities.values()]) if (e.owner === countryId) world.removeEntity(e.id);
+    world.projectiles = world.projectiles.filter((p) => p.owner !== countryId);
+    for (const w of world.wells) {
+      if (w.owner === countryId) w.owner = null;
+      if (w.captureOwner === countryId) {
+        w.captureOwner = null;
+        w.captureProgress = 0;
+      }
+    }
+    world.emit(EVENTS.COUNTRY_ELIMINATED, { countryId, byCountryId: byCountryId ?? null });
+  }
+
+  /** Ochko = tirik qo'shin qiymati + yo'q qilingan dushman qiymati + har quduq uchun 50. */
+  updateScores() {
+    const world = this.world;
+    const army = {};
+    const wells = {};
+    for (const id of Object.keys(world.countries)) {
+      army[id] = 0;
+      wells[id] = 0;
+    }
+    for (const e of world.entities.values()) {
+      if (e.kind === 'unit' && army[e.owner] !== undefined) army[e.owner] += e.cost ?? 0;
+    }
+    for (const w of world.wells) if (w.owner && wells[w.owner] !== undefined) wells[w.owner] += 1;
+    for (const [id, c] of Object.entries(world.countries)) {
+      c.armyValue = c.alive ? army[id] : 0;
+      c.wells = c.alive ? wells[id] : 0;
+      c.score = c.armyValue + c.killValue + c.wells * WELL_SCORE;
+    }
+  }
+
+  /** Bitta davlat qolsa — g'alaba; 25 daqiqa o'tsa — ochko bo'yicha g'olib. */
+  checkVictory() {
+    const world = this.world;
+    if (world.over) return;
+    const ids = COUNTRY_IDS.filter((id) => world.countries[id]);
+    const alive = ids.filter((id) => world.countries[id].alive);
+
+    if (alive.length <= 1) {
+      this.finish(alive[0] ?? null, 'conquest');
+    } else if (world.tick >= MAX_GAME_TICKS) {
+      // Teng ochkoda COUNTRY_IDS tartibida birinchisi (aniq va takrorlanadigan qoida)
+      let best = alive[0];
+      for (const id of alive) if (world.countries[id].score > world.countries[best].score) best = id;
+      this.finish(best, 'timeout');
+    }
+  }
+
+  finish(winner, reason) {
+    const world = this.world;
+    world.over = true;
+    world.winner = winner;
+    const scores = {};
+    for (const [id, c] of Object.entries(world.countries)) scores[id] = c.score;
+    world.emit(EVENTS.GAME_OVER, { winner, reason, scores });
+  }
+
+  /**
+   * Boshqaruvchi (AI) uchun dunyoning nusxasi. Faqat o'qish uchun: o'zgartirish ta'sir qilmaydi.
+   * @param {string} countryId
+   */
+  getView(countryId) {
+    const world = this.world;
+    const countries = {};
+    for (const [id, c] of Object.entries(world.countries)) {
+      countries[id] = {
+        id, money: c.money, alive: c.alive, score: c.score, wells: c.wells,
+        armyValue: c.armyValue, killValue: c.killValue, abilityCooldown: c.abilityCooldown,
+      };
+    }
+    const entities = [];
+    for (const e of world.entities.values()) {
+      const copy = { ...e };
+      if (e.queue) copy.queue = [...e.queue];
+      if (e.order) copy.order = { ...e.order };
+      if (e.path) copy.path = null; // yo'l ichki ma'lumot, AI ga kerak emas
+      copy.effects = { ...e.effects };
+      entities.push(copy);
+    }
+    return {
+      tick: world.tick,
+      countryId,
+      me: countries[countryId] ?? null,
+      config: world.countries[countryId]?.config ?? null,
+      countries,
+      entities,
+      wells: world.wells.map((w) => ({ ...w })),
+      grid: world.grid, // faqat o'qish uchun (passable, worldToTile, ...)
+      baseOrigin: world.countries[countryId] ? world.grid.baseOrigin(countryId) : null,
+    };
+  }
+
+  /** Sahna yopilganda: obunalarni tozalash. */
+  destroy() {
+    this.events.clear();
+    this.commandQueue = [];
+  }
+}

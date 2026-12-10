@@ -2,3 +2,13 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-10 · savron/skeleton · PR #6
+**Holat:** tugadi (review kutyapti)
+**Qildim:** 0-bosqich va Yadro asosi (TZ 1–5-qadamlar): loyiha skeleti; `CONTRACTS.md` v1.1; barcha stub'lar; Rng, Grid, MapGen (simmetrik, 8 quduq, BFS), World, Commands (+`ATTACK_MOVE`), Simulation (tik tartibi, baza aks ettirish, ochko, chiqish, g'olib, 15000 tik); GameScene (x1–x10, pauza, interpolyatsiya, `?seed=`, `?test=stress`), MapRenderer, CameraControl; AQSh config/base/special. 94 test. Jamoa skilli v2 main'dan birlashtirildi; ESLint `.claude/` ni tekshirmaydigan qilindi (hook fayllari lintni qizartirardi).
+**Fayllar:** `CONTRACTS.md`, `src/sim/core/*`, `src/view/GameScene.js`, `MapRenderer.js`, `CameraControl.js`, `src/main.js`, `src/countries/*`, stub'lar (`src/sim/units|economy|balance|ai/*`, view stub'lari, `tools/*`), `tests/core/*`, `tests/contract.test.js`, loyiha fayllari
+**Boshqalarga ta'siri:** @Sardor — Issue #2 ga javob, kontrakt v1.1 (`ATTACK_MOVE`, `world.units`, `effects`, `UNIT_TUNING`, `?test=stress`). @Salohiddin — `world.economy`, `createBuilding` Yadro bazani yuklashda ishlatiladi, rad sabablari `REJECT` dan. @Fozil — AI `onTick(view)` shakli CONTRACTS §8.5, HUD `scene.setSpeed/togglePause`; PR #3 ga review tayyor (action versiyalari v7/v5). Hamma: BUILD'da bino turi `buildingType`.
+**Keyingi qadam:** PR #6 merge'dan keyin — sheriklar PR'larini birlashtirish; 3-hafta: AQSh turniri (15–35%).
+**Davom ettirish uchun:** `savron/skeleton` tayyor, faqat review kerak (Fozil + o'qituvchi). PROGRESS.md da #3 va #7 bilan conflict bo'ladi — ikkala qatorni qoldirish. AQSh balansini sozlash faqat `src/countries/usa/config.js` modifierlari orqali, validator va AI tayyor bo'lgach.
+**To'siq / savol:** PR #6 review kutyapti. Qo'riqchi testlari o'quvchi kompyuterida 3 ta yiqiladi (o'qituvchi uchun SKILL-TAKLIF #10). Node 20 muddati tugagan (2026-aprel) — `.nvmrc` ni o'zgartirish o'qituvchining qarori.
+**O'rgandim:** (Savron o'zi yozadi)
+
