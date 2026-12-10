@@ -3,13 +3,16 @@
 // "nima qilish kerak" + Claude'ga yuboriladigan tayyor prompt'ni yozadi.
 //
 // Rejimlar (BOT_MODE):
-//   digest - to'liq hisobot: har a'zoga vazifalar (jadval bo'yicha, kuniga 2 marta)
-//   event  - bitta hodisa haqida qisqa xabar (PR ochildi, merge bo'ldi, SO'ROV ochildi...)
+//   poll   - har 10 daqiqada (24/7): guruhdagi buyruqlarga javob (/holat, /savron, /yordam ...)
+//            va faqat YANGI paydo bo'lgan vazifalarni yozish (holat .bot-state/ da, Actions cache)
+//   digest - to'liq hisobot: har a'zoga vazifalar (kuniga 2 marta va qo'lda)
+//   event  - PR main'ga qo'shilganda darhol xabar
 // Muhit: GITHUB_TOKEN, GITHUB_REPOSITORY, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
 //        GITHUB_EVENT_NAME, GITHUB_EVENT_PATH, DRY_RUN=1 (yubormasdan konsolga chiqarish).
 // MUHIM: token hech qachon kodga yoki log'ga yozilmaydi - faqat GitHub Secrets'da.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 const REPO = process.env.GITHUB_REPOSITORY || 'tort-davlat-2026/my_team_game';
 const REPO_URL = `https://github.com/${REPO}`;
@@ -48,36 +51,57 @@ async function gh(path, { allow404 = false } = {}) {
 // ---------- Telegram ----------
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-async function send(html) {
+async function tg(method, payload) {
+  const res = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/${method}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!body.ok) throw new Error(`Telegram ${method}: ${body.description || res.status}`); // token chiqarilmaydi
+  return body.result;
+}
+
+async function send(html, extra = {}) {
   if (DRY) {
     console.log('----- TELEGRAM -----\n' + html.replace(/<\/?(b|i|pre|code|a[^>]*)>/g, '') + '\n');
     return;
   }
-  const res = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: process.env.TELEGRAM_CHAT_ID,
-      text: html,
-      parse_mode: 'HTML',
-      disable_web_page_preview: true,
-    }),
+  await tg('sendMessage', {
+    chat_id: process.env.TELEGRAM_CHAT_ID,
+    text: html,
+    parse_mode: 'HTML',
+    disable_web_page_preview: true,
+    ...extra,
   });
-  const body = await res.json().catch(() => ({}));
-  if (!body.ok) throw new Error(`Telegram: ${body.description || res.status}`); // token chiqarilmaydi
 }
 
 // Uzun xabarni 4000 belgidan bo'laklarga bo'lib yuborish
-async function sendLong(parts) {
+async function sendLong(parts, extra = {}) {
   let buf = '';
   for (const p of parts) {
     if (buf && (buf + '\n\n' + p).length > 3900) {
-      await send(buf);
+      await send(buf, extra);
       buf = '';
     }
     buf = buf ? buf + '\n\n' + p : p;
   }
-  if (buf) await send(buf);
+  if (buf) await send(buf, extra);
+}
+
+// ---------- Holat fayli (GitHub Actions cache'da saqlanadi) ----------
+const STATE_FILE = process.env.BOT_STATE_FILE || '.bot-state/state.json';
+function loadState() {
+  try {
+    return JSON.parse(readFileSync(STATE_FILE, 'utf8'));
+  } catch {
+    return null; // birinchi ishga tushish
+  }
+}
+function saveState(state) {
+  if (DRY && !process.env.BOT_STATE_FILE) return; // sinovda faqat aniq fayl berilsa yoziladi
+  mkdirSync(dirname(STATE_FILE), { recursive: true });
+  writeFileSync(STATE_FILE, JSON.stringify(state));
 }
 
 // Nusxa olinadigan prompt (Telegram'da <pre> ni bosib nusxalanadi)
@@ -265,33 +289,111 @@ function tasksFor(member, s) {
   return t;
 }
 
-// ---------- Digest ----------
-async function digest() {
-  const s = await collect();
+// ---------- Hisobot qismlari ----------
+function headPart(s, title = 'Jamoa hisoboti') {
   const stage = s.contract ? '1-bosqich va undan keyin (kontrakt bor)' : "0-bosqich (CONTRACTS.md hali main'da yo'q)";
-  const head = [
-    `📋 <b>Jamoa hisoboti</b> · ${new Date(NOW).toLocaleString('uz-UZ', { timeZone: 'Asia/Tashkent', dateStyle: 'short', timeStyle: 'short' })}`,
+  return [
+    `📋 <b>${esc(title)}</b> · ${new Date(NOW).toLocaleString('uz-UZ', { timeZone: 'Asia/Tashkent', dateStyle: 'short', timeStyle: 'short' })}`,
     `📍 ${esc(stage)}`,
     `🔀 Ochiq PR: ${s.pulls.length} · ❓ Ochiq Issue: ${s.issues.length}`,
     `\nHar kim o'z bo'limidagi kulrang matnni bosib nusxalaydi va loyiha papkasida <b>Claude Code</b>'ga yuboradi.`,
   ].join('\n');
+}
 
-  const parts = [head];
-  for (const m of [...TEAM, TEACHER]) {
-    const tasks = tasksFor(m, s);
-    const active = s.lastActive[m.login];
-    const lines = [`👤 <b>${esc(m.name)}</b>${m.role ? ' · ' + esc(m.role) : ''}`];
-    lines.push(active ? `<i>Oxirgi faollik: ${ago(active)}</i>` : '<i>Repoda yaqinda faollik yo\'q</i>');
-    if (active && NOW - new Date(active).getTime() > 24 * HOUR && m.ism !== 'oqituvchi') lines.push('⚠️ 1 kundan ortiq faollik yo\'q');
-    if (!tasks.length) lines.push('✅ Shoshilinch vazifa yo\'q. Kunni shu bilan boshlang:');
-    tasks.forEach((x, k) => {
-      lines.push(`${k + 1}) ${x.text}`);
-      if (x.p) lines.push(prompt(x.p));
-    });
-    lines.push(prompt('Holatni tekshir va bugungi rejani ber.'));
-    parts.push(lines.join('\n'));
+function memberPart(m, s) {
+  const tasks = tasksFor(m, s);
+  const active = s.lastActive[m.login];
+  const lines = [`👤 <b>${esc(m.name)}</b>${m.role ? ' · ' + esc(m.role) : ''}`];
+  lines.push(active ? `<i>Oxirgi faollik: ${ago(active)}</i>` : '<i>Repoda yaqinda faollik yo\'q</i>');
+  if (active && NOW - new Date(active).getTime() > 24 * HOUR && m.ism !== 'oqituvchi') lines.push('⚠️ 1 kundan ortiq faollik yo\'q');
+  if (!tasks.length) lines.push('✅ Shoshilinch vazifa yo\'q. Kunni shu bilan boshlang:');
+  tasks.forEach((x, k) => {
+    lines.push(`${k + 1}) ${x.text}`);
+    if (x.p) lines.push(prompt(x.p));
+  });
+  lines.push(prompt('Holatni tekshir va bugungi rejani ber.'));
+  return lines.join('\n');
+}
+
+// Har a'zoning prompt'li vazifalari (o'zgarishni aniqlash uchun kalit - vazifa matni)
+function taskKeys(s) {
+  const out = {};
+  for (const m of ALL) out[m.ism] = tasksFor(m, s).filter((x) => x.p).map((x) => x.text);
+  return out;
+}
+
+// ---------- Digest: to'liq hisobot ----------
+async function digest(s = null, extra = {}) {
+  s = s || (await collect());
+  await sendLong([headPart(s), ...ALL.map((m) => memberPart(m, s))], extra);
+  return s;
+}
+
+// ---------- Poll: har 10 daqiqada (24/7) ----------
+// 1) Guruhdagi buyruqlarga javob beradi. 2) Faqat YANGI paydo bo'lgan vazifalarni yozadi.
+const HELP = [
+  '🤖 <b>Jamoa boti buyruqlari</b>',
+  '/holat - hamma uchun to\'liq hisobot',
+  '/savron, /sardor, /salohiddin, /fozil, /oqituvchi - bitta odamning vazifalari',
+  '/yordam - shu ro\'yxat',
+  '',
+  'Bot har 10 daqiqada repo\'ni tekshiradi va yangi vazifa paydo bo\'lsa o\'zi yozadi. Har kuni 09:00 va 17:00 da to\'liq hisobot keladi.',
+  '<i>Buyruqlarga javob 10-15 daqiqagacha kechikishi mumkin.</i>',
+].join('\n');
+
+async function handleCommands(getState) {
+  if (DRY) return;
+  const chatId = String(process.env.TELEGRAM_CHAT_ID);
+  const updates = await tg('getUpdates', { timeout: 0, allowed_updates: ['message'] });
+  if (!updates.length) return;
+  for (const u of updates) {
+    const msg = u.message;
+    const text = msg?.text?.trim();
+    if (!text?.startsWith('/') || String(msg.chat.id) !== chatId) continue; // faqat jamoa guruhidagi buyruqlar
+    const cmd = text.split(/\s+/)[0].slice(1).split('@')[0].toLowerCase();
+    const reply = { reply_to_message_id: msg.message_id, allow_sending_without_reply: true };
+    try {
+      if (cmd === 'holat' || cmd === 'status') {
+        await digest(await getState(), reply);
+      } else if (byIsm(cmd)) {
+        const s = await getState();
+        await send(`${headPart(s, byIsm(cmd).name + ' uchun')}\n\n${memberPart(byIsm(cmd), s)}`, reply);
+      } else if (cmd === 'yordam' || cmd === 'help' || cmd === 'start') {
+        await send(HELP, reply);
+      }
+    } catch (e) {
+      console.error(`Buyruq /${cmd}: ${e.message}`);
+    }
   }
-  await sendLong(parts);
+  // Qayta ishlangan xabarlarni Telegram'da tasdiqlaymiz (keyingi safar qaytib kelmaydi)
+  await tg('getUpdates', { offset: updates.at(-1).update_id + 1, timeout: 0 });
+}
+
+async function poll() {
+  let cached = null;
+  const getState = async () => (cached = cached || (await collect()));
+  await handleCommands(getState);
+
+  const s = await getState();
+  const now = taskKeys(s);
+  const prev = loadState();
+  if (prev?.tasks) {
+    const fresh = [];
+    for (const m of ALL) {
+      const before = new Set(prev.tasks[m.ism] || []);
+      const added = tasksFor(m, s).filter((x) => x.p && !before.has(x.text));
+      if (added.length) fresh.push({ m, added });
+    }
+    for (const { m, added } of fresh) {
+      const lines = [`🔔 <b>${esc(m.name)}</b>, yangi vazifa:`];
+      for (const x of added) lines.push(`• ${x.text}`, prompt(x.p));
+      await send(lines.join('\n'));
+    }
+    if (!fresh.length) console.log("Yangi vazifa yo'q");
+  } else {
+    console.log("Birinchi ishga tushish: holat saqlandi, xabar yuborilmadi");
+  }
+  saveState({ tasks: now, at: new Date(NOW).toISOString() });
 }
 
 // ---------- Hodisa ----------
@@ -333,7 +435,12 @@ async function event() {
   if (!msgs.length) console.log(`Hodisa uchun xabar yo'q: ${name}/${ev.action}`);
 }
 
-(MODE === 'event' ? event() : digest()).catch((e) => {
+async function digestAndSave() {
+  const s = await digest();
+  saveState({ tasks: taskKeys(s), at: new Date(NOW).toISOString() }); // hisobotdagi vazifalar qayta "yangi" bo'lmasin
+}
+
+(MODE === 'event' ? event() : MODE === 'poll' ? poll() : digestAndSave()).catch((e) => {
   console.error('Bot xatosi:', e.message);
   process.exit(1);
 });
