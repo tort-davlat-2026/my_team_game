@@ -167,8 +167,10 @@ Keyin:
 ```
 
 **Telegram boti.** Jamoa guruhida bot bor (`.github/workflows/jamoa-bot.yml`). U har kuni 09:00 va 17:00 da
-har bir a'zoga vazifalar ro'yxatini va Claude'ga yuboriladigan tayyor prompt'ni yozadi. PR ochilganda,
-merge bo'lganda yoki SO'ROV kelganda ham xabar beradi. O'quvchi botdan prompt'ni nusxalab yuborsa, uni odatdagi
+har bir a'zoga ismi bilan (o'qituvchi - Mashrab) vazifalar ro'yxatini va Claude'ga yuboriladigan tayyor
+prompt'ni yozadi; har 10 daqiqada yangi yoki yopilgan ishni, merge bo'lganini xabar qiladi. Guruhda buyruqlar:
+`/holat`, `/<ism>` (masalan `/sardor`, `/mashrab`), `/lugat`, `/yordam`. Bot prompt'i "Men <ism>." bilan boshlanadi -
+bu faqat eslatma: kimligini baribir 3-bo'limdagi tekshiruv bilan aniqla. O'quvchi botdan prompt'ni nusxalab yuborsa, uni odatdagi
 so'rov kabi bajar: avval shu 3-bo'lim tekshiruvi, keyin prompt'dagi ish. Bot xabari GitHub holatidan
 avtomatik tuzilgan, u eskirgan bo'lishi mumkin: harakatdan oldin holatni o'zing tekshir (masalan, PR allaqachon
 merge bo'lgan bo'lsa, o'quvchiga ayt). Bot kodi o'qituvchiniki: uni o'zgartirish kerak bo'lsa - SKILL-TAKLIF.
