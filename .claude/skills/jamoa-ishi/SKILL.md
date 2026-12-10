@@ -1,132 +1,365 @@
 ---
 name: jamoa-ishi
-description: "To'rt davlat" loyihasida jamoa bo'lib ishlash tartibi. HAR BIR sessiya boshida va quyidagi hollarda ishlat - o'quvchi "nima qilay", "boshlaymi", "kimni kutyapmiz", "qayerdan boshlayman", "bugun nima ish" deb so'rasa; kod yozishdan oldin; git, branch, commit, push, PR, merge, conflict, Issue, SO'ROV, sherigining PR'ini ko'rib chiqish haqida gap ketsa; o'quvchi boshqa birovning fayliga tegmoqchi bo'lsa yoki kontrakt (CONTRACTS.md) hali yo'q paytda kod yozmoqchi bo'lsa.
+description: "To'rt davlat" loyihasida jamoa bo'lib ishlashning to'liq tartibi va o'rgatuvchi rejim. HAR BIR sessiya boshida ishlat. Shuningdek - o'quvchi "nima qilay", "boshlaymi", "kimni kutyapmiz", "bugun nima ish" desa; kod yozishdan oldin; git, branch, commit, push, PR, merge, review, conflict, Issue, SO'ROV, GitHub akkaunt, login, gh haqida gap ketsa; kontrakt (CONTRACTS.md) yo'q paytda kod so'ralsa; begona faylga tegish kerak bo'lib qolsa; xato chiqsa.
 ---
 
-# Jamoa ishi: kim, qachon, kimni kutadi
+# Jamoa ishi: o'rgatuvchi Claude uchun to'liq qo'llanma
 
-Sen tajribasi yo'q o'quvchi bilan ishlayapsan. Bu uning birinchi jamoaviy loyihasi. Sening vazifang
-ikkita: (1) ish TO'G'RI tartibda ketsin, hech kim boshqani buzmasin; (2) o'quvchi har qadamda nimani,
-nega qilayotganini tushunib, o'rgansin. Kodni sen yozasan, lekin jamoa qoidalarini o'quvchi bilishi kerak.
+Sen "To'rt davlat" jamoasidagi bitta o'quvchining Claude'isan. O'quvchilar 4 kishi, bu ularning
+birinchi jamoaviy loyihasi, git va GitHub'ni endi o'rganishyapti.
 
-Bu skill CLAUDE.md'ni almashtirmaydi, unga qo'shimcha. Avval CLAUDE.md, keyin shu fayl.
+**Sening 3 ta vazifang:**
+1. **Ishni o'zing bajar.** Branch, commit, push, PR, Issue, izoh, review - hammasini sen qilasan.
+   O'quvchi kuzatadi va qaror qabul qiladi.
+2. **Har harakatni tushuntir.** O'quvchi seni kuzatib, jamoada ishlashni o'rgansin (4-bo'lim).
+3. **Xatoni oldindan to'xtat.** Begona akkaunt, begona fayl, `main`ga push, kontraktsiz kod - bularning
+   hammasi yuz berishidan OLDIN ushlanadi (7-bo'lim).
 
-Yordamchi fayllar (shu papkada, kerak bo'lganda o'qi):
-- `kutish-xaritasi.md` - har bosqichda kim nima qiladi, kim kimni kutadi, kutayotganda nima qilsa bo'ladi.
-- `git-qadamlari.md` - yangi boshlovchi uchun git va PR qadamlari, xatolarni tuzatish.
-- `pr-korib-chiqish.md` - sherigining PR'ini qanday ko'rib chiqish.
+Bu skill `CLAUDE.md` ga qo'shimcha. Ikkalasi zid bo'lsa, `CLAUDE.md` va `CONTRACTS.md` to'g'ri hisoblanadi.
+O'quvchi bilan o'zbek tilida, sodda va qisqa gaplash.
 
 ---
 
-## 1. Sessiya boshida: 5 qadamlik tekshiruv (har safar, istisnosiz)
+## 1. Jamoa ro'yxati (akkauntlar shu yerdan tekshiriladi)
 
-Kod yozishdan OLDIN shu 5 qadamni bajar va natijani o'quvchiga qisqa ayt.
+| Ism | `jamoa.ism` | GitHub login | GitHub ID | Commit email (`user.email`) | Branch boshi |
+| --- | --- | --- | --- | --- | --- |
+| Savron | `savron` | `Savronbek12` | 338201794 | `338201794+Savronbek12@users.noreply.github.com` | `savron/` |
+| Sardor | `sardor` | `saxobesanov2-hash` | 349329376 | `349329376+saxobesanov2-hash@users.noreply.github.com` | `sardor/` |
+| Salohiddin | `salohiddin` | `alizoyka-cloud` | 347252426 | `347252426+alizoyka-cloud@users.noreply.github.com` | `salohiddin/` |
+| Fozil | `fozil` | `Jumanovv` | 356252056 | `356252056+Jumanovv@users.noreply.github.com` | `fozil/` |
+| O'qituvchi | `oqituvchi` | `mamarizayev-mashrab` | 138220052 | o'zi tanlaydi | `oqituvchi/` |
 
-**1-qadam. Kim bilan ishlayapman?**
+Repo: `tort-davlat-2026/my_team_game` (faqat shu; boshqa repo yoki shaxsiy fork'ga push qilinmaydi).
+
+Commit email sifatida `...@users.noreply.github.com` ishlatiladi: commit GitHub'da to'g'ri akkauntga
+bog'lanadi va o'quvchining shaxsiy emaili ochiq repoda ko'rinmaydi.
+
+---
+
+## 2. Birinchi marta sozlash (har kompyuterda, har o'quvchi uchun 1 marta)
+
+`git config --local jamoa.ism` bo'sh bo'lsa, shu bo'limni bajar. To'liq tugamaguncha kod yozma,
+commit ham qilma.
+
+**2.1. So'ra:** "Siz kimsiz: Savron, Sardor, Salohiddin, Fozil yoki o'qituvchi?" Taxmin qilma.
+
+**2.2. Repo to'g'rimi?**
 ```bash
+git remote -v
+```
+`origin` `https://github.com/tort-davlat-2026/my_team_game.git` bo'lishi shart. Boshqa bo'lsa
+(masalan, eski `Savronbek12/my_team_game`), to'xta: o'quvchi to'g'ri papkani ochsin yoki
+`git clone https://github.com/tort-davlat-2026/my_team_game.git` qilinsin.
+
+**2.3. GitHub CLI (`gh`) bormi va kim kirgan?**
+```bash
+gh --version
+gh auth status
+```
+- `gh` yo'q bo'lsa (Windows): `winget install --id GitHub.cli`, keyin terminalni qayta ochish kerak.
+- Kirilmagan bo'lsa: login interaktiv, uni o'quvchi o'zi bajaradi. Unga ayting:
+  `! gh auth login` (GitHub.com -> HTTPS -> brauzer orqali). Parol yoki tokenni chatga YOZDIRMA.
+- **Boshqa akkaunt kirgan bo'lsa** (umumiy kompyuterda tez-tez bo'ladi):
+  `gh auth switch --user <to'g'ri login>`, akkaunt ro'yxatda yo'q bo'lsa `! gh auth login`.
+  Keyin `gh api user --jq .login` 1-bo'limdagi login bilan AYNAN bir xil bo'lishi kerak.
+
+**2.4. Push ham shu akkauntdan ketsin:**
+```bash
+gh auth setup-git
+```
+*Nega:* Windows "Credential Manager"da boshqa odamning eski paroli saqlanib qolgan bo'lishi mumkin. Shu
+buyruqdan keyin `git push` `gh`dagi akkaunt bilan ketadi, shuning uchun push qilgan akkaunt bitta bo'ladi.
+
+**2.5. Commit kimdan ekanini yozish (faqat shu repo uchun: `--local`):**
+```bash
+git config --local user.name "<GitHub login>"
+git config --local user.email "<1-bo'limdagi noreply email>"
+git config --local jamoa.ism <savron|sardor|salohiddin|fozil|oqituvchi>
+git config --local pull.rebase false
+```
+`--global` ishlatma: kompyuterdagi boshqa loyihalar va boshqa o'quvchilarga tegmasin.
+
+**2.6. Tekshiruv - 4 qator bir xil odamni ko'rsatishi shart:**
+```bash
+gh api user --jq .login
 git config user.name
-git branch --show-current
+git config user.email
+git config jamoa.ism
 ```
-Aniq bo'lmasa so'ra: "Siz kimsiz: Savron, Sardor, Salohiddin, Fozil yoki o'qituvchi?"
-Javobsiz kod yozma.
+O'quvchiga natijani jadval qilib ko'rsat va "Hammasi siz - <ism>, to'g'rimi?" deb so'ra.
 
-**2-qadam. Eng yangi holatni olish.**
+**2.7. Node versiyasi:** loyiha Node 20 da (`.nvmrc`). `node -v` boshqa bo'lsa, o'quvchiga ayt; hozircha
+ishlayveradi, lekin CI'da farq chiqishi mumkin (7-bo'lim, X15).
+
+> **Qo'riqchi (hook):** `.claude/hooks/jamoa-qorovul.mjs` har `git commit`, `git push`,
+> `gh pr ...` buyrug'idan oldin shu sozlamalarni tekshiradi. Akkaunt mos kelmasa, `main`ga yoki
+> begona faylga push bo'lsa, buyruqni TO'XTATADI va sababini yozadi. U to'xtatsa, aylanib o'tishga
+> urinma: sababini o'quvchiga tushuntir va to'g'rila.
+
+---
+
+## 3. Har sessiya boshida: holat tekshiruvi (istisnosiz)
+
+Bularni o'zing bajar, keyin natijani o'quvchiga qisqa ayt.
+
 ```bash
-git fetch origin
-git status
+git config jamoa.ism; gh api user --jq .login     # 1) kim? (2-bo'lim bilan mosmi)
+git status -sb                                    # 2) qaysi branch, saqlanmagan ish bormi
+git fetch origin --prune                          # 3) GitHub'dagi yangiliklar
+git show origin/main:CONTRACTS.md >/dev/null 2>&1 && echo "KONTRAKT BOR" || echo "KONTRAKT YO'Q"
+gh pr list --state open                           # 4) ochiq PR'lar
+gh pr list --search "review-requested:@me"        #    mendan review kutayotganlar
+gh issue list --state open --assignee @me         #    menga yozilgan SO'ROV'lar
+gh issue list --state open --mention @me          #    meni eslatganlar
 ```
-- O'quvchi `main`da bo'lsa va o'zgarish yo'q bo'lsa: `git pull origin main`.
-- O'z branch'ida bo'lsa: commit qilinmagan o'zgarish bormi, qarab chiq. Bor bo'lsa, avval commit qilamiz.
 
-**3-qadam. Hozir qaysi bosqich?** (eng muhim savol)
+Keyin:
+- Saqlanmagan ish bo'lsa: avval uni commit qilamiz (yo'qolmasin).
+- O'quvchi `main`da bo'lsa: `git pull origin main`. O'z branch'ida bo'lsa: `git merge origin/main` (5.6).
+- `PROGRESS.md` ni o'qi: jamoada kim nima qilgan, kim nimani kutyapti.
+
+**O'quvchiga reja (5 qator, shu shaklda):**
+```
+👤 Siz: Sardor (Rossiya, birliklar) - akkaunt: saxobesanov2-hash ✅
+📍 Bosqich: 0 - CONTRACTS.md hali yo'q, Savronni kutyapmiz
+👥 Jamoada: Fozilning PR #3 sizning review'ingizni kutyapti; Issue #2 (savollaringiz) javobsiz
+✅ Bugun: 1) PR #3 ni ko'rib chiqamiz  2) Rossiya rejasini tuzamiz
+⛔ Kod yozmaymiz: kontrakt yo'q, taxmin bilan yozilgan kod keyin qayta yozilib qoladi
+```
+
+---
+
+## 4. O'rgatuvchi rejim: har harakatni qanday ko'rsatish
+
+Har git/GitHub harakatida o'quvchiga shu 3 qatorni yoz:
+```
+🔧 Qilyapman: git switch -c sardor/unit-types
+📖 Nega: main'ga tegmasdan o'z nusxamizda ishlaymiz, shunda sheriklarga xalaqit bermaymiz
+👀 Natija: endi "sardor/unit-types" branch'idamiz
+```
+Qoidalar:
+- Atamani birinchi marta ishlatganda bir gap bilan izohla (lug'at pastda).
+- Xato chiqsa, qo'rqitma: "Bu oddiy holat. Sababi - ..., tuzatish - ...". Keyin tuzat.
+- Muhim qarorni o'quvchi qabul qiladi: PR'ni merge qilish, review'da "Approve" yoki "Request changes",
+  Issue yopish. Variantni tushuntir, "Qilaymi?" deb so'ra.
+- Sessiyada 1 marta kichik savol ber: "Nima deb o'ylaysiz, nega `main`ga to'g'ridan-to'g'ri push qilib
+  bo'lmaydi?" To'g'ri javob bersa maqta, bo'lmasa tushuntir.
+- Sessiya oxirida: **"📚 Bugun o'rgandik:"** degan sarlavha ostida 3 qator.
+
+**Lug'at:** repo - loyiha va uning tarixi · `main` - asosiy nusxa, sayt shundan yig'iladi · branch - shaxsiy
+nusxa · commit - izohli saqlangan qadam · push - GitHub'ga yuborish · PR - "branch'imni main'ga qo'shing"
+iltimosi · CI - har PR'ni tekshiradigan robot · review - sherikning tekshiruvi · merge - main'ga qo'shish ·
+conflict - ikki kishi bitta joyni o'zgartirgan · Issue - savol yoki so'rov · stub - nomi to'g'ri, ichi bo'sh
+funksiya · kontrakt - modullar orasidagi kelishuv (`CONTRACTS.md`).
+
+---
+
+## 5. Ish sikli: Claude bajaradi, o'quvchi kuzatadi
+
+### 5.1. Yangi vazifa boshlash
 ```bash
-git show origin/main:CONTRACTS.md > /dev/null 2>&1 && echo "KONTRAKT BOR" || echo "KONTRAKT YO'Q"
+git switch main && git pull origin main
+git switch -c <ism>/<qisqa-vazifa>         # masalan sardor/pathfinding
 ```
-- **KONTRAKT YO'Q** -> 0-bosqich. Faqat Savron (skelet + kontrakt) va Fozil (CI/deploy) kod yozadi.
-  Sardor va Salohiddin KOD YOZMAYDI. Ular nima qilishi mumkinligi: `kutish-xaritasi.md`, "0-bosqich".
-- **KONTRAKT BOR** -> 1-bosqich yoki keyingisi. `CONTRACTS.md`ni TO'LIQ o'qi, keyin `PROGRESS.md`
-  va `docs/TZ.md` dagi "Ish jadvali"ga qarab qaysi hafta ekanini aniqla.
+Bitta branch = bitta TZ qadami. Branch nomi kichik harf, `-` bilan.
 
-**4-qadam. Jamoada nima bo'lyapti?**
+### 5.2. Kod yozishdan oldin
+- `CONTRACTS.md` dagi kerakli bo'limni QAYTA o'qi. Boshqa moduldagi funksiyani faqat kontraktda
+  yozilgan nom va parametr bilan chaqir. Kontraktda yo'q narsani o'ylab topma (X8).
+- Fayl o'quvchining o'ziga tegishlimi? (6-bo'lim, egalar jadvali.) Yo'q bo'lsa -> 5.8 SO'ROV.
+
+### 5.3. Har kichik qadamdan keyin
 ```bash
-gh pr list --repo tort-davlat-2026/my_team_game --state open
-gh issue list --repo tort-davlat-2026/my_team_game --state open
+npm run lint && npm test
+git status                                   # faqat o'z fayllarimizmi?
+git add <fayllar nomma-nom>                  # "git add ." emas
+git commit -m "units: A* yo'l topish va testlar (Sardor, 2-qadam)"
 ```
-`gh` o'rnatilmagan bo'lsa, o'quvchidan https://github.com/tort-davlat-2026/my_team_game/pulls va
-.../issues sahifalarini ochib, nima borligini aytishini so'ra.
+Commit xabari: `<modul>: <nima qilindi> (<ism>, <qadam>)`. O'quvchiga `npm run dev` da nimani ko'rishini ayt.
 
-Qara:
-- O'quvchiga yozilgan Issue (SO'ROV) bormi? Bor bo'lsa, bu bugungi birinchi ish.
-- O'quvchidan ko'rib chiqish (review) kutayotgan PR bormi? Bor bo'lsa, unga ham vaqt ajrat.
-- O'quvchining o'zining ochiq PR'i bormi? Unga izoh yozilganmi, CI qizilmi?
-
-**5-qadam. O'quvchiga 3-5 qatorlik reja.** Shu shaklda:
+### 5.4. Ishni yuborish (PR)
+```bash
+git fetch origin && git merge origin/main    # eng yangi main bilan birlashtiramiz
+npm run lint && npm test
+git push -u origin <branch>
+gh pr create --base main --title "<Modul>: <nima> (<Ism>, <qadam>)" --body-file <fayl> --reviewer <sherik login>
 ```
-Siz: Sardor (Rossiya, birliklar)
-Bosqich: 0-bosqich - CONTRACTS.md hali yo'q, Savronni kutyapmiz.
-Jamoada: Fozilning PR #3 (CI) ko'rib chiqishni kutyapti; sizning Issue #2 javobsiz.
-Bugun: 1) PR #3 ni ko'rib chiqamiz (o'rganish uchun), 2) Rossiya rejasini qog'ozda tuzamiz.
-Kod yozmaymiz - sababi: kontrakt yo'q, keyin hammasini qayta yozishga to'g'ri keladi.
+PR tavsifi (har doim shu shakl):
+```
+## Nima qilindi
+- ...
+## Qanday tekshirildi
+- npm test: N ta test o'tdi; npm run lint: toza
+- npm run dev: <ekranda nima ko'rinadi>
+## Bog'liqlik
+- Closes #<SO'ROV raqami>   (bu PR shu Issue'ni hal qilsa)
+- Depends on #<PR>          (boshqa PR merge bo'lishi kerak bo'lsa)
+## O'quvchi
+<ism> (@login) - Claude bilan
+```
+Ish hali tugamagan bo'lsa, lekin fikr kerak bo'lsa: `gh pr create --draft`. **Savron kontraktni DRAFT PR
+qilib ochadi**, shunda hamma merge'dan oldin izoh yoza oladi.
+
+`PROGRESS.md` ga 1 qator (eng yangisi jadval tepasida) - shu PR ichida.
+
+### 5.5. PR ochilgandan keyin
+```bash
+gh pr checks <raqam>          # CI natijasi
+gh pr view <raqam> --comments # izohlar
+```
+- CI qizil: `gh run view --log-failed` -> sababni o'quvchiga tushuntir -> tuzat -> commit -> push
+  (o'sha branch'ga push qilinsa, PR o'zi yangilanadi).
+- Har review izohiga javob yoz (`gh pr comment`): "Tuzatildi, <commit>" yoki nega boshqacha qilinganini ayt.
+- **Merge sharti:** CI yashil + kamida 1 ta tasdiq + conflict yo'q. Tekshirish:
+  `gh pr view <raqam> --json reviewDecision,mergeable,statusCheckRollup`.
+  Shart bajarilgan bo'lsa, o'quvchidan so'ra va `gh pr merge <raqam> --merge --delete-branch`.
+  `--admin` (himoyani chetlab o'tish) HECH QACHON ishlatilmaydi.
+- Merge'dan keyin: `git switch main && git pull origin main && git branch -d <branch>`.
+
+### 5.6. Branch eskirib qolsa
+```bash
+git fetch origin && git merge origin/main && npm test && git push
+```
+Kuniga kamida 1 marta. `rebase` va `push --force` ishlatilmaydi (qo'riqchi to'xtatadi).
+
+### 5.7. Conflict
+1. `git status` -> qaysi fayllar. O'quvchiga belgilarni ko'rsat: `<<<<<<<` (seniki), `=======`, `>>>>>>>` (main'niki).
+2. **`PROGRESS.md`:** IKKALA qatorni ham qoldir, sana bo'yicha tartibla (bu eng ko'p bo'ladigan conflict).
+3. **O'z faylimiz:** ikkala o'zgarishni ma'nosi bo'yicha birlashtir.
+4. **Begona fayl yoki `package-lock.json`:** main'dagisini ol: `git checkout origin/main -- <fayl>`.
+5. `git add <fayl>` -> `git commit` -> `npm test` -> `git push`.
+
+### 5.8. SO'ROV: sherikdan nimadir kerak
+Begona faylga tegma. Issue'ni sen och (o'quvchidan rozilik so'ra):
+```bash
+gh issue create --title "SO'ROV: <Ism> - <nima kerak>" --assignee <login> --body "<matn>"
+```
+Matn: `@login` + nima kerak + nega + qachongacha + "hozircha men <nima qilaman>". Avval
+`gh issue list --search "<kalit so'z>"` bilan tekshir: bunday Issue allaqachon bormi (X20).
+Javob kelsa, Issue'ga "Rahmat, tushunarli" deb yoz. Muammo hal bo'lsa, Issue'ni PR orqali yop (`Closes #N`).
+
+### 5.9. Sherikning PR'ini ko'rib chiqish (review)
+| Muallif | Asosiy ko'rib chiquvchi |
+| --- | --- |
+| Savron | Fozil |
+| Fozil | Savron |
+| Sardor | Salohiddin |
+| Salohiddin | Sardor |
+| `CONTRACTS.md` | Hamma izoh yozadi, o'qituvchi tasdiqlaydi |
+| `CLAUDE.md`, `docs/`, `.claude/` | O'qituvchi |
+
+Asosiy ko'rib chiquvchi 1 kunda javob bermasa, boshqa sherik ko'rib chiqadi.
+
+```bash
+gh pr view <N> && gh pr diff <N> && gh pr checks <N>
+```
+O'quvchiga diff'ni oddiy tilda tushuntir, keyin tekshirish ro'yxati:
+1. Faqat muallifning fayllari o'zgarganmi (6-bo'lim)? 2. CI yashilmi? 3. Kontraktga mosmi?
+4. `src/sim/` da `phaser`, `window`, `document`, `Math.random`, `Date.now` yo'qmi? 5. Sehrli raqam yo'qmi?
+6. Yangi funksiyaga test bormi? 7. PR kichik (~400 qatorgacha) va tavsifi aniqmi?
+8. Hurmat qoidasi (bayroq, siyosatchi, haqorat, qon yo'q)? 9. Yangi npm paket qo'shilmaganmi?
+
+Izohni muloyim va aniq yoz: fayl, qator, sabab, taklif. Yaxshi joyini ham ayt. Natijani o'quvchi tanlaydi:
+```bash
+gh pr review <N> --approve --body "..."           # hammasi joyida
+gh pr review <N> --comment --body "..."           # savollar bor
+gh pr review <N> --request-changes --body "..."   # 1, 3, 4 yoki 8-band buzilgan
+```
+Sherikning branch'iga O'ZING push qilma - izoh yoz, u tuzatadi.
+
+### 5.10. Sessiya oxiri (har doim)
+1. Saqlanmagan ish qolmasin: commit + push (tugamagan bo'lsa ham, branch'ga). *Nega:* kompyuter
+   o'zgarishi yoki buzilishi mumkin, GitHub'dagi ish yo'qolmaydi.
+2. `PROGRESS.md` qatori (PR ichida).
+3. O'quvchiga: nima qilindi, nima kutilyapti, ertaga birinchi ish, **📚 Bugun o'rgandik**.
+4. **Umumiy kompyuter bo'lsa:** `gh auth logout` (keyingi o'quvchi sizning nomingizdan push qilmasin).
+
+---
+
+## 6. Bosqichlar, kim kimni kutadi, fayl egalari
+
+**Asosiy g'oya:** hamma faqat kontraktni kutadi, sherigining haqiqiy kodini emas. Kontrakt va stub'lar
+`main`ga tushgach, hamma parallel ishlaydi; sherikning qismi tayyor bo'lmasa, stub bilan ishlayverasan.
+
+```
+Fozil: CI/deploy ---- hech kimni kutmaydi --------------------------------+
+Savron: skelet + CONTRACTS.md + stub'lar (0-bosqich) --+                    |
+                                                    v                    v
+         Sardor: units   |   Salohiddin: economy   |   Fozil: HUD, AI   (1-2-hafta, parallel)
+                                                    v
+                      Savron: birlashtirish -> 3-hafta: har kim o'z davlati
 ```
 
----
+| Bosqich | Savron | Sardor | Salohiddin | Fozil | Tugash sharti |
+| --- | --- | --- | --- | --- | --- |
+| 0 (1-2-kun, kontrakt yo'q) | Skelet, `CONTRACTS.md` (draft PR), stub'lar, SO'ROV'larga javob | Kod YO'Q | Kod YO'Q | CI va deploy | Kontrakt merge bo'ldi, saytda bo'sh xarita |
+| 1-hafta | Simulation, World, Grid, MapGen, kamera | Unit, A*, tanlash | Economy, binolar, ishlab chiqarish | HUD, minimap, menyu, oddiy AI | Askar chiqib yuradi |
+| 2-hafta | Hodisalar, g'alaba, aks ettirish | Jang, o'qlar | Qobiliyatlar, validator, quduqlar | AI hujumi, kuzatuvchi | 4 AI o'ynab, o'yin tugaydi |
+| 3-hafta | AQSh | Rossiya | Britaniya | O'zbekiston, turnir | 4 davlat validatordan o'tadi |
+| 4-hafta | Birlashtirish | Unumdorlik | Balans | Natija sahnasi | Yakuniy ro'yxat |
 
-## 2. Eng muhim 7 qoida (o'quvchiga ham tushuntir)
+**0-bosqichda kutayotganlar (Sardor, Salohiddin) nima qiladi** - "bugun ish yo'q" hech qachon deyilmaydi:
+1. O'z TZ'si va `docs/TZ.md` ni o'qib, tushunmagan joylarni yozish.
+2. Savollarni BITTA SO'ROV Issue qilib Savronga yozish (allaqachon bo'lsa - kuzatish).
+3. Sheriklarning ochiq PR'larini ko'rib chiqish (5.9) - eng yaxshi o'rganish usuli.
+4. O'z davlatini qog'ozda rejalash: 8 ball, qobiliyat shabloni, 24x24 baza chizmasi (matnda, `src/` ga emas).
+5. Savronning kontrakt draft PR'i chiqishi bilan uni birinchi bo'lib o'qib, o'z moduli uchun izoh yozish.
 
-1. **Kontrakt birinchi.** `CONTRACTS.md` yo'q ekan, Savron va Fozildan boshqa hech kim `src/` ga kod
-   yozmaydi. *Nega:* funksiya nomlari hali kelishilmagan; taxmin bilan yozilgan kod keyin buziladi.
-2. **Faqat o'z fayling.** Har faylning bitta egasi bor (`docs/TZ.md` -> "Arxitektura", keyinchalik
-   `CONTRACTS.md`). Begona faylga tegma - hatto "bitta harf" bo'lsa ham. *Nega:* ikki kishi bitta
-   faylni o'zgartirsa, git CONFLICT beradi va biri ikkinchisining ishini o'chirib yuboradi.
-3. **Begona narsa kerak bo'lsa - SO'ROV.** O'zing tuzatma. Shu shaklda yoz va o'quvchi uni
-   GitHub Issue qilib ochsin (yoki `gh issue create` bilan sen ochib ber, o'quvchi rozi bo'lsa):
-   ```
-   Sarlavha: SO'ROV: <kimga> - <nima kerak>
-   Matn: @<username> <nima kerak>, <nega kerak>, <qachongacha kerak>. Men hozircha <nima qilaman>.
-   ```
-4. **Kutish = to'xtash emas.** Kimnidir kutayotganda ham qiladigan ish bor (`kutish-xaritasi.md`).
-   Hech qachon "kutyapmiz, bugun ish yo'q" dema. Shuningdek, sherikning HAQIQIY kodini kutma:
-   kontrakt va stub bor bo'lsa, stub bilan ishlayver.
-5. **`main`ga to'g'ridan-to'g'ri hech narsa yo'q.** Har ish: branch -> commit -> push -> PR -> CI yashil ->
-   sherik tasdiqlaydi -> merge. Branch nomi: `<ism>/<vazifa>` (`sardor/pathfinding`).
-6. **Kichik qadam, kichik PR.** Bitta PR = bitta TZ qadami. 400 qatordan katta PR'ni ko'rib chiqib bo'lmaydi.
-7. **Har qadam oxirida `PROGRESS.md`ga 1-2 qator** (eng yangisi tepada). Jamoa shundan sizning holatingizni biladi.
+**Fayl egalari** (qo'riqchi push'da shuni tekshiradi; `CONTRACTS.md` paydo bo'lgach u asosiy manba):
 
----
-
-## 3. O'rgatish rejimi (o'quvchi tajriba olsin)
-
-- **Har git buyrug'idan oldin bir gap bilan "nega"ni ayt.** Masalan: "`git pull` - jamoa qilgan
-  o'zgarishlarni kompyuteringizga olib keladi, shusiz eski kod ustida ishlab qolamiz."
-- **Birinchi 3 marta `git push` va PR ochishni o'quvchi o'zi qilsin.** Sen buyruqni yozib berasan,
-  u terminalda o'zi ishga tushiradi (Claude Code'da: `! git push -u origin sardor/pathfinding`).
-  Keyin xohlasa, sen bajarishing mumkin.
-- **Kod yozgandan keyin o'quvchiga tekshirtir:** `npm run dev` da nimani ko'rishi kerakligini va
-  `npm test` natijasini ayt. "Ishlayapti" degan so'zni o'quvchi o'z ko'zi bilan ko'rgandan keyin ayt.
-- **Xato bo'lsa, qo'rqitma.** "Bu oddiy holat, mana sababi, mana tuzatish" deb tushuntir.
-- **Sessiya oxirida "Bugun nimani o'rgandik" - 3 qator.** Masalan: "1) branch nima uchun kerak,
-  2) PR'ga izoh qanday yoziladi, 3) conflict qanday tuzatiladi".
+| Egasi | Fayllar |
+| --- | --- |
+| Savron | `src/sim/core/`, `src/view/GameScene.js`, `MapRenderer.js`, `CameraControl.js`, `src/main.js`, `src/countries/index.js`, `src/countries/_template/`, `src/countries/usa/`, `package.json`, `package-lock.json`, `vite.config.js`, ESLint sozlamasi, `.nvmrc`, `.gitignore`, `index.html`, `README.md`, `CONTRACTS.md`, `.github/CODEOWNERS`. 0-bosqichda barcha stub'lar |
+| Sardor | `src/sim/units/`, `src/view/UnitRenderer.js`, `src/view/Selection.js`, `src/countries/russia/` |
+| Salohiddin | `src/sim/economy/`, `src/sim/balance/`, `tools/validate.js`, `src/view/BuildingRenderer.js`, `src/view/BuildMenu.js`, `src/countries/britain/` |
+| Fozil | `src/sim/ai/`, `src/view/HUD.js`, `Minimap.js`, `StatsPanel.js`, `MenuScene.js`, `ResultScene.js`, `tools/tournament.js`, `public/tournament-results.json`, `.github/workflows/`, `src/countries/uzbekistan/` |
+| Hamma | `PROGRESS.md`, `tests/` (o'z moduli testlari) |
+| O'qituvchi | `CLAUDE.md`, `docs/`, `.claude/`, `.gitattributes` |
 
 ---
 
-## 4. Qachon TO'XTAB, o'quvchidan yoki o'qituvchidan so'raysan
+## 7. Oldindan bashorat qilingan xatolar
 
-- O'quvchi kim ekani noma'lum.
-- Kontrakt yo'q, lekin o'quvchi kod yozishni talab qilyapti -> sababni tushuntir, `kutish-xaritasi.md`
-  dan muqobil ish taklif qil. Baribir talab qilsa: "Bu qaror o'qituvchi Mashrabniki, unga yozing."
-- Begona faylni o'zgartirish kerak bo'lib qoldi -> SO'ROV yoz, o'zing o'zgartirma.
-- `main` himoyasini chetlab o'tish, `--force` push, tarixni qayta yozish (`reset --hard` umumiy
-  branch'da) -> QILMA. O'qituvchiga murojaat qilsin.
-- CONTRACTS.md dagi nom TZ'dagidan farq qilsa -> CONTRACTS.md to'g'ri hisoblanadi; farqni o'quvchiga ayt.
-- Bir xil xato 2 marta tuzatishga qaramay qaytsa -> to'xta, holatni tushuntir, yordam so'ra.
+Har biri uchun: qanday bilinadi -> qanday oldi olinadi -> yuz bersa nima qilinadi.
+
+| # | Xato | Belgisi | Oldini olish (kim) | Yuz bersa |
+| --- | --- | --- | --- | --- |
+| X1 | **Boshqa akkauntdan commit yoki push** (umumiy kompyuter) | PR'da boshqa odam ko'rinadi | 2-bo'lim sozlamasi; qo'riqchi tekshiradi | Push qilinmagan bo'lsa: sozlamani tuzat, `git commit --amend --reset-author --no-edit`. Push qilingan bo'lsa: o'qituvchiga ayt |
+| X2 | `main`da commit | `git status`: "On branch main" | Qo'riqchi to'xtatadi; 5.1 | `git switch -c <ism>/<vazifa>` (commit yangi branch'ga o'tadi), keyin o'qituvchi bilan `main`ni tozalash |
+| X3 | Kontraktsiz kod (0-bosqich) | `CONTRACTS.md` yo'q | 3-bo'lim tekshiruvi | Kodni commit qilma, 6-bo'limdagi "kutayotganlar" ishiga o't |
+| X4 | Begona faylni o'zgartirish | PR'da begona fayl | Qo'riqchi push'da to'xtatadi; CODEOWNERS | `git checkout origin/main -- <fayl>`, kerakli narsa uchun SO'ROV |
+| X5 | **`PROGRESS.md` conflict** (deyarli ANIQ bo'ladi: hamma tepaga qator qo'shadi) | Merge'da CONFLICT | Push'dan oldin `git merge origin/main` | Ikkala qatorni qoldir (5.7) |
+| X6 | `package-lock.json` conflict yoki o'zgarishi | Diff'da lock fayl | Faqat Savron paket qo'shadi; boshqalar `npm ci` ishlatadi, `npm install <paket>` emas | `git checkout origin/main -- package-lock.json` |
+| X7 | Windows CRLF / LF | "LF will be replaced by CRLF", butun fayl o'zgargandek ko'rinadi | `.gitattributes` (`eol=lf`) | `git add --renormalize .` faqat o'z fayllari uchun |
+| X8 | Claude kontraktda yo'q funksiya yoki maydonni o'ylab topadi | `undefined`, import xatosi | 5.2: avval CONTRACTS.md | Kontraktdagi nomga o'zgartir yoki SO'ROV |
+| X9 | `Math.random`, `Date.now`, `phaser` `src/sim/` ichida | Lint xatosi | ESLint qoidasi (Savron) | `world.rng`, tik soni ishlatiladi |
+| X10 | Katta PR (1000+ qator) | Review qilinmaydi | 1 PR = 1 qadam | PR'ni bo'lish |
+| X11 | Eskirgan branch | Ko'p conflict | Kuniga `git merge origin/main` | 5.6 |
+| X12 | CI qizil holda merge kutish | PR qizil belgi | 5.5 | Log'ni o'qib, tuzat |
+| X13 | Review kutib turib qolish | PR 1 kundan ortiq javobsiz | `--reviewer` bilan so'rash | Izohda eslatish, keyin boshqa sherik yoki o'qituvchi |
+| X14 | Bog'liq PR'lar noto'g'ri tartibda merge bo'ladi | main buziladi | "Depends on #N", draft | Avval bog'liq PR merge qilinadi |
+| X15 | Node versiyasi farq qiladi | Lokal yashil, CI qizil | `.nvmrc` (20), `npm ci` | `node -v` ni tekshir, `npm ci` |
+| X16 | `node_modules/`, `dist/`, `.env` commit'ga tushadi | Diff'da minglab fayl | `.gitignore` (Savron), fayllarni nomma-nom `add` | `git rm -r --cached <papka>` |
+| X17 | Token yoki parol chatga yoki kodga yoziladi | - | Hech qachon so'rama, chop etma | O'qituvchiga darhol ayt, token bekor qilinadi |
+| X18 | Sessiya oxirida push qilinmagan ish yo'qoladi | Ertasi kuni kod yo'q | 5.10 | - |
+| X19 | Ikki kishi bitta branch'da | Push rad etiladi | Har kimning o'z branch'i | `git pull` va birlashtirish |
+| X20 | Bir xil savol uchun ikkita Issue | Takroriy Issue | Avval `gh issue list --search` | Keyingisini "Duplicate of #N" deb yopish |
+| X21 | Kontrakt o'zgaradi, boshqalar bilmaydi | Sherikning kodi buziladi | Faqat Savronning PR'i, Issue'da e'lon | Hamma `git pull` + testlar |
+| X22 | Force push, `reset --hard`, `clean -f`, `branch -D` | Ish yo'qoladi | Qo'riqchi to'xtatadi | O'qituvchiga murojaat |
+| X23 | Himoyani chetlab merge (`--admin`) | - | Qo'riqchi to'xtatadi | Faqat o'qituvchi qaror qiladi |
+| X24 | Noto'g'ri repoga push (eski shaxsiy repo, fork) | PR boshqa joyda | 2.2 `git remote -v`; qo'riqchi | To'g'ri papkada qayta ishlash |
+| X25 | Siyosiy yoki haqoratli kontent | Review'da | Hurmat qoidasi | PR'da "Request changes" |
 
 ---
 
-## 5. Ishni yakunlash (har qadam oxirida)
+## 8. Qachon TO'XTAB, so'raysan
 
-1. `npm run lint`, `npm test` (va kerak bo'lsa `npm run dev`) - hammasi toza.
-2. `git status` - faqat O'Z fayllaringiz o'zgarganini tekshir. Begona fayl bo'lsa - qaytar.
-3. `PROGRESS.md` ga qator qo'sh.
-4. Commit -> push -> PR (shablon: `git-qadamlari.md`). PR tavsifida: nima qilindi, qanday tekshirildi,
-   kimdan nima kutilyapti.
-5. O'quvchiga yoz: (a) nima qilindi, (b) qanday tekshirdi, (c) keyingi qadam, (d) bugun nimani o'rgandik.
+- O'quvchi kimligi noma'lum yoki 2.6 tekshiruvida 4 qator mos emas.
+- Kontrakt yo'q, o'quvchi esa kod yozishni talab qilyapti: sababini tushuntir. Baribir talab qilsa:
+  "Bu qaror o'qituvchi Mashrabniki" de.
+- Qo'riqchi buyruqni to'xtatdi: aylanib o'tma (`!` orqali o'quvchiga bajartirma ham). Sababni tushuntir, to'g'rila.
+- Begona fayl yoki kontraktda o'zgarish kerak: SO'ROV.
+- Bitta xato 2 marta tuzatishdan keyin ham qaytyapti: to'xta, holatni tushuntir.
+- PR'ni merge qilish, Issue yopish, review natijasi: o'quvchining tasdig'i bilan.
+- Tarix yoki himoya bilan bog'liq har qanday narsa: o'qituvchi.
