@@ -80,8 +80,18 @@ process.stdin.on('end', () => {
   }
 });
 
+// Matn qismlarini (heredoc, qo'shtirnoq ichidagi commit/PR matni) olib tashlaymiz:
+// "--admin" yoki "--force" so'zi PR tavsifida yozilgan bo'lsa, bu buyruq emas.
+function stripText(cmd) {
+  return cmd
+    .replace(/<<-?\s*['"]?(\w+)['"]?[^\n]*\n[\s\S]*?\n\s*\1[ \t]*(?=\n|$)/g, ' ')
+    .replace(/@'[\s\S]*?\n'@/g, ' ') // PowerShell here-string
+    .replace(/'[^'\n]*'/g, "''")
+    .replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
+}
+
 function main(input) {
-  const command = String(input?.tool_input?.command || '');
+  const command = stripText(String(input?.tool_input?.command || ''));
   const git = String.raw`\bgit(?:\s+-C\s+\S+)?\s+`;
 
   const isCommit = new RegExp(git + 'commit\\b').test(command);
@@ -96,7 +106,7 @@ function main(input) {
     [new RegExp(git + 'clean\\s+-\\w*f'), '`git clean -f` fayllarni qaytarib bo\'lmaydigan qilib o\'chiradi'],
     [new RegExp(git + 'branch\\s+[^\\n;&|]*-D\\b'), "`git branch -D` merge qilinmagan ishni o'chiradi (`-d` ishlating)"],
     [new RegExp(git + 'rebase\\b'), "jamoada `rebase` ishlatilmaydi, o'rniga `git merge origin/main`"],
-    [/--no-verify\b/, '`--no-verify` tekshiruvlarni chetlab o\'tadi'],
+    [new RegExp(git + '(?:commit|push|merge)\\b[^\\n;&|]*--no-verify\\b'), '`--no-verify` tekshiruvlarni chetlab o\'tadi'],
     [/\bgh\s+pr\s+merge\b[^\n;&|]*--admin\b/, "`--admin` main himoyasini chetlab o'tadi: buni faqat o'qituvchi o'zi qiladi"],
   ];
   const hit = dangers.filter(([re]) => re.test(command)).map(([, why]) => why);
