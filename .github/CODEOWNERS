@@ -16,12 +16,15 @@
 /CONTRACTS.md                       @Savronbek12 @mamarizayev-mashrab
 /PROGRESS.md                        @Savronbek12 @mamarizayev-mashrab
 /.github/CODEOWNERS                 @Savronbek12 @mamarizayev-mashrab
+/tests/core/                        @Savronbek12 @mamarizayev-mashrab
+/tests/contract.test.js             @Savronbek12 @mamarizayev-mashrab
 
 # --- Sardor: birliklar, yo'l topish, jang ---
 /src/sim/units/                     @saxobesanov2-hash @mamarizayev-mashrab
 /src/view/UnitRenderer.js           @saxobesanov2-hash @mamarizayev-mashrab
 /src/view/Selection.js              @saxobesanov2-hash @mamarizayev-mashrab
 /src/countries/russia/              @saxobesanov2-hash @mamarizayev-mashrab
+/tests/units/                       @saxobesanov2-hash @mamarizayev-mashrab
 
 # --- Salohiddin: iqtisod, binolar, qobiliyatlar, balans ---
 /src/sim/economy/                   @alizoyka-cloud @mamarizayev-mashrab
@@ -30,6 +33,8 @@
 /src/view/BuildMenu.js              @alizoyka-cloud @mamarizayev-mashrab
 /src/countries/britain/             @alizoyka-cloud @mamarizayev-mashrab
 /tools/validate.js                  @alizoyka-cloud @mamarizayev-mashrab
+/tests/economy/                     @alizoyka-cloud @mamarizayev-mashrab
+/tests/balance/                     @alizoyka-cloud @mamarizayev-mashrab
 
 # --- Fozil: interfeys, AI, turnir, CI va deploy ---
 /src/sim/ai/                        @Jumanovv @mamarizayev-mashrab
@@ -41,6 +46,7 @@
 /src/countries/uzbekistan/          @Jumanovv @mamarizayev-mashrab
 /tools/tournament.js                @Jumanovv @mamarizayev-mashrab
 /.github/workflows/                 @Jumanovv @mamarizayev-mashrab
+/tests/ai/                          @Jumanovv @mamarizayev-mashrab
 
 # --- Hujjatlar: o'qituvchi ---
 /CLAUDE.md                          @mamarizayev-mashrab @Savronbek12

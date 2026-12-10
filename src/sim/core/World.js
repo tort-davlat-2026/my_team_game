@@ -1,0 +1,104 @@
+// World.js — o'yin dunyosining holati (egasi: Savron).
+// Hamma tizimlar (units, economy, ai uchun view) shu obyekt bilan ishlaydi. Shakli CONTRACTS.md da.
+import { Rng } from './Rng.js';
+import { Grid } from './Grid.js';
+import { EventBus } from './Events.js';
+import { START_MONEY, TICKS_PER_SECOND } from './constants.js';
+
+/** Soniyani tikka o'giradi (butun songa yaxlitlab). */
+export function secondsToTicks(seconds) {
+  return Math.round(seconds * TICKS_PER_SECOND);
+}
+
+export class World {
+  /**
+   * @param {{seed:number, map:{terrain:Uint8Array, wells:{id:number,tx:number,ty:number}[]}}} opts
+   */
+  constructor({ seed, map }) {
+    this.seed = seed;
+    this.tick = 0;
+    this.rng = new Rng(seed);
+    this.grid = new Grid(map.terrain);
+    /** Quduqlar: owner — egasi (null — hech kimniki), capture* — egallash jarayoni (economy yuritadi). */
+    this.wells = map.wells.map((w) => ({ id: w.id, tx: w.tx, ty: w.ty, owner: null, captureOwner: null, captureProgress: 0 }));
+    /** @type {Map<number, object>} Barcha birlik va binolar, id → entity. Qo'shilish tartibi = aylanish tartibi. */
+    this.entities = new Map();
+    /** Uchayotgan o'qlar (units/Projectile.js yuritadi). */
+    this.projectiles = [];
+    /** Davlatlar holati: id → CountryState (pastdagi addCountry). */
+    this.countries = {};
+    this.events = new EventBus();
+    this.nextId = 1;
+    this.over = false;
+    this.winner = null;
+  }
+
+  /** Davlatni dunyoga qo'shadi. */
+  addCountry(id, config, controller = null) {
+    this.countries[id] = {
+      id,
+      config,
+      controller,
+      money: START_MONEY,
+      alive: true,
+      score: 0,
+      wells: 0, // egallangan quduqlar soni (Yadro har tik hisoblaydi)
+      armyValue: 0, // tirik birliklar narxlari yig'indisi
+      killValue: 0, // yo'q qilingan dushman birlik va binolari qiymati
+      abilityCooldown: 0, // qobiliyat qayta tiklanishigacha qolgan tiklar
+      decor: [], // bazadagi bezaklar, xarita koordinatasida
+    };
+    return this.countries[id];
+  }
+
+  /**
+   * Yangi entity qo'shadi: id beradi, prevX/prevY ni to'ldiradi.
+   * Faqat createUnit (units) va createBuilding (economy) chaqiradi.
+   */
+  addEntity(fields) {
+    const id = this.nextId++;
+    const entity = {
+      lastAttackerId: null,
+      lastAttackerOwner: null,
+      effects: {},
+      ...fields,
+      id,
+      prevX: fields.x,
+      prevY: fields.y,
+    };
+    this.entities.set(id, entity);
+    return entity;
+  }
+
+  /** Entity'ni id bo'yicha olish (yo'q bo'lsa undefined). */
+  getEntity(id) {
+    return this.entities.get(id);
+  }
+
+  /** Entity'ni o'chirish (binoning plitkalarini ham bo'shatadi). Hodisa chiqarmaydi. */
+  removeEntity(id) {
+    const e = this.entities.get(id);
+    if (!e) return;
+    if (e.kind === 'building') this.grid.release(e.tx, e.ty, e.w, e.h, e.id);
+    this.entities.delete(id);
+  }
+
+  /** Davlatning tirik birliklari. */
+  unitsOf(owner) {
+    const out = [];
+    for (const e of this.entities.values()) if (e.kind === 'unit' && e.owner === owner) out.push(e);
+    return out;
+  }
+
+  /** Davlatning binolari. */
+  buildingsOf(owner) {
+    const out = [];
+    for (const e of this.entities.values()) if (e.kind === 'building' && e.owner === owner) out.push(e);
+    return out;
+  }
+
+  /** Hodisa chiqarish: tick maydoni avtomatik qo'shiladi. */
+  emit(name, payload) {
+    this.events.emit(name, { tick: this.tick, ...payload });
+  }
+}

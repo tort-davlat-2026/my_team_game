@@ -1,0 +1,224 @@
+// constants.js — o'yindagi BARCHA raqamlar shu yerda (egasi: Savron).
+// Boshqa fayllarda "sehrli raqam" yozilmaydi: shu yerdan import qilinadi.
+// O'zgartirish faqat Savronning PR'i orqali (balans raqamlari — jamoa kelishuvi bilan).
+
+// ---------------------------------------------------------------------------
+// Davlatlar
+// ---------------------------------------------------------------------------
+
+/** Davlat ID'lari. Tartib muhim: buyruqlar va hisob-kitob shu tartibda yuradi. */
+export const COUNTRY_IDS = Object.freeze(['usa', 'russia', 'britain', 'uzbekistan']);
+
+/** Har davlat bazasining burchagi: o'ngdagilar x bo'yicha, pastdagilar y bo'yicha aks ettiriladi. */
+export const CORNERS = Object.freeze({
+  usa: Object.freeze({ flipX: false, flipY: false }), // shimoli-g'arb (chap-yuqori)
+  russia: Object.freeze({ flipX: true, flipY: false }), // shimoli-sharq (o'ng-yuqori)
+  britain: Object.freeze({ flipX: false, flipY: true }), // janubi-g'arb (chap-past)
+  uzbekistan: Object.freeze({ flipX: true, flipY: true }), // janubi-sharq (o'ng-past)
+});
+
+// ---------------------------------------------------------------------------
+// Vaqt
+// ---------------------------------------------------------------------------
+
+/** Simulyatsiya soniyasiga 10 tik. */
+export const TICKS_PER_SECOND = 10;
+/** Bitta tik necha millisekund. */
+export const TICK_MS = 1000 / TICKS_PER_SECOND;
+/** O'yinning eng uzun davomiyligi: 25 daqiqa. */
+export const MAX_GAME_SECONDS = 25 * 60;
+/** 25 daqiqa = 15000 tik. Shundan keyin ochko bo'yicha g'olib. */
+export const MAX_GAME_TICKS = MAX_GAME_SECONDS * TICKS_PER_SECOND;
+
+// ---------------------------------------------------------------------------
+// Xarita
+// ---------------------------------------------------------------------------
+
+/** 1 plitka necha piksel. */
+export const TILE_SIZE = 32;
+/** Xarita 96×96 plitka. */
+export const MAP_TILES = 96;
+/** Xarita kengligi piksellarda (3072). */
+export const MAP_PX = MAP_TILES * TILE_SIZE;
+/** Baza hududi burchakda 24×24 plitka. Mahalliy koordinata 0..23. */
+export const BASE_SIZE = 24;
+
+/** Plitka turlari (grid.terrain qiymatlari). */
+export const TERRAIN = Object.freeze({
+  GRASS: 0, // o'tsa bo'ladi
+  WATER: 1, // ko'l, o'tib bo'lmaydi
+  FOREST: 2, // o'rmon, o'tib bo'lmaydi
+});
+
+/** Xarita yaratish sozlamalari (MapGen). */
+export const MAPGEN = Object.freeze({
+  LAKE_RADIUS: 7, // markaziy ko'l radiusi (plitka)
+  FOREST_CLUSTERS_PER_QUADRANT: 9, // har chorakda o'rmon bo'laklari soni
+  FOREST_CLUSTER_MIN: 10, // bitta bo'lakdagi eng kam plitka
+  FOREST_CLUSTER_MAX: 26, // bitta bo'lakdagi eng ko'p plitka
+  BASE_CLEAR_MARGIN: 3, // baza atrofida o'rmonsiz chiziq (plitka)
+  WELLS_PER_QUADRANT: 2, // har chorakda 2 quduq → jami 8
+  WELL_CLEAR_RADIUS: 2, // quduq atrofi bo'sh (plitka)
+  WELL_MIN_DIST_FROM_BASE: 8, // quduq baza hududidan kamida shuncha uzoqda
+  WELL_MIN_DIST_FROM_LAKE: 3, // quduq ko'l chetidan kamida shuncha uzoqda
+  WELL_MIN_DIST_BETWEEN: 8, // bir chorakdagi 2 quduq orasidagi masofa
+  CENTER_CORRIDOR: 2, // xarita o'rta chiziqlari bo'ylab o'rmonsiz yo'lak (plitka)
+  MAX_ATTEMPTS: 30, // yaroqli xarita chiqmasa, qayta urinishlar soni
+});
+
+/** Jami neft quduqlari. */
+export const WELL_COUNT = MAPGEN.WELLS_PER_QUADRANT * 4;
+
+// ---------------------------------------------------------------------------
+// Iqtisod
+// ---------------------------------------------------------------------------
+
+/** Boshlang'ich pul. */
+export const START_MONEY = 300;
+/** Shtab har soniyada beradigan pul. */
+export const HQ_INCOME_PER_SEC = 4;
+/** Egallangan quduq har soniyada beradigan pul. */
+export const WELL_INCOME_PER_SEC = 2;
+/** Quduqni egallash uchun piyoda shu masofada turishi kerak (plitka). */
+export const WELL_CAPTURE_RADIUS = 2;
+/** Quduqni egallash uchun shuncha soniya turish kerak (yaqinda dushman bo'lmasa). */
+export const WELL_CAPTURE_SECONDS = 8;
+/** Bino faqat shtab yoki o'z binosidan shu radiusda quriladi (plitka). */
+export const BUILD_RADIUS = 10;
+/** Qurilish vaqti = narx ÷ 20 soniya. */
+export const BUILD_TIME_DIVISOR = 20;
+/** Bekor qilingan ishlab chiqarishda qaytariladigan ulush (1 = to'liq). */
+export const CANCEL_REFUND_RATIO = 1;
+/** Bitta binoning navbatidagi eng ko'p birlik. */
+export const PRODUCTION_QUEUE_MAX = 5;
+
+// ---------------------------------------------------------------------------
+// Binolar (asosiy qiymatlar). w,h — plitkalarda.
+// ---------------------------------------------------------------------------
+
+export const BUILDING_TYPES = Object.freeze(['hq', 'barracks', 'factory', 'tower', 'wall']);
+
+export const BUILDING_STATS = Object.freeze({
+  hq: Object.freeze({ cost: 0, hp: 2000, w: 4, h: 4, produces: Object.freeze([]) }),
+  barracks: Object.freeze({ cost: 150, hp: 600, w: 3, h: 3, produces: Object.freeze(['infantry']) }),
+  factory: Object.freeze({ cost: 300, hp: 900, w: 4, h: 3, produces: Object.freeze(['tank', 'artillery']) }),
+  tower: Object.freeze({ cost: 120, hp: 500, w: 2, h: 2, produces: Object.freeze([]), damage: 12, range: 6 }),
+  wall: Object.freeze({ cost: 10, hp: 200, w: 1, h: 1, produces: Object.freeze([]) }),
+});
+
+// ---------------------------------------------------------------------------
+// Birliklar (asosiy qiymatlar). damage — soniyasiga, range/speed — plitkada.
+// buildTime — soniyada. archetype: 'infantry' (piyoda) yoki 'vehicle' (texnika).
+// ---------------------------------------------------------------------------
+
+export const UNIT_TYPES = Object.freeze(['infantry', 'tank', 'artillery', 'special']);
+
+export const UNIT_STATS = Object.freeze({
+  infantry: Object.freeze({ cost: 50, hp: 100, damage: 10, range: 4, speed: 1.6, buildTime: 5, archetype: 'infantry' }),
+  tank: Object.freeze({ cost: 200, hp: 450, damage: 35, range: 5, speed: 1.2, buildTime: 12, archetype: 'vehicle' }),
+  artillery: Object.freeze({
+    cost: 250, hp: 200, damage: 60, range: 9, speed: 0.9, buildTime: 15, archetype: 'vehicle',
+    minRange: 3, // 3 plitkadan yaqinga otolmaydi
+    splash: 1, // 1 plitka radiusga zarar
+  }),
+});
+
+/** Zarar ko'paytuvchilari. */
+export const DAMAGE_MULTIPLIERS = Object.freeze({
+  TANK_VS_INFANTRY: 1.5, // tank piyodaga +50%
+  INFANTRY_VS_VEHICLE: 0.5, // piyoda texnikaga −50%
+  ARTILLERY_VS_BUILDING: 1.5, // artilleriya binolarga +50%
+});
+
+/** Bir davlatda bir vaqtda eng ko'p birlik. */
+export const UNIT_CAP = 60;
+/** Tiqilib qolgan birlik shuncha soniyadan keyin yo'lni qayta hisoblaydi. */
+export const REPATH_SECONDS = 3;
+
+// ---------------------------------------------------------------------------
+// Ochko va g'alaba
+// ---------------------------------------------------------------------------
+
+/** Har bir egallangan quduq uchun ochko. */
+export const WELL_SCORE = 50;
+
+// ---------------------------------------------------------------------------
+// Balans tizimi (validateCountry, costFormula)
+// ---------------------------------------------------------------------------
+
+export const BALANCE = Object.freeze({
+  POINT_BUDGET: 8, // har davlatda 8 ball
+  MOD_MIN: -20, // modifier eng kami (%)
+  MOD_MAX: 20, // modifier eng ko'pi (%)
+  MOD_STEP: 5, // modifier qadami (%) — 1 ball
+  MODIFIABLE_UNITS: Object.freeze(['infantry', 'tank', 'artillery']),
+  MODIFIABLE_STATS: Object.freeze(['hp', 'damage', 'speed', 'range', 'cost']),
+  SPECIAL_POWER_MAX_RATIO: 1.6, // maxsus birlik kuchi ≤ tank × 1.6
+  SPECIAL_ARCHETYPES: Object.freeze(['infantry', 'vehicle']),
+  SPECIAL_PRODUCED_AT: Object.freeze(['barracks', 'factory']),
+});
+
+/** Davlat emblemi uchun ruxsat etilgan shakllar (MapRenderer/HUD chizadi). */
+export const EMBLEMS = Object.freeze(['star', 'shield', 'crown', 'cotton', 'circle']);
+
+// ---------------------------------------------------------------------------
+// Maxsus qobiliyatlar (5 ta shablon). [min, max] — ruxsat etilgan oraliq.
+// ---------------------------------------------------------------------------
+
+export const ABILITY_TYPES = Object.freeze(['airStrike', 'freeze', 'camouflage', 'mobilize', 'fortify']);
+
+export const ABILITY_TEMPLATES = Object.freeze({
+  airStrike: Object.freeze({ radius: [2, 4], damage: [100, 250], delaySeconds: 3 }),
+  freeze: Object.freeze({ radius: [3, 5], slow: [30, 60], duration: [5, 10] }),
+  camouflage: Object.freeze({ units: [5, 15], duration: [8, 15] }),
+  mobilize: Object.freeze({ soldiers: [4, 10] }),
+  fortify: Object.freeze({ repair: [20, 50], armor: [20, 40], duration: 10 }),
+});
+
+/** Qobiliyat qayta tiklanishining eng kam vaqti (soniya). */
+export const ABILITY_MIN_COOLDOWN_SECONDS = 60;
+
+// ---------------------------------------------------------------------------
+// Boshlang'ich baza qoidalari (base.js)
+// ---------------------------------------------------------------------------
+
+export const BASE_RULES = Object.freeze({
+  HQ_COUNT: 1,
+  BARRACKS_COUNT: 1,
+  TOWER_COUNT: 2,
+  MAX_WALLS: 40,
+  MIN_GATES: 2, // markazga kamida 2 chiqish yo'li
+  GATE_WIDTH: 3, // har biri kamida 3 plitka keng
+});
+
+/** Bezak (decor) turlari — faqat chiziladi, o'yinga ta'sir qilmaydi, plitkani band qilmaydi. */
+export const DECOR_KINDS = Object.freeze(['emblemPole', 'helipad', 'tree', 'rock', 'sandbags', 'crates']);
+
+// ---------------------------------------------------------------------------
+// Ko'rinish (view) raqamlari — o'yin qoidasi emas, lekin raqamlar bir joyda turadi
+// ---------------------------------------------------------------------------
+
+export const VIEW = Object.freeze({
+  SPEED_OPTIONS: Object.freeze([1, 2, 5, 10]), // tezlik tugmalari
+  MAX_STEPS_PER_FRAME: 40, // bir kadrda eng ko'p tik (sekin kompyuterda qotib qolmaslik uchun)
+  ZOOM_MIN: 0.5,
+  ZOOM_MAX: 2,
+  ZOOM_STEP: 0.1, // g'ildirak bir marta aylanganda
+  PAN_SPEED: 900, // kamera tezligi, px/soniya (zoom 1 da)
+  EDGE_SCROLL_MARGIN: 12, // ekran chetidan necha px ichida kamera suriladi
+  RESULT_DELAY_MS: 1500, // o'yin tugagach natija sahnasigacha kutish
+});
+
+/** Ranglar (hex son ko'rinishida, Phaser uchun). Davlat ranglari config.js da. */
+export const COLORS = Object.freeze({
+  BACKGROUND: 0x10141c,
+  GRASS: 0x4d7c3a,
+  GRASS_ALT: 0x557f40, // shaxmat naqshi uchun
+  WATER: 0x2f6fa8,
+  WATER_EDGE: 0x24598a,
+  FOREST: 0x2c5a2a,
+  FOREST_DARK: 0x1f4520,
+  WELL: 0x1b1b1b,
+  WELL_NEUTRAL: 0x9ca3af,
+  TEXT: 0xe5e7eb,
+});

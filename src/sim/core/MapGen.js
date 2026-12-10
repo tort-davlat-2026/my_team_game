@@ -1,0 +1,163 @@
+// MapGen.js — urug'dan simmetrik xarita yaratish (egasi: Savron).
+// Bitta chorak (shimoli-g'arb, 48×48) yaratiladi va 4 tomonga aks ettiriladi:
+// markazda ko'l, o'rmon bo'laklari, 8 neft qudug'i, 4 burchakda 24×24 bo'sh baza hududi.
+import { Rng } from './Rng.js';
+import { MAP_TILES, BASE_SIZE, TERRAIN, MAPGEN, COUNTRY_IDS, CORNERS } from './constants.js';
+
+const HALF = MAP_TILES / 2; // 48 — bitta chorak o'lchami
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+/**
+ * Xarita yaratadi.
+ * @param {number} seed
+ * @returns {{seed:number, terrain:Uint8Array, wells:{id:number, tx:number, ty:number}[]}}
+ */
+export function generateMap(seed) {
+  const rng = new Rng(seed);
+  for (let attempt = 0; attempt < MAPGEN.MAX_ATTEMPTS; attempt++) {
+    const quarter = buildQuarter(rng, true);
+    if (!quarter) continue;
+    const map = mirror(seed, quarter);
+    if (isConnected(map)) return map;
+  }
+  // Juda kam uchraydigan holat: o'rmonsiz xarita doim yaroqli
+  const quarter = buildQuarter(rng, false);
+  return mirror(seed, quarter);
+}
+
+/** Chorakdagi plitka ko'lmi (markaz — xaritaning (48,48) nuqtasi). */
+function lakeDistance(x, y) {
+  const dx = x + 0.5 - HALF;
+  const dy = y + 0.5 - HALF;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+/** Bu plitkaga o'rmon qo'yish mumkinmi (baza atrofi va o'rta yo'laklar bo'sh qoladi). */
+function forestAllowed(x, y) {
+  const baseEdge = BASE_SIZE + MAPGEN.BASE_CLEAR_MARGIN;
+  if (x < baseEdge && y < baseEdge) return false;
+  if (x >= HALF - MAPGEN.CENTER_CORRIDOR || y >= HALF - MAPGEN.CENTER_CORRIDOR) return false;
+  return true;
+}
+
+/** Bitta chorakni yaratadi. withForest=false bo'lsa o'rmonsiz. */
+function buildQuarter(rng, withForest) {
+  const t = new Uint8Array(HALF * HALF); // hammasi o't (0)
+  const idx = (x, y) => y * HALF + x;
+
+  // 1) Ko'l
+  for (let y = 0; y < HALF; y++) {
+    for (let x = 0; x < HALF; x++) {
+      if (lakeDistance(x, y) < MAPGEN.LAKE_RADIUS) t[idx(x, y)] = TERRAIN.WATER;
+    }
+  }
+
+  // 2) O'rmon bo'laklari (tasodifiy yurish)
+  if (withForest) {
+    for (let k = 0; k < MAPGEN.FOREST_CLUSTERS_PER_QUADRANT; k++) {
+      let x = rng.int(0, HALF - 1);
+      let y = rng.int(0, HALF - 1);
+      const size = rng.int(MAPGEN.FOREST_CLUSTER_MIN, MAPGEN.FOREST_CLUSTER_MAX);
+      for (let s = 0; s < size; s++) {
+        if (forestAllowed(x, y) && t[idx(x, y)] === TERRAIN.GRASS) t[idx(x, y)] = TERRAIN.FOREST;
+        const [dx, dy] = rng.pick(DIRS);
+        x = Math.min(HALF - 1, Math.max(0, x + dx));
+        y = Math.min(HALF - 1, Math.max(0, y + dy));
+      }
+    }
+  }
+
+  // 3) Quduqlar
+  const wells = [];
+  const r = MAPGEN.WELL_CLEAR_RADIUS;
+  const maxCoord = HALF - 1 - r - 1; // aks ettirilgan quduq bilan tegmasligi uchun
+  for (let w = 0; w < MAPGEN.WELLS_PER_QUADRANT; w++) {
+    let placed = false;
+    for (let tries = 0; tries < 300 && !placed; tries++) {
+      const x = rng.int(r, maxCoord);
+      const y = rng.int(r, maxCoord);
+      const distFromBase = Math.max(x - (BASE_SIZE - 1), y - (BASE_SIZE - 1));
+      if (distFromBase < MAPGEN.WELL_MIN_DIST_FROM_BASE) continue;
+      if (lakeDistance(x, y) - MAPGEN.LAKE_RADIUS < MAPGEN.WELL_MIN_DIST_FROM_LAKE) continue;
+      if (wells.some((o) => Math.hypot(o.tx - x, o.ty - y) < MAPGEN.WELL_MIN_DIST_BETWEEN)) continue;
+      wells.push({ tx: x, ty: y });
+      placed = true;
+    }
+    if (!placed) return null; // bu urinish yaroqsiz
+  }
+
+  // Quduq atrofidagi o'rmonni tozalaymiz
+  for (const wl of wells) {
+    for (let y = wl.ty - r; y <= wl.ty + r; y++) {
+      for (let x = wl.tx - r; x <= wl.tx + r; x++) {
+        if (x >= 0 && y >= 0 && x < HALF && y < HALF && t[idx(x, y)] === TERRAIN.FOREST) {
+          t[idx(x, y)] = TERRAIN.GRASS;
+        }
+      }
+    }
+  }
+  return { terrain: t, wells };
+}
+
+/** Chorakni 4 tomonga aks ettirib, to'liq xarita yasaydi. */
+function mirror(seed, quarter) {
+  const terrain = new Uint8Array(MAP_TILES * MAP_TILES);
+  const last = MAP_TILES - 1;
+  for (let y = 0; y < HALF; y++) {
+    for (let x = 0; x < HALF; x++) {
+      const v = quarter.terrain[y * HALF + x];
+      terrain[y * MAP_TILES + x] = v;
+      terrain[y * MAP_TILES + (last - x)] = v;
+      terrain[(last - y) * MAP_TILES + x] = v;
+      terrain[(last - y) * MAP_TILES + (last - x)] = v;
+    }
+  }
+  // Quduqlar: har davlat burchagi tartibida (COUNTRY_IDS), id 0..7
+  const wells = [];
+  for (const country of COUNTRY_IDS) {
+    const c = CORNERS[country];
+    for (const w of quarter.wells) {
+      wells.push({
+        id: wells.length,
+        tx: c.flipX ? last - w.tx : w.tx,
+        ty: c.flipY ? last - w.ty : w.ty,
+      });
+    }
+  }
+  return { seed, terrain, wells };
+}
+
+/** Har bazadan har quduqqa va boshqa bazalarga yo'l bormi (BFS, relyef bo'yicha). */
+export function isConnected(map) {
+  const reach = floodFrom(map.terrain, Math.floor(BASE_SIZE / 2), Math.floor(BASE_SIZE / 2));
+  const at = (x, y) => reach[y * MAP_TILES + x] === 1;
+  const last = MAP_TILES - 1;
+  const mid = Math.floor(BASE_SIZE / 2);
+  // Simmetriya tufayli bitta bazadan tekshirish yetarli, lekin 4 bazani ham tekshiramiz
+  const baseCenters = [[mid, mid], [last - mid, mid], [mid, last - mid], [last - mid, last - mid]];
+  if (!baseCenters.every(([x, y]) => at(x, y))) return false;
+  return map.wells.every((w) => at(w.tx, w.ty));
+}
+
+/** Relyef bo'yicha toshqin to'ldirish: yetib boriladigan plitkalar = 1. */
+export function floodFrom(terrain, sx, sy) {
+  const reach = new Uint8Array(MAP_TILES * MAP_TILES);
+  if (terrain[sy * MAP_TILES + sx] !== TERRAIN.GRASS) return reach;
+  const queue = [sy * MAP_TILES + sx];
+  reach[queue[0]] = 1;
+  for (let head = 0; head < queue.length; head++) {
+    const i = queue[head];
+    const x = i % MAP_TILES;
+    const y = (i - x) / MAP_TILES;
+    for (const [dx, dy] of DIRS) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= MAP_TILES || ny >= MAP_TILES) continue;
+      const ni = ny * MAP_TILES + nx;
+      if (reach[ni] || terrain[ni] !== TERRAIN.GRASS) continue;
+      reach[ni] = 1;
+      queue.push(ni);
+    }
+  }
+  return reach;
+}
