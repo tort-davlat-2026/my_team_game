@@ -18,6 +18,8 @@ Repo: https://github.com/tort-davlat-2026/my_team_game
 
 1. Shu papka bo'sh bo'lsa: git clone https://github.com/tort-davlat-2026/my_team_game.git .
    Repo allaqachon bor bo'lsa: git pull origin main.
+   Papkada faqat .claude/settings.local.json bo'lsa (clone "not an empty directory" desa):
+   git init, git remote add origin <repo>, git fetch origin, git checkout -b main --track origin/main.
 2. .claude/skills/jamoa-ishi/SKILL.md ni to'liq o'qi.
 3. Skillning 2-bo'limi bo'yicha meni sozla: GitHub akkauntim, gh, commit emaili.
    Login kerak bo'lsa, menga ayt - o'zim kiraman.
