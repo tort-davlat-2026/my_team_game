@@ -4,7 +4,8 @@ import globals from 'globals';
 // ESLint "flat" sozlamasi
 export default [
   {
-    ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'public/**'],
+    // .claude/ — o'qituvchining hook va skill fayllari (o'yin kodi emas, o'z tekshiruvi bor)
+    ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'public/**', '.claude/**'],
   },
   js.configs.recommended,
   {
