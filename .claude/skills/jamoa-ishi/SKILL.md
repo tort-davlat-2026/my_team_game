@@ -166,6 +166,15 @@ Keyin:
 ⛔ Kod yozmaymiz: kontrakt yo'q, taxmin bilan yozilgan kod keyin qayta yozilib qoladi
 ```
 
+**Telegram boti.** Jamoa guruhida bot bor (`.github/workflows/jamoa-bot.yml`). U har kuni 09:00 va 17:00 da
+har bir a'zoga ismi bilan (o'qituvchi - Mashrab) vazifalar ro'yxatini va Claude'ga yuboriladigan tayyor
+prompt'ni yozadi; har 10 daqiqada yangi yoki yopilgan ishni, merge bo'lganini xabar qiladi. Guruhda buyruqlar:
+`/holat`, `/<ism>` (masalan `/sardor`, `/mashrab`), `/lugat`, `/yordam`. Bot prompt'i "Men <ism>." bilan boshlanadi -
+bu faqat eslatma: kimligini baribir 3-bo'limdagi tekshiruv bilan aniqla. O'quvchi botdan prompt'ni nusxalab yuborsa, uni odatdagi
+so'rov kabi bajar: avval shu 3-bo'lim tekshiruvi, keyin prompt'dagi ish. Bot xabari GitHub holatidan
+avtomatik tuzilgan, u eskirgan bo'lishi mumkin: harakatdan oldin holatni o'zing tekshir (masalan, PR allaqachon
+merge bo'lgan bo'lsa, o'quvchiga ayt). Bot kodi o'qituvchiniki: uni o'zgartirish kerak bo'lsa - SKILL-TAKLIF.
+
 ---
 
 ## 4. O'rgatuvchi rejim: har harakatni qanday ko'rsatish
@@ -357,7 +366,7 @@ Savron: skelet + CONTRACTS.md + stub'lar (0-bosqich) --+                    |
 | Salohiddin | `src/sim/economy/`, `src/sim/balance/`, `tools/validate.js`, `src/view/BuildingRenderer.js`, `src/view/BuildMenu.js`, `src/countries/britain/` |
 | Fozil | `src/sim/ai/`, `src/view/HUD.js`, `Minimap.js`, `StatsPanel.js`, `MenuScene.js`, `ResultScene.js`, `tools/tournament.js`, `public/tournament-results.json`, `.github/workflows/`, `src/countries/uzbekistan/` |
 | Hamma | `PROGRESS.md`, `tests/` (o'z moduli testlari), `jurnal/<o'z ismi>.md` (faqat o'ziniki!) |
-| O'qituvchi | `CLAUDE.md`, `docs/`, `.claude/`, `jurnal/README.md` |
+| O'qituvchi | `CLAUDE.md`, `docs/`, `.claude/`, `jurnal/README.md`, `.github/jamoa-bot/`, `.github/workflows/jamoa-bot.yml` (Telegram boti; Fozil ham o'zgartirmaydi) |
 
 ---
 

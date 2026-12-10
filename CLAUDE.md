@@ -92,6 +92,7 @@ ISHLASH QOIDALARI
 | `PROGRESS.md` | Kundalik holat (1 qatorlik xulosa) | Hamma, har qadamdan keyin |
 | `jurnal/<ism>.md` | Har a'zoning batafsil ish daftari: nima qildi, kimga ta'siri, qanday davom ettirish | Faqat o'zi; hamma o'qiydi |
 | `.claude/skills/jamoa-ishi/` | Jamoa ishi tartibi: akkaunt, bosqichlar, kutish, git, review, xatolar | O'qituvchi |
+| `.github/jamoa-bot/`, `.github/workflows/jamoa-bot.yml` | Telegram boti: kuniga 2 marta har a'zoga vazifa va tayyor prompt | O'qituvchi |
 | `.claude/hooks/`, `.claude/settings.json` | Qo'riqchi: noto'g'ri akkaunt, main'ga push, begona fayl, xavfli buyruqlarni to'xtatadi | O'qituvchi |
 
 ## 5. Sayt va natija

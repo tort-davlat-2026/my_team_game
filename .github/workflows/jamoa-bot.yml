@@ -1,0 +1,83 @@
+# Jamoa boti (egasi: o'qituvchi): Telegram guruhiga kim nima qilishi kerakligini yozadi. 24/7 ishlaydi.
+# Kod: .github/jamoa-bot/bot.mjs. Token va guruh ID faqat GitHub Secrets'da:
+#   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID  (Settings -> Secrets and variables -> Actions)
+#
+# Rejimlar:
+#   poll   - har 10 daqiqada: guruhdagi /holat, /savron ... buyruqlariga javob, faqat YANGI vazifalarni yozish
+#   digest - 09:00 va 17:00 (Toshkent) va qo'lda: hamma uchun to'liq hisobot
+#   event  - PR main'ga qo'shilganda darhol xabar
+#
+# XAVFSIZLIK: pull_request_target asosiy branch'dagi kodni ishga tushiradi, PR'dagi kodni emas.
+# PR kodi hech qachon checkout qilinmaydi, shuning uchun PR orqali tokenni o'g'irlab bo'lmaydi.
+name: Jamoa boti
+
+on:
+  schedule:
+    - cron: '*/10 * * * *' # poll: har 10 daqiqada
+    - cron: '0 4 * * *'    # digest: 09:00 Toshkent
+    - cron: '0 12 * * *'   # digest: 17:00 Toshkent
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'digest - to''liq hisobot, poll - tekshiruv'
+        type: choice
+        options: [digest, poll]
+        default: digest
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+  checks: read
+
+concurrency:
+  group: jamoa-bot
+  cancel-in-progress: false
+
+jobs:
+  xabar:
+    name: Telegram xabari
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Bot kodini olish (faqat main)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/jamoa-bot
+          persist-credentials: false
+
+      # Oldingi tekshiruvda qaysi vazifalar bo'lganini eslab qolish (bir narsa qayta-qayta yozilmasin)
+      - name: Bot holatini tiklash
+        uses: actions/cache/restore@v4
+        with:
+          path: .bot-state
+          key: jamoa-bot-state-${{ github.run_id }}
+          restore-keys: jamoa-bot-state-
+
+      - name: Xabar yuborish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BOT_MODE: >-
+            ${{ github.event_name == 'pull_request_target' && 'event'
+              || github.event_name == 'workflow_dispatch' && inputs.mode
+              || github.event.schedule == '*/10 * * * *' && 'poll'
+              || 'digest' }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "::warning::TELEGRAM_BOT_TOKEN yoki TELEGRAM_CHAT_ID secret'i yo'q - xabar yuborilmadi."
+            exit 0
+          fi
+          echo "Rejim: $BOT_MODE"
+          node .github/jamoa-bot/bot.mjs
+
+      - name: Bot holatini saqlash
+        if: always() && hashFiles('.bot-state/state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .bot-state
+          key: jamoa-bot-state-${{ github.run_id }}
