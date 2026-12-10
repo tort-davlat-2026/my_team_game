@@ -3,12 +3,12 @@
 #   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID  (Settings -> Secrets and variables -> Actions)
 #
 # Rejimlar:
-#   poll   - har 10 daqiqada: guruhdagi /holat, /savron ... buyruqlariga javob, faqat YANGI vazifalarni yozish
+#   poll   - har 10 daqiqada: guruhdagi /holat, /savron ... buyruqlariga javob; main'ga qo'shilgan PR'lar,
+#            yangi va yopilgan ishlar haqida xabar
 #   digest - 09:00 va 17:00 (Toshkent) va qo'lda: hamma uchun to'liq hisobot
-#   event  - PR main'ga qo'shilganda darhol xabar
 #
-# XAVFSIZLIK: pull_request_target asosiy branch'dagi kodni ishga tushiradi, PR'dagi kodni emas.
-# PR kodi hech qachon checkout qilinmaydi, shuning uchun PR orqali tokenni o'g'irlab bo'lmaydi.
+# XAVFSIZLIK: workflow PR hodisalariga bog'lanmagan - faqat jadval va qo'lda ishga tushadi va doim
+# main'dagi kodni ishlatadi. Shuning uchun PR orqali bot kodini o'zgartirib, tokenni o'g'irlab bo'lmaydi.
 name: Jamoa boti
 
 on:
@@ -23,8 +23,6 @@ on:
         type: choice
         options: [digest, poll]
         default: digest
-  pull_request_target:
-    types: [closed]
 
 permissions:
   contents: read
@@ -63,8 +61,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           BOT_MODE: >-
-            ${{ github.event_name == 'pull_request_target' && 'event'
-              || github.event_name == 'workflow_dispatch' && inputs.mode
+            ${{ github.event_name == 'workflow_dispatch' && inputs.mode
               || github.event.schedule == '*/10 * * * *' && 'poll'
               || 'digest' }}
         run: |

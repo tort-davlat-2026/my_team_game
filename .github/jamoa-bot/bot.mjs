@@ -4,11 +4,12 @@
 //
 // Rejimlar (BOT_MODE):
 //   poll   - har 10 daqiqada (24/7): guruhdagi buyruqlarga javob (/holat, /savron, /lugat ...)
-//            va faqat YANGI paydo bo'lgan yoki YOPILGAN ishlarni yozish (holat .bot-state/ da, Actions cache)
+//            va main'ga qo'shilgan PR'lar, YANGI paydo bo'lgan va YOPILGAN ishlarni yozish
+//            (holat .bot-state/ da, Actions cache)
 //   digest - to'liq hisobot: har a'zoga alohida xabar (kuniga 2 marta va qo'lda)
-//   event  - PR main'ga qo'shilganda darhol xabar
+// PR hodisalariga (pull_request_target) bog'lanmagan: xavfsizroq va ishonchliroq, merge'ni poll aniqlaydi.
 // Muhit: GITHUB_TOKEN, GITHUB_REPOSITORY, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
-//        GITHUB_EVENT_NAME, GITHUB_EVENT_PATH, DRY_RUN=1 (yubormasdan konsolga chiqarish),
+//        DRY_RUN=1 (yubormasdan konsolga chiqarish),
 //        BOT_STATE_FILE (holat fayli; sinovda boshqa joy berish mumkin).
 // MUHIM: token hech qachon kodga yoki log'ga yozilmaydi - faqat GitHub Secrets'da.
 
@@ -156,10 +157,10 @@ function loadState() {
     return null;
   }
 }
-function saveState(tasks) {
+function saveState(tasks, mergeAt) {
   if (DRY && !process.env.BOT_STATE_FILE) return; // sinovda faqat aniq fayl berilsa yoziladi
   mkdirSync(dirname(STATE_FILE), { recursive: true });
-  writeFileSync(STATE_FILE, JSON.stringify({ v: STATE_VERSION, at: new Date(NOW).toISOString(), tasks }));
+  writeFileSync(STATE_FILE, JSON.stringify({ v: STATE_VERSION, at: new Date(NOW).toISOString(), mergeAt: mergeAt || new Date(NOW).toISOString(), tasks }));
 }
 
 // ---------- Oxirgi harakatni oddiy tilda tasvirlash ----------
@@ -559,11 +560,21 @@ async function poll() {
   const prev = loadState();
   if (!prev) {
     console.log('Birinchi ishga tushish: holat saqlandi, xabar yuborilmadi');
-    saveState(now);
+    saveState(now, new Date(NOW).toISOString());
     return;
   }
 
   let sent = 0;
+  // Oxirgi tekshiruvdan beri main'ga qo'shilgan PR'lar (eng eskisidan boshlab)
+  const mergeAt = prev.mergeAt || prev.at;
+  const closed = await gh('/pulls?state=closed&sort=updated&direction=desc&per_page=30');
+  const merged = closed.filter((p) => p.merged_at && p.merged_at > mergeAt).sort((a, b) => a.merged_at.localeCompare(b.merged_at));
+  for (const p of merged) {
+    await send(mergeMessage(await gh(`/pulls/${p.number}`)));
+    sent++;
+  }
+  const newMergeAt = [mergeAt, ...merged.map((p) => p.merged_at)].sort().at(-1);
+
   // Yangi ishlar - har odamga alohida, ismi bilan
   for (const m of ALL) {
     const before = prev.tasks[m.ism] || {};
@@ -584,35 +595,30 @@ async function poll() {
     sent++;
   }
   if (!sent) console.log("O'zgarish yo'q");
-  saveState(now);
+  saveState(now, newMergeAt);
 }
 
-// ---------- Hodisa: PR main'ga qo'shildi ----------
-async function event() {
-  const name = process.env.GITHUB_EVENT_NAME;
-  const ev = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-  if (name === 'pull_request_target' && ev.action === 'closed' && ev.pull_request?.merged) {
-    const pr = ev.pull_request;
-    const by = pr.merged_by?.login || pr.user.login;
-    await send([
+// ---------- PR main'ga qo'shilgani haqida xabar (poll aniqlaydi) ----------
+function mergeMessage(pr) {
+  const by = pr.merged_by?.login || pr.user.login;
+  return [
       `🎉 <b>${esc(nameOf(by))}</b> ${prLink(pr.number)} ni main'ga qo'shdi (${fmt(pr.merged_at || NOW)})`,
       `«${esc(pr.title)}» - muallif: <b>${esc(nameOf(pr.user.login))}</b>`,
       '',
       "📖 <i>Loyihaning asosiy nusxasi (main) yangilandi. Kompyuteringizdagi nusxa endi eskirgan - uni yangilash kerak.</i>",
       "👉 <b>Hamma</b> (Savron, Sardor, Salohiddin, Fozil): Claude Code'ni oching va shu matnni yuboring:",
       `<pre>${esc(DAILY_PROMPT)}</pre>`,
-    ].join('\n'));
-  } else {
-    console.log(`Hodisa uchun xabar yo'q: ${name}/${ev.action}`);
-  }
+  ].join('\n');
 }
 
 async function digestAndSave() {
+  const prev = loadState();
   const all = await digest();
-  saveState(taskMap(all)); // hisobotdagi ishlar keyingi tekshiruvda qayta "yangi" bo'lmasin
+  // hisobotdagi ishlar keyingi tekshiruvda qayta "yangi" bo'lmasin; merge tekshiruvi vaqti o'zgarmaydi
+  saveState(taskMap(all), prev?.mergeAt);
 }
 
-(MODE === 'event' ? event() : MODE === 'poll' ? poll() : digestAndSave()).catch((e) => {
+(MODE === 'poll' ? poll() : digestAndSave()).catch((e) => {
   console.error('Bot xatosi:', e.message);
   process.exit(1);
 });
