@@ -25,7 +25,7 @@ const OWNERS = {
     'src/sim/core/', 'src/view/GameScene.js', 'src/view/MapRenderer.js', 'src/view/CameraControl.js',
     'src/main.js', 'src/countries/index.js', 'src/countries/_template/', 'src/countries/usa/',
     'package.json', 'package-lock.json', 'vite.config.js', 'eslint.config.js', '.eslintrc', '.eslintrc.js',
-    '.eslintrc.json', '.eslintrc.cjs', '.eslintignore', '.nvmrc', '.gitignore', 'index.html', 'README.md',
+    '.eslintrc.json', '.eslintrc.cjs', '.eslintignore', '.nvmrc', '.gitignore', '.gitattributes', 'index.html', 'README.md',
     'CONTRACTS.md', '.github/CODEOWNERS',
   ],
   sardor: ['src/sim/units/', 'src/view/UnitRenderer.js', 'src/view/Selection.js', 'src/countries/russia/'],
@@ -40,7 +40,7 @@ const OWNERS = {
   ],
 };
 const SHARED = ['PROGRESS.md', 'tests/'];
-const TEACHER_ONLY = ['CLAUDE.md', 'docs/', '.claude/', '.gitattributes'];
+const TEACHER_ONLY = ['CLAUDE.md', 'docs/', '.claude/', 'jurnal/README.md'];
 
 const NAMES = { savron: 'Savron', sardor: 'Sardor', salohiddin: 'Salohiddin', fozil: 'Fozil', oqituvchi: "O'qituvchi" };
 

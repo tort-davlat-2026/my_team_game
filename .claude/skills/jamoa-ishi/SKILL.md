@@ -346,12 +346,12 @@ Savron: skelet + CONTRACTS.md + stub'lar (0-bosqich) --+                    |
 
 | Egasi | Fayllar |
 | --- | --- |
-| Savron | `src/sim/core/`, `src/view/GameScene.js`, `MapRenderer.js`, `CameraControl.js`, `src/main.js`, `src/countries/index.js`, `src/countries/_template/`, `src/countries/usa/`, `package.json`, `package-lock.json`, `vite.config.js`, ESLint sozlamasi, `.nvmrc`, `.gitignore`, `index.html`, `README.md`, `CONTRACTS.md`, `.github/CODEOWNERS`. 0-bosqichda barcha stub'lar |
+| Savron | `src/sim/core/`, `src/view/GameScene.js`, `MapRenderer.js`, `CameraControl.js`, `src/main.js`, `src/countries/index.js`, `src/countries/_template/`, `src/countries/usa/`, `package.json`, `package-lock.json`, `vite.config.js`, ESLint sozlamasi, `.nvmrc`, `.gitignore`, `.gitattributes`, `index.html`, `README.md`, `CONTRACTS.md`, `.github/CODEOWNERS`. 0-bosqichda barcha stub'lar |
 | Sardor | `src/sim/units/`, `src/view/UnitRenderer.js`, `src/view/Selection.js`, `src/countries/russia/` |
 | Salohiddin | `src/sim/economy/`, `src/sim/balance/`, `tools/validate.js`, `src/view/BuildingRenderer.js`, `src/view/BuildMenu.js`, `src/countries/britain/` |
 | Fozil | `src/sim/ai/`, `src/view/HUD.js`, `Minimap.js`, `StatsPanel.js`, `MenuScene.js`, `ResultScene.js`, `tools/tournament.js`, `public/tournament-results.json`, `.github/workflows/`, `src/countries/uzbekistan/` |
 | Hamma | `PROGRESS.md`, `tests/` (o'z moduli testlari), `jurnal/<o'z ismi>.md` (faqat o'ziniki!) |
-| O'qituvchi | `CLAUDE.md`, `docs/`, `.claude/`, `.gitattributes`, `jurnal/README.md` |
+| O'qituvchi | `CLAUDE.md`, `docs/`, `.claude/`, `jurnal/README.md` |
 
 ---
 
