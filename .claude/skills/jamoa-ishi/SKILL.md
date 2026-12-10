@@ -42,6 +42,18 @@ bog'lanadi va o'quvchining shaxsiy emaili ochiq repoda ko'rinmaydi.
 `git config --local jamoa.ism` bo'sh bo'lsa, shu bo'limni bajar. To'liq tugamaguncha kod yozma,
 commit ham qilma.
 
+**2.0. Repo klonlanganmi?** (Odatda o'quvchi `docs/BOSHLASH.md` dagi birinchi xabarni yuboradi.)
+```bash
+git rev-parse --is-inside-work-tree     # "true" bo'lishi kerak
+```
+- Papka bo'sh bo'lsa: `git clone https://github.com/tort-davlat-2026/my_team_game.git .`
+  (oxiridagi nuqta "shu papkaga" degani: ichma-ich papka bo'lmasin).
+- Papkada boshqa fayllar bor, lekin repo yo'q bo'lsa: yangi bo'sh papka ochib, o'sha yerga klonlash kerak.
+  Kompyuterdagi bir nechta nusxadan bittasini tanlab, faqat o'shanda ishlash kerak.
+- **Klonlagandan keyin Claude Code'ni shu papkada QAYTA ochish shart** (`/exit`, keyin `claude`). *Nega:*
+  Claude Code skill va qo'riqchini faqat ishga tushganda o'qiydi. Qayta ochilmasa, qo'riqchi ishlamaydi.
+- Claude Code "Bu papkaga ishonasizmi?" deb so'rasa, "Ha" deyiladi. Hook'lar uchun ruxsat so'rasa, ruxsat beriladi.
+
 **2.1. So'ra:** "Siz kimsiz: Savron, Sardor, Salohiddin, Fozil yoki o'qituvchi?" Taxmin qilma.
 
 **2.2. Repo to'g'rimi?**
@@ -101,6 +113,22 @@ ishlayveradi, lekin CI'da farq chiqishi mumkin (7-bo'lim, X15).
 
 ## 3. Har sessiya boshida: holat tekshiruvi (istisnosiz)
 
+**Avtomatik qism.** `.claude/hooks/sessiya-boshi.mjs` har sessiya boshida o'zi ishlaydi va
+`[JAMOA: sessiya boshi tekshiruvi]` xabarini beradi. U quyidagilarni qiladi:
+- `git fetch` bilan GitHub'dan yangiliklarni oladi;
+- main'dan nechta commit orqada ekanini aytadi;
+- `main`da saqlanmagan ish bo'lmasa, `main`ni o'zi yangilaydi (fast-forward);
+- skill yoki qo'riqchi yangilanganini aytadi.
+
+Bu xabardagi ko'rsatmalarni birinchi ish qilib bajar:
+- **"O'z branch'ida: ... git merge origin/main"** -> 5.6 ni bajar va o'quvchiga tushuntir: "Jamoa main'ga
+  yangi narsa qo'shgan. Ularni o'z branch'imizga olmasak, eskirgan kod ustida ishlaymiz va keyin conflict bo'ladi."
+- **"Jamoa qoidalari yangilangan"** -> yangilangandan keyin shu `SKILL.md` ni QAYTA to'liq o'qi va o'quvchiga
+  nima o'zgarganini ayt. "Qo'riqchi o'zgargan" bo'lsa, Claude Code'ni qayta ochishni so'ra.
+- **"git fetch bo'lmadi"** -> internet yoki login muammosi. O'quvchiga ayt; eskirgan ma'lumot bilan reja tuzma.
+
+**Bu xabar ko'rinmasa** (hook ishlamagan, Claude Code emas yoki papka noto'g'ri), quyidagilarni qo'lda bajar.
+Xabar ko'ringan bo'lsa ham PR va Issue qismi (4-qator va undan keyingilar) qo'lda qilinadi.
 Bularni o'zing bajar, keyin natijani o'quvchiga qisqa ayt.
 
 ```bash
@@ -352,6 +380,8 @@ Har biri uchun: qanday bilinadi -> qanday oldi olinadi -> yuz bersa nima qilinad
 | X23 | Himoyani chetlab merge (`--admin`) | - | Qo'riqchi to'xtatadi | Faqat o'qituvchi qaror qiladi |
 | X24 | Noto'g'ri repoga push (eski shaxsiy repo, fork) | PR boshqa joyda | 2.2 `git remote -v`; qo'riqchi | To'g'ri papkada qayta ishlash |
 | X25 | Siyosiy yoki haqoratli kontent | Review'da | Hurmat qoidasi | PR'da "Request changes" |
+| X26 | Repo klonlanmagan, ichma-ich klonlangan yoki kompyuterda 2 ta nusxa bor | Skill va qo'riqchi yuklanmaydi; o'zgarish "yo'qolib" qoladi | 2.0: `clone ... .`, bitta papka | To'g'ri papkada Claude Code'ni qayta ochish |
+| X27 | Eskirgan nusxada ish boshlanadi (pull qilinmagan) | Yangi skill yoki kontrakt ko'rinmaydi, keyin conflict | `sessiya-boshi.mjs` (avtomatik), 3-bo'lim | `git merge origin/main` (5.6) |
 
 ---
 
@@ -430,3 +460,4 @@ Ochiq taklif bo'lsa, o'qituvchiga ro'yxatni ko'rsat va so'ra: "Skillni yangilaym
 | --- | --- | --- |
 | 2026-12-10 | v2: bitta skill, akkaunt nazorati, qo'riqchi, 25 ta xato | O'qituvchi |
 | 2026-12-10 | Qo'riqchi heredoc/qo'shtirnoq ichidagi matnni buyruq deb olmaydigan qilindi (PR matnidagi `--admin` so'zi tufayli noto'g'ri to'xtatish bo'lgan edi) | Birinchi sinov |
+| 2026-12-10 | Klonlash (2.0) va avtomatik sessiya boshi tekshiruvi (`sessiya-boshi.mjs`: fetch, eskirganlik, main'ni yangilash, skill yangilanganini aytish); `docs/BOSHLASH.md` | O'qituvchi |

@@ -27,6 +27,9 @@ kutiladigan xatolar, ish jadvali, birlashtirish, yakuniy tekshirish).
 > boshqa Claude bo'lsa, faylni qo'lda o'qi. Git/GitHub ishlarini Claude o'zi bajaradi, o'quvchi kuzatib
 > o'rganadi: har harakatda "nega"ni tushuntir.
 >
+> `.claude/hooks/sessiya-boshi.mjs` har sessiya boshida o'zi `git fetch` qiladi va nusxa eskirgan yoki
+> skill yangilangan bo'lsa xabar beradi: uning ko'rsatmasini birinchi ish qilib bajar.
+> Repo hali klonlanmagan bo'lsa, o'quvchi uchun ko'rsatma: [docs/BOSHLASH.md](docs/BOSHLASH.md).
 > `.claude/hooks/jamoa-qorovul.mjs` (qo'riqchi) har `git commit`, `git push` va `gh pr`/`gh issue`
 > buyrug'idan oldin akkaunt, branch va fayl egasini tekshiradi. U buyruqni to'xtatsa, aylanib o'tma.
 
