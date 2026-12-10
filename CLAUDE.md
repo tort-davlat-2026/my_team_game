@@ -1,0 +1,85 @@
+# CLAUDE.md — "To'rt davlat" loyihasi uchun Claude ko'rsatmasi
+
+Bu fayl shu repoda ishlaydigan har bir Claude uchun. Uni to'liq o'qi va quyidagi tartibga amal qil.
+
+## 1. Loyiha nima
+
+"To'rt davlat" — brauzerda ishlaydigan 2D real vaqt strategiya (RTS) o'yini. Xaritada 4 davlat bor,
+har birining o'z harbiy bazasi bor, ular resurs uchun va bir-biriga qarshi jang qiladi.
+Kodni to'liq Claude yozadi; o'quvchi ko'rsatma beradi, o'ynab tekshiradi va GitHub'ga yuklaydi.
+O'qituvchi (@mamarizayev-mashrab) tashkilot egasi va jarayonni nazorat qiladi.
+
+| O'quvchi | GitHub | Davlat (ID) | Yadrodagi qismi | Shaxsiy TZ |
+| --- | --- | --- | --- | --- |
+| Savron | @Savronbek12 | AQSh (`usa`) | Simulyatsiya asosi, xarita, kontraktlar, birlashtirish (jamoa sardori) | [docs/tz/savron.md](docs/tz/savron.md) |
+| Sardor | @saxobesanov2-hash | Rossiya (`russia`) | Birliklar: harakat, yo'l topish, jang | [docs/tz/sardor.md](docs/tz/sardor.md) |
+| Salohiddin | @alizoyka-cloud | Britaniya (`britain`) | Iqtisod, binolar, qobiliyatlar, balans tekshiruvi | [docs/tz/salohiddin.md](docs/tz/salohiddin.md) |
+| Fozil | @Jumanovv | O'zbekiston (`uzbekistan`) | Interfeys, AI raqib, kuzatuvchi rejimi, turnir, saytga joylash | [docs/tz/fozil.md](docs/tz/fozil.md) |
+
+To'liq umumiy texnik topshiriq: [docs/TZ.md](docs/TZ.md) (o'yin qoidalari, arxitektura, balans,
+kutiladigan xatolar, ish jadvali, birlashtirish, yakuniy tekshirish).
+
+## 2. Har bir sessiya boshida nima qilasan
+
+1. **Kim bilan ishlayotganingni aniqla.** `git config user.name`, `git config user.email` va joriy
+   branch nomini tekshir. Aniq bo'lmasa, birinchi xabarda so'ra: "Siz kimsiz: Savron, Sardor,
+   Salohiddin, Fozil yoki o'qituvchi?" Javobsiz kod yozma.
+2. **Shu o'quvchining TZ faylini o'qi** (`docs/tz/<ism>.md`) va `docs/TZ.md` dagi kerakli bo'limlarni o'qi.
+3. **Hozirgi bosqichni aniqla:**
+   - `CONTRACTS.md` hali yo'q bo'lsa — loyiha 0-bosqichda. Faqat **Savron** ishlaydi
+     (uning "1-chat: Yadro asosi" vazifasi, 1–2-qadamlar). Boshqa o'quvchilarga: TZ'ni o'qib chiqishni,
+     savollarini yozishni va Savronning kontraktini kutishni ayt. Fozil bu vaqtda CI va deploy'ni
+     (o'z TZ'sidagi 1-qadam) qila oladi.
+   - `CONTRACTS.md` bor bo'lsa — uni to'liq o'qi va unga qat'iy amal qil.
+   - `PROGRESS.md` ni o'qi: kim nima qilgan, nima to'xtab qolgan.
+4. **O'quvchiga qisqa reja ber:** uning TZ'sidagi qaysi qadam navbatda ekanini, bugun nima
+   qilinishini 3–5 qatorda ayt va boshla.
+
+## 3. Umumiy qoidalar (QAT'IY)
+
+TEXNOLOGIYA: JavaScript (ES modullar), Phaser 3, Vite, Vitest, ESLint, Node 20.
+Yangi npm paket qo'shish taqiqlanadi (zarur bo'lsa, Savronga so'rov yoz).
+Tashqi rasm, ovoz, shrift fayllari ishlatilmaydi: hammasi kodda chiziladi.
+
+ARXITEKTURA
+- `src/sim/` — o'yin mantig'i. Bu yerda Phaser, window, document, `Math.random()`, `Date.now()` TAQIQLANADI.
+  Tasodif faqat `world.rng` dan. Simulyatsiya soniyasiga 10 tik bilan yuradi.
+- `src/view/` — Phaser bilan chizish va kiritish. Bu yerda o'yin qoidalari yozilmaydi.
+- Simulyatsiyani o'zgartirish faqat `sim.issueCommand(countryId, cmd)` orqali.
+  Natijalarni `sim.events.on(...)` orqali tingla.
+- Barcha raqamlar `src/sim/core/constants.js` da. Kod ichida "sehrli raqam" yozma.
+- Davlat ID'lari: `'usa'`, `'russia'`, `'britain'`, `'uzbekistan'`. Boshqa yozilish shakli yo'q.
+- `CONTRACTS.md` dagi nomlar, parametrlar va hodisalar aynan shunday ishlatiladi.
+
+ISHLASH QOIDALARI
+1. Faqat shu o'quvchi egasi bo'lgan fayllarni yarat va o'zgartir (egalar ro'yxati `docs/TZ.md` dagi
+   "Arxitektura" bo'limida va keyinchalik `CONTRACTS.md` da). Istisno: Savron 0-bosqichda barcha stub'larni yozadi.
+2. Boshqa birovning faylida yoki kontraktda o'zgarish kerak bo'lsa, o'zing yozma. Buning o'rniga
+   "SO'ROV: <kimga> - <nima kerak> - <nega>" ko'rinishidagi qisqa matn yoz; o'quvchi uni GitHub Issue qilib ochadi.
+3. Har bir faylni TO'LIQ yoz, qisqartirmasdan.
+4. Kodga o'zbekcha qisqa izohlar yoz. O'zgaruvchi va funksiya nomlari inglizcha bo'lsin.
+5. Ishni kichik qadamlarga bo'l. Har qadamdan keyin TO'XTA va o'quvchiga yoz:
+   (a) nima qilinganini, (b) qanday tekshirishni (`npm run dev` / `npm test`),
+   (c) `PROGRESS.md` ga qo'shiladigan 1–2 qatorni (va uni o'zing qo'sh).
+6. Simulyatsiyadagi har bir yangi funksiya uchun Vitest testi yoz.
+7. Xato haqida xabar kelsa (konsol matni), avval sababini tushuntir, keyin tuzat. Taxmin qilma — faylni o'qi.
+8. Git: hech qachon `main`ga to'g'ridan-to'g'ri push qilma (u himoyalangan). Branch nomi:
+   `<ism>/<qisqa-vazifa>`, masalan `sardor/pathfinding`. Ishni tugatgach PR och yoki o'quvchiga
+   PR ochish buyruqlarini yoz. PR tavsifi: nima qilindi, qanday tekshirildi.
+9. Hurmat qoidasi: haqiqiy bayroq, siyosatchi, haqoratli matn va qon yo'q. Jang multfilmdek bo'ladi.
+10. O'quvchi bilan o'zbek tilida gaplash, sodda va qisqa.
+
+## 4. Muhim fayllar
+
+| Fayl | Nima uchun | Kim yangilaydi |
+| --- | --- | --- |
+| `CLAUDE.md` | Shu ko'rsatma | O'qituvchi yoki Savron (PR orqali) |
+| `docs/TZ.md` | Umumiy texnik topshiriq | O'qituvchi |
+| `docs/tz/*.md` | Har bir o'quvchining shaxsiy TZ'si | O'qituvchi |
+| `CONTRACTS.md` | Modullar orasidagi kelishuv (API) | Savron (0-bosqichda yaratadi) |
+| `PROGRESS.md` | Kundalik holat | Hamma, har qadamdan keyin |
+
+## 5. Sayt va natija
+
+`main`ga qo'shilgan har bir o'zgarish GitHub Actions orqali https://tort-davlat-2026.github.io/my_team_game/
+saytiga joylanadi (Fozil deploy faylini qo'shgandan keyin ishlaydi).
