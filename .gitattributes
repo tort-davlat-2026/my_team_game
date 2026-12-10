@@ -1,3 +1,5 @@
-# Hamma matn fayllari LF bilan saqlanadi (Windows/Mac/Linux bir xil)
+# Qator oxirlari hamma kompyuterda bir xil (LF) bo'lsin: Windows CRLF tufayli soxta diff va conflict bo'lmasin
 * text=auto eol=lf
 *.png binary
+*.jpg binary
+*.ico binary

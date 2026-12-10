@@ -22,9 +22,16 @@ kutiladigan xatolar, ish jadvali, birlashtirish, yakuniy tekshirish).
 ## 2. Har bir sessiya boshida nima qilasan
 
 > **Avval jamoa ishi skillini o'qi:** [`.claude/skills/jamoa-ishi/SKILL.md`](.claude/skills/jamoa-ishi/SKILL.md).
-> Unda hozirgi bosqichni aniqlash, kim kimni kutishi, kutayotganda nima qilish, git/PR qadamlari
-> va sherik PR'ini ko'rib chiqish tartibi yozilgan. Claude Code bu skillni o'zi yuklaydi; boshqa
-> Claude bo'lsa, faylni qo'lda o'qi. O'quvchilar yangi boshlovchi: har qadamda "nega"ni tushuntir.
+> Unda: birinchi marta akkauntni sozlash, hozirgi bosqichni aniqlash, kim kimni kutishi, git/PR
+> qadamlari, review tartibi va oldindan bashorat qilingan xatolar. Claude Code bu skillni o'zi yuklaydi;
+> boshqa Claude bo'lsa, faylni qo'lda o'qi. Git/GitHub ishlarini Claude o'zi bajaradi, o'quvchi kuzatib
+> o'rganadi: har harakatda "nega"ni tushuntir.
+>
+> `.claude/hooks/sessiya-boshi.mjs` har sessiya boshida o'zi `git fetch` qiladi va nusxa eskirgan yoki
+> skill yangilangan bo'lsa xabar beradi: uning ko'rsatmasini birinchi ish qilib bajar.
+> Repo hali klonlanmagan bo'lsa, o'quvchi uchun ko'rsatma: [docs/BOSHLASH.md](docs/BOSHLASH.md).
+> `.claude/hooks/jamoa-qorovul.mjs` (qo'riqchi) har `git commit`, `git push` va `gh pr`/`gh issue`
+> buyrug'idan oldin akkaunt, branch va fayl egasini tekshiradi. U buyruqni to'xtatsa, aylanib o'tma.
 
 1. **Kim bilan ishlayotganingni aniqla.** `git config user.name`, `git config user.email` va joriy
    branch nomini tekshir. Aniq bo'lmasa, birinchi xabarda so'ra: "Siz kimsiz: Savron, Sardor,
@@ -82,8 +89,10 @@ ISHLASH QOIDALARI
 | `docs/TZ.md` | Umumiy texnik topshiriq | O'qituvchi |
 | `docs/tz/*.md` | Har bir o'quvchining shaxsiy TZ'si | O'qituvchi |
 | `CONTRACTS.md` | Modullar orasidagi kelishuv (API) | Savron (0-bosqichda yaratadi) |
-| `PROGRESS.md` | Kundalik holat | Hamma, har qadamdan keyin |
-| `.claude/skills/jamoa-ishi/` | Jamoa ishi tartibi: bosqichlar, kutish, git, review | O'qituvchi |
+| `PROGRESS.md` | Kundalik holat (1 qatorlik xulosa) | Hamma, har qadamdan keyin |
+| `jurnal/<ism>.md` | Har a'zoning batafsil ish daftari: nima qildi, kimga ta'siri, qanday davom ettirish | Faqat o'zi; hamma o'qiydi |
+| `.claude/skills/jamoa-ishi/` | Jamoa ishi tartibi: akkaunt, bosqichlar, kutish, git, review, xatolar | O'qituvchi |
+| `.claude/hooks/`, `.claude/settings.json` | Qo'riqchi: noto'g'ri akkaunt, main'ga push, begona fayl, xavfli buyruqlarni to'xtatadi | O'qituvchi |
 
 ## 5. Sayt va natija
 
