@@ -27,6 +27,10 @@ export class World {
     this.projectiles = [];
     /** Davlatlar holati: id → CountryState (pastdagi addCountry). */
     this.countries = {};
+    /** Birliklar tizimining ichki ma'lumotlari (egasi Sardor): masalan pathQueue, spatialHash. */
+    this.units = {};
+    /** Iqtisod tizimining ichki ma'lumotlari (egasi Salohiddin): masalan faol qobiliyatlar. */
+    this.economy = {};
     this.events = new EventBus();
     this.nextId = 1;
     this.over = false;

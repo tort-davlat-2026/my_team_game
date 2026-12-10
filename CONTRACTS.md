@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.0** · 2026-12-10
+Egasi: **Savron** (@Savronbek12). Versiya: **1.1** · 2026-12-10 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -76,6 +76,8 @@ const sim = new Simulation({ seed, countries, controllers });
 | `projectiles` | `object[]` | Uchayotgan o'qlar (Sardor) |
 | `wells` | `object[]` | 8 quduq: `{id, tx, ty, owner, captureOwner, captureProgress}` |
 | `countries` | `{id: CountryState}` | Davlatlar holati |
+| `units` | `object` | **Sardorning** ichki joyi (masalan `world.units.pathQueue`, `world.units.spatialHash`). Boshqalar tegmaydi |
+| `economy` | `object` | **Salohiddinning** ichki joyi (masalan faol qobiliyatlar ro'yxati). Boshqalar tegmaydi |
 | `events` | `EventBus` | Hodisalar |
 | `over`, `winner` | bool, string\|null | Natija |
 
@@ -116,7 +118,7 @@ Egallash: o'z **piyoda**ng quduqdan 2 plitka ichida 8 soniya (80 tik) tursa va y
 | `prevX`, `prevY` | Oldingi tikdagi joy (Yadro yozadi; view interpolyatsiya qiladi) |
 | `hp`, `maxHp` | Jon |
 | `lastAttackerId`, `lastAttackerOwner` | Oxirgi zarar bergan (ochko uchun; jang yozadi) |
-| `effects` | Qobiliyat ta'sirlari: `{slow?: {factor, untilTick}, hidden?: {untilTick}, armor?: {bonus, untilTick}}` (Salohiddin yozadi, Sardor hisobga oladi) |
+| `effects` | Qobiliyat ta'sirlari (Salohiddin yozadi, Sardor hisobga oladi, `untilTick` o'tgach Salohiddin o'chiradi):<br>`slow: {factor, untilTick}` — **tezlik ko'paytuvchisi** (0.5 = 50% sekin, freeze);<br>`hidden: {untilTick}` — dushman nishonga ololmaydi (camouflage);<br>`armor: {bonus, untilTick}` — qo'shimcha zirh ulushi 0..1 (fortify) |
 
 ### 4.2. Birlik (`kind: 'unit'`) — `createUnit` yaratadi
 
@@ -124,13 +126,13 @@ Egallash: o'z **piyoda**ng quduqdan 2 plitka ichida 8 soniya (80 tik) tursa va y
 | --- | --- |
 | `archetype` | `'infantry'` \| `'vehicle'` |
 | `cost`, `damage`, `range`, `speed` | `getUnitStats` dan (modifierlar qo'llangan). damage — soniyasiga, range — plitka, speed — plitka/soniya |
-| `order` | `null` \| `{type:'move', x, y}` \| `{type:'attack', targetId}` (buyruqlar yozadi) |
+| `order` | `null` \| `{type:'move', x, y}` \| `{type:'attackMove', x, y}` \| `{type:'attack', targetId}` (buyruqlar yozadi) |
 | `path` | `null` yoki `[{tx,ty}, ...]`. Buyruq kelganda `null` bo'ladi → harakat tizimi qayta hisoblaydi |
 | `targetId` | Joriy nishon yoki `null` |
 | `cooldown` | Keyingi o'q/zarbagacha tiklar |
 | `angle` | Qarash burchagi, radian (chizish uchun) |
 
-Sardor qo'shimcha ichki maydonlar qo'shishi mumkin (masalan `stuckTicks`), lekin yuqoridagilar o'zgarmaydi.
+Sardor o'z ichki maydonlarini qo'shishi mumkin (masalan `pathIndex`, `stuckTicks`, `pushX/pushY`) — ularni boshqalar ishlatmaydi. Yuqoridagilar o'zgarmaydi.
 
 ### 4.3. Bino (`kind: 'building'`) — `createBuilding` yaratadi
 
@@ -183,6 +185,7 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | Buyruq | Maydonlar | Kim bajaradi |
 | --- | --- | --- |
 | `MOVE` | `{type:'MOVE', unitIds:number[], x, y}` (piksel) | Yadro: `unit.order = {type:'move',x,y}`, `path=null`, `targetId=null` |
+| `ATTACK_MOVE` | `{type:'ATTACK_MOVE', unitIds, x, y}` | Yadro: `unit.order = {type:'attackMove',x,y}` — yo'lda dushman uchrasa hujum qiladi, keyin davom etadi (Sardor) |
 | `ATTACK` | `{type:'ATTACK', unitIds, targetId}` | Yadro: `unit.order = {type:'attack',targetId}`, `targetId`, `path=null` |
 | `STOP` | `{type:'STOP', unitIds}` | Yadro: `order=null`, `path=null`, `targetId=null` |
 | `BUILD` | `{type:'BUILD', buildingType, tx, ty}` | `placeBuilding` (Salohiddin) |
@@ -252,6 +255,9 @@ Ro'yxatda yo'q nom bilan `on`/`emit` — xato.
 | `Pathfinding.js` | `findPath(grid, from, to)` | `from`, `to`: `{tx, ty}`. → `[{tx,ty}, ...]` (from kirmaydi, to kiradi). Yo'l yo'q — `[]` |
 | `Combat.js` | `updateCombat(world)` | Nishon tanlash, zarar (soniyasiga ÷ 10 har tik yoki cooldown bilan), ko'paytuvchilar, minoralar, `lastAttacker*` |
 | `Projectile.js` | `updateProjectiles(world)` | O'qlarni siljitish, yetganda zarar (splash) |
+
+Raqamlar: `UNIT_STATS`, `DAMAGE_MULTIPLIERS`, `UNIT_CAP`, `REPATH_SECONDS`, `UNIT_TUNING` (`PATHS_PER_TICK`, `RADIUS_PX`, `ATTACK_INTERVAL_SECONDS`, `PROJECTILE_SPEED`, `ARTILLERY_PROJECTILE_SPEED`, `ARRIVE_DISTANCE_PX`, `AUTO_ACQUIRE_BONUS`). Yangisi kerak bo'lsa — SO'ROV.
+Minoralar otishi ham Sardorda (`updateCombat`, `BUILDING_STATS.tower.damage/range`).
 
 Zarar ko'paytuvchilari: `DAMAGE_MULTIPLIERS` (tank→piyoda ×1.5, piyoda→texnika ×0.5, artilleriya→bino ×1.5), maxsus birlikda `vsInfantry/vsVehicle/vsBuilding`. Bino zirhi: `zarar × (1 − armor)`.
 
@@ -333,7 +339,9 @@ Har davlat papkasida 3 fayl. `_template/` — namuna. `index.js` (faqat Savron) 
     name, archetype: 'infantry'|'vehicle', producedAt: 'barracks'|'factory',
     hp, damage, range, speed, buildTime,
     vsInfantry?, vsVehicle?, vsBuilding?,   // standart 1
-    minRange?, splash?, projectiles?,        // standart 0, 0, 1
+    minRange?,     // plitka, standart 0 (artilleriyadek yaqinga otolmaydi)
+    splash?,       // plitka radiusi, standart 0 (bitta nishon)
+    projectiles?,  // bir zarbadagi snaryadlar soni, standart 1 (Rossiya: 3)
   },
   ability: { type: 'airStrike', radius: 3, damage: 180 },   // shablon parametrlari (pastda)
   aiPersonality: { aggression, expandPriority, preferredUnits: [...], attackWhenArmyValue },
@@ -407,11 +415,13 @@ Interpolyatsiya: `x = prevX + (x − prevX) × alpha`.
 | `MapRenderer` | Savron | world | doim. `drawEmblem(g, emblem, x, y, size, color)` eksport qiladi |
 | `BuildingRenderer` | Salohiddin | world | doim |
 | `UnitRenderer` | Sardor | world | doim (`COUNTRIES[id].drawSpecial` ni ishlatadi) |
-| `Selection` | Sardor | world/ui | faqat `play`. `selectedIds` maydoni. Chap tugma — tanlash/ramka, o'ng — MOVE/ATTACK, **Q** — ABILITY |
+| `Selection` | Sardor | world/ui | faqat `play`. `selectedIds` maydoni. Chap tugma — tanlash/ramka, o'ng — MOVE/ATTACK, **A** + chap — ATTACK_MOVE, **Q** — ABILITY. Buyruqni **to'g'ridan-to'g'ri** `ctx.sim.issueCommand(ctx.countryId, cmd)` bilan yuboradi (bufer yo'q; simulyatsiyada o'yinchi davlatining boshqaruvchisi `null`) |
 | `BuildMenu` | Salohiddin | ui | faqat `play`. Pastki panel |
 | `HUD` | Fozil | ui | doim. Tezlik tugmalari `scene.setSpeed(n)`, `scene.togglePause()` |
 | `Minimap` | Fozil | ui | doim. `ctx.camera.jumpTo`, `ctx.camera.getViewRect()` |
 | `StatsPanel` | Fozil | ui | faqat `observe` |
+
+**Sinov rejimi:** `?test=stress` — o'yin boshida har davlatga 60 birlik (`spawnStressArmy`, `src/sim/core/debug.js`), hammasi markazga ATTACK_MOVE; o'ng-yuqorida FPS va birliklar soni. Unumdorlikni (240 birlik, ≥ 30 FPS) shu bilan tekshiring.
 
 GameScene ochiq API: `scene.speed`, `scene.paused`, `setSpeed(1|2|5|10)`, `changeSpeed(±1)`, `togglePause()`, `setPaused(bool)`, `scene.seed`.
 Klaviatura (GameScene): **Space** — pauza, **,** / **.** — tezlik −/+, **WASD** — kamera, g'ildirak — zoom (0.5–2). Boshqa modullar bu tugmalarni band qilmaydi.
@@ -442,3 +452,12 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 | `tests/<modul>/*` | Shu modul egasi. `tests/contract.test.js`, `tests/core/*` — Savron |
 | `PROGRESS.md` | Hamma (faqat yangi qator qo'shiladi) |
 | `CLAUDE.md`, `docs/*` | O'qituvchi |
+
+---
+
+## O'zgarishlar ro'yxati
+
+| Versiya | Nima o'zgardi | Sabab |
+| --- | --- | --- |
+| 1.1 | `ATTACK_MOVE` buyrug'i va `order.type = 'attackMove'`; `world.units` / `world.economy` ichki joylari; `effects` ma'nosi aniqlashtirildi; `UNIT_TUNING` va `STRESS_TEST` raqamlari; `special.projectiles/splash/minRange` tavsifi; Selection buyruqni to'g'ridan-to'g'ri yuboradi; `?test=stress` | Sardorning savollari (Issue #2) |
+| 1.0 | Birinchi versiya | 0-bosqich |

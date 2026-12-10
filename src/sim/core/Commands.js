@@ -9,6 +9,7 @@ import { useAbility } from '../economy/Abilities.js';
 /** Buyruq turlari. */
 export const COMMANDS = Object.freeze({
   MOVE: 'MOVE', // {type, unitIds, x, y}
+  ATTACK_MOVE: 'ATTACK_MOVE', // {type, unitIds, x, y} — yo'lda uchragan dushmanga hujum qilib boradi
   ATTACK: 'ATTACK', // {type, unitIds, targetId}
   STOP: 'STOP', // {type, unitIds}
   BUILD: 'BUILD', // {type, buildingType, tx, ty}
@@ -69,12 +70,14 @@ function execute(world, countryId, cmd) {
   if (!country.alive) return { ok: false, reason: REJECT.COUNTRY_DEAD };
 
   switch (cmd.type) {
-    case COMMANDS.MOVE: {
+    case COMMANDS.MOVE:
+    case COMMANDS.ATTACK_MOVE: {
       if (!inMapPx(cmd.x, cmd.y)) return { ok: false, reason: REJECT.OUT_OF_BOUNDS };
       const units = ownUnits(world, countryId, cmd.unitIds);
       if (units.length === 0) return { ok: false, reason: REJECT.NO_UNITS };
+      const orderType = cmd.type === COMMANDS.MOVE ? 'move' : 'attackMove';
       for (const u of units) {
-        u.order = { type: 'move', x: cmd.x, y: cmd.y };
+        u.order = { type: orderType, x: cmd.x, y: cmd.y };
         u.targetId = null;
         u.path = null; // units/ yangi yo'lni o'zi hisoblaydi
       }

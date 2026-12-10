@@ -135,6 +135,23 @@ export const UNIT_CAP = 60;
 /** Tiqilib qolgan birlik shuncha soniyadan keyin yo'lni qayta hisoblaydi. */
 export const REPATH_SECONDS = 3;
 
+/** Birliklar tizimi sozlamalari (Sardor ishlatadi; o'zgartirish — Savronga SO'ROV). */
+export const UNIT_TUNING = Object.freeze({
+  PATHS_PER_TICK: 20, // bir tikda ko'pi bilan nechta A* yo'l hisoblanadi (navbat)
+  RADIUS_PX: Object.freeze({ infantry: 8, vehicle: 12 }), // itarilish va tanlash uchun radius
+  ATTACK_INTERVAL_SECONDS: 1, // zarba oralig'i (damage — soniyasiga, shuning uchun 1 s da bir zarba = damage)
+  PROJECTILE_SPEED: 12, // o'q tezligi, plitka/soniya
+  ARTILLERY_PROJECTILE_SPEED: 7, // artilleriya snaryadi tezligi, plitka/soniya
+  ARRIVE_DISTANCE_PX: 6, // nuqtaga shuncha yaqinlashsa "yetdi" hisoblanadi
+  AUTO_ACQUIRE_BONUS: 1, // bo'sh turgan birlik nishonni range + shuncha plitkada sezadi
+});
+
+/** Sinov rejimi (?test=stress): 4 davlat × 60 birlik = 240 birlik — unumdorlikni tekshirish uchun. */
+export const STRESS_TEST = Object.freeze({
+  UNITS_PER_COUNTRY: 60,
+  MIX: Object.freeze(['infantry', 'infantry', 'tank', 'artillery']), // aylanma tartibda
+});
+
 // ---------------------------------------------------------------------------
 // Ochko va g'alaba
 // ---------------------------------------------------------------------------

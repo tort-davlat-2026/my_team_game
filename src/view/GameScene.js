@@ -3,6 +3,7 @@
 import Phaser from 'phaser';
 import { Simulation } from '../sim/core/Simulation.js';
 import { EVENTS } from '../sim/core/Events.js';
+import { spawnStressArmy } from '../sim/core/debug.js';
 import { COUNTRY_IDS, TICK_MS, VIEW, MAP_PX, TILE_SIZE, COLORS } from '../sim/core/constants.js';
 import { COUNTRIES } from '../countries/index.js';
 import { AIController } from '../sim/ai/AIController.js';
@@ -17,6 +18,11 @@ import { Minimap } from './Minimap.js';
 import { StatsPanel } from './StatsPanel.js';
 
 const SEED_MAX = 999999;
+
+/** URL dagi ?test= qiymati (masalan 'stress') yoki null. */
+export function resolveTestMode() {
+  return new URLSearchParams(window.location.search).get('test');
+}
 
 /** Urug': sahna ma'lumoti → URL dagi ?seed= → tasodifiy (view'da Math.random ruxsat). */
 export function resolveSeed(dataSeed) {
@@ -55,6 +61,9 @@ export class GameScene extends Phaser.Scene {
     }
     this.sim = new Simulation({ seed: this.seed, controllers });
     this.sim.speed = this.speed;
+    // ?test=stress — 240 birlik bilan unumdorlik sinovi (Sardor, Fozil uchun)
+    this.testMode = resolveTestMode();
+    if (this.testMode === 'stress') spawnStressArmy(this.sim.world);
 
     // 2) Qatlamlar: dunyo (asosiy kamera, zoom bilan) va interfeys (alohida kamera, zoomsiz)
     this.worldLayer = this.add.layer();
@@ -103,6 +112,14 @@ export class GameScene extends Phaser.Scene {
       fontFamily: 'monospace', fontSize: '13px', color: '#e5e7eb', backgroundColor: '#00000088', padding: { x: 4, y: 2 },
     }).setOrigin(0, 1);
     this.uiLayer.add(this.seedText);
+    // FPS va birliklar soni (faqat ?test= rejimida)
+    this.fpsText = null;
+    if (this.testMode) {
+      this.fpsText = this.add.text(0, 8, '', {
+        fontFamily: 'monospace', fontSize: '13px', color: '#fde68a', backgroundColor: '#00000088', padding: { x: 4, y: 2 },
+      }).setOrigin(1, 0);
+      this.uiLayer.add(this.fpsText);
+    }
     this.layoutUI(this.scale.width, this.scale.height);
 
     // 6) Kamera boshlang'ich joyi
@@ -136,6 +153,7 @@ export class GameScene extends Phaser.Scene {
   layoutUI(width, height) {
     this.uiCamera.setSize(width, height);
     this.seedText.setPosition(8, height - 8);
+    if (this.fpsText) this.fpsText.setPosition(width - 8, 8);
   }
 
   /** Sichqoncha interfeys ustidami (Selection va kamera dunyo bosishlarini e'tiborsiz qoldirishi uchun). */
@@ -186,6 +204,11 @@ export class GameScene extends Phaser.Scene {
     // Interpolyatsiya koeffitsienti: 0 — oldingi tik, 1 — joriy tik
     const alpha = this.sim.isOver ? 1 : Math.min(1, this.accumulator / TICK_MS);
 
+    if (this.fpsText) {
+      let units = 0;
+      for (const e of this.sim.world.entities.values()) if (e.kind === 'unit') units += 1;
+      this.fpsText.setText(`FPS ${Math.round(this.game.loop.actualFps)} · birlik ${units}`);
+    }
     for (const m of this.worldModules) m.update(alpha, delta);
     for (const m of this.uiModules) m.update(alpha, delta);
   }
