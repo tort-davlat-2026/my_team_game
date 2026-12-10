@@ -82,5 +82,50 @@ function main() {
   const ism = run(['config', 'jamoa.ism']);
   out.push(ism ? `Sozlangan o'quvchi: ${ism}.` : "jamoa.ism sozlanmagan - avval skill 2-bo'lim (birinchi marta sozlash).");
 
+  // 5) Jamoa jurnali: sheriklar nima qildi (main'da yangi + hali merge bo'lmagan branch'larda)
+  readJournals(ism);
+
   out.push("Endi jamoa-ishi skillining 3-bo'limini davom ettir (PR, Issue, review so'rovlari) va o'quvchiga 5 qatorlik reja ber.");
+}
+
+// Diff'dan faqat qo'shilgan qatorlarni olamiz (yangi jurnal yozuvlari)
+function addedLines(args, limit) {
+  const diff = run(['diff', '--unified=0', ...args, '--', 'jurnal/']) || '';
+  const lines = [];
+  let file = '';
+  for (const l of diff.split('\n')) {
+    if (l.startsWith('+++ ')) file = l.replace(/^\+\+\+ b\//, '');
+    else if (l.startsWith('+') && l.slice(1).trim() && !file.endsWith('README.md')) lines.push(`  [${file.replace(/^jurnal\/|\.md$/g, '')}] ${l.slice(1)}`);
+  }
+  return lines.length > limit ? [...lines.slice(0, limit), `  ... yana ${lines.length - limit} qator (to'liq: jurnal/ papkasi)`] : lines;
+}
+
+function readJournals(ism) {
+  const head = run(['rev-parse', 'origin/main']);
+  if (!head || run(['cat-file', '-e', 'origin/main:jurnal/README.md']) === null) return;
+
+  const seen = run(['config', 'jamoa.jurnal-oqilgan']);
+  if (seen && seen !== head && run(['cat-file', '-e', seen]) !== null) {
+    const lines = addedLines([`${seen}..origin/main`], 60);
+    if (lines.length) {
+      out.push("JAMOA JURNALIDA YANGI YOZUVLAR (main'ga qo'shilgan). Ularni o'qi, o'quvchiga qisqa ayt; " +
+        "\"Boshqalarga ta'siri\" qatorida shu o'quvchi yoki uning moduli tilga olingan bo'lsa, buni alohida ta'kidla:\n" + lines.join('\n'));
+    }
+  } else if (!seen) {
+    out.push("Jamoa jurnali birinchi marta o'qilyapti: jurnal/*.md fayllaridagi eng yangi yozuvlarni o'qib, o'quvchiga jamoa holatini ayt.");
+  }
+  run(['config', '--local', 'jamoa.jurnal-oqilgan', head]);
+
+  // Hali merge bo'lmagan ishlar: boshqalarning branch'laridagi jurnal yozuvlari
+  const branches = (run(['for-each-ref', '--sort=-committerdate', '--format=%(refname:short)', 'refs/remotes/origin/']) || '')
+    .split('\n')
+    .filter((b) => b && b !== 'origin/main' && b !== 'origin/HEAD' && b !== 'origin' && !(ism && b.startsWith(`origin/${ism}/`)));
+  const wip = [];
+  for (const b of branches.slice(0, 8)) {
+    const lines = addedLines([`origin/main...${b}`], 12);
+    if (lines.length) wip.push(`  >> ${b.replace(/^origin\//, '')} (hali main'da emas):\n${lines.join('\n')}`);
+  }
+  if (wip.length) {
+    out.push("SHERIKLARNING HALI MERGE BO'LMAGAN ISHI (jurnal yozuvlari):\n" + wip.join('\n'));
+  }
 }

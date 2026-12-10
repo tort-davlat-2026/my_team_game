@@ -172,10 +172,10 @@ function main(input) {
     const diff = run('git', ['diff', '--name-only', 'origin/main...HEAD']);
     if (diff) {
       const contractOnMain = run('git', ['cat-file', '-e', 'origin/main:CONTRACTS.md']) !== null;
-      const allowed = [...OWNERS[ism], ...SHARED];
+      const allowed = [...OWNERS[ism], ...SHARED, `jurnal/${ism}.md`];
       const foreign = diff.split('\n').filter(Boolean).filter((f) => {
         if (matches(f, allowed)) return false;
-        if (matches(f, TEACHER_ONLY)) return true;
+        if (matches(f, TEACHER_ONLY) || f.startsWith('jurnal/')) return true; // begona jurnal - har doim begona
         // 0-bosqich istisnosi: kontrakt hali main'da yo'q - Savron hamma stub'larni yozadi
         if (ism === 'savron' && !contractOnMain) return false;
         return true;

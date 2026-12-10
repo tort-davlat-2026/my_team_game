@@ -126,6 +126,9 @@ Bu xabardagi ko'rsatmalarni birinchi ish qilib bajar:
 - **"Jamoa qoidalari yangilangan"** -> yangilangandan keyin shu `SKILL.md` ni QAYTA to'liq o'qi va o'quvchiga
   nima o'zgarganini ayt. "Qo'riqchi o'zgargan" bo'lsa, Claude Code'ni qayta ochishni so'ra.
 - **"git fetch bo'lmadi"** -> internet yoki login muammosi. O'quvchiga ayt; eskirgan ma'lumot bilan reja tuzma.
+- **"JAMOA JURNALIDA YANGI YOZUVLAR"** / **"HALI MERGE BO'LMAGAN ISHI"** -> sheriklar nima qilganini o'quvchiga
+  2-4 qatorda ayt. Ayniqsa **"Boshqalarga ta'siri"** qatorida shu o'quvchi yoki uning moduli tilga olingan bo'lsa,
+  rejaga qo'sh (10-bo'lim).
 
 **Bu xabar ko'rinmasa** (hook ishlamagan, Claude Code emas yoki papka noto'g'ri), quyidagilarni qo'lda bajar.
 Xabar ko'ringan bo'lsa ham PR va Issue qismi (4-qator va undan keyingilar) qo'lda qilinadi.
@@ -230,7 +233,9 @@ PR tavsifi (har doim shu shakl):
 Ish hali tugamagan bo'lsa, lekin fikr kerak bo'lsa: `gh pr create --draft`. **Savron kontraktni DRAFT PR
 qilib ochadi**, shunda hamma merge'dan oldin izoh yoza oladi.
 
-`PROGRESS.md` ga 1 qator (eng yangisi jadval tepasida) - shu PR ichida.
+PR ochishdan oldin, shu PR ichida 2 ta yozuv qo'shiladi:
+- `jurnal/<ism>.md` ga to'liq yozuv (10-bo'lim);
+- `PROGRESS.md` ga 1 qatorlik xulosa (eng yangisi jadval tepasida).
 
 ### 5.5. PR ochilgandan keyin
 ```bash
@@ -286,7 +291,7 @@ gh pr view <N> && gh pr diff <N> && gh pr checks <N>
 O'quvchiga diff'ni oddiy tilda tushuntir, keyin tekshirish ro'yxati:
 1. Faqat muallifning fayllari o'zgarganmi (6-bo'lim)? 2. CI yashilmi? 3. Kontraktga mosmi?
 4. `src/sim/` da `phaser`, `window`, `document`, `Math.random`, `Date.now` yo'qmi? 5. Sehrli raqam yo'qmi?
-6. Yangi funksiyaga test bormi? 7. PR kichik (~400 qatorgacha) va tavsifi aniqmi?
+6. Yangi funksiyaga test bormi? 7. PR kichik (~400 qatorgacha), tavsifi aniq va `jurnal/<ism>.md` yozuvi bormi?
 8. Hurmat qoidasi (bayroq, siyosatchi, haqorat, qon yo'q)? 9. Yangi npm paket qo'shilmaganmi?
 
 Izohni muloyim va aniq yoz: fayl, qator, sabab, taklif. Yaxshi joyini ham ayt. Natijani o'quvchi tanlaydi:
@@ -300,7 +305,8 @@ Sherikning branch'iga O'ZING push qilma - izoh yoz, u tuzatadi.
 ### 5.10. Sessiya oxiri (har doim)
 1. Saqlanmagan ish qolmasin: commit + push (tugamagan bo'lsa ham, branch'ga). *Nega:* kompyuter
    o'zgarishi yoki buzilishi mumkin, GitHub'dagi ish yo'qolmaydi.
-2. `PROGRESS.md` qatori (PR ichida).
+2. `jurnal/<ism>.md` yozuvi. Ish tugamagan bo'lsa ham yoziladi: "Holat: davom etyapti" va
+   "Davom ettirish uchun" aniq to'ldiriladi. Shu yozuv bilan birga commit va push qilinadi.
 3. O'quvchiga: nima qilindi, nima kutilyapti, ertaga birinchi ish, **📚 Bugun o'rgandik**.
 4. Sessiyada skillda yo'q xato yoki noto'g'ri ko'rsatma uchradimi? Ha bo'lsa - SKILL-TAKLIF (9-bo'lim).
 5. **Umumiy kompyuter bo'lsa:** `gh auth logout` (keyingi o'quvchi sizning nomingizdan push qilmasin).
@@ -344,8 +350,8 @@ Savron: skelet + CONTRACTS.md + stub'lar (0-bosqich) --+                    |
 | Sardor | `src/sim/units/`, `src/view/UnitRenderer.js`, `src/view/Selection.js`, `src/countries/russia/` |
 | Salohiddin | `src/sim/economy/`, `src/sim/balance/`, `tools/validate.js`, `src/view/BuildingRenderer.js`, `src/view/BuildMenu.js`, `src/countries/britain/` |
 | Fozil | `src/sim/ai/`, `src/view/HUD.js`, `Minimap.js`, `StatsPanel.js`, `MenuScene.js`, `ResultScene.js`, `tools/tournament.js`, `public/tournament-results.json`, `.github/workflows/`, `src/countries/uzbekistan/` |
-| Hamma | `PROGRESS.md`, `tests/` (o'z moduli testlari) |
-| O'qituvchi | `CLAUDE.md`, `docs/`, `.claude/`, `.gitattributes` |
+| Hamma | `PROGRESS.md`, `tests/` (o'z moduli testlari), `jurnal/<o'z ismi>.md` (faqat o'ziniki!) |
+| O'qituvchi | `CLAUDE.md`, `docs/`, `.claude/`, `.gitattributes`, `jurnal/README.md` |
 
 ---
 
@@ -382,6 +388,7 @@ Har biri uchun: qanday bilinadi -> qanday oldi olinadi -> yuz bersa nima qilinad
 | X25 | Siyosiy yoki haqoratli kontent | Review'da | Hurmat qoidasi | PR'da "Request changes" |
 | X26 | Repo klonlanmagan, ichma-ich klonlangan yoki kompyuterda 2 ta nusxa bor | Skill va qo'riqchi yuklanmaydi; o'zgarish "yo'qolib" qoladi | 2.0: `clone ... .`, bitta papka | To'g'ri papkada Claude Code'ni qayta ochish |
 | X27 | Eskirgan nusxada ish boshlanadi (pull qilinmagan) | Yangi skill yoki kontrakt ko'rinmaydi, keyin conflict | `sessiya-boshi.mjs` (avtomatik), 3-bo'lim | `git merge origin/main` (5.6) |
+| X28 | Jurnal yozilmaydi yoki "ba'zi narsalarni tuzatdim" deb umumiy yoziladi | Sherik o'zgarishni bilmay qoladi, ishni davom ettirib bo'lmaydi | 5.4, 5.10, 10.1 shakli | Review'da: "jurnal yozuvi yo'q" deb izoh |
 
 ---
 
@@ -452,12 +459,66 @@ Ochiq taklif bo'lsa, o'qituvchiga ro'yxatni ko'rsat va so'ra: "Skillni yangilaym
 3. Qoidani buyruq darajasida aniq tekshirsa bo'ladigan bo'lsa (masalan, ma'lum buyruqni to'xtatish), qo'riqchiga
    ham qo'sh. Bunda `.claude/hooks/jamoa-qorovul.test.mjs` ga yangi holat qo'shib, testlarni ishga tushir:
    `node .claude/hooks/jamoa-qorovul.test.mjs` - hammasi `OK` bo'lishi shart.
-4. Pastdagi "Yangilanishlar tarixi"ga 1 qator qo'sh.
+4. Fayl oxiridagi "Yangilanishlar tarixi"ga (10.5) 1 qator qo'sh.
 5. PR: tavsifida `Closes #<N>` (har taklif uchun), o'qituvchi merge qiladi. Keyin o'quvchilarga `git pull` eslatmasi.
 
-### 9.4. Yangilanishlar tarixi
+---
+
+## 10. Jamoa jurnali: hamma bir-birining ishini biladi va davom ettira oladi
+
+`jurnal/` papkasida har a'zoning o'z fayli bor: `savron.md`, `sardor.md`, `salohiddin.md`, `fozil.md`,
+`oqituvchi.md`. Har kim **faqat o'z faylini** yozadi (qo'riqchi begona jurnalni to'xtatadi), shuning uchun
+conflict bo'lmaydi. Hamma faylni esa hamma o'qiydi. Yozuv shakli: `jurnal/README.md`.
+
+### 10.1. Yozish (Claude yozadi, o'quvchi tekshiradi)
+Qachon: har ish qadami tugaganda (PR ochishdan oldin) va har sessiya oxirida (ish tugamagan bo'lsa ham).
+Qayerga: sarlavhadan keyin, ENG TEPAGA. Shu PR yoki branch ichida commit qilinadi.
+```markdown
+## <sana> · <branch> · PR #<N>
+**Holat:** tugadi | davom etyapti | to'xtab qoldi
+**Qildim:** <aniq: funksiya, xususiyat; testlar soni>
+**Fayllar:** <yo'llar>
+**Boshqalarga ta'siri:** @<Ism> - <u nimani bilishi kerak>   (yo'q bo'lsa: "yo'q")
+**Keyingi qadam:** <TZ'dagi qaysi qadam>
+**Davom ettirish uchun:** <branch, qayerda to'xtadi, nima qoldi, qaysi fayl/funksiyadan boshlash kerak>
+**To'siq / savol:** <Issue raqami bilan>
+**O'rgandim:** <o'quvchining o'z so'zlari bilan 1 gap - undan so'ra>
+```
+Eng muhim ikki qator - **"Boshqalarga ta'siri"** va **"Davom ettirish uchun"**:
+- Funksiya xatti-harakati, kontraktdagi nom, hodisa, constants.js kaliti o'zgardimi yoki stub almashtirildimi?
+  Bunga tayanadigan sherikni `@Ism` bilan yoz. Kontraktning o'zi o'zgarsa - bu Savronning PR'i va SO'ROV orqali.
+- "Davom ettirish uchun" shunday yozilsinki, ertaga **boshqa odam** shu qatorni o'qib, savol bermasdan
+  ishni davom ettira olsin.
+- "O'rgandim" qatorini o'quvchidan so'rab yoz: "Bugun nimani o'rgandingiz?" Uning javobini o'zing to'qib chiqarma.
+
+### 10.2. O'qish (har sessiya boshida - avtomatik)
+`sessiya-boshi.mjs` oxirgi sessiyadan beri `main`ga qo'shilgan jurnal yozuvlarini va sheriklarning
+**hali merge bo'lmagan** branch'laridagi yozuvlarni ko'rsatadi. Ularni o'quvchiga qisqa ayt:
+```
+👥 Jamoada: Sardor A* ni tugatdi (PR #7) - sizga ta'siri: binolar grid'ga yozilishi kerak.
+          Fozil HUD ustida ishlayapti (hali merge bo'lmagan).
+```
+Hook xabari bo'lmasa, qo'lda tekshir: `git log origin/main --since="3 days ago" -p -- jurnal/`.
+
+### 10.3. Sherikning moduliga tayanishdan oldin
+Sherikning funksiyasini chaqirishdan yoki ishini davom ettirishdan oldin **uning jurnalini** o'qi:
+`jurnal/<sherik>.md` dagi oxirgi 3 yozuv. Ayniqsa "Boshqalarga ta'siri" va "To'siq" qatorlariga e'tibor ber.
+Jurnaldagi gap kod yoki kontrakt bilan zid bo'lsa, `CONTRACTS.md` to'g'ri hisoblanadi. Farqni sherikka
+Issue'da yoz.
+
+### 10.4. Boshqaning ishini davom ettirish (ish qayta taqsimlanganda)
+Faqat **o'qituvchi yoki Savron** Issue'da tayinlaganda qilinadi (TZ, 9-xavf). O'zboshimchalik bilan qilinmaydi.
+1. Tayinlangan Issue'ni o'qi. O'qituvchi fayl egalarini (`SKILL.md` 6-bo'lim va qo'riqchi) yangilaganini
+   tekshir. Yangilanmagan bo'lsa, qo'riqchi push'ni to'xtatadi: o'qituvchiga ayt.
+2. Avvalgi egasining jurnalini, uning oxirgi PR'ini va branch'ini o'qi.
+3. Uning branch'idan davom etilmaydi: `main`dan yangi branch ochiladi (`<sening ismin>/<vazifa>`).
+   Merge bo'lmagan ishi kerak bo'lsa: `git merge origin/<uning branch'i>`.
+4. O'z jurnalingga yoz: "Davom ettirdim: <kimning>, <qaysi yozuv yoki PR>dan".
+
+### 10.5. Yangilanishlar tarixi
 | Sana | Nima o'zgardi | Manba |
 | --- | --- | --- |
 | 2026-12-10 | v2: bitta skill, akkaunt nazorati, qo'riqchi, 25 ta xato | O'qituvchi |
 | 2026-12-10 | Qo'riqchi heredoc/qo'shtirnoq ichidagi matnni buyruq deb olmaydigan qilindi (PR matnidagi `--admin` so'zi tufayli noto'g'ri to'xtatish bo'lgan edi) | Birinchi sinov |
 | 2026-12-10 | Klonlash (2.0) va avtomatik sessiya boshi tekshiruvi (`sessiya-boshi.mjs`: fetch, eskirganlik, main'ni yangilash, skill yangilanganini aytish); `docs/BOSHLASH.md` | O'qituvchi |
+| 2026-12-10 | Jamoa jurnali (`jurnal/<ism>.md`, 10-bo'lim): yozish shakli, sessiya boshida avtomatik o'qish (merge bo'lgan va bo'lmagan), boshqaning ishini davom ettirish; qo'riqchi begona jurnalni to'xtatadi | O'qituvchi |
