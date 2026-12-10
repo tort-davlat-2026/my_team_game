@@ -35,6 +35,12 @@ const cases = [
   // Matn ichidagi so'zlar buyruq emas
   ['oqituvchi', "cat > f.md <<'EOF'\nmatn: gh pr merge --admin, git commit --no-verify, git push --force\nEOF\ngh pr view 3", 0],
   ['oqituvchi', "cat > f.md <<'EOF'\nok\nEOF\ngit push --force origin x", 2],
+  // Ko'p qatorli, apostrofli commit matni ichidagi so'zlar buyruq emas
+  ['oqituvchi', 'git commit -m "Qo\'riqchi: git switch -c ni va push --force ni\n\nCo-Authored-By: x" && git push', 0],
+  // Bitta buyruq ichida branch almashtirish: hook yangi branch'ni tekshiradi
+  ['oqituvchi', 'git switch main && git commit -m x', 2],
+  ['oqituvchi', 'git switch -c oqituvchi/yangi && git commit -m x', 0],
+  ['oqituvchi', 'git checkout -b oqituvchi/yangi && git push -u origin oqituvchi/yangi', 0],
   // Boshqa akkaunt (o'qituvchi kirgan kompyuterda Sardor nomidan)
   ['sardor', 'git push -u origin sardor/x', 2],
   ['sardor', 'gh pr review 3 --approve --body ok', 2],

@@ -521,4 +521,5 @@ Faqat **o'qituvchi yoki Savron** Issue'da tayinlaganda qilinadi (TZ, 9-xavf). O'
 | 2026-12-10 | v2: bitta skill, akkaunt nazorati, qo'riqchi, 25 ta xato | O'qituvchi |
 | 2026-12-10 | Qo'riqchi heredoc/qo'shtirnoq ichidagi matnni buyruq deb olmaydigan qilindi (PR matnidagi `--admin` so'zi tufayli noto'g'ri to'xtatish bo'lgan edi) | Birinchi sinov |
 | 2026-12-10 | Klonlash (2.0) va avtomatik sessiya boshi tekshiruvi (`sessiya-boshi.mjs`: fetch, eskirganlik, main'ni yangilash, skill yangilanganini aytish); `docs/BOSHLASH.md` | O'qituvchi |
+| 2026-12-10 | Qo'riqchi bitta buyruq ichidagi `git switch -c x && ... git push` ni to'g'ri tushunadi (oldin hozirgi branch'ni tekshirib, noto'g'ri to'xtatardi); `.gitattributes` egasi Savron | O'qituvchining sinovi |
 | 2026-12-10 | Jamoa jurnali (`jurnal/<ism>.md`, 10-bo'lim): yozish shakli, sessiya boshida avtomatik o'qish (merge bo'lgan va bo'lmagan), boshqaning ishini davom ettirish; qo'riqchi begona jurnalni to'xtatadi | O'qituvchi |

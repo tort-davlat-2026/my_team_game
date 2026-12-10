@@ -87,8 +87,9 @@ function stripText(cmd) {
   return cmd
     .replace(/<<-?\s*['"]?(\w+)['"]?[^\n]*\n[\s\S]*?\n\s*\1[ \t]*(?=\n|$)/g, ' ')
     .replace(/@'[\s\S]*?\n'@/g, ' ') // PowerShell here-string
-    .replace(/'[^'\n]*'/g, "''")
-    .replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
+    // Avval qo'shtirnoq (ko'p qatorli ham): o'zbekcha matndagi apostrof (Qo'riqchi) ichida qoladi
+    .replace(/"(?:[^"\\]|\\.)*"/g, '""')
+    .replace(/'[^']*'/g, "''");
 }
 
 function main(input) {
@@ -150,7 +151,12 @@ function main(input) {
       problems.push(`\`origin\` = \`${origin}\`. Faqat https://github.com/${REPO} ga push qilinadi.`);
     }
 
-    const branch = run('git', ['branch', '--show-current']) || '';
+    // Buyruqning o'zida avval branch almashtirilsa ("git switch -c x && ... && git push"),
+    // hook hozirgi emas, o'sha (oxirgi) branch'ni tekshiradi
+    const switches = [...command.matchAll(new RegExp(git + '(?:switch\\s+(?:-[cC]\\s+)?|checkout\\s+(?:-[bB]\\s+)?)([\\w./-]+)', 'g'))]
+      .map((m) => m[1])
+      .filter((b) => !b.startsWith('-'));
+    const branch = switches.length ? switches[switches.length - 1] : run('git', ['branch', '--show-current']) || '';
     if (branch === 'main' || branch === 'master') {
       problems.push("Siz `main` branch'idasiz. main'ga to'g'ridan-to'g'ri commit/push yo'q: `git switch -c " + ism + "/<vazifa>`.");
     } else if (!branch.startsWith(ism + '/')) {
