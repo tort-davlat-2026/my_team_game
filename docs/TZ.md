@@ -206,7 +206,7 @@ Balansga ta'sir qiladigan har bir PR tavsifida turnir natijasi o'zgarishdan oldi
 | 4-hafta | Birlashtirish, xatolar | Unumdorlik | Balans | Natija sahnasi, sayqal | Yakuniy ro'yxat bajarilgan |
 | 5+ (ixtiyoriy) | Onlayn: server | Sinxronlash | Lobby | Onlayn interfeys | Alohida TZ |
 
-Har kuni boshida `git pull origin main`, har qadam oxirida `PROGRESS.md` ga 1–2 qator.
+Har kuni boshida `git pull origin main` (Claude Code'da buni sessiya boshi hook'i o'zi tekshiradi), har qadam oxirida `PROGRESS.md` ga 1 qator va `jurnal/<ism>.md` ga yozuv.
 
 ## Birlashtirish, GitHub va natijani real vaqtda ko'rish
 
