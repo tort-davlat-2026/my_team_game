@@ -9,6 +9,6 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 **Boshqalarga ta'siri:** @Sardor — Issue #2 ga javob, kontrakt v1.1 (`ATTACK_MOVE`, `world.units`, `effects`, `UNIT_TUNING`, `?test=stress`). @Salohiddin — `world.economy`, `createBuilding` Yadro bazani yuklashda ishlatiladi, rad sabablari `REJECT` dan. @Fozil — AI `onTick(view)` shakli CONTRACTS §8.5, HUD `scene.setSpeed/togglePause`; PR #3 ga review tayyor (action versiyalari v7/v5). Hamma: BUILD'da bino turi `buildingType`.
 **Keyingi qadam:** PR #6 merge'dan keyin — sheriklar PR'larini birlashtirish; 3-hafta: AQSh turniri (15–35%).
 **Davom ettirish uchun:** `savron/skeleton` tayyor, faqat review kerak (Fozil + o'qituvchi). PROGRESS.md da #3 va #7 bilan conflict bo'ladi — ikkala qatorni qoldirish. AQSh balansini sozlash faqat `src/countries/usa/config.js` modifierlari orqali, validator va AI tayyor bo'lgach.
-**To'siq / savol:** PR #6 review kutyapti. Node 20 muddati tugagan (2026-aprel) — `.nvmrc` ni o'zgartirish o'qituvchining qarori.
+**To'siq / savol:** PR #6 review kutyapti. Qo'riqchi testlari o'quvchi kompyuterida 3 ta yiqiladi (o'qituvchi uchun SKILL-TAKLIF #10). Node 20 muddati tugagan (2026-aprel) — `.nvmrc` ni o'zgartirish o'qituvchining qarori.
 **O'rgandim:** (Savron o'zi yozadi)
 
