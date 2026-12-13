@@ -40,7 +40,7 @@ const OWNERS = {
   ],
 };
 const SHARED = ['PROGRESS.md', 'tests/'];
-const TEACHER_ONLY = ['CLAUDE.md', 'docs/', '.claude/', 'jurnal/README.md'];
+const TEACHER_ONLY = ['CLAUDE.md', 'docs/', '.claude/', 'jurnal/README.md', '.github/jamoa-bot/', '.github/workflows/jamoa-bot.yml'];
 
 const NAMES = { savron: 'Savron', sardor: 'Sardor', salohiddin: 'Salohiddin', fozil: 'Fozil', oqituvchi: "O'qituvchi" };
 
@@ -180,8 +180,9 @@ function main(input) {
       const contractOnMain = run('git', ['cat-file', '-e', 'origin/main:CONTRACTS.md']) !== null;
       const allowed = [...OWNERS[ism], ...SHARED, `jurnal/${ism}.md`];
       const foreign = diff.split('\n').filter(Boolean).filter((f) => {
+        if (matches(f, TEACHER_ONLY)) return true; // o'qituvchi fayllari (bot ham) - Fozilning .github/workflows/ ichida bo'lsa ham
         if (matches(f, allowed)) return false;
-        if (matches(f, TEACHER_ONLY) || f.startsWith('jurnal/')) return true; // begona jurnal - har doim begona
+        if (f.startsWith('jurnal/')) return true; // begona jurnal - har doim begona
         // 0-bosqich istisnosi: kontrakt hali main'da yo'q - Savron hamma stub'larni yozadi
         if (ism === 'savron' && !contractOnMain) return false;
         return true;

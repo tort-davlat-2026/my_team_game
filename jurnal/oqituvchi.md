@@ -21,3 +21,13 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 **Davom ettirish uchun:** -
 **To'siq / savol:** Savron hali boshlamagan, 0-bosqich unga bog'liq.
 **O'rgandim:** Hook ko'rsatmadan kuchliroq: u buyruqni haqiqatan to'xtatadi. Lekin uni ham sinash kerak - birinchi versiya PR matnidagi so'zni buyruq deb o'ylagan edi.
+
+## 2026-12-10 · oqituvchi/telegram-bot, oqituvchi/bot-merge-poll · PR #13 (merge), yangi PR
+**Holat:** #13 merge bo'ldi; tuzatish ko'rib chiqishda
+**Qildim:** Telegram jamoa boti (`.github/jamoa-bot/bot.mjs`, `.github/workflows/jamoa-bot.yml`). U har 10 daqiqada repo'ni tekshiradi, 09:00 va 17:00 da to'liq hisobot yuboradi va har a'zoga ismi bilan (o'qituvchi - Mashrab) yozadi. Har ishda: oddiy tildagi izoh ("📖 Nega"), Claude'ga tayyor prompt, oxirgi harakatning aniq sanasi va havolasi. Guruh buyruqlari: `/holat`, `/<ism>`, `/lugat`, `/yordam`. Token faqat GitHub Secrets'da. Bot fayllari faqat o'qituvchiniki (qo'riqchi). Tuzatish: merge hodisasi (`pull_request_target`) GitHub'da startup_failure berdi, shuning uchun trigger olib tashlandi va merge'ni har 10 daqiqadagi tekshiruv aniqlaydigan qilindi.
+**Fayllar:** .github/jamoa-bot/bot.mjs, .github/workflows/jamoa-bot.yml, .claude/hooks/jamoa-qorovul.mjs, .claude/skills/jamoa-ishi/SKILL.md, CLAUDE.md
+**Boshqalarga ta'siri:** Hamma - guruhdagi botdan o'z ismingiz ostidagi matnni nusxalab, Claude Code'ga yuboring. Fozil - `.github/workflows/jamoa-bot.yml` sizning papkangizda bo'lsa ham o'qituvchiniki.
+**Keyingi qadam:** tuzatish PR'ini merge qilish, birinchi jadval ishga tushishini Actions'da kuzatish.
+**Davom ettirish uchun:** sinov: `GITHUB_TOKEN=$(gh auth token) DRY_RUN=1 BOT_MODE=poll BOT_STATE_FILE=<fayl> node .github/jamoa-bot/bot.mjs`.
+**To'siq / savol:** Token chatda ochiq yozilgan - keyinroq @BotFather'da `/revoke` qilib, yangisini Secrets'ga qo'yish tavsiya etiladi.
+**O'rgandim:** GitHub jadvali va qo'lda ishga tushirish ishonchli; PR hodisasi esa sababsiz startup_failure berishi mumkin. Holatni o'zimiz tekshirish (poll) soddaroq va xavfsizroq.
