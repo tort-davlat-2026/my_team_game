@@ -15,6 +15,7 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 **Boshqalarga ta'siri:** @Salohiddin - §8.3 kuch formulasi `splash` va `projectiles` ni hisobga olmaydi: 3 snaryadli, splash'li birlik qog'ozda tankdek ko'rinadi, aslida kuchliroq (balans teshigi). @O'qituvchi - TZ "piyoda tezroq tayyorlanadi" deydi, lekin `buildTime` modifier ro'yxatida (`BALANCE.MODIFIABLE_STATS`) yo'q; hozircha arzonlik bilan almashtirildi.
 **Keyingi qadam:** PR #6 merge bo'lgach - TZ 1-qadam: `getUnitStats` va `createUnit` (`sardor/unit-types`).
 **Davom ettirish uchun:** `git pull origin main`, CONTRACTS.md ni qayta o'qish (8 izohga javob bo'yicha o'zgargan bo'lishi mumkin), `src/sim/units/unitTypes.js` dan boshlash. Rossiya rejasi shu yozuvda - 3-haftada `_template` dan nusxa olib shu qiymatlarni yozish.
+- *TZ bilan farqlar (3-haftada tuzatish):* (1) TZ "ikki qator devor (qal'a)" talab qiladi - chizmada bitta qator (31 ta); devor ≤ 40 bo'lgani uchun ikkinchi qatorni faqat darvozalar atrofiga qo'yish yoki bazani kichraytirish kerak. (2) TZ bezagi "qor bosgan archalar va qalqon belgili ustun" - chizmada sandbags/crates; `tree` bilan almashtirish (emblemPole qoladi).
 **To'siq / savol:** PR #6 dagi 8 izoh javobsiz (eslatma 2026-12-13). Ikki topilma hali Issue qilinmagan (Salohiddinga SO'ROV, o'qituvchiga savol).
 **O'rgandim:** Kontraktni o'zimiz tuzatmay, egasiga eslatma yozish kerak.
 
