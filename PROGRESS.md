@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-13 | Savron | `CONTRACTS.md` v1.2: Sardorning PR #6 dagi 8 bandi (tugmalar, `findPath` → null, `sourceType`, zirh formulasi, `distanceTo`, ko'rinmas birliklar, paydo bo'lish/rally); turnir fayli repoda (a); CODEOWNERS yangilandi. 101 test | PR #3 → #6 merge tartibi; Fozil va o'qituvchi review'i kerak |
 | 2026-12-10 | Savron | `CONTRACTS.md` v1.1: Sardorning Issue #2 savollariga javob — `ATTACK_MOVE`, `world.units`/`world.economy`, `effects` ma'nosi, `UNIT_TUNING`, `?test=stress` (240 birlik + FPS). 94 test o'tadi. Fozilning PR #3 ko'rib chiqildi | PR #6 ni Fozil ko'rib chiqishi kerak |
 | 2026-12-10 | Savron | 5-qadam: GameScene (accumulator, x1/x2/x5/x10, Space pauza, interpolyatsiya), MapRenderer (relyef, quduqlar, baza chegaralari, bezaklar), CameraControl (WASD, chetlar, zoom 0.5–2, `jumpTo`), `?seed=` va urug' ekranda. Brauzerda tekshirildi: konsol toza, x10 da 2 s ≈ 200 tik | — |
 | 2026-12-10 | Savron | 3–4-qadam: Rng (mulberry32), Grid, MapGen (simmetrik, 8 quduq, BFS yo'l tekshiruvi), World, Commands, Simulation (tik tartibi, baza aks ettirish, ochko, chiqish, g'olib, 15000 tik). 89 test o'tadi | Iqtisod/birliklar stub — haqiqiy o'yin Sardor va Salohiddin qismlaridan keyin |

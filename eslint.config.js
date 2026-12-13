@@ -4,8 +4,8 @@ import globals from 'globals';
 // ESLint "flat" sozlamasi
 export default [
   {
-    // .claude/ — o'qituvchining hook va skill fayllari (o'yin kodi emas, o'z tekshiruvi bor)
-    ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'public/**', '.claude/**'],
+    // .claude/ va .github/jamoa-bot/ — o'qituvchining hook, skill va bot fayllari (o'yin kodi emas)
+    ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'public/**', '.claude/**', '.github/jamoa-bot/**'],
   },
   js.configs.recommended,
   {

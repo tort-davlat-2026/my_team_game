@@ -156,5 +156,3 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 
-# To'rt davlat: turnir natijasi (CI/lokal yaratadi)
-public/tournament-results.json

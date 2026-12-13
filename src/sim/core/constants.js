@@ -130,6 +130,9 @@ export const DAMAGE_MULTIPLIERS = Object.freeze({
   ARTILLERY_VS_BUILDING: 1.5, // artilleriya binolarga +50%
 });
 
+/** Zirhning eng katta ulushi: zarar × (1 − min(ARMOR_MAX, armor + effects.armor.bonus)). */
+export const ARMOR_MAX = 0.9;
+
 /** Bir davlatda bir vaqtda eng ko'p birlik. */
 export const UNIT_CAP = 60;
 /** Tiqilib qolgan birlik shuncha soniyadan keyin yo'lni qayta hisoblaydi. */

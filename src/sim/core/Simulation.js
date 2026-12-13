@@ -7,6 +7,7 @@ import { World } from './World.js';
 import { generateMap } from './MapGen.js';
 import { EVENTS } from './Events.js';
 import { processCommand } from './Commands.js';
+import { isHidden } from './geometry.js';
 import { COUNTRIES as DEFAULT_COUNTRIES } from '../../countries/index.js';
 import { updateEconomy } from '../economy/Economy.js';
 import { updateProduction, createBuilding } from '../economy/Building.js';
@@ -251,6 +252,8 @@ export class Simulation {
     }
     const entities = [];
     for (const e of world.entities.values()) {
+      // Dushmanning ko'rinmas birliklari AI ga ko'rsatilmaydi
+      if (e.owner !== countryId && isHidden(e, world.tick)) continue;
       const copy = { ...e };
       if (e.queue) copy.queue = [...e.queue];
       if (e.order) copy.order = { ...e.order };

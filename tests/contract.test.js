@@ -42,8 +42,9 @@ describe('Kontrakt: modul funksiyalari', () => {
     expect(Array.isArray(ai.onTick({ tick: 0, entities: [], countries: {}, wells: [] }))).toBe(true);
   });
 
-  it("findPath yo'l topilmasa bo'sh massiv qaytaradi (massiv turi)", () => {
-    expect(Array.isArray(Pathfinding.findPath({ passable: () => false }, { tx: 0, ty: 0 }, { tx: 1, ty: 1 }))).toBe(true);
+  it("findPath massiv yoki null qaytaradi (null — yo'l yo'q)", () => {
+    const r = Pathfinding.findPath({ passable: () => false }, { tx: 0, ty: 0 }, { tx: 1, ty: 1 });
+    expect(r === null || Array.isArray(r)).toBe(true);
   });
 });
 

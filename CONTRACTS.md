@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.1** · 2026-12-10 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.2** · 2026-12-13 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -126,7 +126,7 @@ Egallash: o'z **piyoda**ng quduqdan 2 plitka ichida 8 soniya (80 tik) tursa va y
 | --- | --- |
 | `archetype` | `'infantry'` \| `'vehicle'` |
 | `cost`, `damage`, `range`, `speed` | `getUnitStats` dan (modifierlar qo'llangan). damage — soniyasiga, range — plitka, speed — plitka/soniya |
-| `order` | `null` \| `{type:'move', x, y}` \| `{type:'attackMove', x, y}` \| `{type:'attack', targetId}` (buyruqlar yozadi) |
+| `order` | `null` \| `{type:'move', x, y}` \| `{type:'attackMove', x, y}` \| `{type:'attack', targetId}`. Buyruqlar yozadi; istisno — birlikni **yaratgan** tizim boshlang'ich buyruqni yozishi mumkin (`updateProduction` rally, `mobilize`, `spawnStressArmy`) |
 | `path` | `null` yoki `[{tx,ty}, ...]`. Buyruq kelganda `null` bo'ladi → harakat tizimi qayta hisoblaydi |
 | `targetId` | Joriy nishon yoki `null` |
 | `cooldown` | Keyingi o'q/zarbagacha tiklar |
@@ -151,7 +151,10 @@ Bino plitkalari `grid.occupiedBy` da bino `id` si bilan band. `removeEntity` ula
 
 ### 4.4. O'q — `world.projectiles[i]` (Sardor)
 
-`{id, owner, sourceId, x, y, prevX, prevY, targetId|null, tx, ty, speed, damage, splash}`. `tx, ty` — mo'ljal (piksel), `splash` — plitka radiusi (0 = bitta nishon).
+`{id, owner, sourceId, sourceType, x, y, prevX, prevY, targetId|null, tx, ty, speed, damage, splash}`. `tx, ty` — mo'ljal (piksel), `splash` — plitka radiusi (0 = bitta nishon).
+
+- `sourceType` — otgan birlik/bino turi (`'tank'`, `'artillery'`, `'special'`, `'tower'`...). Zarar ko'paytuvchisi o'q **tekkan paytda** nishon turiga qarab olinadi; UnitRenderer o'q/snaryad/raketani shu bilan farqlaydi.
+- `id` = `world.nextId++`; `prevX/prevY` ni **`updateProjectiles` (Sardor)** har tik yozadi (Yadro faqat `entities` uchun yozadi).
 
 ---
 
@@ -173,6 +176,14 @@ Bino plitkalari `grid.occupiedBy` da bino `id` si bilan band. `removeEntity` ula
 | `baseOrigin(owner)` | Baza hududining chap-yuqori plitkasi |
 | `isInBaseArea(owner, tx, ty)` | 24×24 baza hududidami |
 | `localToMap(owner, lx, ly, w, h)` | `base.js` koordinatasini xaritaga o'giradi |
+| `nearestPassable(tx, ty, maxRadius?)` | Eng yaqin o'tiladigan plitka `{tx, ty}` yoki `null` (deterministik) |
+
+### 5.1. Geometriya (`src/sim/core/geometry.js`, Savron)
+
+| Funksiya | Qoida |
+| --- | --- |
+| `distanceTo(x, y, target)` | Masofa, px. **Birlikkacha — markazdan markazgacha. Binogacha — bino to'rtburchagining eng yaqin nuqtasigacha** (ichida 0). Jang, minora, AI va qobiliyatlar shuni ishlatadi |
+| `isHidden(entity, tick)` | `effects.hidden.untilTick > tick` |
 
 Burchaklar: `usa` — shimoli-g'arb, `russia` — shimoli-sharq (x aks), `britain` — janubi-g'arb (y aks), `uzbekistan` — janubi-sharq (ikkalasi).
 
@@ -205,7 +216,7 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | `countryDead` | Davlat o'yindan chiqqan |
 | `noUnits` | `unitIds` da o'z tirik birligingiz yo'q |
 | `outOfBounds` | Nuqta/plitka xaritadan tashqarida |
-| `badTarget` | Nishon yo'q, o'lgan yoki o'zingizniki |
+| `badTarget` | Nishon yo'q, o'lgan, o'zingizniki yoki **ko'rinmas** (camouflage) |
 | `badBuilding` | Bino turi noma'lum/`hq`, yoki bino yo'q/sizniki emas |
 | `badUnitType` | Birlik turi noma'lum yoki bu bino uni chiqarmaydi |
 | `notEnoughMoney` | Pul yetmaydi |
@@ -250,16 +261,24 @@ Ro'yxatda yo'q nom bilan `on`/`emit` — xato.
 | Fayl | Funksiya | Shartnoma |
 | --- | --- | --- |
 | `unitTypes.js` | `getUnitStats(world, owner, type)` | → `{cost, hp, damage, range, speed, buildTime, archetype, minRange?, splash?, projectiles?, vsInfantry?, vsVehicle?, vsBuilding?}`. Asosiy qiymat × (1 + modifier/100). `special` — `config.special` + narx `specialUnitCost` dan |
-| `Unit.js` | `createUnit(world, owner, type, x, y)` | Entity yaratadi (`world.addEntity`), `unitCreated` chiqaradi, entity qaytaradi. 60 chegarasini **chaqiruvchi** tekshiradi |
+| `Unit.js` | `createUnit(world, owner, type, x, y)` | Entity yaratadi (`world.addEntity`), `unitCreated` chiqaradi, entity qaytaradi. 60 chegarasini **chaqiruvchi** tekshiradi: `queueUnit` (navbatdagilar bilan), `mobilize` qobiliyati (Salohiddin — chegaradan oshganini yaratmaydi); `spawnStressArmy` — sinov, istisno |
 | `Unit.js` | `updateMovement(world)` | `order` bo'yicha yurish, A*, itarilish, 3 s tiqilsa qayta hisoblash, `effects.slow` |
-| `Pathfinding.js` | `findPath(grid, from, to)` | `from`, `to`: `{tx, ty}`. → `[{tx,ty}, ...]` (from kirmaydi, to kiradi). Yo'l yo'q — `[]` |
+| `Pathfinding.js` | `findPath(grid, from, to)` | `from`, `to`: `{tx, ty}`. → `[{tx,ty}, ...]` (from kirmaydi, to kiradi). **`from === to` — `[]`, yo'l yo'q — `null`.** `to` o'tib bo'lmaydigan bo'lsa (bino, ko'l) — unga eng yaqin o'tiladigan plitkagacha yo'l |
 | `Combat.js` | `updateCombat(world)` | Nishon tanlash, zarar (soniyasiga ÷ 10 har tik yoki cooldown bilan), ko'paytuvchilar, minoralar, `lastAttacker*` |
 | `Projectile.js` | `updateProjectiles(world)` | O'qlarni siljitish, yetganda zarar (splash) |
 
 Raqamlar: `UNIT_STATS`, `DAMAGE_MULTIPLIERS`, `UNIT_CAP`, `REPATH_SECONDS`, `UNIT_TUNING` (`PATHS_PER_TICK`, `RADIUS_PX`, `ATTACK_INTERVAL_SECONDS`, `PROJECTILE_SPEED`, `ARTILLERY_PROJECTILE_SPEED`, `ARRIVE_DISTANCE_PX`, `AUTO_ACQUIRE_BONUS`). Yangisi kerak bo'lsa — SO'ROV.
 Minoralar otishi ham Sardorda (`updateCombat`, `BUILDING_STATS.tower.damage/range`).
 
-Zarar ko'paytuvchilari: `DAMAGE_MULTIPLIERS` (tank→piyoda ×1.5, piyoda→texnika ×0.5, artilleriya→bino ×1.5), maxsus birlikda `vsInfantry/vsVehicle/vsBuilding`. Bino zirhi: `zarar × (1 − armor)`.
+Zarar ko'paytuvchilari: `DAMAGE_MULTIPLIERS` (tank→piyoda ×1.5, piyoda→texnika ×0.5, artilleriya→bino ×1.5), maxsus birlikda `vsInfantry/vsVehicle/vsBuilding`. 
+
+**Zirh (yagona formula):** `zarar × (1 − min(ARMOR_MAX, armor + (effects.armor?.bonus ?? 0)))`, `ARMOR_MAX = 0.9`. `armor` va `effects.armor` faqat **binolarda** (fortify); birliklarda zirh 0.
+
+**Masofa:** `distanceTo` (§5.1) — binogacha eng yaqin chetigacha. Minora `range` ham shunday o'lchanadi.
+
+**Bino ostida qolgan birlik:** `updateMovement` o'tib bo'lmaydigan plitkada turgan birlikni `grid.nearestPassable` bilan eng yaqin o'tiladigan plitkaga chiqaradi (Sardor). `placeBuilding` birliklarni tekshirmaydi.
+
+**Ko'rinmas birliklar (`effects.hidden`):** splash zarari **tegadi**; avtomatik nishon tanlanmaydi; `updateCombat` ko'rinmas bo'lib qolgan `targetId` ni `null` qiladi; Yadro ko'rinmas dushmanga `ATTACK` ni `badTarget` bilan rad etadi; `getView` dushmanning ko'rinmas birliklarini ko'rsatmaydi.
 
 ### 8.2. economy/ — Salohiddin
 
@@ -270,7 +289,7 @@ Zarar ko'paytuvchilari: `DAMAGE_MULTIPLIERS` (tank→piyoda ×1.5, piyoda→texn
 | `Building.js` | `placeBuilding(world, owner, type, tx, ty)` | BUILD: hudud, joy, pul → `{ok, reason?, building?}` |
 | `Building.js` | `queueUnit(world, owner, buildingId, unitType)` | PRODUCE: qurilgan, shu turni chiqaradi, pul, 60 chegara, navbat → `{ok, reason?}` |
 | `Building.js` | `cancelUnit(world, owner, buildingId)` | CANCEL → `{ok, reason?}`, pul qaytadi |
-| `Building.js` | `updateProduction(world)` | Qurilish (narx ÷ 20 s) va navbat; tayyor birlik → `createUnit` |
+| `Building.js` | `updateProduction(world)` | Qurilish (narx ÷ 20 s) va navbat; tayyor birlik → `createUnit`. **Paydo bo'lish joyi:** binoning xarita markaziga qaragan tomonidagi qo'shni plitkadan `grid.nearestPassable` — o'sha plitka markazi. **Rally:** `rallyX/rallyY` bo'lsa, `createUnit` dan keyin `unit.order = {type:'move', x: rallyX, y: rallyY}` yozadi |
 | `Economy.js` | `updateEconomy(world)` | Shtab +4/s, quduq +2/s, quduq egallash |
 | `Abilities.js` | `useAbility(world, owner, x, y)` | ABILITY → `{ok, reason?}`, `abilityUsed` |
 | `Abilities.js` | `updateAbilities(world)` | Faol ta'sirlar, `abilityCooldown` kamayishi |
@@ -289,6 +308,8 @@ Zarar ko'paytuvchilari: `DAMAGE_MULTIPLIERS` (tank→piyoda ×1.5, piyoda→texn
 ```
 powerRatio = sqrt((hp / 450) × (damage / 35)) × (0.5 + 0.25 × speed / 1.2 + 0.25 × range / 5) × avg(vsInfantry, vsVehicle, vsBuilding)
 ```
+
+> ⚠️ Bu formula `projectiles` va `splash` ni hisobga olmaydi (Sardorning izohi): 3 snaryadli splash'li birlik qog'ozda kuchsizroq ko'rinadi. Salohiddin `costFormula` ni yozganda ularni ham hisobga olsin va shu bo'limni PR orqali yangilasin.
 
 ### 8.4. ai/ — Fozil
 
@@ -415,7 +436,7 @@ Interpolyatsiya: `x = prevX + (x − prevX) × alpha`.
 | `MapRenderer` | Savron | world | doim. `drawEmblem(g, emblem, x, y, size, color)` eksport qiladi |
 | `BuildingRenderer` | Salohiddin | world | doim |
 | `UnitRenderer` | Sardor | world | doim (`COUNTRIES[id].drawSpecial` ni ishlatadi) |
-| `Selection` | Sardor | world/ui | faqat `play`. `selectedIds` maydoni. Chap tugma — tanlash/ramka, o'ng — MOVE/ATTACK, **A** + chap — ATTACK_MOVE, **Q** — ABILITY. Buyruqni **to'g'ridan-to'g'ri** `ctx.sim.issueCommand(ctx.countryId, cmd)` bilan yuboradi (bufer yo'q; simulyatsiyada o'yinchi davlatining boshqaruvchisi `null`) |
+| `Selection` | Sardor | world/ui | faqat `play`. `selectedIds` maydoni. Chap tugma — tanlash/ramka, o'ng — MOVE/ATTACK, **F** + chap — ATTACK_MOVE, **X** — STOP, **Shift+1..9** — guruhni saqlash, **1..9** — guruhni tanlash, **Q** — ABILITY. Buyruqni **to'g'ridan-to'g'ri** `ctx.sim.issueCommand(ctx.countryId, cmd)` bilan yuboradi (bufer yo'q; simulyatsiyada o'yinchi davlatining boshqaruvchisi `null`) |
 | `BuildMenu` | Salohiddin | ui | faqat `play`. Pastki panel |
 | `HUD` | Fozil | ui | doim. Tezlik tugmalari `scene.setSpeed(n)`, `scene.togglePause()` |
 | `Minimap` | Fozil | ui | doim. `ctx.camera.jumpTo`, `ctx.camera.getViewRect()` |
@@ -424,7 +445,16 @@ Interpolyatsiya: `x = prevX + (x − prevX) × alpha`.
 **Sinov rejimi:** `?test=stress` — o'yin boshida har davlatga 60 birlik (`spawnStressArmy`, `src/sim/core/debug.js`), hammasi markazga ATTACK_MOVE; o'ng-yuqorida FPS va birliklar soni. Unumdorlikni (240 birlik, ≥ 30 FPS) shu bilan tekshiring.
 
 GameScene ochiq API: `scene.speed`, `scene.paused`, `setSpeed(1|2|5|10)`, `changeSpeed(±1)`, `togglePause()`, `setPaused(bool)`, `scene.seed`.
-Klaviatura (GameScene): **Space** — pauza, **,** / **.** — tezlik −/+, **WASD** — kamera, g'ildirak — zoom (0.5–2). Boshqa modullar bu tugmalarni band qilmaydi.
+**Klaviatura — kim qaysi tugmani band qiladi (boshqa modul tegmaydi):**
+
+| Tugma | Modul | Vazifa |
+| --- | --- | --- |
+| W A S D, ekran chetlari, g'ildirak | CameraControl | Kamera, zoom 0.5–2 |
+| Space, `,` `.` | GameScene | Pauza, tezlik −/+ |
+| F + chap, X, 1..9, Shift+1..9, Q | Selection | ATTACK_MOVE, STOP, guruhlar, qobiliyat |
+| Esc | BuildMenu | Bino joylashni bekor qilish |
+
+Ctrl+raqam ishlatilmaydi (brauzer tab almashtiradi).
 
 Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, difficulty?, seed?})`. O'yin tugagach GameScene → `ResultScene` ga `{winner, reason, scores, tick, seed, mode, countryId}` beradi. Urug' bo'lmasa `?seed=` URL dan, u ham bo'lmasa tasodifiy.
 
@@ -459,5 +489,6 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.2 | Tugmalar jadvali (F/X/1..9/Shift+1..9, A va S kamerada); bino ostidagi birlikni chiqarish; paydo bo'lish joyi va rally; `findPath` → `null`/`[]`; o'qda `sourceType`, o'q `prevX/prevY` ni Sardor yozadi; yagona zirh formulasi (`ARMOR_MAX`); `distanceTo`, `isHidden`, `grid.nearestPassable`; ko'rinmas birlik qoidalari; `UNIT_CAP` chaqiruvchilari; kuch formulasi eslatmasi | Sardorning PR #6 dagi 8 bandi |
 | 1.1 | `ATTACK_MOVE` buyrug'i va `order.type = 'attackMove'`; `world.units` / `world.economy` ichki joylari; `effects` ma'nosi aniqlashtirildi; `UNIT_TUNING` va `STRESS_TEST` raqamlari; `special.projectiles/splash/minRange` tavsifi; Selection buyruqni to'g'ridan-to'g'ri yuboradi; `?test=stress` | Sardorning savollari (Issue #2) |
 | 1.0 | Birinchi versiya | 0-bosqich |

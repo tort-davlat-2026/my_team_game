@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-13 · savron/skeleton · PR #6
+**Holat:** tugadi (review kutyapti)
+**Qildim:** CONTRACTS.md v1.2 — Sardorning 8 bandi: tugmalar jadvali (F + chap = ATTACK_MOVE, X = STOP, 1..9 / Shift+1..9 guruhlar, A va S kamerada), `findPath` (yo'l yo'q → null, from === to → []), o'qda `sourceType`, yagona zirh formulasi (`ARMOR_MAX` 0.9), `distanceTo` (binogacha eng yaqin chetigacha), `isHidden` va ko'rinmas birlik qoidalari (ATTACK → badTarget, getView ko'rsatmaydi), `grid.nearestPassable`, paydo bo'lish joyi va rally, UNIT_CAP chaqiruvchilari. Turnir fayli `.gitignore` dan chiqarildi (o'qituvchining savoli, variant a). CODEOWNERS: o'qituvchi fayllari, jurnallar. ESLint `.github/jamoa-bot/` ni tekshirmaydi. 101 test.
+**Fayllar:** CONTRACTS.md, src/sim/core/geometry.js (yangi), Grid.js, Commands.js, Simulation.js, constants.js, src/sim/units/Pathfinding.js (stub: null), tests/core/Contract12.test.js, tests/contract.test.js, .gitignore, .github/CODEOWNERS, eslint.config.js
+**Boshqalarga ta'siri:** @Sardor — 8 bandning hammasi kontraktda; `findPath` stub endi `null` qaytaradi. @Salohiddin — `updateProduction` paydo bo'lish/rally qoidasi, `mobilize` 60 chegarasini tekshiradi, kuch formulasi `projectiles/splash` ni hisobga olsin. @Fozil — AI masofani `distanceTo` bilan hisoblasin; `public/tournament-results.json` repoga commit qilinadi (sizning faylingiz).
+**Keyingi qadam:** PR #3 merge → main'ni olish → PR #6 merge.
+**Davom ettirish uchun:** branch `savron/skeleton`; kontrakt tugagan, faqat review kerak.
+**To'siq / savol:** PR #6 — Fozil va o'qituvchi tasdig'i.
+**O'rgandim:** (Savron o'zi yozadi)
+
 ## 2026-12-10 · savron/skeleton · PR #6
 **Holat:** tugadi (review kutyapti)
 **Qildim:** 0-bosqich va Yadro asosi (TZ 1–5-qadamlar): loyiha skeleti; `CONTRACTS.md` v1.1; barcha stub'lar; Rng, Grid, MapGen (simmetrik, 8 quduq, BFS), World, Commands (+`ATTACK_MOVE`), Simulation (tik tartibi, baza aks ettirish, ochko, chiqish, g'olib, 15000 tik); GameScene (x1–x10, pauza, interpolyatsiya, `?seed=`, `?test=stress`), MapRenderer, CameraControl; AQSh config/base/special. 94 test. Jamoa skilli v2 main'dan birlashtirildi; ESLint `.claude/` ni tekshirmaydigan qilindi (hook fayllari lintni qizartirardi).

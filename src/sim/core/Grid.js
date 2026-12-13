@@ -73,6 +73,31 @@ export class Grid {
     }
   }
 
+  /**
+   * (tx,ty) ga eng yaqin o'tiladigan plitka (o'zi ham bo'lishi mumkin) yoki null.
+   * Halqalab qidiradi; teng masofada — yuqoridan pastga, chapdan o'ngga birinchisi (determinizm).
+   * Ishlatiladi: yangi birlik joyi, bino ostida qolgan birlikni chiqarish, mobilize.
+   */
+  nearestPassable(tx, ty, maxRadius = this.width) {
+    for (let r = 0; r <= maxRadius; r++) {
+      let best = null;
+      let bestD = Infinity;
+      for (let y = ty - r; y <= ty + r; y++) {
+        for (let x = tx - r; x <= tx + r; x++) {
+          if (Math.max(Math.abs(x - tx), Math.abs(y - ty)) !== r) continue; // faqat halqa chegarasi
+          if (!this.passable(x, y)) continue;
+          const d = (x - tx) * (x - tx) + (y - ty) * (y - ty);
+          if (d < bestD) {
+            bestD = d;
+            best = { tx: x, ty: y };
+          }
+        }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+
   /** Piksel → plitka. */
   worldToTile(x, y) {
     return { tx: Math.floor(x / TILE_SIZE), ty: Math.floor(y / TILE_SIZE) };
