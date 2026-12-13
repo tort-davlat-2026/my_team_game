@@ -16,7 +16,7 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 **Keyingi qadam:** PR #6 merge bo'lgach - TZ 1-qadam: `getUnitStats` va `createUnit` (`sardor/unit-types`).
 **Davom ettirish uchun:** `git pull origin main`, CONTRACTS.md ni qayta o'qish (8 izohga javob bo'yicha o'zgargan bo'lishi mumkin), `src/sim/units/unitTypes.js` dan boshlash. Rossiya rejasi shu yozuvda - 3-haftada `_template` dan nusxa olib shu qiymatlarni yozish.
 **To'siq / savol:** PR #6 dagi 8 izoh javobsiz (eslatma 2026-12-13). Ikki topilma hali Issue qilinmagan (Salohiddinga SO'ROV, o'qituvchiga savol).
-**O'rgandim:** (Sardor o'zi yozadi)
+**O'rgandim:** Kontraktni o'zimiz tuzatmay, egasiga eslatma yozish kerak.
 
 ## 2026-12-10 · sardor/progress-jurnal · PR (yangi)
 **Holat:** tugadi
