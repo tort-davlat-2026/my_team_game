@@ -55,9 +55,22 @@ const STUCK_CHECK_TICKS = secondsToTicks(REPATH_SECONDS);
 /** Shu tekshiruvda shundan kam yurgan birlik tiqilgan (px). */
 const STUCK_MIN_MOVE_PX = STUCK_MIN_MOVE_TILES * TILE_SIZE;
 
-/** Harakat buyrug'imi (nuqtaga yurish). 'attack' (nishonni quvish) — jang tizimida, 4-qadam. */
+/** Harakat buyrug'imi (nuqtaga yurish). */
 function isMoveOrder(order) {
   return order !== null && order !== undefined && (order.type === 'move' || order.type === 'attackMove');
+}
+
+/**
+ * Jangdami: nishoni bor (targetId — Combat.js yozadi) va oddiy 'move' buyrug'ida emas.
+ * Jangdagi birlik o'z yo'lini to'xtatib, nishonni quvadi yoki (masofada bo'lsa — unit.inRange) turib otadi.
+ */
+function isEngaged(unit) {
+  return unit.targetId !== null && unit.targetId !== undefined && unit.order?.type !== 'move';
+}
+
+/** Hozir haqiqatan yuryaptimi (itarilishda ustunlik uchun). */
+function isActivelyMoving(unit) {
+  return isEngaged(unit) ? !unit.inRange : isMoveOrder(unit.order);
 }
 
 /** Birlik radiusi (px): itarilish va tanlash uchun. */
@@ -100,6 +113,7 @@ function makeIdle(unit) {
   unit.repaths = 0;
   unit.noPath = false;
   unit.stuckTicks = 0;
+  unit.chaseGoal = null;
 }
 
 /** Bir tikda birlik nechta piksel yuradi. */
@@ -147,7 +161,7 @@ function ejectFromBlocked(world, unit) {
 function planNewOrders(world, units) {
   const groups = new Map(); // "owner:x:y" → birliklar
   for (const u of units) {
-    if (!isMoveOrder(u.order)) continue;
+    if (!isMoveOrder(u.order) || isEngaged(u)) continue;
     if (u.plannedOrder === u.order) {
       // Buyruq o'sha, lekin yo'l yo'q (tiqilib qayta hisoblash) — o'sha nishonga qayta so'rov
       if (u.path === null && !u.pathPending && u.moveGoal) requestPath(world, u, u.moveGoal);
@@ -202,9 +216,16 @@ function planNewOrders(world, units) {
   }
 }
 
-/** Yo'l bo'ylab bir tik yurish. Oxirgi plitka markaziga yetsa — buyruq tugaydi. */
-function followPath(world, unit) {
+/**
+ * Yo'l bo'ylab bir tik yurish. Oddiy rejimda oxirgi plitka markaziga yetsa — buyruq tugaydi.
+ * Quvish rejimida (chase) yo'l tugasa shunchaki to'xtaydi — buyruqni jang tizimi boshqaradi.
+ */
+function followPath(world, unit, chase = false) {
   if (unit.noPath) {
+    if (chase) {
+      unit.noPath = false; // nishonga yo'l yo'q — turib qoladi (nishon joyi o'zgarsa qayta so'raladi)
+      return;
+    }
     makeIdle(unit);
     return;
   }
@@ -213,6 +234,7 @@ function followPath(world, unit) {
   let budget = stepPx(unit, world.tick);
   while (budget > 0) {
     if (unit.pathIndex >= unit.path.length) {
+      if (chase) return;
       // Yo'l tugadi: maqsad plitka markaziga yetib olish
       const goal = unit.moveGoal ? grid.tileToWorld(unit.moveGoal.tx, unit.moveGoal.ty) : { x: unit.x, y: unit.y };
       const d = Math.hypot(goal.x - unit.x, goal.y - unit.y);
@@ -255,14 +277,31 @@ function followPath(world, unit) {
 }
 
 /**
+ * Nishonni quvish: nishon turgan plitkaga yo'l (nishon boshqa plitkaga o'tsa — qayta so'rov).
+ * Quvish tugagach (nishon o'ldi yoki uzoqlashdi) attackMove o'z nuqtasiga qayta rejalanadi.
+ */
+function chase(world, unit) {
+  const target = world.getEntity(unit.targetId);
+  if (!target) return;
+  const goal = world.grid.worldToTile(target.x, target.y);
+  unit.plannedOrder = null; // quvish tugagach planNewOrders attackMove'ni qaytadan rejalaydi
+  if (!unit.chaseGoal) unit.path = null; // quvish endi boshlandi — eski yo'l bilan ketmasin
+  if (!unit.chaseGoal || unit.chaseGoal.tx !== goal.tx || unit.chaseGoal.ty !== goal.ty) {
+    unit.chaseGoal = goal;
+    requestPath(world, unit, goal);
+  }
+  followPath(world, unit, true);
+}
+
+/**
  * Ustma-ustlikning qancha qismini `a` oladi (qolgani `b` ga).
  * Yurayotgan birlik turganni joyidan surmaydi — o'zi chetlab o'tadi.
  * Ikkalasi yursa yoki ikkalasi tursa — teng bo'lishadi.
  * (Sinab ko'rildi: "orqadagi yo'l beradi" qoidasi tor darvozada o'tishni sekinlashtirdi — qo'shilmadi.)
  */
 function pushShare(a, b) {
-  const aMoving = isMoveOrder(a.order);
-  const bMoving = isMoveOrder(b.order);
+  const aMoving = isActivelyMoving(a);
+  const bMoving = isActivelyMoving(b);
   if (aMoving !== bMoving) return aMoving ? 1 : 0;
   return 1 / 2;
 }
@@ -273,7 +312,7 @@ function pushShare(a, b) {
  * keyingilarning joyini to'sib qo'yishi mumkin. Shunda guruh joylar atrofida to'da bo'lib to'xtaydi.
  */
 function arriveByContact(mover, other) {
-  if (!isMoveOrder(mover.order) || isMoveOrder(other.order)) return;
+  if (!isMoveOrder(mover.order) || isEngaged(mover) || isActivelyMoving(other)) return;
   if (other.arrivedKey !== groupKey(mover, mover.order) || !insideFormation(mover)) return;
   arrive(mover);
 }
@@ -316,7 +355,7 @@ function separate(world, units, hash) {
 
 /** Tiqilish: har REPATH_SECONDS da tekshiradi; kam yurgan bo'lsa yo'lni qayta hisoblaydi, ko'p marta bo'lsa to'xtaydi. */
 function checkStuck(unit) {
-  if (!isMoveOrder(unit.order) || !Array.isArray(unit.path)) return;
+  if (!isMoveOrder(unit.order) || isEngaged(unit) || !Array.isArray(unit.path)) return;
   unit.stuckTicks += 1;
   if (unit.stuckTicks < STUCK_CHECK_TICKS) return;
   const moved = Math.hypot(unit.x - (unit.stuckX ?? unit.x), unit.y - (unit.stuckY ?? unit.y));
@@ -337,19 +376,31 @@ function checkStuck(unit) {
 
 /**
  * Har tik: buyruq bo'yicha yurish (CONTRACTS.md §8.1).
- * Tartib: bino ostidan chiqarish → yangi buyruqlarni rejalash → yo'l navbati (20/tik) → yurish → itarilish → tiqilish.
- * 'attack' buyrug'idagi birlikni quvish — jang tizimi (4-qadam).
+ * Tartib: bino ostidan chiqarish → yangi buyruqlarni rejalash → yo'l navbati (20/tik) → yurish/quvish → itarilish → tiqilish.
+ * Jangdagi birlik (targetId bor): masofada bo'lsa turadi, aks holda nishonni quvadi.
+ * targetId va inRange ni jang tizimi (Combat.js) oldingi tikda yozgan.
  */
 export function updateMovement(world) {
   const units = [];
   for (const e of world.entities.values()) {
     if (e.kind === 'unit' && e.hp > 0) units.push(e);
   }
-  for (const u of units) ejectFromBlocked(world, u);
+  for (const u of units) {
+    ejectFromBlocked(world, u);
+    if (!isEngaged(u) && u.chaseGoal) {
+      // Quvish tugadi: quvish yo'lini tashlaymiz (attackMove bo'lsa — o'z nuqtasiga qayta rejalanadi)
+      u.chaseGoal = null;
+      u.path = null;
+    }
+  }
   planNewOrders(world, units);
   processPathQueue(world);
   for (const u of units) {
-    if (isMoveOrder(u.order)) followPath(world, u);
+    if (isEngaged(u)) {
+      if (!u.inRange) chase(world, u);
+    } else if (isMoveOrder(u.order)) {
+      followPath(world, u);
+    }
   }
   if (!world.units.spatialHash) world.units.spatialHash = new SpatialHash();
   world.units.spatialHash.rebuild(units);
