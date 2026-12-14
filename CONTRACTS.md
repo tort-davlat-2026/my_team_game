@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.2** · 2026-12-13 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.3** · 2026-12-15 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -79,6 +79,7 @@ const sim = new Simulation({ seed, countries, controllers });
 | `units` | `object` | **Sardorning** ichki joyi (masalan `world.units.pathQueue`, `world.units.spatialHash`). Boshqalar tegmaydi |
 | `economy` | `object` | **Salohiddinning** ichki joyi (masalan faol qobiliyatlar ro'yxati). Boshqalar tegmaydi |
 | `events` | `EventBus` | Hodisalar |
+| `nextId` | number | Keyingi id. Entity uchun `addEntity` o'zi oladi; o'q kabi entity bo'lmagan narsalar `world.nextId++` bilan oladi (id'lar hech qachon takrorlanmaydi) |
 | `over`, `winner` | bool, string\|null | Natija |
 
 Metodlar: `addEntity(fields) → entity` (id, prevX, prevY, effects, lastAttacker* ni o'zi qo'yadi), `getEntity(id)`, `removeEntity(id)` (faqat Yadro va eliminate), `unitsOf(owner)`, `buildingsOf(owner)`, `emit(name, payload)` (`tick` ni o'zi qo'shadi).
@@ -267,7 +268,7 @@ Ro'yxatda yo'q nom bilan `on`/`emit` — xato.
 | `Combat.js` | `updateCombat(world)` | Nishon tanlash, zarar (soniyasiga ÷ 10 har tik yoki cooldown bilan), ko'paytuvchilar, minoralar, `lastAttacker*` |
 | `Projectile.js` | `updateProjectiles(world)` | O'qlarni siljitish, yetganda zarar (splash) |
 
-Raqamlar: `UNIT_STATS`, `DAMAGE_MULTIPLIERS`, `UNIT_CAP`, `REPATH_SECONDS`, `UNIT_TUNING` (`PATHS_PER_TICK`, `RADIUS_PX`, `ATTACK_INTERVAL_SECONDS`, `PROJECTILE_SPEED`, `ARTILLERY_PROJECTILE_SPEED`, `ARRIVE_DISTANCE_PX`, `AUTO_ACQUIRE_BONUS`). Yangisi kerak bo'lsa — SO'ROV.
+Raqamlar: `UNIT_STATS`, `DAMAGE_MULTIPLIERS`, `UNIT_CAP`, `REPATH_SECONDS`, `UNIT_TUNING` (`PATHS_PER_TICK`, `RADIUS_PX`, `ATTACK_INTERVAL_SECONDS`, `PROJECTILE_SPEED`, `ARTILLERY_PROJECTILE_SPEED`, `ARRIVE_DISTANCE_PX`, `AUTO_ACQUIRE_BONUS`, `STUCK_MIN_MOVE_TILES`, `STUCK_MAX_REPATHS`, `SPATIAL_CELL_TILES`). Yangisi kerak bo'lsa — SO'ROV.
 Minoralar otishi ham Sardorda (`updateCombat`, `BUILDING_STATS.tower.damage/range`).
 
 Zarar ko'paytuvchilari: `DAMAGE_MULTIPLIERS` (tank→piyoda ×1.5, piyoda→texnika ×0.5, artilleriya→bino ×1.5), maxsus birlikda `vsInfantry/vsVehicle/vsBuilding`. 
@@ -489,6 +490,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.3 | `UNIT_TUNING`: `STUCK_MIN_MOVE_TILES`, `STUCK_MAX_REPATHS`, `SPATIAL_CELL_TILES`; §3 da `world.nextId` | Sardor (Issue #21) |
 | 1.2 | Tugmalar jadvali (F/X/1..9/Shift+1..9, A va S kamerada); bino ostidagi birlikni chiqarish; paydo bo'lish joyi va rally; `findPath` → `null`/`[]`; o'qda `sourceType`, o'q `prevX/prevY` ni Sardor yozadi; yagona zirh formulasi (`ARMOR_MAX`); `distanceTo`, `isHidden`, `grid.nearestPassable`; ko'rinmas birlik qoidalari; `UNIT_CAP` chaqiruvchilari; kuch formulasi eslatmasi | Sardorning PR #6 dagi 8 bandi |
 | 1.1 | `ATTACK_MOVE` buyrug'i va `order.type = 'attackMove'`; `world.units` / `world.economy` ichki joylari; `effects` ma'nosi aniqlashtirildi; `UNIT_TUNING` va `STRESS_TEST` raqamlari; `special.projectiles/splash/minRange` tavsifi; Selection buyruqni to'g'ridan-to'g'ri yuboradi; `?test=stress` | Sardorning savollari (Issue #2) |
 | 1.0 | Birinchi versiya | 0-bosqich |

@@ -17,7 +17,8 @@ describe('ATTACK_MOVE buyrug\'i', () => {
     sim.step();
     expect(u.order).toEqual({ type: 'attackMove', x: 1500, y: 1500 });
     expect(u.targetId).toBeNull();
-    expect(u.path).toBeNull();
+    // Eski yo'l tashlanadi. Yangisini harakat tizimi shu tikning o'zida hisoblashi mumkin (§4.2), shuning uchun null ni kutmaymiz (Issue #21)
+    expect(u.path).not.toEqual([{ tx: 1, ty: 1 }]);
   });
 
   it('MOVE bilan bir xil tekshiruvlar: xaritadan tashqari va begona birlik rad etiladi', () => {
