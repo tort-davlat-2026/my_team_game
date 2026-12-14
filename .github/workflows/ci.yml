@@ -1,0 +1,106 @@
+# CI: har PR'da loyihani tekshiradi (egasi: Fozil).
+# Tartib: npm ci -> lint -> test -> validate -> tournament (4 o'yin, quick) -> build.
+# package.json yoki biror skript hali yo'q bo'lsa, qadam "o'tkazib yuborildi" deb yoziladi va yiqilmaydi.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Bitta PR'ga yangi commit kelsa, eski tekshiruv to'xtatiladi
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Tekshiruv
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Yordamchi: skript package.json da bo'lsa ishga tushiradi, bo'lmasa o'tkazib yuboradi.
+      # Foydalanish: bash -c "$RUN_SCRIPT" _ <skript> [argumentlar...]
+      RUN_SCRIPT: |
+        name="$1"; shift
+        if node -e "const s=require('./package.json').scripts||{};process.exit(s[process.argv[1]]?0:1)" "$name"; then
+          if npm run "$name" -- "$@"; then
+            echo "| $name | o'tdi |" >> "$GITHUB_STEP_SUMMARY"
+          else
+            code=$?
+            echo "| $name | YIQILDI |" >> "$GITHUB_STEP_SUMMARY"
+            exit "$code"
+          fi
+        else
+          echo "::notice::'$name' skripti hali yo'q: o'tkazib yuborildi."
+          echo "| $name | o'tkazib yuborildi (skript yo'q) |" >> "$GITHUB_STEP_SUMMARY"
+        fi
+    steps:
+      - name: Kodni olish
+        uses: actions/checkout@v4
+
+      # Qaysi fayllar borligini aniqlaymiz
+      - name: Loyiha holatini aniqlash
+        id: detect
+        run: |
+          if [ -f package.json ]; then echo "pkg=true" >> "$GITHUB_OUTPUT"; else echo "pkg=false" >> "$GITHUB_OUTPUT"; fi
+          if [ -f .nvmrc ]; then echo "nvmrc=true" >> "$GITHUB_OUTPUT"; else echo "nvmrc=false" >> "$GITHUB_OUTPUT"; fi
+          echo "## CI natijasi" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Qadam | Holat |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: package.json yo'q
+        if: steps.detect.outputs.pkg == 'false'
+        run: |
+          echo "::warning::package.json hali yo'q (Savronning 0-bosqichi). Barcha qadamlar o'tkazib yuborildi."
+          echo "| Barcha qadamlar | o'tkazib yuborildi (package.json yo'q) |" >> "$GITHUB_STEP_SUMMARY"
+
+      # Node versiyasi: .nvmrc bo'lsa undan, bo'lmasa 20
+      - name: Node (.nvmrc dan)
+        if: steps.detect.outputs.pkg == 'true' && steps.detect.outputs.nvmrc == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Node 20
+        if: steps.detect.outputs.pkg == 'true' && steps.detect.outputs.nvmrc == 'false'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # npm ci package-lock.json talab qiladi: u yo'q bo'lsa aniq xato beramiz
+      - name: npm ci
+        if: steps.detect.outputs.pkg == 'true'
+        run: |
+          if [ ! -f package-lock.json ]; then
+            echo "::error::package-lock.json yo'q. Versiyalar qotirilishi kerak (SO'ROV: Savron)."
+            echo "| npm ci | YIQILDI (package-lock.json yo'q) |" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          npm ci
+          echo "| npm ci | o'tdi |" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Lint
+        if: steps.detect.outputs.pkg == 'true'
+        run: bash -c "$RUN_SCRIPT" _ lint
+
+      - name: Test
+        if: steps.detect.outputs.pkg == 'true'
+        run: bash -c "$RUN_SCRIPT" _ test
+
+      - name: Validate (davlatlar)
+        if: steps.detect.outputs.pkg == 'true'
+        run: bash -c "$RUN_SCRIPT" _ validate
+
+      - name: Qisqa turnir (4 o'yin)
+        if: steps.detect.outputs.pkg == 'true'
+        run: bash -c "$RUN_SCRIPT" _ tournament --games 4 --quick
+
+      - name: Build
+        if: steps.detect.outputs.pkg == 'true'
+        run: bash -c "$RUN_SCRIPT" _ build
