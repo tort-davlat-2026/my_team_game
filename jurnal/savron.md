@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-14 · savron/kontrakt-izoh · PR (yangi)
+**Holat:** tugadi
+**Qildim:** PR #3 va #12 merge bo'lgach main'ni oldim, PROGRESS.md conflict'ini hal qildim (ikkala qator), CI birinchi marta yashil. O'qituvchi va Sardor tasdiqlagach **PR #6 ni merge qildim** — 0-bosqich tugadi. Issue #2 yopildi. Sardorning mayda izohi: `REJECT.BAD_TARGET` izohiga "ko'rinmas" qo'shildi.
+**Fayllar:** src/sim/core/Commands.js (faqat izoh), PROGRESS.md, jurnal/savron.md
+**Boshqalarga ta'siri:** @Hamma — kontrakt main'da: `git pull`, o'z TZ'ingizning 1-qadamini boshlang. @Sardor — `sardor/unit-types` ni boshlashingiz mumkin. @Fozil — CI'da "skript yo'q → o'tkazib yuborish" endi xato bo'lishi kerak (o'qituvchining PR #3 dagi izohi), `public/tournament-results.json` sizniki.
+**Keyingi qadam:** sheriklarning PR'larini ko'rib chiqish va birlashtirish; 3-hafta — AQSh turniri (15–35%).
+**Davom ettirish uchun:** —
+**To'siq / savol:** —
+**O'rgandim:** (Savron o'zi yozadi)
+
 ## 2026-12-13 · savron/skeleton · PR #6
 **Holat:** tugadi (review kutyapti)
 **Qildim:** CONTRACTS.md v1.2 — Sardorning 8 bandi: tugmalar jadvali (F + chap = ATTACK_MOVE, X = STOP, 1..9 / Shift+1..9 guruhlar, A va S kamerada), `findPath` (yo'l yo'q → null, from === to → []), o'qda `sourceType`, yagona zirh formulasi (`ARMOR_MAX` 0.9), `distanceTo` (binogacha eng yaqin chetigacha), `isHidden` va ko'rinmas birlik qoidalari (ATTACK → badTarget, getView ko'rsatmaydi), `grid.nearestPassable`, paydo bo'lish joyi va rally, UNIT_CAP chaqiruvchilari. Turnir fayli `.gitignore` dan chiqarildi (o'qituvchining savoli, variant a). CODEOWNERS: o'qituvchi fayllari, jurnallar. ESLint `.github/jamoa-bot/` ni tekshirmaydi. 101 test. PR #6 dagi barcha izohlarga javob yozildi. Review: PR #12 (qo'riqchi testlari, mening kompyuterimda 25/25) va PR #3 (CI/deploy, 5 eslatma bilan) — ikkalasi Approve.
