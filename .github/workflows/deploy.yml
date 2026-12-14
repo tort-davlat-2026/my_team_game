@@ -1,0 +1,119 @@
+# Deploy: main'ga har push'dan keyin o'yinni GitHub Pages'ga joylaydi (egasi: Fozil).
+# Sayt: https://tort-davlat-2026.github.io/my_team_game/
+# package.json yoki build skripti hali yo'q bo'lsa, vaqtinchalik "tayyorlanmoqda" sahifasi joylanadi.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Pages'ga joylash uchun kerakli ruxsatlar
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Bir vaqtda faqat bitta joylash; boshlangan joylash oxirigacha yetkaziladi
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Yig'ish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Kodni olish
+        uses: actions/checkout@v4
+
+      # build skripti bormi: bo'lsa Vite bilan yig'amiz, bo'lmasa vaqtinchalik sahifa
+      - name: Loyiha holatini aniqlash
+        id: detect
+        run: |
+          mode=placeholder
+          if [ -f package.json ] && node -e "const s=require('./package.json').scripts||{};process.exit(s.build?0:1)"; then
+            mode=vite
+          fi
+          if [ -f .nvmrc ]; then echo "nvmrc=true" >> "$GITHUB_OUTPUT"; else echo "nvmrc=false" >> "$GITHUB_OUTPUT"; fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "Joylash turi: $mode"
+
+      - name: Node (.nvmrc dan)
+        if: steps.detect.outputs.mode == 'vite' && steps.detect.outputs.nvmrc == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Node 20
+        if: steps.detect.outputs.mode == 'vite' && steps.detect.outputs.nvmrc == 'false'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Vite natijasi dist/ papkasiga tushadi
+      - name: O'yinni yig'ish (npm ci + build)
+        if: steps.detect.outputs.mode == 'vite'
+        run: |
+          npm ci
+          npm run build
+          if [ ! -f dist/index.html ]; then
+            echo "::error::dist/index.html topilmadi. Vite build natijasi dist/ da bo'lishi kerak."
+            exit 1
+          fi
+          mkdir -p _site
+          cp -r dist/. _site/
+
+      # Vaqtinchalik sahifa: tashqi fayl yo'q, hammasi shu yerda
+      - name: Vaqtinchalik sahifa
+        if: steps.detect.outputs.mode == 'placeholder'
+        run: |
+          mkdir -p _site
+          cat > _site/index.html <<'HTML'
+          <!DOCTYPE html>
+          <html lang="uz">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>To'rt davlat</title>
+            <style>
+              body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+                     background: #0f172a; color: #e2e8f0; font-family: system-ui, sans-serif; text-align: center; }
+              h1 { font-size: 2.5rem; margin: 0 0 .5rem; }
+              p { color: #94a3b8; margin: .25rem 0; }
+              .dots { display: flex; gap: 12px; justify-content: center; margin: 1.5rem 0; }
+              .dots span { width: 18px; height: 18px; border-radius: 50%; }
+            </style>
+          </head>
+          <body>
+            <main>
+              <h1>To'rt davlat</h1>
+              <div class="dots">
+                <span style="background:#3b82f6"></span><span style="background:#ef4444"></span>
+                <span style="background:#eab308"></span><span style="background:#22c55e"></span>
+              </div>
+              <p>O'yin tayyorlanmoqda.</p>
+              <p>Bu sahifa main'ga har bir o'zgarish qo'shilganda avtomatik yangilanadi.</p>
+            </main>
+          </body>
+          </html>
+          HTML
+
+      - name: Sahifa faylini yuklash
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Saytga joylash
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: GitHub Pages'ga joylash
+        id: deployment
+        uses: actions/deploy-pages@v4
