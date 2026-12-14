@@ -10,5 +10,5 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 **Keyingi qadam:** TZ 1-vazifa, 3-qadam: `updateMovement` (yo'l bo'ylab yurish, `effects.slow`, itarilish, tiqilish, bino ostidan chiqish, `formationSlots` bilan guruh).
 **Davom ettirish uchun:** branch `sardor/unit-types` (lokal commit'lar d2e8f6e, 25642c9). #19 tuzatilgach: `git merge origin/main`, `npm test` → push → PR ("Depends on #19", reviewer Salohiddin). `updateMovement` da: `order` bor, `path === null` → `requestPath(world, unit, formationSlot)`, har tik boshida `processPathQueue(world)`; `unit.noPath` → idle.
 **To'siq / savol:** Issue #19 (Savron). Issue #15 (Salohiddin, kuch formulasi) javobsiz.
-**O'rgandim:** (Sardor o'zi aytadi)
+**O'rgandim:** (Claude yozdi, Sardor tasdiqladi) TZ va kontrakt zid bo'lsa kontrakt ustun; begona fayldagi xatoni o'zim tuzatmay, SO'ROV Issue ochaman (#19); merge'dagi PROGRESS.md conflict'ida ikkala qator qoladi.
 
