@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-15 · savron/xarita-chiroyli · PR (yangi)
+**Holat:** tugadi (review kutyapti)
+**Qildim:** Xarita ko'rinishi yangilandi (o'yin qoidalari o'zgarmadi): o't — silliq shovqin dog'lari (plitka 4×4 katakka bo'linadi), o't tolalari va mayda gullar; ko'l — yumaloq qatlamlar (qum → ko'pik → sayoz → chuqur, qirg'oqdan BFS chuqurligi); daraxtlar — soya, toj, yorug'lik; baza — yengil rangli maydon va burchak "qavslari"; quduq — neftli tuproq dog'i va yonib-o'chishi; suvda yaltirash animatsiyasi; xarita ramkasi. "Tasodif" — plitka koordinatasidan xesh, bir xil urug'da bir xil ko'rinish. Raqamlar va ranglar `constants.js` da (`COLORS`, yangi `MAP_STYLE`). Headless brauzerda skrinshot bilan tekshirildi, konsol toza.
+**Fayllar:** src/view/MapRenderer.js, src/sim/core/constants.js, PROGRESS.md, jurnal/savron.md
+**Boshqalarga ta'siri:** @Fozil — Minimap uchun `COLORS.GRASS_DARK/GRASS_LIGHT/WATER_DEEP` ishlatsangiz, xarita bilan bir xil ko'rinadi. @Salohiddin — binolar hozir stub to'rtburchak; `BuildingRenderer` da devor/bino chizganda yangi xarita ranglariga mos keladi.
+**Keyingi qadam:** PR #18 merge; sheriklarning PR'lari.
+**Davom ettirish uchun:** —
+**To'siq / savol:** —
+**O'rgandim:** (Savron o'zi yozadi)
+
 ## 2026-12-13 · savron/skeleton · PR #6
 **Holat:** tugadi (review kutyapti)
 **Qildim:** CONTRACTS.md v1.2 — Sardorning 8 bandi: tugmalar jadvali (F + chap = ATTACK_MOVE, X = STOP, 1..9 / Shift+1..9 guruhlar, A va S kamerada), `findPath` (yo'l yo'q → null, from === to → []), o'qda `sourceType`, yagona zirh formulasi (`ARMOR_MAX` 0.9), `distanceTo` (binogacha eng yaqin chetigacha), `isHidden` va ko'rinmas birlik qoidalari (ATTACK → badTarget, getView ko'rsatmaydi), `grid.nearestPassable`, paydo bo'lish joyi va rally, UNIT_CAP chaqiruvchilari. Turnir fayli `.gitignore` dan chiqarildi (o'qituvchining savoli, variant a). CODEOWNERS: o'qituvchi fayllari, jurnallar. ESLint `.github/jamoa-bot/` ni tekshirmaydi. 101 test. PR #6 dagi barcha izohlarga javob yozildi. Review: PR #12 (qo'riqchi testlari, mening kompyuterimda 25/25) va PR #3 (CI/deploy, 5 eslatma bilan) — ikkalasi Approve.
