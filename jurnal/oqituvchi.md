@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-14 · oqituvchi/tz-rossiya-piyoda · PR (yangi)
+**Holat:** tugadi (review kutyapti)
+**Qildim:** PR #3 (Fozil, CI va deploy) va PR #12 (qo'riqchi testlari, SKILL-TAKLIF #10 yopildi) merge qilindi. PR #6 (Savron, kontrakt v1.2) yangi main bilan alohida papkada tekshirildi: lint toza, 101/101 test, build OK, `src/sim/` da taqiqlangan API yo'q. Shundan keyin tasdiqlandi (Approve). Issue #16 ga javob berildi: `buildTime` modifier bo'lmaydi, Sardorning "piyoda narxi −20%" yechimi qabul qilindi. `docs/tz/sardor.md` matni shunga moslandi.
+**Fayllar:** docs/tz/sardor.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** @Savron - PR #6 da `PROGRESS.md` conflict'i bor (PR #3 tufayli): `git merge origin/main`, ikkala qatorni qoldiring, push qiling; yangi CI shu PR'da birinchi marta ishlaydi. @Sardor - Rossiya rejangiz (8 ball) tasdiqlandi, SO'ROV kerak emas. @Hamma - endi har PR'da `Tekshiruv` (CI) ishlaydi.
+**Keyingi qadam:** PR #6 merge bo'lgach 1-bosqich boshlanadi; `Tekshiruv` ni main himoyasida majburiy status check qilish.
+**Davom ettirish uchun:** PR #6 conflict'i Savronda; PR #11 Salohiddinning review'ini kutyapti.
+**To'siq / savol:** Telegram bot tokenini @BotFather'da `/revoke` qilib yangilash hali qilinmagan.
+
 ## 2026-12-10 (kech) · oqituvchi/skill-taklif-10 · PR (yangi)
 **Holat:** ko'rib chiqishda
 **Qildim:** SKILL-TAKLIF #10 (Savron) hal qilindi: qo'riqchi testlari endi kompyuterdagi haqiqiy gh login'ni aniqlab ({self}), begona akkaunt holatlarini boshqa a'zo nomidan ({other}) tekshiradi. 25 ta test. Skill 9.3 ga qoida. PR #8, #9 merge; repo: faqat merge commit, branch'lar avtomatik o'chadi; eski branch'lar o'chirildi.
