@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-14 | Sardor | 3-qadam: `updateMovement` (yo'l bo'ylab yurish, freeze, itarilish, tiqilish, guruh joylashuvi); 60 birlik tor darvozadan 25.5 s da o'tadi; 46 test, 240 birlikda tik ≈ 1 ms | Savronning `Contract11.test.js:20` testi stub'ga tayangan; `tuning.js` raqamlari `UNIT_TUNING` ga ko'chirilishi kerak |
 | 2026-12-14 | Sardor | 1-2-qadam (lokal, `sardor/unit-types`): `getUnitStats` (modifierlar, maxsus birlik, kesh), `createUnit`, A* `findPath` (8 yo'nalish, burchak kesilmaydi), yo'l navbati 20/tik, `formationSlots`; 32 test | Issue #19: Savronning testida tank narxi qotirilgan (PR shundan keyin) |
 | 2026-12-13 | Savron | `CONTRACTS.md` v1.2: Sardorning PR #6 dagi 8 bandi (tugmalar, `findPath` → null, `sourceType`, zirh formulasi, `distanceTo`, ko'rinmas birliklar, paydo bo'lish/rally); turnir fayli repoda (a); CODEOWNERS yangilandi. 101 test | PR #3 → #6 merge tartibi; Fozil va o'qituvchi review'i kerak |
 | 2026-12-10 | Savron | `CONTRACTS.md` v1.1: Sardorning Issue #2 savollariga javob — `ATTACK_MOVE`, `world.units`/`world.economy`, `effects` ma'nosi, `UNIT_TUNING`, `?test=stress` (240 birlik + FPS). 94 test o'tadi. Fozilning PR #3 ko'rib chiqildi | PR #6 ni Fozil ko'rib chiqishi kerak |
