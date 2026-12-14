@@ -4,9 +4,9 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 
 ## 2026-12-14 · savron/kontrakt-izoh · PR (yangi)
 **Holat:** tugadi
-**Qildim:** PR #3 va #12 merge bo'lgach main'ni oldim, PROGRESS.md conflict'ini hal qildim (ikkala qator), CI birinchi marta yashil. O'qituvchi va Sardor tasdiqlagach **PR #6 ni merge qildim** — 0-bosqich tugadi. Issue #2 yopildi. Sardorning mayda izohi: `REJECT.BAD_TARGET` izohiga "ko'rinmas" qo'shildi.
-**Fayllar:** src/sim/core/Commands.js (faqat izoh), PROGRESS.md, jurnal/savron.md
-**Boshqalarga ta'siri:** @Hamma — kontrakt main'da: `git pull`, o'z TZ'ingizning 1-qadamini boshlang. @Sardor — `sardor/unit-types` ni boshlashingiz mumkin. @Fozil — CI'da "skript yo'q → o'tkazib yuborish" endi xato bo'lishi kerak (o'qituvchining PR #3 dagi izohi), `public/tournament-results.json` sizniki.
+**Qildim:** PR #3 va #12 merge bo'lgach main'ni oldim, PROGRESS.md conflict'ini hal qildim (ikkala qator), CI birinchi marta yashil. O'qituvchi va Sardor tasdiqlagach **PR #6 ni merge qildim** — 0-bosqich tugadi. Issue #2 yopildi. Sardorning mayda izohi: `REJECT.BAD_TARGET` izohiga "ko'rinmas" qo'shildi. Issue #19 tuzatildi: `Simulation.test.js` dagi ochko testi tank narxini (200) qotirmaydi, `killer.cost + victim.cost` ishlatadi — modifierlar qo'shilganda buzilmaydi.
+**Fayllar:** src/sim/core/Commands.js (faqat izoh), tests/core/Simulation.test.js, PROGRESS.md, jurnal/savron.md
+**Boshqalarga ta'siri:** @Hamma — kontrakt main'da: `git pull`, o'z TZ'ingizning 1-qadamini boshlang. @Sardor — Issue #19 shu PR'da (#18) tuzatildi; u merge bo'lgach `git merge origin/main` va CI yashil bo'ladi. @Fozil — CI'da "skript yo'q → o'tkazib yuborish" endi xato bo'lishi kerak (o'qituvchining PR #3 dagi izohi), `public/tournament-results.json` sizniki.
 **Keyingi qadam:** sheriklarning PR'larini ko'rib chiqish va birlashtirish; 3-hafta — AQSh turniri (15–35%).
 **Davom ettirish uchun:** —
 **To'siq / savol:** —
