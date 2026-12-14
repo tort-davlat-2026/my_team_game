@@ -1,0 +1,30 @@
+{
+  "name": "tort-davlat",
+  "version": "0.1.0",
+  "private": true,
+  "description": "To'rt davlat - brauzerda ishlaydigan 2D RTS o'yini (Phaser 3)",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "tournament": "node tools/tournament.js",
+    "validate": "node tools/validate.js"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "globals": "16.5.0",
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
+  }
+}
