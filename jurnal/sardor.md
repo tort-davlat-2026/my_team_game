@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-15 (kech, 2) · sardor/rossiya · PR (hali ochilmagan)
+**Holat:** davom etyapti (Issue #31 va #32 bajarildi, javob yozish kerak)
+**Qildim:** `sardor/unit-types` birlashtirildi (tuman, `drawWithZona`, binolar xeshi). Issue #31, 2-band: Rossiya testida `24` o'rniga `BASE_SIZE`; "devor ≤ 40" o'rniga yangi adolat qoidasi — shtab `BASE_RULES.HQ_COUNT`, shtabdan tashqari binolar + devorlar narxi 700 ≤ `START_BUILDINGS_BUDGET` (790), darvozalar soni ≥ `MIN_GATES`, eni ≥ `GATE_WIDTH`. unit-types'da: binolar xeshi har tik emas, faqat binolar ro'yxati o'zgarganda (soni + id yig'indisi) qayta quriladi; test: bino qo'shilsa/yo'qolsa (soni bir xil bo'lsa ham) yangilanadi — faqat sonni tekshiradigan versiyada yiqilishi tekshirildi. `validate`, `xarita`, lint o'tadi; 208 test.
+**Fayllar:** tests/units/russiaCountry.test.js (unit-types'da: src/sim/units/Combat.js, tests/units/Combat.test.js)
+**Boshqalarga ta'siri:** @Savron - `tests/core/Simulation.test.js` dagi "determinizm" (1000 tik × 2) va "25 daqiqa" (15000 tik) testlari 128 xarita + tuman bilan `main`da ham ~4.7 s; xotirasi kam kompyuterda 5 s chegaradan oshib yiqiladi (bizning qismimiz 15000 tikda ~0.3 s, tuman ~1.7 s). Bu testlarga alohida timeout kerak bo'lishi mumkin.
+**Keyingi qadam:** Issue #31/#32 ga javob (Sardor roziligi bilan); PR #18 merge → `tuning.js` → PR'lar; `russia/zona.js` (o'z rasmlari, qorli archalar).
+**Davom ettirish uchun:** branch `sardor/rossiya` (unit-types ustida, `main` bilan bir xil holatda).
+**To'siq / savol:** PR #18 (Savron).
+**O'rgandim:** (Claude yozdi) Tezlikni o'lchashda kompyuter holatiga qarash kerak: xotira kam bo'lsa, o'zgarmagan kod ham 2 barobar sekin ko'rinadi.
+
 ## 2026-12-15 (kech) · sardor/unit-types · PR (hali ochilmagan, #18 ni kutyapti)
 **Holat:** davom etyapti (o'qituvchining PR #29 zonalar va PR #35 xarita 128 + tuman ostiga moslash)
 **Qildim:** `main` birlashtirildi (PR #29, #35). Issue #32 (tuman): `UnitRenderer` o'yinchi rejimida dushman birligini faqat `isVisibleTo(world, ctx.countryId, e)` bo'lsa chizadi; dushman o'qi va o'lim tutuni ham faqat ko'rinadigan plitkada (`tileVisibleTo`); kuzatuvchida hammasi. `Selection.isEnemyTarget` tumandagi dushmanni nishon qilmaydi (o'ng tugma u yerga MOVE beradi). Issue #31 (1-band): infantry/tank/artillery avval `drawWithZona(owner, 'drawUnit', g, type, colors)` (tank — korpus yo'nalishida), `true` bo'lmasa standart rasm; maxsus birlik avvalgidek `drawSpecial`. Tezlik: minora va birliklar dushman binosini endi hamma binodan emas, binolar xeshidan qidiradi (radiusga eng katta binoning yarim diagonali qo'shiladi, chunki masofa bino chetigacha). 15000 tik: jang 705 → 219 ms; Vitest'da "25 daqiqa" testi bizda 4.76 s, toza `main`da 4.75 s. 2 yangi test: 200 tasodifiy joylashuvda xesh natijasi = hamma binoni ko'rib chiqish natijasi; katta bino cheti masofada, markazi uzoqda (radiussiz versiyada ikkala test yiqilishi tekshirildi). `Pathfinding.test.js` da xarita markazi va baza burchagi endi `MAP_TILES`/`baseOrigin` dan. Brauzerda (128 xarita, Rossiya o'yinchi): o'z zonasi ochiq, tumandagi AQSh tanki chizilmaydi va nishon bo'lmaydi; sinov `drawUnit` (sariq tank) chizildi.

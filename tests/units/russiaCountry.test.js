@@ -8,11 +8,11 @@ import { Simulation } from '../../src/sim/core/Simulation.js';
 import { createUnit } from '../../src/sim/units/Unit.js';
 import { COMMANDS } from '../../src/sim/core/Commands.js';
 import {
-  BALANCE, ABILITY_TEMPLATES, EMBLEMS, BUILDING_STATS, UNIT_STATS, TILE_SIZE, TICKS_PER_SECOND,
+  BALANCE, ABILITY_TEMPLATES, EMBLEMS, BUILDING_STATS, UNIT_STATS, TILE_SIZE, TICKS_PER_SECOND, BASE_SIZE, BASE_RULES,
 } from '../../src/sim/core/constants.js';
 
-const BASE_TILES = 24;
-const WALL_LIMIT = 40;
+// Zona o'lchami xarita rejasidan (o'qituvchining xarita.js) — qotirmaymiz
+const BASE_TILES = BASE_SIZE;
 
 /** Ballar: foydali +5% (yoki cost −5%) = +1, zararli = −1. */
 function points(mods) {
@@ -127,12 +127,16 @@ describe('Rossiya config.js', () => {
 });
 
 describe('Rossiya base.js "Qal\'a"', () => {
-  it('shtab 1, kazarma 1, minora 2; hammasi 0..23 ichida; ustma-ust yo\'q; devor ≤ 40', () => {
+  it("shtab 1, kazarma 1, minora 2; boshlang'ich binolar narxi ≤ START_BUILDINGS_BUDGET; hammasi zona ichida; ustma-ust yo'q", () => {
     const count = (t) => base.buildings.filter((b) => b.type === t).length;
-    expect(count('hq')).toBe(1);
+    expect(count('hq')).toBe(BASE_RULES.HQ_COUNT);
     expect(count('barracks')).toBe(1);
     expect(count('tower')).toBe(2);
-    expect(base.walls.length).toBeLessThanOrEqual(WALL_LIMIT);
+    // Adolat qoidasi (CONTRACTS §9): shtabdan tashqari binolar + devorlar narxi
+    const cost = base.buildings.filter((b) => b.type !== 'hq').reduce((sum, b) => sum + BUILDING_STATS[b.type].cost, 0)
+      + base.walls.length * BUILDING_STATS.wall.cost;
+    expect(cost).toBe(700); // kazarma 150 + 2 minora 240 + 31 devor 310
+    expect(cost).toBeLessThanOrEqual(BASE_RULES.START_BUILDINGS_BUDGET);
     for (const k of occupied().keys()) {
       const [x, y] = k.split(',').map(Number);
       expect(x >= 0 && x < BASE_TILES && y >= 0 && y < BASE_TILES, `(${k}) baza tashqarisida`).toBe(true);
@@ -150,7 +154,10 @@ describe('Rossiya base.js "Qal\'a"', () => {
 
   it('darvozalar 3 plitka keng (har birida bo\'sh 3 plitka)', () => {
     const cells = occupied();
-    for (const gate of [[[18, 8], [18, 9], [18, 10]], [[8, 18], [9, 18], [10, 18]]]) {
+    const gates = [[[18, 8], [18, 9], [18, 10]], [[8, 18], [9, 18], [10, 18]]];
+    expect(gates.length).toBeGreaterThanOrEqual(BASE_RULES.MIN_GATES);
+    for (const gate of gates) {
+      expect(gate.length).toBeGreaterThanOrEqual(BASE_RULES.GATE_WIDTH);
       for (const [x, y] of gate) expect(cells.has(`${x},${y}`)).toBe(false);
     }
   });
