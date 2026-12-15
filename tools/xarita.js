@@ -68,8 +68,10 @@ for (const w of map.wells) rows[w.ty][w.tx] = WELL_CHAR;
 
 // 2) Chiqarish
 console.log(`Xarita rejasi (src/xarita/xarita.js), urug' ${seed}:`);
-console.log(`  ${MAP_TILES}×${MAP_TILES} plitka, zona ${BASE_SIZE}×${BASE_SIZE}, ko'l radiusi ${MAP_CONFIG.lakeRadius}, ` +
-  `o'rmon bo'laklari ${MAP_CONFIG.forestClusters}/chorak, quduqlar ${WELL_COUNT}`);
+console.log(`  ${MAP_TILES}×${MAP_TILES} plitka, zona ${BASE_SIZE}×${BASE_SIZE}, zona burchakdan ${MAP_CONFIG.zoneOffset} ichkarida, ` +
+  `ko'l radiusi ${MAP_CONFIG.lakeRadius}, mayda ko'llar ${MAP_CONFIG.ponds}/chorak, ` +
+  `o'rmon bo'laklari ${MAP_CONFIG.forestClusters}/chorak, daraxtlar ${MAP_CONFIG.trees}/chorak, quduqlar ${WELL_COUNT}, ` +
+  `bulutlar ${MAP_CONFIG.clouds}, tuman ${MAP_CONFIG.fogOfWar ? 'yoqilgan' : "o'chiq"}`);
 console.log(`  Belgilar: . o't   ~ ko'l   T o'rmon   Q quduq   ${ZONE_CHAR} zona   ` +
   `A AQSh  R Rossiya  B Britaniya  O O'zbekiston (binolar)\n`);
 console.log(rows.map((r) => r.join('')).join('\n'));

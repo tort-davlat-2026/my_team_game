@@ -60,6 +60,8 @@
 /docs/                              @mamarizayev-mashrab
 /src/xarita/                        @mamarizayev-mashrab
 /tools/xarita.js                    @mamarizayev-mashrab
+/src/view/FogRenderer.js            @mamarizayev-mashrab
+/src/view/CloudRenderer.js          @mamarizayev-mashrab
 /tests/xarita/                      @mamarizayev-mashrab
 /.claude/                           @mamarizayev-mashrab
 /jurnal/README.md                   @mamarizayev-mashrab

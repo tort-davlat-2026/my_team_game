@@ -1,9 +1,10 @@
 // MapGen.js — urug'dan simmetrik xarita yaratish (egasi: Savron).
 // Bitta chorak (shimoli-g'arb, standart 48×48) yaratiladi va 4 tomonga aks ettiriladi:
-// markazda ko'l, o'rmon bo'laklari, neft quduqlari, 4 burchakda bo'sh davlat zonasi.
+// markazda ko'l, mayda ko'llar, o'rmon bo'laklari, yakka daraxtlar, neft quduqlari,
+// 4 burchakda (burchakdan ZONE_OFFSET ichkarida) bo'sh davlat zonasi.
 // O'lcham va miqdorlar o'qituvchining src/xarita/xarita.js rejasidan (constants.js orqali).
 import { Rng } from './Rng.js';
-import { MAP_TILES, BASE_SIZE, TERRAIN, MAPGEN, COUNTRY_IDS, CORNERS } from './constants.js';
+import { MAP_TILES, BASE_SIZE, ZONE_OFFSET, TERRAIN, MAPGEN, COUNTRY_IDS, CORNERS } from './constants.js';
 
 const HALF = MAP_TILES / 2; // bitta chorak o'lchami (standart 48)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -21,7 +22,7 @@ export function generateMap(seed) {
     const map = mirror(seed, quarter);
     if (isConnected(map)) return map;
   }
-  // Juda kam uchraydigan holat: o'rmonsiz xarita
+  // Juda kam uchraydigan holat: o'rmonsiz, daraxtsiz, mayda ko'lsiz xarita
   const quarter = buildQuarter(rng, false);
   const map = quarter ? mirror(seed, quarter) : null;
   if (map && isConnected(map)) return map;
@@ -40,28 +41,63 @@ function lakeDistance(x, y) {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
-/** Bu plitkaga o'rmon qo'yish mumkinmi (baza atrofi va o'rta yo'laklar bo'sh qoladi). */
+/** Chorakdagi zona chegaralari (zona burchakdan ZONE_OFFSET ichkarida). */
+const ZONE_MIN = ZONE_OFFSET;
+const ZONE_MAX = ZONE_OFFSET + BASE_SIZE - 1;
+
+/** Plitkadan zonagacha masofa (Chebyshev, plitkada). Zona ichida — 0. */
+function zoneDistance(x, y) {
+  const dx = Math.max(ZONE_MIN - x, 0, x - ZONE_MAX);
+  const dy = Math.max(ZONE_MIN - y, 0, y - ZONE_MAX);
+  return Math.max(dx, dy);
+}
+
+/** Bu plitkaga o'rmon/daraxt qo'yish mumkinmi (zona atrofi va o'rta yo'laklar bo'sh qoladi). */
 function forestAllowed(x, y) {
-  const baseEdge = BASE_SIZE + MAPGEN.BASE_CLEAR_MARGIN;
-  if (x < baseEdge && y < baseEdge) return false;
+  if (zoneDistance(x, y) <= MAPGEN.BASE_CLEAR_MARGIN) return false;
   if (x >= HALF - MAPGEN.CENTER_CORRIDOR || y >= HALF - MAPGEN.CENTER_CORRIDOR) return false;
   return true;
 }
 
-/** Bitta chorakni yaratadi. withForest=false bo'lsa o'rmonsiz. */
-function buildQuarter(rng, withForest) {
+/**
+ * Bitta chorakni yaratadi. withNature=false bo'lsa — o'rmonsiz, daraxtsiz va mayda ko'llarsiz
+ * (yaroqli xarita chiqmasa oxirgi urinish).
+ */
+function buildQuarter(rng, withNature) {
   const t = new Uint8Array(HALF * HALF); // hammasi o't (0)
   const idx = (x, y) => y * HALF + x;
+  const inQuarter = (x, y) => x >= 0 && y >= 0 && x < HALF && y < HALF;
 
-  // 1) Ko'l
+  // 1) Markaziy ko'l
   for (let y = 0; y < HALF; y++) {
     for (let x = 0; x < HALF; x++) {
       if (lakeDistance(x, y) < MAPGEN.LAKE_RADIUS) t[idx(x, y)] = TERRAIN.WATER;
     }
   }
 
-  // 2) O'rmon bo'laklari (tasodifiy yurish)
-  if (withForest) {
+  if (withNature) {
+    // 2) Mayda ko'llar (zonadan, yo'lakdan, markaziy ko'ldan va bir-biridan uzoqda)
+    const ponds = [];
+    for (let k = 0; k < MAPGEN.PONDS_PER_QUADRANT; k++) {
+      const r = rng.int(MAPGEN.POND_RADIUS_MIN, MAPGEN.POND_RADIUS_MAX);
+      const maxC = HALF - 1 - MAPGEN.CENTER_CORRIDOR - r - 1;
+      for (let tries = 0; tries < MAPGEN.POND_PLACE_TRIES; tries++) {
+        const cx = rng.int(r + 1, Math.max(r + 1, maxC));
+        const cy = rng.int(r + 1, Math.max(r + 1, maxC));
+        if (zoneDistance(cx, cy) <= r + MAPGEN.BASE_CLEAR_MARGIN + 1) continue;
+        if (MAPGEN.LAKE_RADIUS > 0 && lakeDistance(cx, cy) < MAPGEN.LAKE_RADIUS + r + MAPGEN.WELL_MIN_DIST_FROM_LAKE) continue;
+        if (ponds.some((o) => Math.hypot(o.x - cx, o.y - cy) < o.r + r + MAPGEN.WELL_MIN_DIST_FROM_LAKE)) continue;
+        ponds.push({ x: cx, y: cy, r });
+        for (let y = cy - r; y <= cy + r; y++) {
+          for (let x = cx - r; x <= cx + r; x++) {
+            if (inQuarter(x, y) && Math.hypot(x - cx, y - cy) < r + 0.5) t[idx(x, y)] = TERRAIN.WATER;
+          }
+        }
+        break;
+      }
+    }
+
+    // 3) O'rmon bo'laklari (tasodifiy yurish)
     for (let k = 0; k < MAPGEN.FOREST_CLUSTERS_PER_QUADRANT; k++) {
       let x = rng.int(0, HALF - 1);
       let y = rng.int(0, HALF - 1);
@@ -73,20 +109,37 @@ function buildQuarter(rng, withForest) {
         y = Math.min(HALF - 1, Math.max(0, y + dy));
       }
     }
+
+    // 4) Yakka daraxtlar
+    let trees = 0;
+    const tries = MAPGEN.TREES_PER_QUADRANT * MAPGEN.TREE_PLACE_TRIES_FACTOR;
+    for (let k = 0; k < tries && trees < MAPGEN.TREES_PER_QUADRANT; k++) {
+      const x = rng.int(0, HALF - 1);
+      const y = rng.int(0, HALF - 1);
+      if (!forestAllowed(x, y) || t[idx(x, y)] !== TERRAIN.GRASS) continue;
+      t[idx(x, y)] = TERRAIN.FOREST;
+      trees += 1;
+    }
   }
 
-  // 3) Quduqlar
+  // 5) Quduqlar (atrofida suv bo'lmasin)
   const wells = [];
   const r = MAPGEN.WELL_CLEAR_RADIUS;
   const maxCoord = HALF - 1 - r - 1; // aks ettirilgan quduq bilan tegmasligi uchun
+  const waterNear = (wx, wy) => {
+    for (let y = wy - r; y <= wy + r; y++) {
+      for (let x = wx - r; x <= wx + r; x++) if (inQuarter(x, y) && t[idx(x, y)] === TERRAIN.WATER) return true;
+    }
+    return false;
+  };
   for (let w = 0; w < MAPGEN.WELLS_PER_QUADRANT; w++) {
     let placed = false;
     for (let tries = 0; tries < MAPGEN.WELL_PLACE_TRIES && !placed; tries++) {
       const x = rng.int(r, maxCoord);
       const y = rng.int(r, maxCoord);
-      const distFromBase = Math.max(x - (BASE_SIZE - 1), y - (BASE_SIZE - 1));
-      if (distFromBase < MAPGEN.WELL_MIN_DIST_FROM_BASE) continue;
+      if (zoneDistance(x, y) < MAPGEN.WELL_MIN_DIST_FROM_BASE) continue;
       if (lakeDistance(x, y) - MAPGEN.LAKE_RADIUS < MAPGEN.WELL_MIN_DIST_FROM_LAKE) continue;
+      if (waterNear(x, y)) continue;
       if (wells.some((o) => Math.hypot(o.tx - x, o.ty - y) < MAPGEN.WELL_MIN_DIST_BETWEEN)) continue;
       wells.push({ tx: x, ty: y });
       placed = true;
@@ -98,9 +151,7 @@ function buildQuarter(rng, withForest) {
   for (const wl of wells) {
     for (let y = wl.ty - r; y <= wl.ty + r; y++) {
       for (let x = wl.tx - r; x <= wl.tx + r; x++) {
-        if (x >= 0 && y >= 0 && x < HALF && y < HALF && t[idx(x, y)] === TERRAIN.FOREST) {
-          t[idx(x, y)] = TERRAIN.GRASS;
-        }
+        if (inQuarter(x, y) && t[idx(x, y)] === TERRAIN.FOREST) t[idx(x, y)] = TERRAIN.GRASS;
       }
     }
   }
@@ -137,10 +188,10 @@ function mirror(seed, quarter) {
 
 /** Har bazadan har quduqqa va boshqa bazalarga yo'l bormi (BFS, relyef bo'yicha). */
 export function isConnected(map) {
-  const reach = floodFrom(map.terrain, Math.floor(BASE_SIZE / 2), Math.floor(BASE_SIZE / 2));
+  const mid = ZONE_OFFSET + Math.floor(BASE_SIZE / 2); // zona markazi
+  const reach = floodFrom(map.terrain, mid, mid);
   const at = (x, y) => reach[y * MAP_TILES + x] === 1;
   const last = MAP_TILES - 1;
-  const mid = Math.floor(BASE_SIZE / 2);
   // Simmetriya tufayli bitta bazadan tekshirish yetarli, lekin 4 bazani ham tekshiramiz
   const baseCenters = [[mid, mid], [last - mid, mid], [mid, last - mid], [last - mid, last - mid]];
   if (!baseCenters.every(([x, y]) => at(x, y))) return false;

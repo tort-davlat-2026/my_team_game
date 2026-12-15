@@ -17,7 +17,7 @@ O'zgarish kerak bo'lsa: `SO'ROV: Savron - <nima kerak> - <nega>` deb GitHub Issu
 - Vaqt faqat tiklarda: soniyasiga **10 tik** (`TICKS_PER_SECOND`). Soniyani tikka: `secondsToTicks(s)` (`src/sim/core/World.js`).
 - Barcha raqamlar `src/sim/core/constants.js` da. Yangi raqam kerak bo'lsa — Savronga SO'ROV.
 - Davlat ID'lari faqat: `'usa'`, `'russia'`, `'britain'`, `'uzbekistan'` (`COUNTRY_IDS`).
-- Koordinatalar: entity `x, y` — **piksel** (birlik/bino markazi). Plitka `tx, ty` — butun son. 1 plitka = 32 px. Xarita standart 96×96 plitka = 3072×3072 px — o'lchamni **o'qituvchi** `src/xarita/xarita.js` da belgilaydi (§5.2). Kodda 96/24 yozilmaydi: faqat `MAP_TILES`, `MAP_PX`, `BASE_SIZE`.
+- Koordinatalar: entity `x, y` — **piksel** (birlik/bino markazi). Plitka `tx, ty` — butun son. 1 plitka = 32 px. Xarita hozir 128×128 plitka = 4096×4096 px — o'lchamni **o'qituvchi** `src/xarita/xarita.js` da belgilaydi (§5.2). Kodda 96/24 yozilmaydi: faqat `MAP_TILES`, `MAP_PX`, `BASE_SIZE`.
 - Simulyatsiyani o'zgartirish faqat `sim.issueCommand(countryId, cmd)` orqali. Natijalar `sim.events.on(name, fn)` orqali.
 - `src/view/**` faqat chizadi va kiritishni o'qiydi. `sim.world` ni **faqat o'qiydi**, hech qachon o'zgartirmaydi.
 
@@ -57,7 +57,7 @@ const sim = new Simulation({ seed, countries, controllers });
 | 5 | **Harakat** | Sardor | `updateMovement(world)` |
 | 6 | **Jang** (birliklar va minoralar) | Sardor | `updateCombat(world)` |
 | 7 | **O'qlar** | Sardor | `updateProjectiles(world)` |
-| 8 | **O'liklarni tozalash** | Savron | `removeDead()` |
+| 8 | **O'liklarni tozalash**, keyin **tuman** (kim nimani ko'radi) | Savron | `removeDead()`, `updateVision(world)` |
 | 9 | `tick += 1`, **ochko** va **g'alaba tekshiruvi** | Savron | `updateScores()`, `checkVictory()` |
 
 **Muhim:** hech bir tizim entity'ni o'zi o'chirmaydi. Zarar beruvchi `target.hp` ni kamaytiradi va `target.lastAttackerId`, `target.lastAttackerOwner` ni yozadi. O'chirish, hodisa va ochko — 8-bosqichda Yadroda.
@@ -199,14 +199,30 @@ Xaritani **faqat o'qituvchi** boshqaradi: kattalik, zona (baza) o'lchami, ko'l, 
 | --- | --- | --- |
 | `mapTiles` | Xarita tomoni (plitka) | 64..160, juft |
 | `zoneSize` | Davlat zonasi tomoni (= `BASE_SIZE`) | 16..xarita yarmi − 16 |
+| `zoneOffset` | Zona burchakdan qancha ichkarida (= `ZONE_OFFSET`) | 0..yarmi − zona − 12 |
 | `zoneClearMargin` | Zona atrofida o'rmonsiz chiziq | 0..8 |
-| `lakeRadius` | Markaziy ko'l (0 — yo'q) | 0..yarmi − zona − 4 |
-| `forestClusters`, `forestClusterMin/Max` | O'rmon bo'laklari (chorakda) | 0..30; 1..100 |
+| `lakeRadius` | Markaziy ko'l (0 — yo'q) | 0..yarmi − (zoneOffset + zona) − 4 |
+| `ponds`, `pondRadiusMin/Max` | Mayda ko'llar (chorakda) | 0..10; 1..8 |
+| `trees` | Yakka daraxtlar (chorakda, o'tib bo'lmaydi) | 0..300 |
+| `forestClusters`, `forestClusterMin/Max` | O'rmon bo'laklari (chorakda) | 0..40; 1..100 |
 | `centerCorridor` | O'rta chiziqlarda o'rmonsiz yo'lak | 0..8 |
 | `wellsPerQuadrant`, `wellMinDistFromZone`, `wellMinDistBetween` | Quduqlar | 1..4; 2..30; 3..30 |
+| `clouds` | Bulutlar (faqat bezak, `CloudRenderer`) | 0..60 |
+| `fogOfWar` | Tuman yoqilganmi (§5.3) | true / false |
 
-Xarita doim 4 tomonga simmetrik (adolat). O'quvchilar bu faylga tegmaydi; kod `MAP_TILES`/`BASE_SIZE` qiymatiga tayanmasligi kerak (xarita o'zgarishi mumkin).
+Xarita doim 4 tomonga simmetrik (adolat). O'quvchilar bu faylga tegmaydi; kod `MAP_TILES`/`BASE_SIZE`/`ZONE_OFFSET` qiymatiga tayanmasligi kerak (xarita o'zgarishi mumkin). Zona joyi faqat `grid.baseOrigin(id)` va `grid.localToMap(...)` dan olinadi — `0` yoki burchak qotirib yozilmaydi.
 Tekshirish: `npm run xarita [-- urug']` (`tools/xarita.js`) — xaritani terminalda chizadi, bazalar zonaga sig'ishini tekshiradi.
+
+### 5.3. Tuman — fog of war (`src/sim/core/Vision.js`)
+
+Qoida **hamma davlat uchun bir xil** (odam ham, AI ham). `FOG.ENABLED` = `xarita.js` dagi `fogOfWar`.
+
+- `world.vision[id]` — `Uint8Array(width × height)`, indeks `ty × width + tx`: `FOG.HIDDEN` (0, hali ko'rilmagan), `FOG.EXPLORED` (1, ilgari ko'rilgan), `FOG.VISIBLE` (2, hozir ko'rinadi). Tuman o'chiq — `world.vision = null`.
+- Ko'rish radiusi: birlik — `max(FOG.UNIT_SIGHT_MIN, range + FOG.UNIT_SIGHT_BONUS)`, bino — `FOG.BUILDING_SIGHT[type]` (+ yarim o'lchami). Har tik oxirida `updateVision(world)`.
+- `isVisibleTo(world, viewerId, entity)` — dushman entity hozir ko'rinadimi (o'ziniki — doim; tuman o'chiq yoki `viewerId` null — doim `true`). `tileVisibleTo`, `tileExploredBy`, `sightOf` ham eksport.
+- **getView** dushmanning ko'rinmaydigan birlik va binolarini bermaydi; `view.fog` — o'z tuman massivi (faqat o'qish). Quduqlar (joyi va egasi) doim ko'rinadi.
+- **ATTACK** ko'rinmayotgan dushmanga — `badTarget`. Qobiliyat (ABILITY) nuqtaga beriladi — tumanga ham mumkin.
+- **Ko'rinish:** `FogRenderer` o'yinchi davlati tumanini chizadi (kuzatuvchida yo'q). `UnitRenderer`, `BuildingRenderer`, `Minimap`, `Selection` o'yinchi rejimida dushmanni faqat `isVisibleTo(world, ctx.countryId, e)` bo'lsa chizadi/tanlaydi.
 
 ---
 
@@ -355,8 +371,11 @@ AI faqat `view` ni o'qiydi va buyruq qaytaradi. Tasodif kerak bo'lsa — o'zinin
   wells,      // quduqlar nusxasi
   grid,       // Grid (faqat o'qish: passable, worldToTile, ...)
   baseOrigin, // {tx, ty} — o'z bazasining chap-yuqori plitkasi
+  fog,        // o'z tuman massivi (Uint8Array, §5.3) yoki null (tuman o'chiq). Faqat o'qish
 }
 ```
+
+Tuman: `entities` da dushmanning faqat hozir ko'rinadigan birlik va binolari bor (§5.3). AI dushmanni topish uchun razvedka qiladi.
 
 ---
 
@@ -494,6 +513,8 @@ Interpolyatsiya: `x = prevX + (x − prevX) × alpha`.
 | `HUD` | Fozil | ui | doim. Tezlik tugmalari `scene.setSpeed(n)`, `scene.togglePause()` |
 | `Minimap` | Fozil | ui | doim. `ctx.camera.jumpTo`, `ctx.camera.getViewRect()` |
 | `StatsPanel` | Fozil | ui | faqat `observe` |
+| `CloudRenderer` | O'qituvchi | world | doim. Bulutlar (bezak), birliklar ustida |
+| `FogRenderer` | O'qituvchi | world | doim (faqat `play` da chizadi). Tuman, eng ustida |
 
 **Sinov rejimi:** `?test=stress` — o'yin boshida har davlatga 60 birlik (`spawnStressArmy`, `src/sim/core/debug.js`), hammasi markazga ATTACK_MOVE; o'ng-yuqorida FPS va birliklar soni. Unumdorlikni (240 birlik, ≥ 30 FPS) shu bilan tekshiring.
 
@@ -534,7 +555,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 | `src/sim/ai/*`, `src/view/HUD.js`, `Minimap.js`, `StatsPanel.js`, `MenuScene.js`, `ResultScene.js`, `tools/tournament.js`, `.github/workflows/*`, `src/countries/uzbekistan/*` (zona.js va har qanday yangi fayl) | Fozil |
 | `tests/<modul>/*` | Shu modul egasi. `tests/contract.test.js`, `tests/core/*` — Savron |
 | `PROGRESS.md` | Hamma (faqat yangi qator qo'shiladi) |
-| `CLAUDE.md`, `docs/*`, `src/xarita/*` (xarita rejasi), `tools/xarita.js` | O'qituvchi |
+| `CLAUDE.md`, `docs/*`, `src/xarita/*` (xarita rejasi), `tools/xarita.js`, `src/view/FogRenderer.js`, `src/view/CloudRenderer.js` | O'qituvchi |
 
 ---
 
@@ -542,6 +563,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| tuman (o'qituvchi, 2026-12-15) | Xarita 128×128; §5.2 `zoneOffset` (zona joyi), mayda ko'llar, yakka daraxtlar, bulutlar, `fogOfWar`; §5.3 tuman (`Vision.js`, `world.vision`, `isVisibleTo`), §2.1 8-bosqichda `updateVision`, §8.5 `view.fog` va dushman faqat ko'rinsa, ATTACK tumandagiga — `badTarget`; §10 `CloudRenderer`, `FogRenderer` | O'qituvchi: Generals'dagidek — davlatlar bir-birining zonasini ko'rmasin |
 | zona (o'qituvchi, 2026-12-15) | §5.2 xarita rejasi `src/xarita/xarita.js` (o'qituvchi): kattalik, zona, ko'l, o'rmon, quduqlar; `MAP_CONFIG`, `mapConfig.js`, `npm run xarita`. §9 davlat papkasi — erkin zona, §9.4 `zona.js` (o'z AI, bino/birlik/bezak rasmlari), `createAI`, `drawWithZona`. §9.2 baza: bino soni erkin, `START_BUILDINGS_BUDGET` 790; `BARRACKS_COUNT`, `TOWER_COUNT`, `MAX_WALLS` olib tashlandi. ESLint sim qoidalari `src/countries` va `src/xarita` ga ham | O'qituvchi: har kim o'z zonasida mustaqil ishlasin, xaritani o'qituvchi boshqaradi |
 | 1.2 | Tugmalar jadvali (F/X/1..9/Shift+1..9, A va S kamerada); bino ostidagi birlikni chiqarish; paydo bo'lish joyi va rally; `findPath` → `null`/`[]`; o'qda `sourceType`, o'q `prevX/prevY` ni Sardor yozadi; yagona zirh formulasi (`ARMOR_MAX`); `distanceTo`, `isHidden`, `grid.nearestPassable`; ko'rinmas birlik qoidalari; `UNIT_CAP` chaqiruvchilari; kuch formulasi eslatmasi | Sardorning PR #6 dagi 8 bandi |
 | 1.1 | `ATTACK_MOVE` buyrug'i va `order.type = 'attackMove'`; `world.units` / `world.economy` ichki joylari; `effects` ma'nosi aniqlashtirildi; `UNIT_TUNING` va `STRESS_TEST` raqamlari; `special.projectiles/splash/minRange` tavsifi; Selection buyruqni to'g'ridan-to'g'ri yuboradi; `?test=stress` | Sardorning savollari (Issue #2) |
