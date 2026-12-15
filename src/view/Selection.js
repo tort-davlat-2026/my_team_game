@@ -12,6 +12,7 @@
 import { COMMANDS } from '../sim/core/Commands.js';
 import { TILE_SIZE, UNIT_TUNING } from '../sim/core/constants.js';
 import { isHidden } from '../sim/core/geometry.js';
+import { isVisibleTo } from '../sim/core/Vision.js';
 
 /** Faqat ko'rinish uchun o'lchamlar (o'yin qoidasi emas). */
 const STYLE = Object.freeze({
@@ -119,7 +120,9 @@ export class Selection {
   }
 
   isEnemyTarget(e) {
-    return e.owner !== this.ctx.countryId && !isHidden(e, this.world.tick);
+    // Tuman (CONTRACTS §5.3): tumandagi dushmanga ATTACK berilmaydi — u yerga oddiy MOVE ketadi
+    return e.owner !== this.ctx.countryId && !isHidden(e, this.world.tick)
+      && isVisibleTo(this.world, this.ctx.countryId, e);
   }
 
   /** Buyruq yuborish (faqat shu yo'l bilan). */

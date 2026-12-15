@@ -6,6 +6,8 @@ import { updateCombat, damageMultiplier, applyDamage } from '../../src/sim/units
 import { updateProjectiles } from '../../src/sim/units/Projectile.js';
 import { getUnitStats } from '../../src/sim/units/unitTypes.js';
 import { createBuilding } from '../../src/sim/economy/Building.js';
+import { Rng } from '../../src/sim/core/Rng.js';
+import { distanceTo } from '../../src/sim/core/geometry.js';
 import {
   MAP_TILES, TILE_SIZE, UNIT_STATS, DAMAGE_MULTIPLIERS, ARMOR_MAX, UNIT_TUNING, BUILDING_STATS, TICKS_PER_SECOND,
 } from '../../src/sim/core/constants.js';
@@ -305,5 +307,59 @@ describe('getUnitStats va jang bir-biriga mos', () => {
     const world = makeWorld({ russia: ROCKET });
     const s = getUnitStats(world, 'russia', 'special');
     expect([s.minRange, s.splash, s.projectiles]).toEqual([3, 1, 3]);
+  });
+});
+
+describe('Binolar xeshi (tezlik tuzatishi)', () => {
+  /** Eski usul: hamma binoni ko'rib chiqib eng yaqinini topish (masofa chetigacha, teng bo'lsa id kichigi). */
+  function bruteNearestBuilding(world, shooter, maxPx) {
+    let best = null;
+    let bestD = Infinity;
+    for (const b of world.entities.values()) {
+      if (b.kind !== 'building' || b.owner === shooter.owner || b.hp <= 0) continue;
+      const d = distanceTo(shooter.x, shooter.y, b);
+      if (d > maxPx) continue;
+      if (d < bestD || (d === bestD && b.id < best.id)) {
+        best = b;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  it("200 xil joylashuvda xesh bilan topilgan bino = hamma binoni ko'rib topilgan bino", () => {
+    const rng = new Rng(42);
+    const types = ['hq', 'barracks', 'factory', 'tower', 'wall'];
+    const leashTiles = UNIT_STATS.infantry.range + UNIT_TUNING.AUTO_ACQUIRE_BONUS;
+    let found = 0;
+    for (let k = 0; k < 200; k++) {
+      const world = makeWorld();
+      const cx = rng.int(15, MAP_TILES - 15);
+      const cy = rng.int(15, MAP_TILES - 15);
+      // Atrofga tasodifiy dushman binolari (ba'zilari masofa chegarasida, katta binolar ham)
+      for (let i = 0; i < 12; i++) {
+        createBuilding(world, 'russia', rng.pick(types), cx + rng.int(-10, 8), cy + rng.int(-10, 8), true);
+      }
+      const me = createUnit(world, 'usa', 'infantry', px(cx), px(cy));
+      // Birlik bino ostida qolsa harakat uni chiqaradi — bu testda faqat bo'sh joydagisini olamiz
+      if (!world.grid.passable(cx, cy)) continue;
+      updateCombat(world);
+      const expected = bruteNearestBuilding(world, me, leashTiles * TILE_SIZE);
+      expect(me.targetId).toBe(expected ? expected.id : null);
+      if (expected) found += 1;
+    }
+    expect(found).toBeGreaterThan(50); // test haqiqatan binolarni topgan holatlarni ham tekshirdi
+  });
+
+  it("minora o'z masofasidagi eng yaqin dushman binosini topadi (katta bino cheti masofada, markazi uzoqda)", () => {
+    const world = makeWorld();
+    const tower = createBuilding(world, 'usa', 'tower', 20, 20, true);
+    const range = BUILDING_STATS.tower.range;
+    // Zavod chap cheti minora markazidan (range - 1) plitkada, markazi esa range dan uzoqda
+    const tx = Math.floor(tower.x / TILE_SIZE) + range - 1;
+    const factory = createBuilding(world, 'russia', 'factory', tx, 20, true);
+    expect(Math.hypot(factory.x - tower.x, factory.y - tower.y)).toBeGreaterThan(range * TILE_SIZE);
+    updateCombat(world);
+    expect(tower.targetId).toBe(factory.id);
   });
 });

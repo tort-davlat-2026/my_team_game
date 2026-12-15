@@ -11,6 +11,15 @@ import { SpatialHash } from './SpatialHash.js';
 /** Zarbalar oralig'i (tik). */
 const ATTACK_INTERVAL_TICKS = secondsToTicks(UNIT_TUNING.ATTACK_INTERVAL_SECONDS);
 
+/**
+ * Bino markazidan uning eng uzoq burchagigacha bo'lgan eng katta masofa (px).
+ * Binolar xeshda markazi bo'yicha turadi, masofa esa chetigacha o'lchanadi (distanceTo):
+ * shuning uchun bino qidirganda radiusga shu qo'shiladi, aks holda katta bino chetini "ko'rmay" qolamiz.
+ */
+const BUILDING_REACH_PX = Math.max(
+  ...Object.values(BUILDING_STATS).map((s) => Math.hypot(s.w, s.h) * TILE_SIZE / 2),
+);
+
 // ---------------------------------------------------------------------------
 // Zarar
 // ---------------------------------------------------------------------------
@@ -133,7 +142,7 @@ function validTarget(world, owner, t) {
  * Eng yaqin dushman: avval birliklar, ular bo'lmasa binolar (TZ). `maxPx` ichida va `minPx` dan uzoq.
  * Teng masofada — id kichigi (determinizm).
  */
-function acquire(world, shooter, hash, buildings, maxPx, minPx) {
+function acquire(world, shooter, hash, buildingHash, maxPx, minPx) {
   let best = null;
   let bestD = Infinity;
   for (const e of hash.query(shooter.x, shooter.y, maxPx)) {
@@ -146,7 +155,8 @@ function acquire(world, shooter, hash, buildings, maxPx, minPx) {
     }
   }
   if (best) return best;
-  for (const b of buildings) {
+  // Binolar: faqat yaqindagi kataklar (hamma binoni har tik ko'rib chiqmaymiz — devorlar ko'p)
+  for (const b of buildingHash.query(shooter.x, shooter.y, maxPx + BUILDING_REACH_PX)) {
     if (!validTarget(world, shooter.owner, b)) continue;
     const d = distanceTo(shooter.x, shooter.y, b);
     if (d > maxPx || d < minPx) continue;
@@ -166,7 +176,7 @@ function acquire(world, shooter, hash, buildings, maxPx, minPx) {
  *   shu masofadan uzoqlashsa — tashlab, o'z ishiga qaytadi.
  * Natija: unit.targetId, unit.inRange (harakat tizimi keyingi tikda shunga qarab quvadi yoki turadi).
  */
-function updateUnit(world, u, hash, buildings) {
+function updateUnit(world, u, hash, buildingHash) {
   if (u.cooldown > 0) u.cooldown -= 1;
   const order = u.order;
   if (order?.type === 'move') {
@@ -190,7 +200,7 @@ function updateUnit(world, u, hash, buildings) {
   } else {
     t = u.targetId !== null && u.targetId !== undefined ? world.getEntity(u.targetId) : null;
     if (t && (!validTarget(world, u.owner, t) || distanceTo(u.x, u.y, t) > leashPx)) t = null;
-    if (!t) t = acquire(world, u, hash, buildings, leashPx, w.minRangePx);
+    if (!t) t = acquire(world, u, hash, buildingHash, leashPx, w.minRangePx);
   }
 
   u.targetId = t ? t.id : null;
@@ -209,13 +219,13 @@ function updateUnit(world, u, hash, buildings) {
 }
 
 /** Minora: qurilgan bo'lsa, masofadagi eng yaqin dushmanga otadi (masofa minora markazidan — distanceTo). */
-function updateTower(world, tower, hash, buildings) {
+function updateTower(world, tower, hash, buildingHash) {
   if (tower.cooldown > 0) tower.cooldown -= 1;
   if (!tower.completed) return;
   const w = weaponOf(world, tower);
   let t = tower.targetId ? world.getEntity(tower.targetId) : null;
   if (t && (!validTarget(world, tower.owner, t) || distanceTo(tower.x, tower.y, t) > w.rangePx)) t = null;
-  if (!t) t = acquire(world, tower, hash, buildings, w.rangePx, 0);
+  if (!t) t = acquire(world, tower, hash, buildingHash, w.rangePx, 0);
   tower.targetId = t ? t.id : null;
   if (t && tower.cooldown <= 0) {
     fire(world, tower, t, w);
@@ -237,10 +247,13 @@ export function updateCombat(world) {
     else buildings.push(e);
   }
   if (!world.units.combatHash) world.units.combatHash = new SpatialHash();
+  if (!world.units.buildingHash) world.units.buildingHash = new SpatialHash();
   const hash = world.units.combatHash;
+  const buildingHash = world.units.buildingHash;
   hash.rebuild(units);
-  for (const u of units) updateUnit(world, u, hash, buildings);
+  buildingHash.rebuild(buildings);
+  for (const u of units) updateUnit(world, u, hash, buildingHash);
   for (const b of buildings) {
-    if (b.type === 'tower') updateTower(world, b, hash, buildings);
+    if (b.type === 'tower') updateTower(world, b, hash, buildingHash);
   }
 }

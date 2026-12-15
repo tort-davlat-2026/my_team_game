@@ -4,7 +4,7 @@ import { findPath, requestPath, processPathQueue, formationSlots } from '../../s
 import { Grid } from '../../src/sim/core/Grid.js';
 import { Simulation } from '../../src/sim/core/Simulation.js';
 import { createUnit } from '../../src/sim/units/Unit.js';
-import { TERRAIN, UNIT_TUNING } from '../../src/sim/core/constants.js';
+import { TERRAIN, UNIT_TUNING, MAP_TILES, BASE_SIZE } from '../../src/sim/core/constants.js';
 
 /** Plitkani suv qilish (o'tib bo'lmaydi). */
 function block(grid, tx, ty) {
@@ -128,8 +128,11 @@ describe('findPath: determinizm va haqiqiy xarita', () => {
   it('MapGen xaritasida baza burchagidan markazga yo\'l topiladi', () => {
     const sim = new Simulation({ seed: 7 });
     const grid = sim.world.grid;
-    const from = grid.nearestPassable(30, 30);
-    const path = findPath(grid, from, { tx: 48, ty: 48 }); // markazda ko'l — eng yaqin qirg'oqqa
+    // Xarita o'lchami va zona joyi o'zgarishi mumkin (xarita.js) — qotirmaymiz
+    const o = grid.baseOrigin('usa');
+    const from = grid.nearestPassable(o.tx + BASE_SIZE, o.ty + BASE_SIZE); // zonaning markazga qaragan burchagi
+    const center = MAP_TILES / 2;
+    const path = findPath(grid, from, { tx: center, ty: center }); // markazda ko'l — eng yaqin qirg'oqqa
     expect(path).not.toBeNull();
     expectValidPath(grid, from, path);
   });
