@@ -43,7 +43,7 @@ const SHARED = ['PROGRESS.md', 'tests/'];
 // src/xarita/ va tools/xarita.js — xarita rejasi: faqat o'qituvchi boshqaradi
 const TEACHER_ONLY = [
   'CLAUDE.md', 'docs/', '.claude/', 'jurnal/README.md', '.github/jamoa-bot/', '.github/workflows/jamoa-bot.yml',
-  'src/xarita/', 'tools/xarita.js',
+  'src/xarita/', 'tools/xarita.js', 'src/view/FogRenderer.js', 'src/view/CloudRenderer.js',
 ];
 
 const NAMES = { savron: 'Savron', sardor: 'Sardor', salohiddin: 'Salohiddin', fozil: 'Fozil', oqituvchi: "O'qituvchi" };

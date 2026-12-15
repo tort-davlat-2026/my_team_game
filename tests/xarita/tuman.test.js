@@ -1,0 +1,93 @@
+// tuman.test.js — tuman (fog of war): hamma davlat uchun bir xil qoida.
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import plan from '../../src/xarita/xarita.js';
+import { Simulation } from '../../src/sim/core/Simulation.js';
+import { EVENTS } from '../../src/sim/core/Events.js';
+import { COMMANDS, REJECT } from '../../src/sim/core/Commands.js';
+import { createUnit } from '../../src/sim/units/Unit.js';
+import { FOG, TILE_SIZE, COUNTRY_IDS } from '../../src/sim/core/constants.js';
+import { updateVision, isVisibleTo, tileExploredBy, sightOf } from '../../src/sim/core/Vision.js';
+
+const hqOf = (sim, id) => [...sim.world.entities.values()].find((e) => e.type === 'hq' && e.owner === id);
+const describeFog = FOG.ENABLED ? describe : describe.skip;
+
+describeFog('Tuman (xarita.js: fogOfWar: true)', () => {
+  it("boshida har davlat o'z shtabini ko'radi, dushmanlarnikini — yo'q", () => {
+    const sim = new Simulation({ seed: 2 });
+    for (const me of COUNTRY_IDS) {
+      for (const other of COUNTRY_IDS) {
+        expect(isVisibleTo(sim.world, me, hqOf(sim, other))).toBe(me === other);
+      }
+    }
+  });
+
+  it("getView dushmanning tumandagi birlik va binolarini ko'rsatmaydi", () => {
+    const sim = new Simulation({ seed: 2 });
+    const view = sim.getView('usa');
+    expect(view.entities.every((e) => e.owner === 'usa')).toBe(true);
+    expect(view.fog).toBeInstanceOf(Uint8Array);
+    expect(view.fog).toHaveLength(sim.world.grid.width * sim.world.grid.height);
+  });
+
+  it("razvedkachi yetib borsa dushman ko'rinadi, ketgach joy 'ilgari ko'rilgan' bo'lib qoladi", () => {
+    const sim = new Simulation({ seed: 2 });
+    const enemy = hqOf(sim, 'russia');
+    const scout = createUnit(sim.world, 'usa', 'infantry', enemy.x - 3 * TILE_SIZE, enemy.y + 4 * TILE_SIZE);
+    updateVision(sim.world);
+    expect(isVisibleTo(sim.world, 'usa', enemy)).toBe(true);
+    expect(sim.getView('usa').entities.some((e) => e.id === enemy.id)).toBe(true);
+    // Rossiya ham razvedkachini ko'radi (qoida hamma uchun bir xil)
+    expect(isVisibleTo(sim.world, 'russia', scout)).toBe(true);
+
+    sim.world.removeEntity(scout.id);
+    updateVision(sim.world);
+    expect(isVisibleTo(sim.world, 'usa', enemy)).toBe(false);
+    expect(tileExploredBy(sim.world, 'usa', enemy.tx, enemy.ty)).toBe(true);
+    expect(sim.world.vision.usa[enemy.ty * sim.world.grid.width + enemy.tx]).toBe(FOG.EXPLORED);
+  });
+
+  it("tumandagi dushmanga ATTACK — badTarget", () => {
+    const sim = new Simulation({ seed: 2 });
+    const rejected = [];
+    sim.events.on(EVENTS.COMMAND_REJECTED, (e) => rejected.push(e));
+    const u = createUnit(sim.world, 'usa', 'tank', 300, 900);
+    sim.issueCommand('usa', { type: COMMANDS.ATTACK, unitIds: [u.id], targetId: hqOf(sim, 'russia').id });
+    sim.step();
+    expect(rejected.map((r) => r.reason)).toContain(REJECT.BAD_TARGET);
+    expect(u.order).toBeNull();
+  });
+
+  it("ko'rish radiusi: birlik — range + bonus (kamida minimum), bino — jadvaldan", () => {
+    expect(sightOf({ kind: 'unit', range: 9 })).toBe(9 + FOG.UNIT_SIGHT_BONUS);
+    expect(sightOf({ kind: 'unit', range: 1 })).toBe(FOG.UNIT_SIGHT_MIN);
+    expect(sightOf({ kind: 'building', type: 'hq' })).toBe(FOG.BUILDING_SIGHT.hq);
+  });
+
+  it("tuman determinizmni buzmaydi", () => {
+    const run = () => {
+      const sim = new Simulation({ seed: 9 });
+      createUnit(sim.world, 'usa', 'tank', 1500, 1500);
+      for (let i = 0; i < 50; i++) sim.step();
+      return Array.from(sim.world.vision.usa).join('');
+    };
+    expect(run()).toBe(run());
+  });
+});
+
+describe("Tuman o'chiq (fogOfWar: false)", () => {
+  afterEach(() => {
+    vi.doUnmock('../../src/xarita/xarita.js');
+    vi.resetModules();
+  });
+
+  it('hamma hamma narsani ko\'radi', async () => {
+    vi.resetModules();
+    vi.doMock('../../src/xarita/xarita.js', () => ({ default: { ...plan, fogOfWar: false } }));
+    const { Simulation: Sim } = await import('../../src/sim/core/Simulation.js');
+    const sim = new Sim({ seed: 2 });
+    expect(sim.world.vision).toBeNull();
+    const view = sim.getView('usa');
+    expect(view.fog).toBeNull();
+    expect(view.entities.some((e) => e.owner === 'russia')).toBe(true);
+  });
+});

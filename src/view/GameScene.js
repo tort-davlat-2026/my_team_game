@@ -4,12 +4,14 @@ import Phaser from 'phaser';
 import { Simulation } from '../sim/core/Simulation.js';
 import { EVENTS } from '../sim/core/Events.js';
 import { spawnStressArmy } from '../sim/core/debug.js';
-import { COUNTRY_IDS, TICK_MS, VIEW, MAP_PX, TILE_SIZE, COLORS } from '../sim/core/constants.js';
+import { COUNTRY_IDS, TICK_MS, VIEW, MAP_PX, TILE_SIZE, COLORS, BASE_SIZE } from '../sim/core/constants.js';
 import { createAI } from '../countries/createAI.js';
 import { MapRenderer } from './MapRenderer.js';
 import { CameraControl } from './CameraControl.js';
 import { BuildingRenderer } from './BuildingRenderer.js';
 import { UnitRenderer } from './UnitRenderer.js';
+import { CloudRenderer } from './CloudRenderer.js';
+import { FogRenderer } from './FogRenderer.js';
 import { Selection } from './Selection.js';
 import { BuildMenu } from './BuildMenu.js';
 import { HUD } from './HUD.js';
@@ -88,10 +90,13 @@ export class GameScene extends Phaser.Scene {
     this.mapRenderer = new MapRenderer(this, this.ctx);
     this.buildingRenderer = new BuildingRenderer(this, this.ctx);
     this.unitRenderer = new UnitRenderer(this, this.ctx);
+    // Xarita qismi (o'qituvchi): bulutlar birliklar ustida, tuman eng ustida
+    this.cloudRenderer = new CloudRenderer(this, this.ctx);
+    this.fogRenderer = new FogRenderer(this, this.ctx);
     this.cameraControl = new CameraControl(this, this.ctx);
     this.ctx.camera = this.cameraControl;
 
-    this.worldModules = [this.mapRenderer, this.buildingRenderer, this.unitRenderer];
+    this.worldModules = [this.mapRenderer, this.buildingRenderer, this.unitRenderer, this.cloudRenderer, this.fogRenderer];
     this.uiModules = [];
     if (this.countryId) {
       this.selection = new Selection(this, this.ctx);
@@ -124,7 +129,7 @@ export class GameScene extends Phaser.Scene {
     // 6) Kamera boshlang'ich joyi
     if (this.countryId) {
       const o = this.sim.world.grid.baseOrigin(this.countryId);
-      this.cameraControl.jumpTo((o.tx + 12) * TILE_SIZE, (o.ty + 12) * TILE_SIZE);
+      this.cameraControl.jumpTo((o.tx + BASE_SIZE / 2) * TILE_SIZE, (o.ty + BASE_SIZE / 2) * TILE_SIZE);
     } else {
       this.cameras.main.setZoom(VIEW.ZOOM_MIN);
       this.cameraControl.jumpTo(MAP_PX / 2, MAP_PX / 2);

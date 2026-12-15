@@ -374,7 +374,7 @@ Xarita o'zgarganda bazasi zonaga sig'masa (`npm run xarita` ko'rsatadi) - o'quvc
 | Salohiddin | `src/sim/economy/`, `src/sim/balance/`, `tools/validate.js`, `src/view/BuildingRenderer.js`, `src/view/BuildMenu.js`, `src/countries/britain/` |
 | Fozil | `src/sim/ai/`, `src/view/HUD.js`, `Minimap.js`, `StatsPanel.js`, `MenuScene.js`, `ResultScene.js`, `tools/tournament.js`, `public/tournament-results.json`, `.github/workflows/`, `src/countries/uzbekistan/` |
 | Hamma | `PROGRESS.md`, `tests/` (o'z moduli testlari), `jurnal/<o'z ismi>.md` (faqat o'ziniki!) |
-| O'qituvchi | `CLAUDE.md`, `docs/`, `.claude/`, `jurnal/README.md`, `.github/jamoa-bot/`, `.github/workflows/jamoa-bot.yml` (Telegram boti; Fozil ham o'zgartirmaydi), `src/xarita/` va `tools/xarita.js` (xarita rejasi) |
+| O'qituvchi | `CLAUDE.md`, `docs/`, `.claude/`, `jurnal/README.md`, `.github/jamoa-bot/`, `.github/workflows/jamoa-bot.yml` (Telegram boti; Fozil ham o'zgartirmaydi), `src/xarita/`, `tools/xarita.js`, `src/view/FogRenderer.js`, `src/view/CloudRenderer.js` (xarita: reja, tuman, bulutlar) |
 
 ---
 

@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-15 | O'qituvchi | Xarita 128×128, zona joyi (`zoneOffset`), mayda ko'llar, daraxtlar, bulutlar; tuman (fog of war) hamma uchun bir xil — davlatlar bir-birining zonasini ko'rmaydi. 132 test | Renderer'lar va Minimap tumanni hisobga olsin (Sardor, Savron, Fozil — SO'ROV) |
 | 2026-12-15 | O'qituvchi | Zonalar: xarita rejasi `src/xarita/xarita.js` (o'qituvchi) + `npm run xarita`; har davlatga erkin `zona.js` (o'z AI, rasmlar), baza soni erkin (byudjet 790). 122 test | Renderer'larda `drawWithZona` — Savron, Sardor (SO'ROV) |
 | 2026-12-13 | Sardor | Rossiya qog'ozdagi rejasi (8 ball, Raketa qurilmasi kuch 1.02, freeze, 24×24 baza) jurnalga yozildi; PR #6 ga eslatma | PR #6 dagi 8 izoh javobsiz; kuch formulasi splash/projectiles'ni hisobga olmaydi (Salohiddin) |
 | 2026-12-13 | Savron | `CONTRACTS.md` v1.2: Sardorning PR #6 dagi 8 bandi (tugmalar, `findPath` → null, `sourceType`, zirh formulasi, `distanceTo`, ko'rinmas birliklar, paydo bo'lish/rally); turnir fayli repoda (a); CODEOWNERS yangilandi. 101 test | PR #3 → #6 merge tartibi; Fozil va o'qituvchi review'i kerak |
