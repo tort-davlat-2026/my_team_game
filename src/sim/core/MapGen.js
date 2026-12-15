@@ -1,10 +1,11 @@
 // MapGen.js — urug'dan simmetrik xarita yaratish (egasi: Savron).
-// Bitta chorak (shimoli-g'arb, 48×48) yaratiladi va 4 tomonga aks ettiriladi:
-// markazda ko'l, o'rmon bo'laklari, 8 neft qudug'i, 4 burchakda 24×24 bo'sh baza hududi.
+// Bitta chorak (shimoli-g'arb, standart 48×48) yaratiladi va 4 tomonga aks ettiriladi:
+// markazda ko'l, o'rmon bo'laklari, neft quduqlari, 4 burchakda bo'sh davlat zonasi.
+// O'lcham va miqdorlar o'qituvchining src/xarita/xarita.js rejasidan (constants.js orqali).
 import { Rng } from './Rng.js';
 import { MAP_TILES, BASE_SIZE, TERRAIN, MAPGEN, COUNTRY_IDS, CORNERS } from './constants.js';
 
-const HALF = MAP_TILES / 2; // 48 — bitta chorak o'lchami
+const HALF = MAP_TILES / 2; // bitta chorak o'lchami (standart 48)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 /**
@@ -20,12 +21,19 @@ export function generateMap(seed) {
     const map = mirror(seed, quarter);
     if (isConnected(map)) return map;
   }
-  // Juda kam uchraydigan holat: o'rmonsiz xarita doim yaroqli
+  // Juda kam uchraydigan holat: o'rmonsiz xarita
   const quarter = buildQuarter(rng, false);
-  return mirror(seed, quarter);
+  const map = quarter ? mirror(seed, quarter) : null;
+  if (map && isConnected(map)) return map;
+  // Bu faqat xarita rejasi (xarita.js) noto'g'ri bo'lsa bo'ladi: quduqlar sig'madi yoki yo'l yo'q
+  throw new Error(
+    "Xarita yasab bo'lmadi (src/xarita/xarita.js): " +
+      (quarter ? "zonalar yoki quduqlar orasida yo'l yo'q — lakeRadius ni kichraytiring"
+        : "quduqlar sig'madi — wellsPerQuadrant, wellMinDistFromZone yoki wellMinDistBetween ni kamaytiring, yoki mapTiles ni kattalashtiring"),
+  );
 }
 
-/** Chorakdagi plitka ko'lmi (markaz — xaritaning (48,48) nuqtasi). */
+/** Plitkadan xarita markazigacha masofa (ko'l markazda). */
 function lakeDistance(x, y) {
   const dx = x + 0.5 - HALF;
   const dy = y + 0.5 - HALF;
@@ -73,7 +81,7 @@ function buildQuarter(rng, withForest) {
   const maxCoord = HALF - 1 - r - 1; // aks ettirilgan quduq bilan tegmasligi uchun
   for (let w = 0; w < MAPGEN.WELLS_PER_QUADRANT; w++) {
     let placed = false;
-    for (let tries = 0; tries < 300 && !placed; tries++) {
+    for (let tries = 0; tries < MAPGEN.WELL_PLACE_TRIES && !placed; tries++) {
       const x = rng.int(r, maxCoord);
       const y = rng.int(r, maxCoord);
       const distFromBase = Math.max(x - (BASE_SIZE - 1), y - (BASE_SIZE - 1));

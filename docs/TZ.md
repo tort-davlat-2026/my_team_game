@@ -33,7 +33,8 @@ O'yin har doim internetdagi saytda turadi va `main`ga har bir o'zgarish qo'shilg
 
 Quyidagi raqamlar hamma davlat uchun **asosiy qiymatlar**. Davlatlar ularni faqat Balans tizimi ruxsat bergan doirada o'zgartiradi. Raqamlar `src/sim/core/constants.js` faylida bir marta yoziladi va boshqa hech qayerda takrorlanmaydi.
 
-**Xarita:** 96×96 plitka (1 plitka 32 px), ya'ni 3072×3072 px. Xarita 4 tomonga **simmetrik**.
+**Xarita:** standart 96×96 plitka (1 plitka 32 px), ya'ni 3072×3072 px, har davlat zonasi 24×24. Xarita 4 tomonga **simmetrik**.
+Xaritani (kattalik, zona o'lchami, ko'l, o'rmon, quduqlar) **o'qituvchi** `src/xarita/xarita.js` faylida istalgan payt o'zgartiradi; tekshirish: `npm run xarita`. Kodda 96 yoki 24 qotirib yozilmaydi.
 
 ```
 +---------------+---------------+
@@ -111,11 +112,14 @@ src/
   countries/
     index.js   (4 davlat ro'yxati, faqat Savron)
     _template/ (namuna davlat)                                                                    [Savron]
+    createAI.js (zona.js dagi AI yoki umumiy AI)                                                 [Savron]
     usa/ [Savron]  russia/ [Sardor]  britain/ [Salohiddin]  uzbekistan/ [Fozil]
-               har birida: config.js  base.js  special.js
+               har birida: config.js  base.js  special.js  zona.js  + xohlagan yangi fayl (ERKIN ZONA)
+  xarita/xarita.js  (xarita rejasi: kattalik, zona, ko'l, o'rmon, quduqlar)                      [O'qituvchi]
   main.js                                                                                         [Savron]
 tools/tournament.js                                                                               [Fozil]
 tools/validate.js                                                                                 [Salohiddin]
+tools/xarita.js   (npm run xarita — xaritani ko'rish va tekshirish)                              [O'qituvchi]
 tests/                         (har kim o'z moduli uchun)
 .github/workflows/  ci.yml deploy.yml                                                             [Fozil]
 .github/CODEOWNERS                                                                                [Savron]
@@ -138,6 +142,8 @@ CONTRACTS.md  PROGRESS.md                                                       
 | NetworkController (server orqali) | keyin kelishiladi | 2-bosqich |
 
 **Kontrakt birinchi, kod keyin:** 1-kuni Savron `CONTRACTS.md` faylini va barcha modullarning "bo'sh" versiyalarini (stub) yozadi. 2-kundan boshlab har kim o'z stub'ini haqiqiy kod bilan almashtiradi, o'yin esa har kuni ishga tushadigan holatda qoladi. Kontraktni o'zgartirish faqat jamoa kelishuvi va Savronning PR'i orqali.
+
+**Davlat zonasi — erkin va mustaqil:** har o'quvchining `src/countries/<id>/` papkasi uning erkin zonasi. Baza joylashuvi erkin (binolar soni, devor, bezak), faqat adolat qoidalari qoladi: shtab 1 ta, boshlang'ich binolar narxi ≤ 790, markazga 2 ta chiqish, 8 ballik balans. `zona.js` orqali o'z AI'si va o'z binolari, birliklari, bezaklari rasmini berishi mumkin — bermasa umumiy versiya ishlaydi. Papka boshqa davlat papkasiga bog'lanmaydi, shuning uchun hech kim boshqasini kutmaydi (CONTRACTS.md §9.4).
 
 **Davlatlar ro'yxati qotirilgan:** `src/countries/index.js` boshidanoq 4 davlatni import qiladi, har bir papka esa `_template` nusxasi sifatida boshlanadi. Bir davlat kechiksa ham o'yin namuna davlat bilan ishlayveradi.
 

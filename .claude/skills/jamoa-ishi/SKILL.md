@@ -350,6 +350,14 @@ Savron: skelet + CONTRACTS.md + stub'lar (0-bosqich) --+                    |
 | 3-hafta | AQSh | Rossiya | Britaniya | O'zbekiston, turnir | 4 davlat validatordan o'tadi |
 | 4-hafta | Birlashtirish | Unumdorlik | Balans | Natija sahnasi | Yakuniy ro'yxat |
 
+**Davlat zonasi - istalgan payt, hech kimni kutmaydi** (CONTRACTS §9, §9.4). Har o'quvchining `src/countries/<id>/`
+papkasi - uning erkin zonasi: baza joylashuvi (bino soni, devor, bezak - erkin, faqat `BASE_RULES` adolati),
+`zona.js` (o'z AI'si, binolar/birliklar/bezak rasmi - hammasi ixtiyoriy, bermasa standart ishlaydi) va papka ichida
+xohlagancha yangi fayl. Boshqa davlat papkasidan import qilish taqiq (test ushlaydi). O'z modulida kutish bo'lsa,
+o'quvchi shu vaqtni o'z zonasiga sarflaydi. **Xarita** (`src/xarita/xarita.js`: kattalik, zona o'lchami, ko'l, o'rmon,
+quduqlar) - faqat o'qituvchiniki; o'quvchi kodi `MAP_TILES`/`BASE_SIZE` ni qotirib yozmaydi, chunki xarita o'zgarishi mumkin.
+Xarita o'zgarganda bazasi zonaga sig'masa (`npm run xarita` ko'rsatadi) - o'quvchi o'z `base.js` ini moslaydi.
+
 **0-bosqichda kutayotganlar (Sardor, Salohiddin) nima qiladi** - "bugun ish yo'q" hech qachon deyilmaydi:
 1. O'z TZ'si va `docs/TZ.md` ni o'qib, tushunmagan joylarni yozish.
 2. Savollarni BITTA SO'ROV Issue qilib Savronga yozish (allaqachon bo'lsa - kuzatish).
@@ -361,12 +369,12 @@ Savron: skelet + CONTRACTS.md + stub'lar (0-bosqich) --+                    |
 
 | Egasi | Fayllar |
 | --- | --- |
-| Savron | `src/sim/core/`, `src/view/GameScene.js`, `MapRenderer.js`, `CameraControl.js`, `src/main.js`, `src/countries/index.js`, `src/countries/_template/`, `src/countries/usa/`, `package.json`, `package-lock.json`, `vite.config.js`, ESLint sozlamasi, `.nvmrc`, `.gitignore`, `.gitattributes`, `index.html`, `README.md`, `CONTRACTS.md`, `.github/CODEOWNERS`. 0-bosqichda barcha stub'lar |
+| Savron | `src/sim/core/`, `src/view/GameScene.js`, `MapRenderer.js`, `CameraControl.js`, `src/main.js`, `src/countries/index.js`, `src/countries/createAI.js`, `src/countries/_template/`, `src/countries/usa/`, `package.json`, `package-lock.json`, `vite.config.js`, ESLint sozlamasi, `.nvmrc`, `.gitignore`, `.gitattributes`, `index.html`, `README.md`, `CONTRACTS.md`, `.github/CODEOWNERS`. 0-bosqichda barcha stub'lar |
 | Sardor | `src/sim/units/`, `src/view/UnitRenderer.js`, `src/view/Selection.js`, `src/countries/russia/` |
 | Salohiddin | `src/sim/economy/`, `src/sim/balance/`, `tools/validate.js`, `src/view/BuildingRenderer.js`, `src/view/BuildMenu.js`, `src/countries/britain/` |
 | Fozil | `src/sim/ai/`, `src/view/HUD.js`, `Minimap.js`, `StatsPanel.js`, `MenuScene.js`, `ResultScene.js`, `tools/tournament.js`, `public/tournament-results.json`, `.github/workflows/`, `src/countries/uzbekistan/` |
 | Hamma | `PROGRESS.md`, `tests/` (o'z moduli testlari), `jurnal/<o'z ismi>.md` (faqat o'ziniki!) |
-| O'qituvchi | `CLAUDE.md`, `docs/`, `.claude/`, `jurnal/README.md`, `.github/jamoa-bot/`, `.github/workflows/jamoa-bot.yml` (Telegram boti; Fozil ham o'zgartirmaydi) |
+| O'qituvchi | `CLAUDE.md`, `docs/`, `.claude/`, `jurnal/README.md`, `.github/jamoa-bot/`, `.github/workflows/jamoa-bot.yml` (Telegram boti; Fozil ham o'zgartirmaydi), `src/xarita/` va `tools/xarita.js` (xarita rejasi) |
 
 ---
 
