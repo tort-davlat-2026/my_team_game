@@ -6,6 +6,7 @@
 #   poll   - har 10 daqiqada: guruhdagi /holat, /savron ... buyruqlariga javob; main'ga qo'shilgan PR'lar,
 #            yangi va yopilgan ishlar haqida xabar
 #   digest - 09:00 va 17:00 (Toshkent) va qo'lda: hamma uchun to'liq hisobot
+#            (qo'lda: "kimga" maydoniga savron,sardor yozilsa - faqat ular uchun)
 #
 # XAVFSIZLIK: workflow PR hodisalariga bog'lanmagan - faqat jadval va qo'lda ishga tushadi va doim
 # main'dagi kodni ishlatadi. Shuning uchun PR orqali bot kodini o'zgartirib, tokenni o'g'irlab bo'lmaydi.
@@ -23,6 +24,11 @@ on:
         type: choice
         options: [digest, poll]
         default: digest
+      kimga:
+        description: 'Faqat shu a''zolarga (masalan: savron,sardor). Bo''sh - hammaga'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -60,6 +66,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BOT_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.kimga || '' }}
           BOT_MODE: >-
             ${{ github.event_name == 'workflow_dispatch' && inputs.mode
               || github.event.schedule == '*/10 * * * *' && 'poll'

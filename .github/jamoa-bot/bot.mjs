@@ -36,6 +36,19 @@ const TEAM = [
 ];
 const TEACHER = { ism: 'oqituvchi', name: 'Mashrab', login: 'mamarizayev-mashrab', role: "o'qituvchi", pair: 'savron' };
 const ALL = [...TEAM, TEACHER];
+
+// BOT_ONLY="savron,sardor" — hisobot faqat shu a'zolar uchun (qo'lda ishga tushirishda "kimga" maydoni).
+// Bo'sh bo'lsa — hammaga. Noma'lum ism bo'lsa — xato (noto'g'ri odamga yoki hech kimga yubormaslik uchun).
+const ONLY = String(process.env.BOT_ONLY || '')
+  .split(/[\s,]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+for (const ism of ONLY) {
+  if (!ALL.some((m) => m.ism === ism)) {
+    console.error(`BOT_ONLY: noma'lum ism '${ism}'. Bor ismlar: ${ALL.map((m) => m.ism).join(', ')}`);
+    process.exit(1);
+  }
+}
+/** Hisobot kimlar uchun: BOT_ONLY berilsa — faqat ular, aks holda hamma. */
+const RECIPIENTS = ONLY.length ? ALL.filter((m) => ONLY.includes(m.ism)) : ALL;
 const ALIASES = { mashrab: 'oqituvchi', ustoz: 'oqituvchi', teacher: 'oqituvchi', "o'qituvchi": 'oqituvchi' };
 const byLogin = (l) => ALL.find((m) => m.login.toLowerCase() === String(l || '').toLowerCase());
 const byIsm = (i) => ALL.find((m) => m.ism === (ALIASES[i] || i));
@@ -447,7 +460,7 @@ function memberChunks(m, s, tasks = tasksFor(m, s)) {
   return chunks;
 }
 
-function headChunk(s, all) {
+function headChunk(s, all, members = ALL) {
   const stage = s.contract
     ? '📍 Bosqich: <b>1 va undan keyin</b> - kontrakt tayyor, hamma o\'z qismini yozadi.'
     : "📍 Bosqich: <b>0</b> - kontrakt (CONTRACTS.md) hali tayyor emas. Faqat Savron va Fozil kod yozadi, qolganlar tayyorlanadi.";
@@ -458,18 +471,20 @@ function headChunk(s, all) {
     `🔀 Ochiq PR: <b>${s.pulls.length}</b> · ❓ Ochiq savollar (Issue): <b>${s.issues.length}</b>`,
     `🧮 Ishlar soni: ${counts}`,
     '',
-    "👇 Pastda har biringizga <b>alohida xabar</b>. O'z ismingizni toping.",
+    members.length === ALL.length
+      ? "👇 Pastda har biringizga <b>alohida xabar</b>. O'z ismingizni toping."
+      : `👇 Hozir faqat: <b>${members.map((m) => esc(m.name)).join(', ')}</b> — pastda alohida xabar.`,
     "📌 <b>Qanday ishlatish:</b> kulrang matnni bosing (nusxalanadi) → kompyuterda loyiha papkasida Claude Code'ni oching → matnni yuboring. Claude ishni qiladi va sizga tushuntiradi.",
     '❔ Tushunarsiz so\'z bo\'lsa: /lugat · Buyruqlar: /yordam',
   ].join('\n');
 }
 
 // ---------- Digest: to'liq hisobot ----------
-async function digest(s = null, extra = {}) {
+async function digest(s = null, extra = {}, members = ALL) {
   s = s || (await collect());
   const all = Object.fromEntries(ALL.map((m) => [m.ism, tasksFor(m, s)]));
-  await send(headChunk(s, all), extra);
-  for (const m of ALL) await sendLong(memberChunks(m, s, all[m.ism]));
+  await send(headChunk(s, all, members), extra);
+  for (const m of members) await sendLong(memberChunks(m, s, all[m.ism]));
   return all;
 }
 
@@ -613,7 +628,9 @@ function mergeMessage(pr) {
 
 async function digestAndSave() {
   const prev = loadState();
-  const all = await digest();
+  const all = await digest(null, {}, RECIPIENTS);
+  // Faqat ba'zi a'zolarga yuborilgan bo'lsa, holat saqlanmaydi (hammaning ishlari ro'yxati o'zgarmaydi)
+  if (ONLY.length) return;
   // hisobotdagi ishlar keyingi tekshiruvda qayta "yangi" bo'lmasin; merge tekshiruvi vaqti o'zgarmaydi
   saveState(taskMap(all), prev?.mergeAt);
 }
