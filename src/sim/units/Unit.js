@@ -38,9 +38,23 @@ export function createUnit(world, owner, type, x, y) {
     targetId: null,
     cooldown: 0, // keyingi zarbagacha tiklar
     angle: 0, // qarash burchagi (radian), faqat chizish uchun
-    // Sardorning ichki maydonlari (kontrakt §4.2 ruxsat beradi, boshqalar ishlatmaydi):
+    // Sardorning ichki maydonlari (kontrakt §4.2 ruxsat beradi, boshqalar ishlatmaydi).
+    // HAMMASI shu yerda boshlang'ich qiymat bilan: keyinroq birma-bir qo'shilsa, JS dvigateli obyektni
+    // "sekin rejim"ga o'tkazadi va nusxalash (getView) bir necha barobar sekinlashadi.
     pathIndex: 0, // path ichida navbatdagi plitka
     stuckTicks: 0, // oxirgi tiqilish tekshiruvidan beri o'tgan tiklar
+    stuckX: x, // oxirgi tiqilish tekshiruvidagi joy
+    stuckY: y,
+    repaths: 0, // ketma-ket qayta hisoblashlar
+    pathPending: false, // yo'l navbatda
+    noPath: false, // yo'l topilmadi
+    plannedOrder: null, // qaysi buyruq uchun yo'l rejalangan
+    moveGoal: null, // guruhdagi joy {tx, ty}
+    formationRadius: 0, // guruh joylashuvi radiusi (px)
+    arrivedKey: null, // qaysi guruhda yetib kelgan
+    chaseGoal: null, // quvilayotgan nishon plitkasi
+    inRange: false, // nishon otish masofasidami (Combat yozadi)
+    lastShotTick: null, // oxirgi otish tiki (UnitRenderer chaqnash uchun)
   });
   world.emit(EVENTS.UNIT_CREATED, { unitId: unit.id, owner, type, x, y });
   return unit;

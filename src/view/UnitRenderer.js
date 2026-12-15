@@ -105,7 +105,7 @@ export class UnitRenderer {
       else if (e.type === 'tank') this.drawTank(g, x, y, this.hull.get(e.id) ?? e.angle, e.angle, colors);
       else if (e.type === 'artillery') this.drawArtillery(g, x, y, e.angle, colors);
       else this.drawSpecialUnit(g, x, y, e, colors);
-      if (e.lastShotTick !== undefined && world.tick - e.lastShotTick < STYLE.FLASH_TICKS) this.drawFlash(g, x, y, e, r);
+      if (e.lastShotTick !== null && e.lastShotTick !== undefined && world.tick - e.lastShotTick < STYLE.FLASH_TICKS) this.drawFlash(g, x, y, e, r);
       if (e.hp < e.maxHp) this.drawHpBar(g, x, y, r, e.hp / e.maxHp);
     }
     // O'chirilgan birliklarning korpus burchagini unutamiz (xotira o'smasin)
