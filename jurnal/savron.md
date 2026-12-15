@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-15 · savron/aqsh-kuch · PR (yangi)
+**Holat:** tugadi (review kutyapti)
+**Qildim:** AQSh byudjeti to'liq ishlatildi (3 → 8 ball): tank hp +20, damage +20 (o'zgarmadi), tank narxi +15 → +5, piyoda hp 0 → +10, piyoda tezligi −10 → −5. Havo zarbasi shablonning eng kuchlisi: radius 3 → 4, zarar 180 → 250 (qayta tayyorlanish vaqti formulaga ko'ra uzoqroq bo'ladi). TZ uslubi saqlangan (tank qimmatroq, piyoda sekinroq). Yashirin ustunlik yoki faqat AQShga tekin birlik QO'SHILMADI — qoidalar hamma davlat uchun teng.
+**Fayllar:** src/countries/usa/config.js, PROGRESS.md, jurnal/savron.md
+**Boshqalarga ta'siri:** @Salohiddin — validator AQShni 8/8 ball bilan tekshiradi. @Sardor — `getUnitStats` AQSh tanki narxi endi 210 (Issue #19 testi PR #18 da narxni qotirmaydi).
+**Keyingi qadam:** 3-hafta turnirida g'alaba ulushi 15–35% bo'lmasa, faqat modifierlarni sozlash.
+**Davom ettirish uchun:** —
+**To'siq / savol:** —
+**O'rgandim:** (Savron o'zi yozadi)
+
 ## 2026-12-13 · savron/skeleton · PR #6
 **Holat:** tugadi (review kutyapti)
 **Qildim:** CONTRACTS.md v1.2 — Sardorning 8 bandi: tugmalar jadvali (F + chap = ATTACK_MOVE, X = STOP, 1..9 / Shift+1..9 guruhlar, A va S kamerada), `findPath` (yo'l yo'q → null, from === to → []), o'qda `sourceType`, yagona zirh formulasi (`ARMOR_MAX` 0.9), `distanceTo` (binogacha eng yaqin chetigacha), `isHidden` va ko'rinmas birlik qoidalari (ATTACK → badTarget, getView ko'rsatmaydi), `grid.nearestPassable`, paydo bo'lish joyi va rally, UNIT_CAP chaqiruvchilari. Turnir fayli `.gitignore` dan chiqarildi (o'qituvchining savoli, variant a). CODEOWNERS: o'qituvchi fayllari, jurnallar. ESLint `.github/jamoa-bot/` ni tekshirmaydi. 101 test. PR #6 dagi barcha izohlarga javob yozildi. Review: PR #12 (qo'riqchi testlari, mening kompyuterimda 25/25) va PR #3 (CI/deploy, 5 eslatma bilan) — ikkalasi Approve.
