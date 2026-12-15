@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-15 (kechqurun) · oqituvchi/generals-zona · PR (yangi)
+**Holat:** ko'rib chiqishda
+**Qildim:** Avval Generals'dagi bazani o'rgandim (zona chizig'i yo'q, baza tepalikda va kirish yo'llari bor, baza yonida resurs, markazda egasiz binolar, o'yin faqat shtab bilan boshlanadi). Shu asosda `xarita.js` ga yangi sozlamalar qo'shdim: `startWith: 'shtab'` (base.js dan faqat shtab, pul 300+790=1090), `plateau` (zona atrofida qoya `TERRAIN.CLIFF`, 3 ta kirish yo'li: ikki yon va diagonal), `homeWell` (tepalik ichida o'z quduqi, boshidan egasiniki), `ruins` (markaz atrofida xaroba bloklari `TERRAIN.RUIN`), `zoneBorders: false`. Tuman: o'z hududi boshidan ma'lum, o'z qudug'i atrofi ko'rinadi. `RelyefRenderer` qoya va xarobalarni chizadi. Brauzerda tekshirildi, konsol toza. 143 test (yangilari: tepalik halqasi, kirishlar soni 1/2/3, uy qudug'i, xarobalar, 'shtab'/'baza' rejimi, boshlang'ich ko'rinish), lint, validate, turnir, build, qo'riqchi 25/25.
+**Fayllar:** src/xarita/xarita.js, src/sim/core/{MapGen,Simulation,World,Vision,constants,mapConfig}.js, src/view/{RelyefRenderer,GameScene,MapRenderer}.js, tools/xarita.js, tests/xarita/*, tests/core/Simulation.test.js, CONTRACTS.md, docs/TZ.md, .claude/*, .github/CODEOWNERS
+**Boshqalarga ta'siri:** @Hamma - o'yin endi faqat shtab bilan boshlanadi: base.js dan faqat shtab joyi va bezaklar olinadi; bazani o'z AI'ingiz BUILD bilan quradi (CONTRACTS §5.4, §9.2). @Salohiddin - `placeBuilding` endi o'yin uchun eng muhim: usiz hech kim bino qura olmaydi; qoya va xarobaga qurish mumkin emas. @Fozil - AI bazani qurishi kerak; `Minimap` qoya/xarobani chizsin. @Savron - `MapRenderer` da zona chizig'i `MAP_CONFIG.zoneBorders` ga bog'landi (1 qator), PR #23 bilan conflict bo'lishi mumkin. @Sardor - Rossiya base.js dan faqat shtab ishlatiladi.
+**Keyingi qadam:** PR merge; SO'ROV'lar.
+**Davom ettirish uchun:** eskicha (tayyor baza) qaytarish — `xarita.js`: `startWith: 'baza'`; tepaliksiz — `plateau: false`.
+**To'siq / savol:** `placeBuilding` hali stub — Salohiddin yozmaguncha o'yinda faqat shtablar turadi.
+**O'rgandim:** Generals'da zona chizig'i yo'q: chegara relyefning o'zi (qoya va kirish yo'llari).
+
 ## 2026-12-15 (kech) · oqituvchi/xarita-tuman · PR (yangi, #29 ustiga)
 **Holat:** ko'rib chiqishda
 **Qildim:** Xarita 128×128; zona joyi `zoneOffset` (burchakdan 6 plitka ichkarida); mayda ko'llar (3/chorak), yakka daraxtlar (40/chorak), o'rmon 14 bo'lak, 12 quduq; bulutlar (16, `CloudRenderer`, soyasi bilan, shamol bo'ylab suzadi). Tuman (Generals'dagidek): `Vision.js` — har davlat faqat o'z birlik/binolari ko'rgan joyni ko'radi (qora / qorong'i / ochiq), hamma uchun bir xil; `getView` dushmanni faqat ko'rinsa beradi + `view.fog`; tumandagi dushmanga ATTACK — `badTarget`; `FogRenderer` (yumshoq chetli tekstura). Tezlik: tuman faqat o'zgargan plitkalarni yangilaydi (15000 tikli test sekinlashmadi). Testlar xarita raqamlariga bog'liq emas (`ZONE_OFFSET`, `WELL_COUNT`, `baseOrigin`). Headless Chrome'da tekshirildi: o'yinchi faqat o'z zonasini ko'radi (0 dushman), kuzatuvchida tuman yo'q, bulutlar suzadi, konsol toza. 132 test, lint, validate, turnir, build, qo'riqchi 25/25.

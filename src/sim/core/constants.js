@@ -60,6 +60,8 @@ export const TERRAIN = Object.freeze({
   GRASS: 0, // o'tsa bo'ladi
   WATER: 1, // ko'l, o'tib bo'lmaydi
   FOREST: 2, // o'rmon, o'tib bo'lmaydi
+  CLIFF: 3, // tepalik qoyasi, o'tib bo'lmaydi
+  RUIN: 4, // egasiz xaroba bino, o'tib bo'lmaydi
 });
 
 /** Xarita yaratish sozlamalari (MapGen). Relyef raqamlari o'qituvchining xarita.js faylidan. */
@@ -82,6 +84,22 @@ export const MAPGEN = Object.freeze({
   WELL_MIN_DIST_BETWEEN: MAP_CONFIG.wellMinDistBetween, // bir chorakdagi quduqlar orasidagi masofa
   WELL_PLACE_TRIES: 300, // bitta quduq uchun joy qidirish urinishlari
   CENTER_CORRIDOR: MAP_CONFIG.centerCorridor, // xarita o'rta chiziqlari bo'ylab o'rmonsiz yo'lak (plitka)
+  PLATEAU: MAP_CONFIG.plateau, // zona tepalikda (qoya halqasi)
+  CLIFF_DISTANCE: MAP_CONFIG.cliffDistance, // qoya zonadan shuncha uzoqda (plitka)
+  CLIFF_THICKNESS: MAP_CONFIG.cliffThickness, // qoya qalinligi (plitka)
+  RAMPS: MAP_CONFIG.ramps, // kirish yo'llari: 1 — diagonal, 2 — ikki yon, 3 — hammasi
+  RAMP_WIDTH: MAP_CONFIG.rampWidth, // kirish yo'li kengligi (plitka)
+  RAMP_APPROACH: 4, // kirish yo'li oldida qoya tashqarisida tozalanadigan masofa (plitka)
+  HOME_WELL: MAP_CONFIG.homeWell, // har zona yonida o'z quduqi
+  HOME_WELL_ZONE_DIST: 3, // uy qudug'i zonadan shuncha uzoqda (tepalik ichida)
+  HOME_WELL_ALONG: 4, // uy qudug'i zona chetidan shuncha ichkarida (yon tomon bo'ylab)
+  RUINS_PER_QUADRANT: MAP_CONFIG.ruins, // har chorakda xaroba binolar
+  RUIN_SIZE_MIN: 2, // xaroba tomoni (plitka)
+  RUIN_SIZE_MAX: 3,
+  RUIN_RING_MIN: 3, // xaroba markaziy ko'l chetidan kamida shuncha uzoqda
+  RUIN_RING_MAX: 16, // ... va ko'pi bilan shuncha uzoqda
+  RUIN_GAP: 3, // xarobalar orasidagi eng kam bo'sh joy (plitka)
+  RUIN_PLACE_TRIES: 200,
   MAX_ATTEMPTS: 30, // yaroqli xarita chiqmasa, qayta urinishlar soni
 });
 
@@ -94,20 +112,25 @@ export const FOG = Object.freeze({
   UNIT_SIGHT_BONUS: 2,
   UNIT_SIGHT_MIN: 6,
   BUILDING_SIGHT: Object.freeze({ hq: 9, barracks: 5, factory: 5, tower: 8, wall: 2 }),
+  WELL_SIGHT: 4, // o'z qudug'i atrofini ko'rsatadi (plitka)
   HIDDEN: 0, // hali ko'rilmagan
   EXPLORED: 1, // ilgari ko'rilgan, hozir ko'rinmaydi (relyef va quduqlar ko'rinadi, dushman yo'q)
   VISIBLE: 2, // hozir ko'rinadi
 });
 
-/** Jami neft quduqlari. */
-export const WELL_COUNT = MAPGEN.WELLS_PER_QUADRANT * 4;
+/** Jami neft quduqlari (uy quduqlari bilan). */
+export const WELL_COUNT = (MAPGEN.WELLS_PER_QUADRANT + (MAPGEN.HOME_WELL ? 1 : 0)) * 4;
 
 // ---------------------------------------------------------------------------
 // Iqtisod
 // ---------------------------------------------------------------------------
 
-/** Boshlang'ich pul. */
-export const START_MONEY = 300;
+/** Boshlanish: 'shtab' — faqat shtab bilan (Generals'dagidek), 'baza' — base.js dagi tayyor baza bilan. */
+export const START_WITH = MAP_CONFIG.startWith;
+/** Boshlang'ich binolar byudjeti (BASE_RULES.START_BUILDINGS_BUDGET): 'shtab' rejimida pul bo'lib beriladi. */
+const START_BUILDINGS_BUDGET = 790;
+/** Boshlang'ich pul ('shtab' rejimida tayyor baza o'rniga uning byudjeti ham qo'shiladi). */
+export const START_MONEY = 300 + (START_WITH === 'shtab' ? START_BUILDINGS_BUDGET : 0);
 /** Shtab har soniyada beradigan pul. */
 export const HQ_INCOME_PER_SEC = 4;
 /** Egallangan quduq har soniyada beradigan pul. */
@@ -241,7 +264,7 @@ export const BASE_RULES = Object.freeze({
   HQ_COUNT: 1, // shtab aynan 1 ta (shtab yiqilsa — davlat chiqadi)
   // Shtabdan tashqari boshlang'ich binolar va devorlarning BUILDING_STATS narxlari yig'indisi ≤ shu.
   // 790 = kazarma 150 + 2 minora 240 + 40 devor 400 (eski qat'iy bazaning narxi).
-  START_BUILDINGS_BUDGET: 790,
+  START_BUILDINGS_BUDGET,
   MIN_GATES: 2, // markazga kamida 2 chiqish yo'li
   GATE_WIDTH: 3, // har biri kamida 3 plitka keng
 });
@@ -301,4 +324,16 @@ export const COLORS = Object.freeze({
   WELL: 0x1b1b1b,
   WELL_NEUTRAL: 0x9ca3af,
   TEXT: 0xe5e7eb,
+});
+
+/** Tepalik qoyasi va xaroba binolar rangi (RelyefRenderer, o'qituvchi). */
+export const RELYEF = Object.freeze({
+  CLIFF: 0x7c6a55, // qoya asosi
+  CLIFF_DARK: 0x5a4b3c, // dog'lar va soya tomoni
+  CLIFF_LIGHT: 0x9c8870, // yorug' tomoni (yuqori-chap)
+  CLIFF_EDGE: 4, // chetdagi yorug'/soya chizig'i qalinligi (px)
+  RUIN: 0x8b8f94, // xaroba devori (beton)
+  RUIN_DARK: 0x5b6066, // ichi (vayron)
+  RUIN_RUBBLE: 0xa9adb2, // g'isht bo'laklari
+  RUIN_INSET: 5, // vayron ichki qismning chetdan masofasi (px)
 });

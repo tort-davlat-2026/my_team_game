@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-15 | O'qituvchi | Zona Generals'dagidek: tepalik (qoya, 3 kirish), uy qudug'i, markazda xarobalar, zona chizig'i yo'q, o'yin faqat shtab bilan (pul 1090). 143 test | Salohiddin: `placeBuilding` (endi zarur); Fozil: AI bazani qursin, Minimap; Savron/Sardor: SO'ROV |
 | 2026-12-15 | O'qituvchi | Xarita 128×128, zona joyi (`zoneOffset`), mayda ko'llar, daraxtlar, bulutlar; tuman (fog of war) hamma uchun bir xil — davlatlar bir-birining zonasini ko'rmaydi. 132 test | Renderer'lar va Minimap tumanni hisobga olsin (Sardor, Savron, Fozil — SO'ROV) |
 | 2026-12-15 | O'qituvchi | Zonalar: xarita rejasi `src/xarita/xarita.js` (o'qituvchi) + `npm run xarita`; har davlatga erkin `zona.js` (o'z AI, rasmlar), baza soni erkin (byudjet 790). 122 test | Renderer'larda `drawWithZona` — Savron, Sardor (SO'ROV) |
 | 2026-12-13 | Sardor | Rossiya qog'ozdagi rejasi (8 ball, Raketa qurilmasi kuch 1.02, freeze, 24×24 baza) jurnalga yozildi; PR #6 ga eslatma | PR #6 dagi 8 izoh javobsiz; kuch formulasi splash/projectiles'ni hisobga olmaydi (Salohiddin) |

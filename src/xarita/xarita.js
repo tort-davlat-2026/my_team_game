@@ -26,6 +26,31 @@ export default {
   // Zona atrofida o'rmonsiz bo'sh chiziq (plitka).
   zoneClearMargin: 3,
 
+  // Boshlanish (Generals'dagidek): 'shtab' — har davlat faqat shtab bilan boshlaydi (shtab joyi base.js dan),
+  // qolgan bazani o'yin davomida o'zi quradi; boshlang'ich baza byudjeti (790) pulga qo'shiladi.
+  // 'baza' — base.js dagi tayyor baza (binolar, devorlar) bilan boshlanadi.
+  startWith: 'shtab',
+
+  // Zona tepalikda (Generals'dagidek): atrofida o'tib bo'lmaydigan qoya, ichiga faqat kirish yo'llaridan kiriladi.
+  plateau: true,
+  // Qoya zonadan qancha plitka uzoqda (orasida baza kengayadi). 3..10.
+  cliffDistance: 5,
+  // Qoya qalinligi (plitka). 1..4.
+  cliffThickness: 2,
+  // Kirish yo'llari: 1 — faqat markaz tomonga (diagonal), 2 — ikki qo'shni tomonga, 3 — hammasi.
+  ramps: 3,
+  // Kirish yo'li kengligi (plitka). 3..8.
+  rampWidth: 4,
+
+  // Uy qudug'i: har zona yonida (tepalik ichida) o'z quduqi, boshidan shu davlatniki.
+  homeWell: true,
+
+  // Markaz atrofidagi egasiz xaroba binolar (o'tib bo'lmaydi, to'siq va pana): har chorakda nechta. 0 = yo'q.
+  ruins: 5,
+
+  // Zona atrofida rangli to'rtburchak chizilsinmi. Generals'da chiziq yo'q: false.
+  zoneBorders: false,
+
   // Markazdagi katta ko'l radiusi (plitka). 0 = ko'l yo'q.
   lakeRadius: 9,
 

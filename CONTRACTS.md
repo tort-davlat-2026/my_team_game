@@ -74,7 +74,7 @@ const sim = new Simulation({ seed, countries, controllers });
 | `grid` | `Grid` | Plitkalar (pastda) |
 | `entities` | `Map<id, entity>` | Barcha birlik va binolar. Aylanish tartibi = qo'shilish tartibi (determinizm uchun) |
 | `projectiles` | `object[]` | Uchayotgan o'qlar (Sardor) |
-| `wells` | `object[]` | 8 quduq: `{id, tx, ty, owner, captureOwner, captureProgress}` |
+| `wells` | `object[]` | `WELL_COUNT` ta quduq: `{id, tx, ty, home, owner, captureOwner, captureProgress}`; `home` — uy qudug'i bo'lsa davlat ID'si, aks holda null (§5.4) |
 | `countries` | `{id: CountryState}` | Davlatlar holati |
 | `units` | `object` | **Sardorning** ichki joyi (masalan `world.units.pathQueue`, `world.units.spatialHash`). Boshqalar tegmaydi |
 | `economy` | `object` | **Salohiddinning** ichki joyi (masalan faol qobiliyatlar ro'yxati). Boshqalar tegmaydi |
@@ -163,7 +163,7 @@ Bino plitkalari `grid.occupiedBy` da bino `id` si bilan band. `removeEntity` ula
 | Metod | Tavsif |
 | --- | --- |
 | `width`, `height` | 96 |
-| `terrain` | `Uint8Array`, `TERRAIN.GRASS=0`, `WATER=1`, `FOREST=2` |
+| `terrain` | `Uint8Array`, `TERRAIN.GRASS=0`, `WATER=1`, `FOREST=2`, `CLIFF=3` (tepalik qoyasi), `RUIN=4` (xaroba). Faqat `GRASS` dan o'tiladi va unga quriladi |
 | `inBounds(tx, ty)` | Xarita ichidami |
 | `terrainAt(tx, ty)` | Plitka turi (tashqarida −1) |
 | `isWalkableTerrain(tx, ty)` | Relyef bo'yicha o'tsa bo'ladimi (binolarsiz) |
@@ -209,6 +209,12 @@ Xaritani **faqat o'qituvchi** boshqaradi: kattalik, zona (baza) o'lchami, ko'l, 
 | `wellsPerQuadrant`, `wellMinDistFromZone`, `wellMinDistBetween` | Quduqlar | 1..4; 2..30; 3..30 |
 | `clouds` | Bulutlar (faqat bezak, `CloudRenderer`) | 0..60 |
 | `fogOfWar` | Tuman yoqilganmi (§5.3) | true / false |
+| `startWith` | Boshlanish (§5.4): `'shtab'` — faqat shtab, `'baza'` — base.js dagi tayyor baza | 'shtab' / 'baza' |
+| `plateau`, `cliffDistance`, `cliffThickness` | Zona tepalikda: atrofida qoya (`TERRAIN.CLIFF`), zonadan `cliffDistance` uzoqda | true/false; 3..10; 1..4 |
+| `ramps`, `rampWidth` | Tepalikka kirish yo'llari: 1 — diagonal (markazga), 2 — ikki yon, 3 — hammasi | 1..3; 3..8 |
+| `homeWell` | Uy qudug'i: tepalik ichida, zona yonida, boshidan shu davlatniki (`well.home`) | true / false |
+| `ruins` | Markaz atrofida egasiz xaroba binolar (`TERRAIN.RUIN`, o'tib bo'lmaydi) | 0..12 |
+| `zoneBorders` | Zona atrofida rangli to'rtburchak chizilsinmi (`MapRenderer`) | true / false |
 
 Xarita doim 4 tomonga simmetrik (adolat). O'quvchilar bu faylga tegmaydi; kod `MAP_TILES`/`BASE_SIZE`/`ZONE_OFFSET` qiymatiga tayanmasligi kerak (xarita o'zgarishi mumkin). Zona joyi faqat `grid.baseOrigin(id)` va `grid.localToMap(...)` dan olinadi — `0` yoki burchak qotirib yozilmaydi.
 Tekshirish: `npm run xarita [-- urug']` (`tools/xarita.js`) — xaritani terminalda chizadi, bazalar zonaga sig'ishini tekshiradi.
@@ -222,7 +228,16 @@ Qoida **hamma davlat uchun bir xil** (odam ham, AI ham). `FOG.ENABLED` = `xarita
 - `isVisibleTo(world, viewerId, entity)` — dushman entity hozir ko'rinadimi (o'ziniki — doim; tuman o'chiq yoki `viewerId` null — doim `true`). `tileVisibleTo`, `tileExploredBy`, `sightOf` ham eksport.
 - **getView** dushmanning ko'rinmaydigan birlik va binolarini bermaydi; `view.fog` — o'z tuman massivi (faqat o'qish). Quduqlar (joyi va egasi) doim ko'rinadi.
 - **ATTACK** ko'rinmayotgan dushmanga — `badTarget`. Qobiliyat (ABILITY) nuqtaga beriladi — tumanga ham mumkin.
+- **Boshlanish:** o'z hududi (zona va tepalik, qoyasi bilan) boshidan `EXPLORED` — o'yinchi o'z bazasi joyini biladi. O'z quduqlari (uy qudug'i va egallanganlar) atrofi `FOG.WELL_SIGHT` radiusda ko'rinadi.
 - **Ko'rinish:** `FogRenderer` o'yinchi davlati tumanini chizadi (kuzatuvchida yo'q). `UnitRenderer`, `BuildingRenderer`, `Minimap`, `Selection` o'yinchi rejimida dushmanni faqat `isVisibleTo(world, ctx.countryId, e)` bo'lsa chizadi/tanlaydi.
+
+### 5.4. Zona — Generals uslubi (o'qituvchi, `xarita.js`)
+
+- **Tepalik:** zona atrofida `cliffDistance` masofada qoya halqasi; ichi bo'sh (baza kengayadi), kirish yo'llari faqat markazga qaragan tomonlarda. Qoyadan o'tib ham, unga qurib ham bo'lmaydi (`grid.passable` = false).
+- **Uy qudug'i:** har davlatga bitta, tepalik ichida (`well.home = id`), o'yin boshida egasi shu davlat. Boshqa quduqlar kabi tortib olinishi mumkin. `WELL_COUNT` uni ham sanaydi.
+- **Xarobalar:** markaziy ko'l atrofida egasiz `TERRAIN.RUIN` bloklari — to'siq va pana.
+- **Boshlanish `startWith: 'shtab'`:** `loadBase` base.js dan **faqat shtabni** (va bezaklarni) qo'yadi; boshqa binolar va devorlar qo'yilmaydi. Ularning byudjeti (`BASE_RULES.START_BUILDINGS_BUDGET`, 790) `START_MONEY` ga qo'shiladi: 300 + 790 = 1090. Bazani o'yinchi (yoki AI) BUILD bilan o'zi quradi. `'baza'` — eskicha, base.js to'liq.
+- Hammasi 4 tomonga aks ettiriladi: hamma davlat uchun bir xil.
 
 ---
 
@@ -435,6 +450,7 @@ Qobiliyat parametrlari (`ABILITY_TEMPLATES`):
 }
 ```
 
+- **Diqqat:** xarita rejasida `startWith: 'shtab'` bo'lsa (Generals uslubi, §5.4), o'yinda base.js dan faqat **shtab joyi** va **bezaklar** olinadi. Qolgan binolar o'yin davomida BUILD bilan quriladi — tartibni o'z AI'ingizda (`zona.createAI`) yozing.
 - Koordinatalar **mahalliy**, 0..23, doim **chap-yuqori** burchak uchun. Markaz tomoni — o'ng-past.
 - `tx, ty` — binoning chap-yuqori plitkasi; bino to'liq 0..23 ichida bo'lishi shart.
 - Koordinata chegarasi: 0..`BASE_SIZE − 1` (standart 0..23; o'qituvchi zonani o'zgartirsa — o'zgaradi).
@@ -513,6 +529,7 @@ Interpolyatsiya: `x = prevX + (x − prevX) × alpha`.
 | `HUD` | Fozil | ui | doim. Tezlik tugmalari `scene.setSpeed(n)`, `scene.togglePause()` |
 | `Minimap` | Fozil | ui | doim. `ctx.camera.jumpTo`, `ctx.camera.getViewRect()` |
 | `StatsPanel` | Fozil | ui | faqat `observe` |
+| `RelyefRenderer` | O'qituvchi | world | doim. Tepalik qoyasi va xarobalar, xarita ustida, binolar ostida |
 | `CloudRenderer` | O'qituvchi | world | doim. Bulutlar (bezak), birliklar ustida |
 | `FogRenderer` | O'qituvchi | world | doim (faqat `play` da chizadi). Tuman, eng ustida |
 
@@ -555,7 +572,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 | `src/sim/ai/*`, `src/view/HUD.js`, `Minimap.js`, `StatsPanel.js`, `MenuScene.js`, `ResultScene.js`, `tools/tournament.js`, `.github/workflows/*`, `src/countries/uzbekistan/*` (zona.js va har qanday yangi fayl) | Fozil |
 | `tests/<modul>/*` | Shu modul egasi. `tests/contract.test.js`, `tests/core/*` — Savron |
 | `PROGRESS.md` | Hamma (faqat yangi qator qo'shiladi) |
-| `CLAUDE.md`, `docs/*`, `src/xarita/*` (xarita rejasi), `tools/xarita.js`, `src/view/FogRenderer.js`, `src/view/CloudRenderer.js` | O'qituvchi |
+| `CLAUDE.md`, `docs/*`, `src/xarita/*` (xarita rejasi), `tools/xarita.js`, `src/view/FogRenderer.js`, `src/view/CloudRenderer.js`, `src/view/RelyefRenderer.js` | O'qituvchi |
 
 ---
 
@@ -563,6 +580,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| generals-zona (o'qituvchi, 2026-12-15) | §5.2 `startWith`, `plateau`, `cliffDistance`, `cliffThickness`, `ramps`, `rampWidth`, `homeWell`, `ruins`, `zoneBorders`; §5.4 yangi: tepalik va kirish yo'llari, uy qudug'i (`well.home`), xarobalar, faqat shtab bilan boshlanish (`START_MONEY` 1090); `TERRAIN.CLIFF`, `TERRAIN.RUIN`; §5.3 o'z hududi boshidan ma'lum, o'z qudug'i ko'radi (`FOG.WELL_SIGHT`); §9.2 base.js dan faqat shtab; §10 `RelyefRenderer` | O'qituvchi: zona haqiqiy Generals'dagidek bo'lsin |
 | tuman (o'qituvchi, 2026-12-15) | Xarita 128×128; §5.2 `zoneOffset` (zona joyi), mayda ko'llar, yakka daraxtlar, bulutlar, `fogOfWar`; §5.3 tuman (`Vision.js`, `world.vision`, `isVisibleTo`), §2.1 8-bosqichda `updateVision`, §8.5 `view.fog` va dushman faqat ko'rinsa, ATTACK tumandagiga — `badTarget`; §10 `CloudRenderer`, `FogRenderer` | O'qituvchi: Generals'dagidek — davlatlar bir-birining zonasini ko'rmasin |
 | zona (o'qituvchi, 2026-12-15) | §5.2 xarita rejasi `src/xarita/xarita.js` (o'qituvchi): kattalik, zona, ko'l, o'rmon, quduqlar; `MAP_CONFIG`, `mapConfig.js`, `npm run xarita`. §9 davlat papkasi — erkin zona, §9.4 `zona.js` (o'z AI, bino/birlik/bezak rasmlari), `createAI`, `drawWithZona`. §9.2 baza: bino soni erkin, `START_BUILDINGS_BUDGET` 790; `BARRACKS_COUNT`, `TOWER_COUNT`, `MAX_WALLS` olib tashlandi. ESLint sim qoidalari `src/countries` va `src/xarita` ga ham | O'qituvchi: har kim o'z zonasida mustaqil ishlasin, xaritani o'qituvchi boshqaradi |
 | 1.2 | Tugmalar jadvali (F/X/1..9/Shift+1..9, A va S kamerada); bino ostidagi birlikni chiqarish; paydo bo'lish joyi va rally; `findPath` → `null`/`[]`; o'qda `sourceType`, o'q `prevX/prevY` ni Sardor yozadi; yagona zirh formulasi (`ARMOR_MAX`); `distanceTo`, `isHidden`, `grid.nearestPassable`; ko'rinmas birlik qoidalari; `UNIT_CAP` chaqiruvchilari; kuch formulasi eslatmasi | Sardorning PR #6 dagi 8 bandi |

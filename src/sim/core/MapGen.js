@@ -1,7 +1,8 @@
 // MapGen.js — urug'dan simmetrik xarita yaratish (egasi: Savron).
 // Bitta chorak (shimoli-g'arb, standart 48×48) yaratiladi va 4 tomonga aks ettiriladi:
-// markazda ko'l, mayda ko'llar, o'rmon bo'laklari, yakka daraxtlar, neft quduqlari,
-// 4 burchakda (burchakdan ZONE_OFFSET ichkarida) bo'sh davlat zonasi.
+// markazda ko'l, mayda ko'llar, o'rmon bo'laklari, yakka daraxtlar, xaroba binolar, neft quduqlari,
+// 4 burchakda (burchakdan ZONE_OFFSET ichkarida) bo'sh davlat zonasi — tepalikda (qoya va kirish yo'llari),
+// yonida uy qudug'i (Generals'dagidek).
 // O'lcham va miqdorlar o'qituvchining src/xarita/xarita.js rejasidan (constants.js orqali).
 import { Rng } from './Rng.js';
 import { MAP_TILES, BASE_SIZE, ZONE_OFFSET, TERRAIN, MAPGEN, COUNTRY_IDS, CORNERS } from './constants.js';
@@ -50,6 +51,35 @@ function zoneDistance(x, y) {
   const dx = Math.max(ZONE_MIN - x, 0, x - ZONE_MAX);
   const dy = Math.max(ZONE_MIN - y, 0, y - ZONE_MAX);
   return Math.max(dx, dy);
+}
+
+/** Tepalik o'lchamlari (plitka): qoya zonadan D..D+T−1 masofada, kirish yo'li kengligi W. */
+const D = MAPGEN.CLIFF_DISTANCE;
+const T = MAPGEN.CLIFF_THICKNESS;
+const W = MAPGEN.RAMP_WIDTH;
+/** Yon kirish yo'llari zona o'rtasidan o'tadi: [LANE_MIN, LANE_MAX]. */
+const LANE_MIN = ZONE_MIN + Math.floor(BASE_SIZE / 2) - Math.floor(W / 2);
+const LANE_MAX = LANE_MIN + W - 1;
+
+/**
+ * Plitka kirish yo'li (yoki uning oldidagi tozalangan joy) ustidami.
+ * Kirish yo'llari faqat markazga qaragan tomonlarda: o'ngga (yon qo'shni), pastga (yon qo'shni), diagonal (markaz).
+ */
+function onRamp(x, y) {
+  const d = zoneDistance(x, y);
+  if (d < D || d > D + T - 1 + MAPGEN.RAMP_APPROACH) return false;
+  const sides = MAPGEN.RAMPS >= 2;
+  const diagonal = MAPGEN.RAMPS !== 2;
+  if (sides && x > ZONE_MAX && y >= LANE_MIN && y <= LANE_MAX) return true; // o'ng tomon
+  if (sides && y > ZONE_MAX && x >= LANE_MIN && x <= LANE_MAX) return true; // past tomon
+  // Diagonal: tepalikning markazga qaragan burchagi ochiq
+  const cornerFrom = ZONE_MAX + D - Math.floor(W / 2);
+  return diagonal && Math.min(x, y) >= cornerFrom;
+}
+
+/** Uy qudug'i joyi (chorakda): zonaning o'ng tomonida, tepalik ichida. */
+export function homeWellSpot() {
+  return { tx: ZONE_MAX + MAPGEN.HOME_WELL_ZONE_DIST, ty: ZONE_MIN + MAPGEN.HOME_WELL_ALONG };
 }
 
 /** Bu plitkaga o'rmon/daraxt qo'yish mumkinmi (zona atrofi va o'rta yo'laklar bo'sh qoladi). */
@@ -122,8 +152,48 @@ function buildQuarter(rng, withNature) {
     }
   }
 
-  // 5) Quduqlar (atrofida suv bo'lmasin)
+  // 5) Egasiz xaroba binolar: markaziy ko'l atrofida, o'rta yo'laklardan tashqarida (to'siq va pana)
+  if (withNature) {
+    const ruins = [];
+    for (let k = 0; k < MAPGEN.RUINS_PER_QUADRANT; k++) {
+      const w = rng.int(MAPGEN.RUIN_SIZE_MIN, MAPGEN.RUIN_SIZE_MAX);
+      const h = rng.int(MAPGEN.RUIN_SIZE_MIN, MAPGEN.RUIN_SIZE_MAX);
+      for (let tries = 0; tries < MAPGEN.RUIN_PLACE_TRIES; tries++) {
+        const rx = rng.int(0, HALF - 1 - MAPGEN.CENTER_CORRIDOR - w);
+        const ry = rng.int(0, HALF - 1 - MAPGEN.CENTER_CORRIDOR - h);
+        const ring = lakeDistance(rx + w / 2, ry + h / 2) - MAPGEN.LAKE_RADIUS;
+        if (ring < MAPGEN.RUIN_RING_MIN || ring > MAPGEN.RUIN_RING_MAX) continue;
+        if (zoneDistance(rx, ry) <= D + T + MAPGEN.RAMP_APPROACH) continue;
+        const g = MAPGEN.RUIN_GAP;
+        if (ruins.some((o) => rx < o.x + o.w + g && o.x < rx + w + g && ry < o.y + o.h + g && o.y < ry + h + g)) continue;
+        let free = true;
+        for (let y = ry; y < ry + h && free; y++) for (let x = rx; x < rx + w; x++) if (t[idx(x, y)] !== TERRAIN.GRASS) free = false;
+        if (!free) continue;
+        ruins.push({ x: rx, y: ry, w, h });
+        for (let y = ry; y < ry + h; y++) for (let x = rx; x < rx + w; x++) t[idx(x, y)] = TERRAIN.RUIN;
+        break;
+      }
+    }
+  }
+
+  // 6) Tepalik: zona atrofida qoya halqasi, ichi bo'sh, kirish yo'llari va ularning oldi ochiq
+  if (MAPGEN.PLATEAU) {
+    for (let y = 0; y < HALF; y++) {
+      for (let x = 0; x < HALF; x++) {
+        const d = zoneDistance(x, y);
+        if (onRamp(x, y) || d < D) t[idx(x, y)] = TERRAIN.GRASS;
+        else if (d <= D + T - 1) t[idx(x, y)] = TERRAIN.CLIFF;
+      }
+    }
+  }
+
+  // 7) Quduqlar (atrofida suv bo'lmasin). Uy qudug'i birinchi — tepalik ichida, zona yonida
   const wells = [];
+  if (MAPGEN.HOME_WELL) {
+    const h = homeWellSpot();
+    t[idx(h.tx, h.ty)] = TERRAIN.GRASS;
+    wells.push({ ...h, home: true });
+  }
   const r = MAPGEN.WELL_CLEAR_RADIUS;
   const maxCoord = HALF - 1 - r - 1; // aks ettirilgan quduq bilan tegmasligi uchun
   const waterNear = (wx, wy) => {
@@ -138,9 +208,11 @@ function buildQuarter(rng, withNature) {
       const x = rng.int(r, maxCoord);
       const y = rng.int(r, maxCoord);
       if (zoneDistance(x, y) < MAPGEN.WELL_MIN_DIST_FROM_BASE) continue;
+      if (MAPGEN.PLATEAU && zoneDistance(x, y) < D + T + 1) continue; // tepalik ichida yoki qoyada emas
+      if (t[idx(x, y)] !== TERRAIN.GRASS && t[idx(x, y)] !== TERRAIN.FOREST) continue;
       if (lakeDistance(x, y) - MAPGEN.LAKE_RADIUS < MAPGEN.WELL_MIN_DIST_FROM_LAKE) continue;
       if (waterNear(x, y)) continue;
-      if (wells.some((o) => Math.hypot(o.tx - x, o.ty - y) < MAPGEN.WELL_MIN_DIST_BETWEEN)) continue;
+      if (wells.some((o) => !o.home && Math.hypot(o.tx - x, o.ty - y) < MAPGEN.WELL_MIN_DIST_BETWEEN)) continue;
       wells.push({ tx: x, ty: y });
       placed = true;
     }
@@ -171,7 +243,7 @@ function mirror(seed, quarter) {
       terrain[(last - y) * MAP_TILES + (last - x)] = v;
     }
   }
-  // Quduqlar: har davlat burchagi tartibida (COUNTRY_IDS), id 0..7
+  // Quduqlar: har davlat burchagi tartibida (COUNTRY_IDS), id 0..N. Uy qudug'ida home = shu davlat ID'si
   const wells = [];
   for (const country of COUNTRY_IDS) {
     const c = CORNERS[country];
@@ -180,6 +252,7 @@ function mirror(seed, quarter) {
         id: wells.length,
         tx: c.flipX ? last - w.tx : w.tx,
         ty: c.flipY ? last - w.ty : w.ty,
+        ...(w.home ? { home: country } : {}),
       });
     }
   }
