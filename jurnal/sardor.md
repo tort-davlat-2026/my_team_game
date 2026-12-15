@@ -3,6 +3,16 @@
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
 ## 2026-12-15 · sardor/unit-types · PR (hali ochilmagan, #18 ni kutyapti)
+**Holat:** 1-vazifa tugadi (1-6-qadam), PR ochish kutilmoqda
+**Qildim:** 6-qadam `Selection` (HumanController), tugmalar kontrakt §10 bo'yicha: chap tugma — tanlash; sudrab — ramka; Shift — qo'shish/olib tashlash; ikki marta bosish — ekrandagi shu turdagi hamma o'z birliklari; o'ng tugma — yerga MOVE, ko'rinadigan dushmanga (birlik yoki bino) ATTACK; F+chap — ATTACK_MOVE; X — STOP; Shift+1..9 saqlash, 1..9 tanlash (tez ikki marta — kamera guruhga); Q — ABILITY sichqoncha joyiga. Buyruqlar faqat `ctx.sim.issueCommand`. O'lganlar tanlovdan chiqadi; buyruq joyida yo'qoladigan rangli halqa. Brauzerda (Playwright, haqiqiy sichqoncha/klaviatura) tekshirildi: ramka 6/6, bosish, ikki marta bosish (3 tank), Shift, guruh 2, move/stop/attackMove/attack buyruqlari, dushman o'ldirildi, `commandRejected` yo'q. Issue #24 (Savron) va #25 (Fozil): davlat nomi va emblemini ko'rsatish.
+**Fayllar:** src/view/Selection.js
+**Boshqalarga ta'siri:** @Salohiddin - `BuildMenu` bino joylashtirayotganda chap tugmani o'zi ishlatsa, `scene.buildMenu.placing` kabi maydon bersangiz, Selection o'sha paytda tanlamaydi (hozir BuildMenu stub). @Fozil - HUD `scene.selection.selectedIds` ni o'qishi mumkin.
+**Keyingi qadam:** PR #18 merge → `tuning.js` ni `UNIT_TUNING` ga almashtirish → PR'lar. Keyin 2-vazifa: Rossiya (config, base, special).
+**Davom ettirish uchun:** branch `sardor/unit-types`; Q qobiliyati Salohiddinning `useAbility` stubi almashtirilgach ishlaydi.
+**To'siq / savol:** PR #18 (Savron) merge bo'lishi kerak.
+**O'rgandim:** (Claude yozdi) Simulyatsiya buyruqni darhol emas, keyingi tikda bajaradi: pauzada buyruq "ishlamayotgandek" ko'rinadi.
+
+## 2026-12-15 · sardor/unit-types · PR (hali ochilmagan, #18 ni kutyapti)
 **Holat:** davom etyapti (1-5-qadam tayyor, branch push qilingan)
 **Qildim:** 5-qadam `UnitRenderer`: piyoda (doira, dubulg'a, miltiq), tank (korpus harakat yo'nalishiga, minora va stvol nishonga — `unit.angle`), artilleriya (g'ildiraklar, uzun stvol), maxsus — `COUNTRIES[owner].drawSpecial` (`translateCanvas`/`rotateCanvas` bilan), davlat ranglari, jon chizig'i (faqat zarar olganda; yashil/sariq/qizil), tanlov halqasi (`scene.selection.selectedIds`), otishda chaqnash (`lastShotTick`), o'qlar `sourceType` bo'yicha (o'q / snaryad / raketa), o'limda kulrang tutun (`unitKilled` hodisasi, qon yo'q), kamera tashqarisidagilar chizilmaydi. Brauzerda `?test=stress` bilan tekshirildi: 240 birlik, zoom 0.5/1/2 da 55/57/59 FPS, konsolda faqat favicon 404.
 **Fayllar:** src/view/UnitRenderer.js
