@@ -1,6 +1,10 @@
 // constants.js — o'yindagi BARCHA raqamlar shu yerda (egasi: Savron).
 // Boshqa fayllarda "sehrli raqam" yozilmaydi: shu yerdan import qilinadi.
 // O'zgartirish faqat Savronning PR'i orqali (balans raqamlari — jamoa kelishuvi bilan).
+// ISTISNO: xarita o'lchami va relyefi o'qituvchining src/xarita/xarita.js faylidan olinadi.
+
+import MAP_PLAN from '../../xarita/xarita.js';
+import { assertMapConfig } from './mapConfig.js';
 
 // ---------------------------------------------------------------------------
 // Davlatlar
@@ -36,12 +40,18 @@ export const MAX_GAME_TICKS = MAX_GAME_SECONDS * TICKS_PER_SECOND;
 
 /** 1 plitka necha piksel. */
 export const TILE_SIZE = 32;
-/** Xarita 96×96 plitka. */
-export const MAP_TILES = 96;
-/** Xarita kengligi piksellarda (3072). */
+/**
+ * O'qituvchining xarita rejasi (src/xarita/xarita.js), tekshirilgan.
+ * Reja noto'g'ri bo'lsa, o'yin shu yerda aniq o'zbekcha xato bilan to'xtaydi.
+ */
+export const MAP_CONFIG = Object.freeze({ ...assertMapConfig(MAP_PLAN) });
+
+/** Xarita tomoni plitkada (standart 96). O'qituvchi xarita.js da belgilaydi. */
+export const MAP_TILES = MAP_CONFIG.mapTiles;
+/** Xarita kengligi piksellarda (standart 3072). */
 export const MAP_PX = MAP_TILES * TILE_SIZE;
-/** Baza hududi burchakda 24×24 plitka. Mahalliy koordinata 0..23. */
-export const BASE_SIZE = 24;
+/** Davlat zonasi (baza hududi) burchakda BASE_SIZE×BASE_SIZE plitka (standart 24). Mahalliy koordinata 0..BASE_SIZE−1. */
+export const BASE_SIZE = MAP_CONFIG.zoneSize;
 
 /** Plitka turlari (grid.terrain qiymatlari). */
 export const TERRAIN = Object.freeze({
@@ -50,19 +60,20 @@ export const TERRAIN = Object.freeze({
   FOREST: 2, // o'rmon, o'tib bo'lmaydi
 });
 
-/** Xarita yaratish sozlamalari (MapGen). */
+/** Xarita yaratish sozlamalari (MapGen). Relyef raqamlari o'qituvchining xarita.js faylidan. */
 export const MAPGEN = Object.freeze({
-  LAKE_RADIUS: 7, // markaziy ko'l radiusi (plitka)
-  FOREST_CLUSTERS_PER_QUADRANT: 9, // har chorakda o'rmon bo'laklari soni
-  FOREST_CLUSTER_MIN: 10, // bitta bo'lakdagi eng kam plitka
-  FOREST_CLUSTER_MAX: 26, // bitta bo'lakdagi eng ko'p plitka
-  BASE_CLEAR_MARGIN: 3, // baza atrofida o'rmonsiz chiziq (plitka)
-  WELLS_PER_QUADRANT: 2, // har chorakda 2 quduq → jami 8
+  LAKE_RADIUS: MAP_CONFIG.lakeRadius, // markaziy ko'l radiusi (plitka), 0 = ko'l yo'q
+  FOREST_CLUSTERS_PER_QUADRANT: MAP_CONFIG.forestClusters, // har chorakda o'rmon bo'laklari soni
+  FOREST_CLUSTER_MIN: MAP_CONFIG.forestClusterMin, // bitta bo'lakdagi eng kam plitka
+  FOREST_CLUSTER_MAX: MAP_CONFIG.forestClusterMax, // bitta bo'lakdagi eng ko'p plitka
+  BASE_CLEAR_MARGIN: MAP_CONFIG.zoneClearMargin, // zona atrofida o'rmonsiz chiziq (plitka)
+  WELLS_PER_QUADRANT: MAP_CONFIG.wellsPerQuadrant, // har chorakda quduqlar (jami ×4)
   WELL_CLEAR_RADIUS: 2, // quduq atrofi bo'sh (plitka)
-  WELL_MIN_DIST_FROM_BASE: 8, // quduq baza hududidan kamida shuncha uzoqda
+  WELL_MIN_DIST_FROM_BASE: MAP_CONFIG.wellMinDistFromZone, // quduq zonadan kamida shuncha uzoqda
   WELL_MIN_DIST_FROM_LAKE: 3, // quduq ko'l chetidan kamida shuncha uzoqda
-  WELL_MIN_DIST_BETWEEN: 8, // bir chorakdagi 2 quduq orasidagi masofa
-  CENTER_CORRIDOR: 2, // xarita o'rta chiziqlari bo'ylab o'rmonsiz yo'lak (plitka)
+  WELL_MIN_DIST_BETWEEN: MAP_CONFIG.wellMinDistBetween, // bir chorakdagi quduqlar orasidagi masofa
+  WELL_PLACE_TRIES: 300, // bitta quduq uchun joy qidirish urinishlari
+  CENTER_CORRIDOR: MAP_CONFIG.centerCorridor, // xarita o'rta chiziqlari bo'ylab o'rmonsiz yo'lak (plitka)
   MAX_ATTEMPTS: 30, // yaroqli xarita chiqmasa, qayta urinishlar soni
 });
 
@@ -202,16 +213,21 @@ export const ABILITY_MIN_COOLDOWN_SECONDS = 60;
 // Boshlang'ich baza qoidalari (base.js)
 // ---------------------------------------------------------------------------
 
+// Zona erkin: bino turlari, soni, devor va bezak — davlat egasining xohishi.
+// Adolat uchun faqat: shtab 1 ta, boshlang'ich binolar narxi byudjetdan oshmaydi, chiqish yo'llari bor.
 export const BASE_RULES = Object.freeze({
-  HQ_COUNT: 1,
-  BARRACKS_COUNT: 1,
-  TOWER_COUNT: 2,
-  MAX_WALLS: 40,
+  HQ_COUNT: 1, // shtab aynan 1 ta (shtab yiqilsa — davlat chiqadi)
+  // Shtabdan tashqari boshlang'ich binolar va devorlarning BUILDING_STATS narxlari yig'indisi ≤ shu.
+  // 790 = kazarma 150 + 2 minora 240 + 40 devor 400 (eski qat'iy bazaning narxi).
+  START_BUILDINGS_BUDGET: 790,
   MIN_GATES: 2, // markazga kamida 2 chiqish yo'li
   GATE_WIDTH: 3, // har biri kamida 3 plitka keng
 });
 
-/** Bezak (decor) turlari — faqat chiziladi, o'yinga ta'sir qilmaydi, plitkani band qilmaydi. */
+/**
+ * Standart bezak (decor) turlari — faqat chiziladi, o'yinga ta'sir qilmaydi, plitkani band qilmaydi.
+ * Davlat o'z zona.js faylida drawDecor bersa, o'zining yangi turlarini ham qo'sha oladi.
+ */
 export const DECOR_KINDS = Object.freeze(['emblemPole', 'helipad', 'tree', 'rock', 'sandbags', 'crates']);
 
 // ---------------------------------------------------------------------------

@@ -10,6 +10,7 @@
 /src/view/MapRenderer.js            @Savronbek12 @mamarizayev-mashrab
 /src/view/CameraControl.js          @Savronbek12 @mamarizayev-mashrab
 /src/countries/index.js             @Savronbek12 @mamarizayev-mashrab
+/src/countries/createAI.js          @Savronbek12 @mamarizayev-mashrab
 /src/countries/_template/           @Savronbek12 @mamarizayev-mashrab
 /src/countries/usa/                 @Savronbek12 @mamarizayev-mashrab
 /src/main.js                        @Savronbek12 @mamarizayev-mashrab
@@ -57,6 +58,9 @@
 # --- Hujjatlar: o'qituvchi ---
 /CLAUDE.md                          @mamarizayev-mashrab @Savronbek12
 /docs/                              @mamarizayev-mashrab
+/src/xarita/                        @mamarizayev-mashrab
+/tools/xarita.js                    @mamarizayev-mashrab
+/tests/xarita/                      @mamarizayev-mashrab
 /.claude/                           @mamarizayev-mashrab
 /jurnal/README.md                   @mamarizayev-mashrab
 /jurnal/oqituvchi.md                @mamarizayev-mashrab

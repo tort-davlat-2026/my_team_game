@@ -5,8 +5,7 @@ import { Simulation } from '../sim/core/Simulation.js';
 import { EVENTS } from '../sim/core/Events.js';
 import { spawnStressArmy } from '../sim/core/debug.js';
 import { COUNTRY_IDS, TICK_MS, VIEW, MAP_PX, TILE_SIZE, COLORS } from '../sim/core/constants.js';
-import { COUNTRIES } from '../countries/index.js';
-import { AIController } from '../sim/ai/AIController.js';
+import { createAI } from '../countries/createAI.js';
 import { MapRenderer } from './MapRenderer.js';
 import { CameraControl } from './CameraControl.js';
 import { BuildingRenderer } from './BuildingRenderer.js';
@@ -57,7 +56,7 @@ export class GameScene extends Phaser.Scene {
     for (const id of COUNTRY_IDS) {
       controllers[id] = id === this.countryId
         ? null
-        : new AIController(id, COUNTRIES[id].config.aiPersonality, this.difficulty);
+        : createAI(id, this.difficulty); // zona.js da o'z AI'si bo'lsa — o'shani, bo'lmasa umumiy AI
     }
     this.sim = new Simulation({ seed: this.seed, controllers });
     this.sim.speed = this.speed;
