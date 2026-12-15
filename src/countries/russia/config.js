@@ -31,13 +31,13 @@ export default {
     archetype: 'vehicle',
     producedAt: 'factory',
     hp: 220,
-    damage: 50, // soniyasiga, 3 raketaga bo'linadi
+    damage: 95, // soniyasiga, 3 raketaga bo'linadi (salvo — asosiy kuchi shu)
     range: 11, // plitka
     speed: 0.8, // plitka/soniya
     buildTime: 18, // soniya
-    vsInfantry: 1.2,
-    vsVehicle: 0.8,
-    vsBuilding: 1,
+    vsInfantry: 1.3, // piyoda to'dasiga eng xavfli
+    vsVehicle: 0.8, // tankka qarshi zaifroq (tanklar uni quvib yetadi)
+    vsBuilding: 1.1, // minora va devorlarni uzoqdan buzadi
     minRange: 3, // 3 plitkadan yaqinga otolmaydi
     splash: 1, // har raketa 1 plitka radiusga
     projectiles: 3, // bir zarbada 3 raketa

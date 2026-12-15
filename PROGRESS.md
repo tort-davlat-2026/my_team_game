@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-15 | Sardor | Rossiya kuchaytirildi (qoidalar ichida): Raketa qurilmasi zarari 50 → 95, vs 1.3/0.8/1.1 (kuch 1.02 → 1.495 ≤ 1.6); qal'aga ikkinchi qator — darvozalar oldida voronka (8 devor, narx 700 → 780 ≤ 790); chiqish testi xarita o'lchamiga bog'liq emas. 99 test | Narx `costFormula` (Salohiddin, stub) — kuchliroq maxsus birlik qimmatroq bo'ladi |
 | 2026-12-15 | Sardor | Rossiya testlari yangi baza qoidalariga (#31, 2-band): `BASE_SIZE`, `BASE_RULES.HQ_COUNT`, boshlang'ich binolar narxi 700 ≤ `START_BUILDINGS_BUDGET` 790, darvozalar `MIN_GATES`/`GATE_WIDTH`; binolar xeshi faqat binolar o'zgarganda qayta quriladi. 208 test o'tadi | Savronning 2 testi (determinizm, 15000 tik) yuklangan kompyuterda 5 s dan oshadi |
 | 2026-12-15 | Sardor | PR #29/#35 dan keyin: tuman (#32) — `UnitRenderer` tumandagi dushman, o'q va tutunni chizmaydi, `Selection` unga ATTACK bermaydi; `drawWithZona('drawUnit')` (#31); minoralar binolarni xesh bilan qidiradi (jang 705 → 219 ms / 15000 tik, `main` bilan teng); testlarda xarita o'lchami qotirilmagan. 67 test | 15000 tik testi `main`da ham ~4.7 s (5 s chegaraga yaqin, tuman hisobi) |
 | 2026-12-15 | Sardor | 2-vazifa Rossiya: config (8 ball, Raketa qurilmasi, freeze), base "Qal'a" (2 darvoza), special rasmi, 12 test; PR #11 merge, PR #18 tasdiqlandi | Turnir: iqtisod va AI kerak |

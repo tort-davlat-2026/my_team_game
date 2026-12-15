@@ -10,12 +10,17 @@
 //   y=11..17                   #
 //   y=16..17        T(11,16)
 //   y=18   ########DDD#######     ← janubiy devor y=18, darvoza x=8..10
+//   x=20 / y=20 — ikkinchi qator: har darvoza oldida 4 devorli "voronka" (6..7 va 11..12)
 // Shtab orqa burchakda, oldida ochiq maydon; kazarma ikkala darvozaga yaqin; har darvozani bitta minora qoplaydi.
+// Voronka hujumchini darvoza qarshisidagi 3 plitkali yo'lakka majbur qiladi — u yer minora o'qi ostida.
+// Narx: kazarma 150 + 2 minora 240 + 39 devor 390 = 780 ≤ START_BUILDINGS_BUDGET (790).
 // Zavod uchun bo'sh joy: (10,3) 4×3.
 
 const WALL_LINE = 18; // devor chizig'i (x ham, y ham)
 const GATE_FROM = 8; // darvoza 8..10 (3 plitka)
 const GATE_TO = 10;
+const FUNNEL_LINE = 20; // ikkinchi qator (voronka) chizig'i
+const FUNNEL_TILES = [6, 7, 11, 12]; // darvoza (8..10) ikki yonidan 2 tadan
 
 /** Devor plitkalari: x=18 va y=18 chiziqlari, darvozalar bo'sh qoladi. */
 function makeWalls() {
@@ -25,7 +30,12 @@ function makeWalls() {
     walls.push([WALL_LINE, i]); // sharqiy devor (burchak (18,18) shu yerda)
     if (i < WALL_LINE) walls.push([i, WALL_LINE]); // janubiy devor
   }
-  return walls; // 31 ta
+  // Ikkinchi qator: darvozalar oldida voronka (darvoza qarshisi ochiq qoladi)
+  for (const i of FUNNEL_TILES) {
+    walls.push([FUNNEL_LINE, i]); // sharqiy darvoza oldida
+    walls.push([i, FUNNEL_LINE]); // janubiy darvoza oldida
+  }
+  return walls; // 31 + 8 = 39 ta
 }
 
 export default {

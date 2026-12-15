@@ -9,7 +9,9 @@ import { createUnit } from '../../src/sim/units/Unit.js';
 import { COMMANDS } from '../../src/sim/core/Commands.js';
 import {
   BALANCE, ABILITY_TEMPLATES, EMBLEMS, BUILDING_STATS, UNIT_STATS, TILE_SIZE, TICKS_PER_SECOND, BASE_SIZE, BASE_RULES,
+  MAPGEN,
 } from '../../src/sim/core/constants.js';
+import { getUnitStats } from '../../src/sim/units/unitTypes.js';
 
 // Zona o'lchami xarita rejasidan (o'qituvchining xarita.js) — qotirmaymiz
 const BASE_TILES = BASE_SIZE;
@@ -135,7 +137,7 @@ describe('Rossiya base.js "Qal\'a"', () => {
     // Adolat qoidasi (CONTRACTS §9): shtabdan tashqari binolar + devorlar narxi
     const cost = base.buildings.filter((b) => b.type !== 'hq').reduce((sum, b) => sum + BUILDING_STATS[b.type].cost, 0)
       + base.walls.length * BUILDING_STATS.wall.cost;
-    expect(cost).toBe(700); // kazarma 150 + 2 minora 240 + 31 devor 310
+    expect(cost).toBe(780); // kazarma 150 + 2 minora 240 + 39 devor 390
     expect(cost).toBeLessThanOrEqual(BASE_RULES.START_BUILDINGS_BUDGET);
     for (const k of occupied().keys()) {
       const [x, y] = k.split(',').map(Number);
@@ -183,7 +185,7 @@ describe('Rossiya special.js', () => {
 });
 
 describe('Rossiya o\'yinda', () => {
-  it("kazarma yonidagi 20 piyoda qal'adan chiqib markazdagi ko'l qirg'og'iga 40 s da yetadi", () => {
+  it("kazarma yonidagi 20 piyoda qal'adan 15 s da chiqadi va markazdagi ko'l qirg'og'iga yetadi", () => {
     const sim = new Simulation({ seed: 11 });
     const world = sim.world;
     const barracks = [...world.entities.values()].find((e) => e.type === 'barracks' && e.owner === 'russia');
@@ -192,9 +194,14 @@ describe('Rossiya o\'yinda', () => {
       const u = createUnit(world, 'russia', 'infantry', barracks.x + ((i % 5) - 2) * 14, barracks.y + Math.floor(i / 5) * 14 + 40);
       ids.push(u.id);
     }
-    // Markazda ko'l bor: birliklar qirg'oqda to'xtaydi, shuning uchun "markazdan SHORE_TILES plitka ichida" yetarli
-    const SHORE_TILES = 12;
+    const units = ids.map((id) => world.entities.get(id));
+    // Xarita o'lchami o'zgarishi mumkin (xarita.js) — vaqt va masofani qotirmaymiz
     const mid = (world.grid.width * TILE_SIZE) / 2;
+    const SHORE_TILES = MAPGEN.LAKE_RADIUS + 6; // ko'l qirg'og'i + 20 birlikli to'da kengligi
+    const EXIT_SECONDS = 15;
+    const startTiles = Math.max(...units.map((u) => Math.hypot(u.x - mid, u.y - mid))) / TILE_SIZE;
+    const speed = getUnitStats(world, 'russia', 'infantry').speed; // plitka/soniya
+    const ARRIVE_SECONDS = Math.ceil(((startTiles - SHORE_TILES) / speed) * 1.5); // aylanib o'tish uchun 50% zaxira
     sim.issueCommand('russia', { type: COMMANDS.MOVE, unitIds: ids, x: mid, y: mid });
     const o = world.grid.baseOrigin('russia');
     const inBase = (u) => {
@@ -202,12 +209,12 @@ describe('Rossiya o\'yinda', () => {
       const ty = Math.floor(u.y / TILE_SIZE);
       return tx >= o.tx && tx < o.tx + BASE_TILES && ty >= o.ty && ty < o.ty + BASE_TILES;
     };
-    const arrived = () => ids.every((id) => {
-      const u = world.entities.get(id);
-      return u && !inBase(u) && Math.hypot(u.x - mid, u.y - mid) < SHORE_TILES * TILE_SIZE;
-    });
-    for (let t = 0; t < 40 * TICKS_PER_SECOND && !arrived(); t++) sim.step();
-    expect(arrived()).toBe(true);
+    let t = 0;
+    for (; t < EXIT_SECONDS * TICKS_PER_SECOND && units.some(inBase); t++) sim.step();
+    expect(units.some(inBase), `${EXIT_SECONDS} s da qal'adan chiqmadi`).toBe(false);
+    const arrived = () => units.every((u) => Math.hypot(u.x - mid, u.y - mid) < SHORE_TILES * TILE_SIZE);
+    for (; t < ARRIVE_SECONDS * TICKS_PER_SECOND && !arrived(); t++) sim.step();
+    expect(arrived(), `${ARRIVE_SECONDS} s da markazga yetmadi`).toBe(true);
   });
 
   it('maxsus birlik 3 ta raketa otadi', () => {

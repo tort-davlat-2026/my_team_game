@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-15 (kech, 3) · sardor/rossiya · PR (hali ochilmagan)
+**Holat:** davom etyapti (Rossiyani qoidalar ichida kuchaytirish, 1-qism)
+**Qildim:** Sardorning so'rovi: "Rossiya eng kuchli bo'lsin". Ishlatilmagan imkoniyatlar topildi: maxsus birlik kuchi 1.02 (chegara 1.6, AQSh 1.57), boshlang'ich binolar narxi 700 (chegara 790). (1) Raketa qurilmasi: zarar 50 → 95 (3 raketaga bo'linadi), vsInfantry 1.2 → 1.3, vsBuilding 1 → 1.1; hp 220, tezlik 0.8, masofa 11 o'zgarmadi (TZ: "jon kam, sekin, juda uzoq") — tavsiya formulasi bo'yicha 1.495. (2) Qal'a: ikkinchi qator — har darvoza oldida x=20 / y=20 chizig'ida 4 devorli voronka (6..7, 11..12), darvoza qarshisi ochiq; hujumchi 3 plitkali yo'lakka, minora o'qi ostiga majbur bo'ladi. 39 devor, narx 780. (3) Chiqish testi 128 xaritada yiqildi (markaz 66 plitka uzoqda, 40 s yetmadi — voronka emas, piyoda 10 s ichida chiqadi): endi "15 s da qal'adan chiqadi" + markazga yetish vaqti masofa/tezlikdan, qirg'oq `MAPGEN.LAKE_RADIUS` dan.
+**Fayllar:** src/countries/russia/config.js, src/countries/russia/base.js, tests/units/russiaCountry.test.js
+**Boshqalarga ta'siri:** @Salohiddin - `specialUnitCost`/`powerRatio` yozilganda Raketa qurilmasi kuchi 1.495 (tavsiya formulasi) — splash va 3 raketa hisobga olinmagan (Issue #15), narxi shunga qarab chiqsin.
+**Keyingi qadam:** 2-qism — Rossiyaning o'z AI'si (`zona.js` → `createAI`): ishlab chiqarish, quduq egallash, artilleriya orqada, armiya qiymati yetganda hujum. Ishlab chiqarish (Salohiddin, Issue #27) tayyor bo'lgach turnirda sinash.
+**Davom ettirish uchun:** branch `sardor/rossiya`. Kuch hisoblash: `tests/units/russiaCountry.test.js` dagi `powerRatio`.
+**To'siq / savol:** turnir uchun ishlab chiqarish (#27) va AI kerak.
+**O'rgandim:** (Claude yozdi) Test yiqilsa, avval sababini o'lchash kerak: bu safar aybdor yangi devor emas, kattalashgan xarita edi.
+
 ## 2026-12-15 (kech, 2) · sardor/rossiya · PR (hali ochilmagan)
 **Holat:** davom etyapti (Issue #31 va #32 bajarildi, javob yozish kerak)
 **Qildim:** `sardor/unit-types` birlashtirildi (tuman, `drawWithZona`, binolar xeshi). Issue #31, 2-band: Rossiya testida `24` o'rniga `BASE_SIZE`; "devor ≤ 40" o'rniga yangi adolat qoidasi — shtab `BASE_RULES.HQ_COUNT`, shtabdan tashqari binolar + devorlar narxi 700 ≤ `START_BUILDINGS_BUDGET` (790), darvozalar soni ≥ `MIN_GATES`, eni ≥ `GATE_WIDTH`. unit-types'da: binolar xeshi har tik emas, faqat binolar ro'yxati o'zgarganda (soni + id yig'indisi) qayta quriladi; test: bino qo'shilsa/yo'qolsa (soni bir xil bo'lsa ham) yangilanadi — faqat sonni tekshiradigan versiyada yiqilishi tekshirildi. `validate`, `xarita`, lint o'tadi; 208 test.
