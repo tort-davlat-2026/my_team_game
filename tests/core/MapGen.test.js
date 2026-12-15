@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { generateMap, floodFrom } from '../../src/sim/core/MapGen.js';
-import { MAP_TILES, BASE_SIZE, TERRAIN, WELL_COUNT } from '../../src/sim/core/constants.js';
+import { Grid } from '../../src/sim/core/Grid.js';
+import { MAP_TILES, BASE_SIZE, TERRAIN, WELL_COUNT, MAPGEN, COUNTRY_IDS } from '../../src/sim/core/constants.js';
 
 const SEEDS = [1, 2, 3, 42, 777, 12345, 99999];
 const at = (m, x, y) => m.terrain[y * MAP_TILES + x];
@@ -36,22 +37,27 @@ describe('MapGen', () => {
     }
   });
 
-  it.each(SEEDS)("urug' %i: 8 quduq, markazda ko'l, baza hududlari bo'sh", (seed) => {
+  it.each(SEEDS)("urug' %i: quduqlar, markazda ko'l, 4 zona bo'sh", (seed) => {
     const m = generateMap(seed);
     expect(m.wells).toHaveLength(WELL_COUNT);
     expect(new Set(m.wells.map((w) => `${w.tx},${w.ty}`)).size).toBe(WELL_COUNT);
-    expect(at(m, MAP_TILES / 2, MAP_TILES / 2)).toBe(TERRAIN.WATER);
-    for (let y = 0; y < BASE_SIZE; y++) {
-      for (let x = 0; x < BASE_SIZE; x++) expect(at(m, x, y)).toBe(TERRAIN.GRASS);
+    // Ko'l faqat o'qituvchining xarita rejasida bo'lsa (lakeRadius > 0)
+    if (MAPGEN.LAKE_RADIUS > 0) expect(at(m, MAP_TILES / 2, MAP_TILES / 2)).toBe(TERRAIN.WATER);
+    const g = new Grid(m.terrain);
+    for (const id of COUNTRY_IDS) {
+      const o = g.baseOrigin(id);
+      for (let y = 0; y < BASE_SIZE; y++) {
+        for (let x = 0; x < BASE_SIZE; x++) expect(at(m, o.tx + x, o.ty + y)).toBe(TERRAIN.GRASS);
+      }
     }
     for (const w of m.wells) expect(at(m, w.tx, w.ty)).toBe(TERRAIN.GRASS);
   });
 
   it.each(SEEDS)("urug' %i: har bazadan har quduqqa va boshqa bazalarga yo'l bor (BFS)", (seed) => {
     const m = generateMap(seed);
-    const last = MAP_TILES - 1;
+    const g = new Grid(m.terrain);
     const mid = Math.floor(BASE_SIZE / 2);
-    const bases = [[mid, mid], [last - mid, mid], [mid, last - mid], [last - mid, last - mid]];
+    const bases = COUNTRY_IDS.map((id) => [g.baseOrigin(id).tx + mid, g.baseOrigin(id).ty + mid]);
     for (const [bx, by] of bases) {
       const reach = floodFrom(m.terrain, bx, by);
       for (const w of m.wells) expect(reach[w.ty * MAP_TILES + w.tx]).toBe(1);

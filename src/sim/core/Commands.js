@@ -4,6 +4,7 @@
 import { MAP_PX, BUILDING_TYPES, UNIT_TYPES } from './constants.js';
 import { EVENTS } from './Events.js';
 import { isHidden } from './geometry.js';
+import { isVisibleTo } from './Vision.js';
 import { placeBuilding, queueUnit, cancelUnit } from '../economy/Building.js';
 import { useAbility } from '../economy/Abilities.js';
 
@@ -89,6 +90,8 @@ function execute(world, countryId, cmd) {
       if (!target || target.owner === countryId || target.hp <= 0) return { ok: false, reason: REJECT.BAD_TARGET };
       // Ko'rinmas (camouflage) dushmanni nishonga olib bo'lmaydi
       if (isHidden(target, world.tick)) return { ok: false, reason: REJECT.BAD_TARGET };
+      // Tumandagi (ko'rinmayotgan) dushmanga ham hujum buyrug'i berilmaydi
+      if (!isVisibleTo(world, countryId, target)) return { ok: false, reason: REJECT.BAD_TARGET };
       const units = ownUnits(world, countryId, cmd.unitIds);
       if (units.length === 0) return { ok: false, reason: REJECT.NO_UNITS };
       for (const u of units) {
