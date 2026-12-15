@@ -3,7 +3,7 @@
 import {
   MAP_TILES, TILE_SIZE, BASE_SIZE, TERRAIN, COLORS, MAP_STYLE, WELL_CAPTURE_SECONDS, TICKS_PER_SECOND,
 } from '../sim/core/constants.js';
-import { colorToNumber } from '../countries/index.js';
+import { colorToNumber, drawWithZona } from '../countries/index.js';
 
 // Relyef teksturasi yarim o'lchamda chiziladi va 2 baravar kattalashtiriladi (xotira tejaladi)
 const TEX_SCALE = 2;
@@ -482,6 +482,12 @@ export class MapRenderer {
         const h = d.h * TILE_SIZE;
         const cx = x + w / 2;
         const cy = y + h / 2;
+        // Avval davlatning o'z zona.js rasmi ((0,0) — bezak markazi), bo'lmasa standart (CONTRACTS §9.4, Issue #30)
+        g.save();
+        g.translateCanvas(cx, cy);
+        const own = drawWithZona(id, 'drawDecor', g, d.kind, { primary, secondary }, w, h);
+        g.restore();
+        if (own) continue;
         switch (d.kind) {
           case 'emblemPole': {
             // Katta emblem ustuni: soya, ustun, ikki rangli doira-qalqon va emblem (Issue #24)
