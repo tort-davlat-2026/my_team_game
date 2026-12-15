@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-15 | Sardor | PR #29/#35 dan keyin: tuman (#32) — `UnitRenderer` tumandagi dushman, o'q va tutunni chizmaydi, `Selection` unga ATTACK bermaydi; `drawWithZona('drawUnit')` (#31); minoralar binolarni xesh bilan qidiradi (jang 705 → 219 ms / 15000 tik, `main` bilan teng); testlarda xarita o'lchami qotirilmagan. 67 test | 15000 tik testi `main`da ham ~4.7 s (5 s chegaraga yaqin, tuman hisobi) |
 | 2026-12-15 | Sardor | 6-qadam: `Selection` (tanlash, ramka, MOVE/ATTACK, F+chap, X, guruhlar, Q) — 1-vazifa tayyor; Issue #24, #25 (davlat nomi/emblemi) | PR uchun #18 merge kerak |
 | 2026-12-15 | Sardor | 5-qadam: `UnitRenderer` (birlik shakllari, aylanadigan minora, o'qlar, jon chizig'i, chaqnash, kulrang o'lim tutuni); `?test=stress` da 240 birlik 55-59 FPS | PR uchun #18 merge kerak |
 | 2026-12-14 | Sardor | 4-qadam: `updateCombat` (nishon tanlash, quvish, ko'paytuvchilar, zirh, minora) va `updateProjectiles` (splash, kuzatuvchi o'q, 3 snaryadli raketa); 65 test; 240 birlik jangi 2.4 ms/tik | PR uchun #18 merge va #21 javobi kerak |

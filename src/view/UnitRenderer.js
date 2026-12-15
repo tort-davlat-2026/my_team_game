@@ -1,9 +1,10 @@
 // UnitRenderer.js — birliklar, o'qlar, jon chizig'i, chaqnash va o'lim tutunini chizish (egasi: Sardor).
 // Faqat CHIZADI: sim.world ni o'qiydi, hech narsani o'zgartirmaydi (CONTRACTS.md §10).
 // Hurmat qoidasi: qon yo'q — halok bo'lganda kulrang tutun.
-import { COUNTRIES, colorToNumber } from '../countries/index.js';
+import { COUNTRIES, colorToNumber, drawWithZona } from '../countries/index.js';
 import { UNIT_TUNING, TILE_SIZE } from '../sim/core/constants.js';
 import { EVENTS } from '../sim/core/Events.js';
+import { isVisibleTo, tileVisibleTo } from '../sim/core/Vision.js';
 
 /** Chizish uslubi (faqat ko'rinish, o'yin qoidasiga ta'sir qilmaydi). Piksellar — dunyo koordinatasida. */
 const STYLE = Object.freeze({
@@ -66,7 +67,17 @@ export class UnitRenderer {
     this.hull = new Map();
     /** O'lim tutunlari: {x, y, age} (age — ms). */
     this.smokes = [];
-    this.offKilled = ctx.sim.events.on(EVENTS.UNIT_KILLED, (e) => this.smokes.push({ x: e.x, y: e.y, age: 0 }));
+    // Tuman (CONTRACTS §5.3): dushman o'limi tumanda bo'lsa, tutuni ham ko'rinmaydi
+    this.offKilled = ctx.sim.events.on(EVENTS.UNIT_KILLED, (e) => {
+      if (this.pointVisible(e.owner, e.x, e.y)) this.smokes.push({ x: e.x, y: e.y, age: 0 });
+    });
+  }
+
+  /** O'yinchi (ctx.countryId) shu nuqtadagi `owner` narsasini ko'radimi. Kuzatuvchida va o'zinikida — doim. */
+  pointVisible(owner, x, y) {
+    const viewer = this.ctx.countryId;
+    if (!viewer || owner === viewer) return true;
+    return tileVisibleTo(this.ctx.world, viewer, Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE));
   }
 
   colorsOf(owner) {
@@ -98,13 +109,16 @@ export class UnitRenderer {
       const y = e.prevY + (e.y - e.prevY) * alpha;
       this.trackHull(e);
       if (!visible(x, y)) continue;
+      // Tuman: o'yinchi rejimida dushman faqat ko'rinib tursa chiziladi (kuzatuvchida — hammasi)
+      if (!isVisibleTo(world, this.ctx.countryId, e)) continue;
       const colors = this.colorsOf(e.owner);
       const r = UNIT_TUNING.RADIUS_PX[e.archetype] ?? UNIT_TUNING.RADIUS_PX.infantry;
       if (selected.has(e.id)) this.drawSelectRing(g, x, y, r);
-      if (e.type === 'infantry') this.drawInfantry(g, x, y, e.angle, colors);
+      if (e.type === 'special') this.drawSpecialUnit(g, x, y, e, colors);
+      else if (this.drawZonaUnit(g, x, y, e, colors)) { /* davlat o'z rasmini chizdi (zona.js) */ }
+      else if (e.type === 'infantry') this.drawInfantry(g, x, y, e.angle, colors);
       else if (e.type === 'tank') this.drawTank(g, x, y, this.hull.get(e.id) ?? e.angle, e.angle, colors);
-      else if (e.type === 'artillery') this.drawArtillery(g, x, y, e.angle, colors);
-      else this.drawSpecialUnit(g, x, y, e, colors);
+      else this.drawArtillery(g, x, y, e.angle, colors);
       if (e.lastShotTick !== null && e.lastShotTick !== undefined && world.tick - e.lastShotTick < STYLE.FLASH_TICKS) this.drawFlash(g, x, y, e, r);
       if (e.hp < e.maxHp) this.drawHpBar(g, x, y, r, e.hp / e.maxHp);
     }
@@ -114,7 +128,7 @@ export class UnitRenderer {
     for (const p of world.projectiles) {
       const x = p.prevX + (p.x - p.prevX) * alpha;
       const y = p.prevY + (p.y - p.prevY) * alpha;
-      if (visible(x, y)) this.drawProjectile(g, x, y, p);
+      if (visible(x, y) && this.pointVisible(p.owner, x, y)) this.drawProjectile(g, x, y, p);
     }
 
     this.drawSmokes(g, deltaMs, visible);
@@ -193,6 +207,19 @@ export class UnitRenderer {
       g.fillStyle(c.primary, 1);
       g.fillRect(-w / 2 + STYLE.OUTLINE_PX, -h / 2 + STYLE.OUTLINE_PX, w - 2 * STYLE.OUTLINE_PX, h - 2 * STYLE.OUTLINE_PX);
     });
+  }
+
+  /**
+   * Davlatning o'z askar rasmi (zona.js → drawUnit, CONTRACTS §9.4): (0,0) markazda, o'ngga qaragan.
+   * Tank korpus yo'nalishida chiziladi. Davlat rasm bermasa yoki xato bersa — false (standart rasm chiziladi).
+   */
+  drawZonaUnit(g, x, y, e, c) {
+    const angle = e.type === 'tank' ? (this.hull.get(e.id) ?? e.angle) : e.angle;
+    let drawn = false;
+    this.withTransform(g, x, y, angle, () => {
+      drawn = drawWithZona(e.owner, 'drawUnit', g, e.type, c);
+    });
+    return drawn;
   }
 
   /** Maxsus birlik: davlatning drawSpecial(g, colors) funksiyasi — (0,0) markazda, o'ngga qaragan. */

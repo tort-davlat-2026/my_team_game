@@ -1,4 +1,4 @@
-// SpatialHash.js — birliklarni kataklarga bo'lib, yaqindagilarni tez topish (egasi: Sardor).
+// SpatialHash.js — birlik va binolarni (markazi bo'yicha) kataklarga bo'lib, yaqindagilarni tez topish (egasi: Sardor).
 // Ichki yordamchi: harakat (itarilish) va jang (nishon qidirish) ishlatadi. Kontraktda yo'q, boshqalar ishlatmaydi.
 import { TILE_SIZE } from '../core/constants.js';
 import { SPATIAL_CELL_TILES } from './tuning.js';
@@ -12,7 +12,7 @@ export class SpatialHash {
     this.cells = new Map();
   }
 
-  /** Katak kaliti (xarita 96 plitka — kataklar soni kichik, butun son kalit yetadi). */
+  /** Katak kaliti. Bir qatorda 1024 tagacha katak sig'adi — xarita o'lchamidan (MAP_TILES ≤ 160) ancha katta. */
   static key(cx, cy) {
     // Manfiy kataklar bo'lmaydi (xarita ichida), lekin baribir xavfsiz: siljitib kodlaymiz
     return (cy + 1) * 1024 + (cx + 1);
