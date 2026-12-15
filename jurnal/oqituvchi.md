@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-15 · oqituvchi/zonalar · PR (yangi)
+**Holat:** ko'rib chiqishda
+**Qildim:** Har kim o'z zonasida mustaqil, xaritani o'qituvchi boshqaradi. (1) Xarita rejasi `src/xarita/xarita.js`: kattalik, zona o'lchami, ko'l, o'rmon, quduqlar; `constants.js` shundan oladi (`MAP_CONFIG`), `mapConfig.js` tekshiradi, `MapGen` imkonsiz rejada tushunarli xato beradi; `npm run xarita [-- urug']` xaritani terminalda chizadi va bazalar zonaga sig'ishini tekshiradi. (2) Har davlatga `zona.js` (ixtiyoriy: `createAI`, `drawBuilding`, `drawUnit`, `drawDecor`) va papkada xohlagan yangi fayl; `createAI(id, difficulty)` (GameScene, turnir), `drawWithZona` — xato bersa standart ishlaydi, o'yin to'xtamaydi. Boshqa davlat papkasidan import — test ushlaydi. (3) Baza: bino soni/devor/bezak erkin, adolat — shtab 1, `START_BUILDINGS_BUDGET` 790, 2 chiqish. ESLint sim qoidalari `src/countries`, `src/xarita` ga ham. CONTRACTS §5.2, §9, §9.2, §9.4, §12; TZ, CLAUDE.md, skill 6-bo'lim, qo'riqchi, CODEOWNERS. 122 test (21 yangi: 64/128 xarita, ko'lsiz, 4 quduq), lint, validate, turnir, build, qo'riqchi 25/25.
+**Fayllar:** src/xarita/xarita.js, src/sim/core/mapConfig.js, src/sim/core/constants.js, src/sim/core/MapGen.js, src/countries/*/zona.js, src/countries/index.js, src/countries/createAI.js, src/view/GameScene.js, tools/tournament.js, tools/xarita.js, package.json, eslint.config.js, tests/xarita/, tests/zona/, tests/core/MapGen.test.js, CONTRACTS.md, docs/TZ.md, CLAUDE.md, .claude/skills/jamoa-ishi/SKILL.md, .claude/hooks/jamoa-qorovul.mjs, .github/CODEOWNERS
+**Boshqalarga ta'siri:** @Hamma - `src/countries/<id>/zona.js` sizniki: o'z modulingizda kutish bo'lsa, shu yerda ishlang (CONTRACTS §9.4). Kodda 96/24 qotirmang - xarita o'zgaradi. @Savron - `constants.js` xarita qismi endi `xarita.js` dan; `createAI.js` sizniki; `BuildingRenderer` (`drawBuilding`), `MapRenderer` (`drawDecor`, noma'lum bezak turi) va `validateCountry` (yangi `BASE_RULES`) - SO'ROV Issue'lari. PR #18/#23 bilan `CONTRACTS.md`/`constants.js` da kichik conflict bo'lishi mumkin. @Sardor - `UnitRenderer` da `drawWithZona(owner, 'drawUnit', ...)`; `BASE_RULES.MAX_WALLS/BARRACKS_COUNT/TOWER_COUNT` yo'q - Rossiya testlari `START_BUILDINGS_BUDGET` ga o'tsin (Rossiya bazasi 700 ≤ 790). @Fozil - turnir endi `createAI` orqali (zona.js dagi AI yoki sizning AIController).
+**Keyingi qadam:** PR merge; Renderer'lar uchun SO'ROV'lar bajarilishi.
+**Davom ettirish uchun:** xaritani o'zgartirish - `src/xarita/xarita.js`, keyin `npm run xarita` va `npm test`.
+**To'siq / savol:** -
+**O'rgandim:** Mustaqillik uchun har modul "bermasa - standart" qoidasi bilan ishlashi kerak: shunda hech kim boshqasini kutmaydi.
+
 ## 2026-12-10 (kech) · oqituvchi/skill-taklif-10 · PR (yangi)
 **Holat:** ko'rib chiqishda
 **Qildim:** SKILL-TAKLIF #10 (Savron) hal qilindi: qo'riqchi testlari endi kompyuterdagi haqiqiy gh login'ni aniqlab ({self}), begona akkaunt holatlarini boshqa a'zo nomidan ({other}) tekshiradi. 25 ta test. Skill 9.3 ga qoida. PR #8, #9 merge; repo: faqat merge commit, branch'lar avtomatik o'chadi; eski branch'lar o'chirildi.

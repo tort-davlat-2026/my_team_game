@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateMap, floodFrom } from '../../src/sim/core/MapGen.js';
-import { MAP_TILES, BASE_SIZE, TERRAIN, WELL_COUNT } from '../../src/sim/core/constants.js';
+import { MAP_TILES, BASE_SIZE, TERRAIN, WELL_COUNT, MAPGEN } from '../../src/sim/core/constants.js';
 
 const SEEDS = [1, 2, 3, 42, 777, 12345, 99999];
 const at = (m, x, y) => m.terrain[y * MAP_TILES + x];
@@ -40,7 +40,8 @@ describe('MapGen', () => {
     const m = generateMap(seed);
     expect(m.wells).toHaveLength(WELL_COUNT);
     expect(new Set(m.wells.map((w) => `${w.tx},${w.ty}`)).size).toBe(WELL_COUNT);
-    expect(at(m, MAP_TILES / 2, MAP_TILES / 2)).toBe(TERRAIN.WATER);
+    // Ko'l faqat o'qituvchining xarita rejasida bo'lsa (lakeRadius > 0)
+    if (MAPGEN.LAKE_RADIUS > 0) expect(at(m, MAP_TILES / 2, MAP_TILES / 2)).toBe(TERRAIN.WATER);
     for (let y = 0; y < BASE_SIZE; y++) {
       for (let x = 0; x < BASE_SIZE; x++) expect(at(m, x, y)).toBe(TERRAIN.GRASS);
     }
