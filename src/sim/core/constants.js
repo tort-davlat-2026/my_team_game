@@ -261,6 +261,8 @@ export const COLORS = Object.freeze({
   WELL_DIRT: 0x3b2f22, // quduq atrofidagi neftli tuproq
   WELL_GLOW: 0xfbbf24, // quduq "yonib-o'chishi"
   MAP_FRAME: 0x0b0f16, // xarita chegarasi
+  BANNER_POLE: 0xcbd5e1, // bayroq ustuni
+  BANNER_POLE_TOP: 0xfacc15, // ustun uchidagi shar
 });
 
 /** Xarita chizish uslubi (MapRenderer). Faqat ko'rinish: o'yin qoidalariga ta'sir qilmaydi. */
@@ -278,4 +280,13 @@ export const MAP_STYLE = Object.freeze({
   SPARKLE_SPEED: 0.0025, // yaltirash tezligi (radian/ms)
   WELL_PULSE_SPEED: 0.004, // quduq yonib-o'chish tezligi (radian/ms)
   FRAME_WIDTH: 6, // xarita chegara chizig'i (px)
+  // Davlat bayroqlari (o'yinning o'z bayroqlari: davlat ranglari + emblem; haqiqiy bayroq emas)
+  BANNER_INSET_TILES: 1.5, // baza burchagidan ichkariga
+  BANNER_POLE_HEIGHT: 64, // ustun balandligi (px)
+  BANNER_WIDTH: 40, // mato eni (px)
+  BANNER_HEIGHT: 26, // mato bo'yi (px)
+  BANNER_SEGMENTS: 8, // mato bo'laklari (hilpirash silliqligi)
+  BANNER_WAVE_AMPLITUDE: 3, // hilpirash balandligi (px)
+  BANNER_WAVE_SPEED: 0.006, // hilpirash tezligi (radian/ms)
+  BANNER_WAVE_LENGTH: 0.25, // mato bo'ylab to'lqin qisqaligi (radian/px)
 });

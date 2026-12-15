@@ -123,6 +123,11 @@ export class MapRenderer {
     this.drawBaseBorders(this.staticG);
     this.drawDecor(this.staticG);
 
+    // Davlat bayroqlari: baza burchaklarida, shamolda hilpiraydi (har kadr)
+    this.banners = this.collectBanners();
+    this.bannersG = scene.add.graphics();
+    ctx.worldLayer.add(this.bannersG);
+
     // Quduq yonib-o'chishi (har kadr) va quduqlarning o'zi (o'zgarganda)
     this.wellGlowG = scene.add.graphics();
     ctx.worldLayer.add(this.wellGlowG);
@@ -311,6 +316,86 @@ export class MapRenderer {
     return list;
   }
 
+  /**
+   * Har baza uchun 3 ta bayroq joyi: xarita markaziga qaragan burchak va unga qo'shni ikki burchak.
+   * Mato doim baza ichi tomonga hilpiraydi.
+   */
+  collectBanners() {
+    const grid = this.world.grid;
+    const mapCenter = (MAP_TILES * TILE_SIZE) / 2;
+    const inset = MAP_STYLE.BANNER_INSET_TILES * TILE_SIZE;
+    const size = BASE_SIZE * TILE_SIZE;
+    const list = [];
+    for (const [id, c] of Object.entries(this.world.countries)) {
+      const o = grid.baseOrigin(id);
+      const left = o.tx * TILE_SIZE + inset;
+      const right = o.tx * TILE_SIZE + size - inset;
+      const top = o.ty * TILE_SIZE + inset;
+      const bottom = o.ty * TILE_SIZE + size - inset;
+      const innerX = Math.abs(right - mapCenter) < Math.abs(left - mapCenter) ? right : left;
+      const outerX = innerX === right ? left : right;
+      const innerY = Math.abs(bottom - mapCenter) < Math.abs(top - mapCenter) ? bottom : top;
+      const outerY = innerY === bottom ? top : bottom;
+      const baseCenterX = o.tx * TILE_SIZE + size / 2;
+      const base = {
+        primary: this.countryColor(id),
+        secondary: this.countryColor(id, 'secondary'),
+        emblem: c.config.emblem,
+      };
+      // Mato doim baza ichi tomonga hilpiraydi — chegaradan chiqmaydi
+      const add = (x, y, phase) => list.push({ ...base, x, y, phase, dir: x > baseCenterX ? -1 : 1 });
+      add(innerX, innerY, 0);
+      add(innerX, outerY, 1.3);
+      add(outerX, innerY, 2.6);
+    }
+    return list;
+  }
+
+  /** Bitta hilpiraydigan bayroq: soya, ustun, ikki rangli mato va emblem. */
+  drawBanner(g, b, now) {
+    const H = MAP_STYLE.BANNER_POLE_HEIGHT;
+    const W = MAP_STYLE.BANNER_WIDTH;
+    const BH = MAP_STYLE.BANNER_HEIGHT;
+    const N = MAP_STYLE.BANNER_SEGMENTS;
+    const A = MAP_STYLE.BANNER_WAVE_AMPLITUDE;
+    const t = now * MAP_STYLE.BANNER_WAVE_SPEED + b.phase;
+    const topY = b.y - H;
+
+    // Yerdagi soya va ustun asosi
+    g.fillStyle(COLORS.TREE_SHADOW, 0.35);
+    g.fillEllipse(b.x + 8, b.y + 2, 26, 8);
+    g.fillStyle(COLORS.BANNER_POLE, 1);
+    g.fillRect(b.x - 2, topY, 4, H);
+    g.fillStyle(COLORS.TREE_SHADOW, 0.5);
+    g.fillRect(b.x - 5, b.y - 3, 10, 4);
+
+    // Mato: ustundan uzoqlashgan sari to'lqin kuchayadi (ustunga mahkamlangan tomoni qimirlamaydi)
+    const wave = (i) => Math.sin(t - i * (W / N) * MAP_STYLE.BANNER_WAVE_LENGTH) * A * (i / N);
+    const stripe = (y0, y1, color) => {
+      g.fillStyle(color, 1);
+      for (let i = 0; i < N; i++) {
+        const xa = b.x + b.dir * (i * W) / N;
+        const xb = b.x + b.dir * ((i + 1) * W) / N;
+        const wa = wave(i);
+        const wb = wave(i + 1);
+        g.fillPoints([
+          { x: xa, y: y0 + wa }, { x: xb, y: y0 + wb },
+          { x: xb, y: y1 + wb }, { x: xa, y: y1 + wa },
+        ], true);
+      }
+    };
+    stripe(topY + 2, topY + 2 + BH * 0.7, b.primary);
+    stripe(topY + 2 + BH * 0.7, topY + 2 + BH, b.secondary);
+
+    // Emblem mato o'rtasida (to'lqin bilan birga siljiydi)
+    const mid = N / 2;
+    drawEmblem(g, b.emblem, b.x + (b.dir * W) / 2, topY + 2 + BH * 0.38 + wave(mid), BH * 0.5, 0xffffff);
+
+    // Ustun uchidagi shar
+    g.fillStyle(COLORS.BANNER_POLE_TOP, 1);
+    g.fillCircle(b.x, topY - 2, 3.5);
+  }
+
   /** Xarita atrofidagi to'q ramka. */
   drawMapFrame(g) {
     const size = MAP_TILES * TILE_SIZE;
@@ -452,6 +537,10 @@ export class MapRenderer {
       fx.fillRect(s.x - 4, s.y, 8, 1.5);
       fx.fillRect(s.x - 1, s.y - 2, 2, 5);
     }
+    const bg = this.bannersG;
+    bg.clear();
+    for (const b of this.banners) this.drawBanner(bg, b, now);
+
     const gl = this.wellGlowG;
     gl.clear();
     const pulse = (Math.sin(now * MAP_STYLE.WELL_PULSE_SPEED) + 1) / 2;
@@ -478,6 +567,7 @@ export class MapRenderer {
     this.terrainImage.destroy();
     this.waterFxG.destroy();
     this.staticG.destroy();
+    this.bannersG.destroy();
     this.wellGlowG.destroy();
     this.wellsG.destroy();
   }
