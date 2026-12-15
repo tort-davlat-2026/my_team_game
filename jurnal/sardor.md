@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-15 · sardor/rossiya · PR (hali ochilmagan; sardor/unit-types ustiga qurilgan)
+**Holat:** davom etyapti (2-vazifa: 3 fayl tayyor, turnir Salohiddin va Fozil qismlarini kutadi)
+**Qildim:** Telegram botining 4 ishi: PR #11 izohlariga javob, PR #11 merge, PR #18 tasdiqlandi (o'z branch'im bilan birlashtirib 166/166 test), Issue #22 ga javob. Rossiya (o'qituvchi tasdiqlagan reja, Issue #16): `config.js` — 8 ball (piyoda cost −20, hp +10, speed +5; artilleriya range +15; tank hp −10), "Raketa qurilmasi" (vehicle, zavod, hp 220, damage 50, range 11, minRange 3, speed 0.8, 3 raketa, splash 1; tavsiya formulasi bo'yicha kuch ≈ 1.02), `freeze` radius 4 / 50% / 8 s, AI xarakteri. `base.js` "Qal'a": shtab orqa burchakda (3,3), kazarma (10,10) ikkala darvozaga yaqin, 31 devor (x=18 va y=18 chiziqlari), 2 darvoza 3 plitkadan, har darvozani bitta minora qoplaydi, archalar va qalqonli ustun. `special.js`: yuk mashinasi, kabina, 3 raketa trubasi. 12 test: ballar/chegaralar, kuch ≤ 1.6, qobiliyat oralig'i, baza ichida va ustma-ust yo'q, 2 darvoza (bittasi yopilsa ham chiqiladi), rasm 32×32 ichida, 20 piyoda 40 s ichida qal'adan chiqadi, maxsus birlik 3 raketa otadi. Brauzerda qal'a va rasm tekshirildi.
+**Fayllar:** src/countries/russia/config.js, src/countries/russia/base.js, src/countries/russia/special.js, tests/units/russiaCountry.test.js
+**Boshqalarga ta'siri:** @Salohiddin - `validateCountry` hali stub; yozganingizda Rossiya ham o'tishi kerak (testlarim §9 qoidalarini tekshiradi). Kuch formulasi `projectiles`/`splash` ni hisobga olsa, raketa kuchi 1.6 dan oshmasligini tekshiring (Issue #15). @Savron - TZ "qor bosgan archalar" deydi: `MapRenderer` dagi `tree` bezagiga davlatga qarab qor (oq) qo'shish mumkinmi? (shart emas)
+**Keyingi qadam:** PR #18 merge → unit-types: `UNIT_TUNING` ga o'tish va PR; keyin shu branch'dan Rossiya PR'i. Turnir (15–35%) Salohiddinning iqtisodi va Fozilning AI'si tayyor bo'lgach.
+**Davom ettirish uchun:** branch `sardor/rossiya` (`sardor/unit-types` ustida). Base rejasi `base.js` boshidagi izohda.
+**To'siq / savol:** PR #18; turnir uchun iqtisod va AI.
+**O'rgandim:** (Claude yozdi) JavaScript'da `-20 % 5` natijasi `-0`; Vitest `toBe(0)` uni `0` bilan teng deb hisoblamaydi.
+
 ## 2026-12-15 · sardor/unit-types · PR (hali ochilmagan, #18 ni kutyapti)
 **Holat:** 1-vazifa tugadi (1-6-qadam), PR ochish kutilmoqda
 **Qildim:** 6-qadam `Selection` (HumanController), tugmalar kontrakt §10 bo'yicha: chap tugma — tanlash; sudrab — ramka; Shift — qo'shish/olib tashlash; ikki marta bosish — ekrandagi shu turdagi hamma o'z birliklari; o'ng tugma — yerga MOVE, ko'rinadigan dushmanga (birlik yoki bino) ATTACK; F+chap — ATTACK_MOVE; X — STOP; Shift+1..9 saqlash, 1..9 tanlash (tez ikki marta — kamera guruhga); Q — ABILITY sichqoncha joyiga. Buyruqlar faqat `ctx.sim.issueCommand`. O'lganlar tanlovdan chiqadi; buyruq joyida yo'qoladigan rangli halqa. Brauzerda (Playwright, haqiqiy sichqoncha/klaviatura) tekshirildi: ramka 6/6, bosish, ikki marta bosish (3 tank), Shift, guruh 2, move/stop/attackMove/attack buyruqlari, dushman o'ldirildi, `commandRejected` yo'q. Issue #24 (Savron) va #25 (Fozil): davlat nomi va emblemini ko'rsatish.
