@@ -251,7 +251,16 @@ export function updateCombat(world) {
   const hash = world.units.combatHash;
   const buildingHash = world.units.buildingHash;
   hash.rebuild(units);
-  buildingHash.rebuild(buildings);
+  // Binolar kam o'zgaradi: xeshni faqat binolar ro'yxati o'zgarganda qayta quramiz.
+  // Imzo = soni + id'lar yig'indisi (id'lar takrorlanmaydi va o'sib boradi: bittasi yo'qolib,
+  // boshqasi qo'shilsa ham yig'indi o'zgaradi). Binolar joyidan siljimaydi.
+  let idSum = 0;
+  for (const b of buildings) idSum += b.id;
+  const signature = `${buildings.length}:${idSum}`;
+  if (world.units.buildingHashSignature !== signature) {
+    buildingHash.rebuild(buildings);
+    world.units.buildingHashSignature = signature;
+  }
   for (const u of units) updateUnit(world, u, hash, buildingHash);
   for (const b of buildings) {
     if (b.type === 'tower') updateTower(world, b, hash, buildingHash);

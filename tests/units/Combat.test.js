@@ -362,4 +362,18 @@ describe('Binolar xeshi (tezlik tuzatishi)', () => {
     updateCombat(world);
     expect(tower.targetId).toBe(factory.id);
   });
+
+  it("binolar o'zgarsa xesh yangilanadi: keyin qurilgan bino topiladi, yo'q qilingani esa tanlanmaydi", () => {
+    const world = makeWorld();
+    const tower = createBuilding(world, 'usa', 'tower', 20, 20, true);
+    updateCombat(world); // xesh dushman binosisiz quriladi
+    expect(tower.targetId).toBe(null);
+    const wall = createBuilding(world, 'russia', 'wall', 24, 20, true);
+    updateCombat(world);
+    expect(tower.targetId).toBe(wall.id);
+    world.removeEntity(wall.id);
+    const wall2 = createBuilding(world, 'russia', 'wall', 25, 21, true); // bittasi yo'qoldi, bittasi qo'shildi (soni bir xil)
+    updateCombat(world);
+    expect(tower.targetId).toBe(wall2.id);
+  });
 });
