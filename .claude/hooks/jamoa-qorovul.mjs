@@ -23,7 +23,7 @@ const TEAM = {
 const OWNERS = {
   savron: [
     'src/sim/core/', 'src/view/GameScene.js', 'src/view/MapRenderer.js', 'src/view/CameraControl.js',
-    'src/main.js', 'src/countries/index.js', 'src/countries/_template/', 'src/countries/usa/',
+    'src/main.js', 'src/countries/index.js', 'src/countries/createAI.js', 'src/countries/_template/', 'src/countries/usa/',
     'package.json', 'package-lock.json', 'vite.config.js', 'eslint.config.js', '.eslintrc', '.eslintrc.js',
     '.eslintrc.json', '.eslintrc.cjs', '.eslintignore', '.nvmrc', '.gitignore', '.gitattributes', 'index.html', 'README.md',
     'CONTRACTS.md', '.github/CODEOWNERS',
@@ -40,7 +40,11 @@ const OWNERS = {
   ],
 };
 const SHARED = ['PROGRESS.md', 'tests/'];
-const TEACHER_ONLY = ['CLAUDE.md', 'docs/', '.claude/', 'jurnal/README.md', '.github/jamoa-bot/', '.github/workflows/jamoa-bot.yml'];
+// src/xarita/ va tools/xarita.js — xarita rejasi: faqat o'qituvchi boshqaradi
+const TEACHER_ONLY = [
+  'CLAUDE.md', 'docs/', '.claude/', 'jurnal/README.md', '.github/jamoa-bot/', '.github/workflows/jamoa-bot.yml',
+  'src/xarita/', 'tools/xarita.js', 'src/view/FogRenderer.js', 'src/view/CloudRenderer.js',
+];
 
 const NAMES = { savron: 'Savron', sardor: 'Sardor', salohiddin: 'Salohiddin', fozil: 'Fozil', oqituvchi: "O'qituvchi" };
 

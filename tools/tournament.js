@@ -5,8 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Simulation } from '../src/sim/core/Simulation.js';
-import { AIController } from '../src/sim/ai/AIController.js';
-import { COUNTRIES } from '../src/countries/index.js';
+import { createAI } from '../src/countries/createAI.js';
 import { COUNTRY_IDS, MAX_GAME_TICKS, TICKS_PER_SECOND } from '../src/sim/core/constants.js';
 
 const args = process.argv.slice(2);
@@ -25,7 +24,7 @@ for (let g = 0; g < games; g++) {
   const seed = 1000 + g;
   const controllers = {};
   for (const id of COUNTRY_IDS) {
-    controllers[id] = new AIController(id, COUNTRIES[id].config.aiPersonality, 'normal');
+    controllers[id] = createAI(id, 'normal'); // zona.js dagi o'z AI'si yoki umumiy AI
   }
   const sim = new Simulation({ seed, controllers });
   while (!sim.isOver && sim.tick < tickLimit) sim.step();

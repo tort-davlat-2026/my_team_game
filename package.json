@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "tournament": "node tools/tournament.js",
-    "validate": "node tools/validate.js"
+    "validate": "node tools/validate.js",
+    "xarita": "node tools/xarita.js"
   },
   "dependencies": {
     "phaser": "3.90.0"

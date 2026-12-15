@@ -23,7 +23,8 @@ export default [
   {
     // SIMULYATSIYA: Phaser, window, document, Math.random, Date.now TAQIQLANADI.
     // Sabab: simulyatsiya Node'da ham ishlashi va bir xil urug' bilan aynan bir xil natija berishi kerak.
-    files: ['src/sim/**/*.js'],
+    // Davlat zonalari (src/countries) va xarita rejasi (src/xarita) ham simulyatsiya ichida ishlaydi (AI, baza).
+    files: ['src/sim/**/*.js', 'src/countries/**/*.js', 'src/xarita/**/*.js'],
     languageOptions: {
       globals: { ...globals.es2021 },
     },
