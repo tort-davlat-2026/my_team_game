@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-15 · sardor/unit-types · PR (hali ochilmagan, #18 ni kutyapti)
+**Holat:** davom etyapti (1-5-qadam tayyor, branch push qilingan)
+**Qildim:** 5-qadam `UnitRenderer`: piyoda (doira, dubulg'a, miltiq), tank (korpus harakat yo'nalishiga, minora va stvol nishonga — `unit.angle`), artilleriya (g'ildiraklar, uzun stvol), maxsus — `COUNTRIES[owner].drawSpecial` (`translateCanvas`/`rotateCanvas` bilan), davlat ranglari, jon chizig'i (faqat zarar olganda; yashil/sariq/qizil), tanlov halqasi (`scene.selection.selectedIds`), otishda chaqnash (`lastShotTick`), o'qlar `sourceType` bo'yicha (o'q / snaryad / raketa), o'limda kulrang tutun (`unitKilled` hodisasi, qon yo'q), kamera tashqarisidagilar chizilmaydi. Brauzerda `?test=stress` bilan tekshirildi: 240 birlik, zoom 0.5/1/2 da 55/57/59 FPS, konsolda faqat favicon 404.
+**Fayllar:** src/view/UnitRenderer.js
+**Boshqalarga ta'siri:** @Savron - `UnitRenderer` ichida `STYLE`/`PALETTE` (faqat chizish o'lchamlari va ranglari) — `MAP_STYLE` kabi `constants.js` ga ko'chirish kerak bo'lsa ayting. @Fozil - minimap'da birlik rangi uchun `colorToNumber(config.colors.primary)`; `world.projectiles` ni chizish shart emas.
+**Keyingi qadam:** TZ 1-vazifa, 6-qadam: `Selection.js` (tanlash, ramka, MOVE/ATTACK, F+chap, X, 1..9 / Shift+1..9, Q).
+**Davom ettirish uchun:** branch `sardor/unit-types`. Tugmalar kontrakt §10 jadvalidan (TZ'dagi A/S/Ctrl eskirgan). PR: #18 merge → `git merge origin/main` → `tuning.js` ni o'chirib `UNIT_TUNING` dan import → test → PR'larni bo'lish (1-2 qadam, 3-4 qadam, 5-6 qadam), reviewer Salohiddin.
+**To'siq / savol:** PR #18 (Savron) merge bo'lishi kerak.
+**O'rgandim:** (Claude yozdi) Bitta o'lchovga ishonmaslik kerak: skrinshot paytida FPS 9 ko'rindi, qayta o'lchaganda 55-59 chiqdi.
+
 ## 2026-12-14 (kech, 2) · sardor/unit-types · PR (hali ochilmagan, #18 va #21 ni kutyapti)
 **Holat:** davom etyapti (1-4-qadam tayyor, branch push qilingan)
 **Qildim:** 4-qadam. `updateCombat`: nishon — eng yaqin dushman (birliklar binolardan oldin, ko'rinmas tanlanmaydi, teng masofada id kichigi), turgan va `attackMove` birlik `range + AUTO_ACQUIRE_BONUS` da sezadi va quvadi (uzoqlashsa tashlaydi, attackMove nuqtasiga qaytadi), `attack` — cheklovsiz quvadi, nishon o'lsa/ko'rinmas bo'lsa buyruq tugaydi, `move` — otmaydi. Zarba har `ATTACK_INTERVAL_SECONDS` (zarar = damage × interval). Ko'paytuvchilar `DAMAGE_MULTIPLIERS` va maxsusda `vs*`; zirh (faqat bino, `ARMOR_MAX`). Minora (qurilgan) markazidan `distanceTo` bilan. Piyoda — darhol tegadi; tank/minora — kuzatuvchi o'q; splash'li (artilleriya, raketa) — yerga, nishon nuqtasiga; `projectiles` > 1 bo'lsa zarar bo'linadi, snaryadlar splash aylanasiga tarqaladi. `updateProjectiles`: siljitish, prevX/prevY, splash radiusidagi dushmanlarga (ko'rinmasga ham), o'zlariga zarar yo'q. Harakatga quvish qo'shildi (`isEngaged`, `chase`). 19 test (jami 65). Stress: 240 birlik jangi, 150 s da 234 halok, qizg'in paytda 2.4 ms/tik.

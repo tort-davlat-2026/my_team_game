@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-15 | Sardor | 5-qadam: `UnitRenderer` (birlik shakllari, aylanadigan minora, o'qlar, jon chizig'i, chaqnash, kulrang o'lim tutuni); `?test=stress` da 240 birlik 55-59 FPS | PR uchun #18 merge kerak |
 | 2026-12-14 | Sardor | 4-qadam: `updateCombat` (nishon tanlash, quvish, ko'paytuvchilar, zirh, minora) va `updateProjectiles` (splash, kuzatuvchi o'q, 3 snaryadli raketa); 65 test; 240 birlik jangi 2.4 ms/tik | PR uchun #18 merge va #21 javobi kerak |
 | 2026-12-14 | Sardor | 3-qadam: `updateMovement` (yo'l bo'ylab yurish, freeze, itarilish, tiqilish, guruh joylashuvi); 60 birlik tor darvozadan 25.5 s da o'tadi; 46 test, 240 birlikda tik ≈ 1 ms | Savronning `Contract11.test.js:20` testi stub'ga tayangan; `tuning.js` raqamlari `UNIT_TUNING` ga ko'chirilishi kerak |
 | 2026-12-14 | Sardor | 1-2-qadam (lokal, `sardor/unit-types`): `getUnitStats` (modifierlar, maxsus birlik, kesh), `createUnit`, A* `findPath` (8 yo'nalish, burchak kesilmaydi), yo'l navbati 20/tik, `formationSlots`; 32 test | Issue #19: Savronning testida tank narxi qotirilgan (PR shundan keyin) |
