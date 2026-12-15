@@ -289,4 +289,12 @@ export const MAP_STYLE = Object.freeze({
   BANNER_WAVE_AMPLITUDE: 3, // hilpirash balandligi (px)
   BANNER_WAVE_SPEED: 0.006, // hilpirash tezligi (radian/ms)
   BANNER_WAVE_LENGTH: 0.25, // mato bo'ylab to'lqin qisqaligi (radian/px)
+  // Baza ustidagi davlat nomi (Issue #24)
+  NAME_FONT_SIZE: 34, // px
+  NAME_FONT: 'Arial Black, Arial, sans-serif', // tizim shrifti (tashqi shrift fayli yo'q)
+  NAME_STROKE: 7, // matn atrofidagi to'q chiziq qalinligi (px)
+  NAME_INSET_TILES: 1.6, // bazaning markazga qaragan chetidan ichkariga
+  NAME_ALPHA: 0.92,
+  // Emblem ustuni (base.js decor 'emblemPole') kattaligi
+  EMBLEM_POLE_SCALE: 2.2,
 });

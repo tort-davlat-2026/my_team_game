@@ -128,6 +128,9 @@ export class MapRenderer {
     this.bannersG = scene.add.graphics();
     ctx.worldLayer.add(this.bannersG);
 
+    // Har baza ustida davlat nomi (zoom'da ham o'qiladi)
+    this.nameTexts = this.createNameLabels();
+
     // Quduq yonib-o'chishi (har kadr) va quduqlarning o'zi (o'zgarganda)
     this.wellGlowG = scene.add.graphics();
     ctx.worldLayer.add(this.wellGlowG);
@@ -396,6 +399,39 @@ export class MapRenderer {
     g.fillCircle(b.x, topY - 2, 3.5);
   }
 
+  /**
+   * Davlat nomi yozuvlari (Issue #24): bazaning xarita markaziga qaragan chetida, oq matn,
+   * davlat rangidagi to'q chiziq va soya bilan. Nom `config.name` dan.
+   */
+  createNameLabels() {
+    const grid = this.world.grid;
+    const size = BASE_SIZE * TILE_SIZE;
+    const mapCenter = (MAP_TILES * TILE_SIZE) / 2;
+    const inset = MAP_STYLE.NAME_INSET_TILES * TILE_SIZE;
+    const texts = [];
+    for (const [id, c] of Object.entries(this.world.countries)) {
+      const o = grid.baseOrigin(id);
+      const top = o.ty * TILE_SIZE;
+      const bottom = top + size;
+      const nearBottom = Math.abs(bottom - mapCenter) < Math.abs(top - mapCenter);
+      const x = o.tx * TILE_SIZE + size / 2;
+      const y = nearBottom ? bottom - inset : top + inset;
+      const secondary = c.config.colors.secondary;
+      const text = this.scene.add.text(x, y, c.config.name.toUpperCase(), {
+        fontFamily: MAP_STYLE.NAME_FONT,
+        fontSize: `${MAP_STYLE.NAME_FONT_SIZE}px`,
+        color: '#ffffff',
+        stroke: secondary,
+        strokeThickness: MAP_STYLE.NAME_STROKE,
+      });
+      text.setOrigin(0.5, 0.5).setAlpha(MAP_STYLE.NAME_ALPHA);
+      text.setShadow(3, 3, '#000000', 4, true, true);
+      this.ctx.worldLayer.add(text);
+      texts.push(text);
+    }
+    return texts;
+  }
+
   /** Xarita atrofidagi to'q ramka. */
   drawMapFrame(g) {
     const size = MAP_TILES * TILE_SIZE;
@@ -447,15 +483,21 @@ export class MapRenderer {
         const cx = x + w / 2;
         const cy = y + h / 2;
         switch (d.kind) {
-          case 'emblemPole':
-            g.fillStyle(COLORS.TREE_SHADOW, 0.35); // ustun soyasi
-            g.fillEllipse(cx + 6, cy + 13, 18, 6);
-            g.fillStyle(0x9ca3af, 1);
-            g.fillRect(cx - 2, cy - 12, 4, 26);
+          case 'emblemPole': {
+            // Katta emblem ustuni: soya, ustun, ikki rangli doira-qalqon va emblem (Issue #24)
+            const k = MAP_STYLE.EMBLEM_POLE_SCALE;
+            const top = cy - 14 * k;
+            g.fillStyle(COLORS.TREE_SHADOW, 0.35);
+            g.fillEllipse(cx + 6 * k, cy + 6, 18 * k, 6 * k);
+            g.fillStyle(COLORS.BANNER_POLE, 1);
+            g.fillRect(cx - 2 * k, top, 4 * k, cy + 6 - top);
+            g.fillStyle(primary, 1);
+            g.fillCircle(cx, top, 11 * k);
             g.fillStyle(secondary, 1);
-            g.fillCircle(cx, cy - 14, 9);
-            drawEmblem(g, c.config.emblem, cx, cy - 14, 13, primary);
+            g.fillCircle(cx, top, 9 * k);
+            drawEmblem(g, c.config.emblem, cx, top, 13 * k, 0xffffff);
             break;
+          }
           case 'helipad':
             g.fillStyle(0x374151, 1);
             g.fillCircle(cx, cy, Math.min(w, h) / 2 - 2);
@@ -568,6 +610,7 @@ export class MapRenderer {
     this.waterFxG.destroy();
     this.staticG.destroy();
     this.bannersG.destroy();
+    for (const t of this.nameTexts) t.destroy();
     this.wellGlowG.destroy();
     this.wellsG.destroy();
   }
