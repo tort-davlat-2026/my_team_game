@@ -4,8 +4,9 @@ import { EVENTS } from '../../src/sim/core/Events.js';
 import { COMMANDS, REJECT } from '../../src/sim/core/Commands.js';
 import { createUnit } from '../../src/sim/units/Unit.js';
 import {
-  COUNTRY_IDS, MAX_GAME_TICKS, START_MONEY, WELL_SCORE, BASE_SIZE, MAP_TILES, TILE_SIZE,
+  COUNTRY_IDS, MAX_GAME_TICKS, START_MONEY, WELL_SCORE, BASE_SIZE, MAP_TILES, TILE_SIZE, ZONE_OFFSET, WELL_COUNT,
 } from '../../src/sim/core/constants.js';
+import { updateVision } from '../../src/sim/core/Vision.js';
 
 /** Hodisalarni yig'ib boruvchi yordamchi. */
 function collect(sim, name) {
@@ -86,9 +87,9 @@ describe('Simulation: yaratish va bazalar', () => {
     const sim = new Simulation({ seed: 3 });
     const usa = [...sim.world.entities.values()].filter((e) => e.owner === 'usa');
     expect(usa.filter((e) => e.type === 'wall')).toHaveLength(38);
-    expect(hqOf(sim, 'usa')).toMatchObject({ tx: 5, ty: 5 });
+    expect(hqOf(sim, 'usa')).toMatchObject({ tx: ZONE_OFFSET + 5, ty: ZONE_OFFSET + 5 });
     // O'zbekiston (janubi-sharq) shtabi aks ettirilgan
-    expect(hqOf(sim, 'uzbekistan').tx).toBeGreaterThanOrEqual(MAP_TILES - BASE_SIZE);
+    expect(hqOf(sim, 'uzbekistan').tx).toBeGreaterThanOrEqual(MAP_TILES - ZONE_OFFSET - BASE_SIZE);
     expect(sim.world.countries.usa.decor.length).toBeGreaterThan(0);
   });
 
@@ -129,6 +130,9 @@ describe('Simulation: buyruqlar', () => {
     const sim = new Simulation({ seed: 1 });
     const u = createUnit(sim.world, 'usa', 'tank', 300, 900);
     const enemy = hqOf(sim, 'russia');
+    // Tuman: dushman shtabi ko'rinishi uchun yoniga razvedkachi qo'yamiz
+    createUnit(sim.world, 'usa', 'infantry', enemy.x - 3 * TILE_SIZE, enemy.y + 4 * TILE_SIZE);
+    updateVision(sim.world);
     sim.issueCommand('usa', { type: COMMANDS.ATTACK, unitIds: [u.id], targetId: enemy.id });
     sim.step();
     expect(u.order).toEqual({ type: 'attack', targetId: enemy.id });
@@ -271,8 +275,8 @@ describe('Simulation: getView', () => {
     expect(view.countryId).toBe('usa');
     expect(view.me.money).toBe(START_MONEY);
     expect(view.config.id).toBe('usa');
-    expect(view.wells).toHaveLength(8);
-    expect(view.baseOrigin).toEqual({ tx: 0, ty: 0 });
+    expect(view.wells).toHaveLength(WELL_COUNT);
+    expect(view.baseOrigin).toEqual({ tx: ZONE_OFFSET, ty: ZONE_OFFSET });
     const hq = view.entities.find((e) => e.type === 'hq' && e.owner === 'usa');
     hq.hp = 1;
     view.me.money = 1e9;

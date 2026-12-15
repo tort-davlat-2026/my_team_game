@@ -8,6 +8,7 @@ import { generateMap } from './MapGen.js';
 import { EVENTS } from './Events.js';
 import { processCommand } from './Commands.js';
 import { isHidden } from './geometry.js';
+import { initVision, updateVision, isVisibleTo } from './Vision.js';
 import { COUNTRIES as DEFAULT_COUNTRIES } from '../../countries/index.js';
 import { updateEconomy } from '../economy/Economy.js';
 import { updateProduction, createBuilding } from '../economy/Building.js';
@@ -46,6 +47,8 @@ export class Simulation {
       this.world.addCountry(id, countries[id].config, controllers[id] ?? null);
       this.loadBase(id, countries[id].base);
     }
+    // 4) Tuman: boshlanishda har davlat faqat o'z zonasi atrofini ko'radi
+    initVision(this.world);
     this.updateScores();
   }
 
@@ -128,8 +131,9 @@ export class Simulation {
     updateMovement(world);
     updateCombat(world);
     updateProjectiles(world);
-    // 8) O'liklarni tozalash
+    // 8) O'liklarni tozalash → tuman (kim nimani ko'radi)
     this.removeDead();
+    updateVision(world);
     // 9) Ochko va g'alaba tekshiruvi
     world.tick += 1;
     this.updateScores();
@@ -252,8 +256,9 @@ export class Simulation {
     }
     const entities = [];
     for (const e of world.entities.values()) {
-      // Dushmanning ko'rinmas birliklari AI ga ko'rsatilmaydi
+      // Dushmanning ko'rinmas (camouflage) va tumandagi birlik/binolari AI ga ko'rsatilmaydi
       if (e.owner !== countryId && isHidden(e, world.tick)) continue;
+      if (!isVisibleTo(world, countryId, e)) continue;
       const copy = { ...e };
       if (e.queue) copy.queue = [...e.queue];
       if (e.order) copy.order = { ...e.order };
@@ -271,6 +276,8 @@ export class Simulation {
       wells: world.wells.map((w) => ({ ...w })),
       grid: world.grid, // faqat o'qish uchun (passable, worldToTile, ...)
       baseOrigin: world.countries[countryId] ? world.grid.baseOrigin(countryId) : null,
+      // Tuman: Uint8Array (FOG.HIDDEN/EXPLORED/VISIBLE), indeks ty * grid.width + tx. Tuman o'chiq — null. Faqat o'qish.
+      fog: world.vision?.[countryId] ?? null,
     };
   }
 

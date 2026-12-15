@@ -61,6 +61,10 @@ ARXITEKTURA
   Natijalarni `sim.events.on(...)` orqali tingla.
 - Barcha raqamlar `src/sim/core/constants.js` da. Kod ichida "sehrli raqam" yozma.
 - Davlat ID'lari: `'usa'`, `'russia'`, `'britain'`, `'uzbekistan'`. Boshqa yozilish shakli yo'q.
+- XARITA faqat o'qituvchiniki: `src/xarita/xarita.js` (kattalik, zona, ko'l, o'rmon, quduqlar). Unga tegma; kodda 96/24 ni
+  qotirma — `MAP_TILES`, `BASE_SIZE` ishlat.
+- DAVLAT ZONASI erkin: `src/countries/<id>/` — egasi xohlagan faylni yaratadi, `zona.js` orqali o'z AI'si va rasmlarini beradi
+  (CONTRACTS.md §9.4). Boshqa davlat papkasidan import qilinmaydi. O'z modulida kutish bo'lsa — o'z zonasida ishla.
 - `CONTRACTS.md` dagi nomlar, parametrlar va hodisalar aynan shunday ishlatiladi.
 
 ISHLASH QOIDALARI
