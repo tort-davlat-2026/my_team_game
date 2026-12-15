@@ -52,6 +52,8 @@ export const MAP_TILES = MAP_CONFIG.mapTiles;
 export const MAP_PX = MAP_TILES * TILE_SIZE;
 /** Davlat zonasi (baza hududi) burchakda BASE_SIZE×BASE_SIZE plitka (standart 24). Mahalliy koordinata 0..BASE_SIZE−1. */
 export const BASE_SIZE = MAP_CONFIG.zoneSize;
+/** Zona xarita burchagidan shuncha plitka ichkarida (ikkala tomondan). O'qituvchi belgilaydi. */
+export const ZONE_OFFSET = MAP_CONFIG.zoneOffset;
 
 /** Plitka turlari (grid.terrain qiymatlari). */
 export const TERRAIN = Object.freeze({
@@ -66,6 +68,12 @@ export const MAPGEN = Object.freeze({
   FOREST_CLUSTERS_PER_QUADRANT: MAP_CONFIG.forestClusters, // har chorakda o'rmon bo'laklari soni
   FOREST_CLUSTER_MIN: MAP_CONFIG.forestClusterMin, // bitta bo'lakdagi eng kam plitka
   FOREST_CLUSTER_MAX: MAP_CONFIG.forestClusterMax, // bitta bo'lakdagi eng ko'p plitka
+  PONDS_PER_QUADRANT: MAP_CONFIG.ponds, // har chorakda mayda ko'llar
+  POND_RADIUS_MIN: MAP_CONFIG.pondRadiusMin, // mayda ko'l radiusi (plitka)
+  POND_RADIUS_MAX: MAP_CONFIG.pondRadiusMax,
+  POND_PLACE_TRIES: 100, // bitta mayda ko'l uchun joy qidirish urinishlari
+  TREES_PER_QUADRANT: MAP_CONFIG.trees, // har chorakda yakka daraxtlar
+  TREE_PLACE_TRIES_FACTOR: 4, // yakka daraxt uchun urinishlar = soni × shu
   BASE_CLEAR_MARGIN: MAP_CONFIG.zoneClearMargin, // zona atrofida o'rmonsiz chiziq (plitka)
   WELLS_PER_QUADRANT: MAP_CONFIG.wellsPerQuadrant, // har chorakda quduqlar (jami ×4)
   WELL_CLEAR_RADIUS: 2, // quduq atrofi bo'sh (plitka)
@@ -75,6 +83,20 @@ export const MAPGEN = Object.freeze({
   WELL_PLACE_TRIES: 300, // bitta quduq uchun joy qidirish urinishlari
   CENTER_CORRIDOR: MAP_CONFIG.centerCorridor, // xarita o'rta chiziqlari bo'ylab o'rmonsiz yo'lak (plitka)
   MAX_ATTEMPTS: 30, // yaroqli xarita chiqmasa, qayta urinishlar soni
+});
+
+/**
+ * Tuman (fog of war). Har davlat faqat o'z birlik va binolari ko'rgan plitkalarni ko'radi.
+ * Ko'rish radiusi plitkada: birlik — range + UNIT_SIGHT_BONUS (kamida UNIT_SIGHT_MIN), bino — BUILDING_SIGHT.
+ */
+export const FOG = Object.freeze({
+  ENABLED: MAP_CONFIG.fogOfWar, // o'qituvchi xarita.js da yoqadi/o'chiradi
+  UNIT_SIGHT_BONUS: 2,
+  UNIT_SIGHT_MIN: 6,
+  BUILDING_SIGHT: Object.freeze({ hq: 9, barracks: 5, factory: 5, tower: 8, wall: 2 }),
+  HIDDEN: 0, // hali ko'rilmagan
+  EXPLORED: 1, // ilgari ko'rilgan, hozir ko'rinmaydi (relyef va quduqlar ko'rinadi, dushman yo'q)
+  VISIBLE: 2, // hozir ko'rinadi
 });
 
 /** Jami neft quduqlari. */
@@ -243,6 +265,28 @@ export const VIEW = Object.freeze({
   PAN_SPEED: 900, // kamera tezligi, px/soniya (zoom 1 da)
   EDGE_SCROLL_MARGIN: 12, // ekran chetidan necha px ichida kamera suriladi
   RESULT_DELAY_MS: 1500, // o'yin tugagach natija sahnasigacha kutish
+});
+
+/** Tuman va bulutlar ko'rinishi (FogRenderer, CloudRenderer). */
+export const SKY = Object.freeze({
+  FOG_COLOR: 0x070a10, // tuman rangi
+  FOG_HIDDEN_ALPHA: 1, // hali ko'rilmagan joy — butunlay qora
+  FOG_EXPLORED_ALPHA: 0.55, // ilgari ko'rilgan joy — qorong'i
+  CLOUD_COUNT: MAP_CONFIG.clouds, // bulutlar soni (o'qituvchi xarita.js da)
+  CLOUD_SPEED_MIN: 6, // bulut tezligi, px/soniya
+  CLOUD_SPEED_MAX: 16,
+  CLOUD_WIND_X: 1, // shamol yo'nalishi (birlik vektor emas, nisbat)
+  CLOUD_WIND_Y: 0.35,
+  CLOUD_PUFFS_MIN: 4, // bitta bulutdagi "paxta" doiralari
+  CLOUD_PUFFS_MAX: 8,
+  CLOUD_PUFF_RADIUS_MIN: 28, // px
+  CLOUD_PUFF_RADIUS_MAX: 64,
+  CLOUD_SPREAD: 90, // doiralar bulut markazidan qancha tarqaladi, px
+  CLOUD_ALPHA: 0.42,
+  CLOUD_COLOR: 0xf8fafc,
+  CLOUD_SHADOW_COLOR: 0x000000,
+  CLOUD_SHADOW_ALPHA: 0.13,
+  CLOUD_SHADOW_OFFSET: 70, // soya bulutdan pastga-o'ngga, px
 });
 
 /** Ranglar (hex son ko'rinishida, Phaser uchun). Davlat ranglari config.js da. */

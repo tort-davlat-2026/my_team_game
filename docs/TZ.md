@@ -33,8 +33,8 @@ O'yin har doim internetdagi saytda turadi va `main`ga har bir o'zgarish qo'shilg
 
 Quyidagi raqamlar hamma davlat uchun **asosiy qiymatlar**. Davlatlar ularni faqat Balans tizimi ruxsat bergan doirada o'zgartiradi. Raqamlar `src/sim/core/constants.js` faylida bir marta yoziladi va boshqa hech qayerda takrorlanmaydi.
 
-**Xarita:** standart 96×96 plitka (1 plitka 32 px), ya'ni 3072×3072 px, har davlat zonasi 24×24. Xarita 4 tomonga **simmetrik**.
-Xaritani (kattalik, zona o'lchami, ko'l, o'rmon, quduqlar) **o'qituvchi** `src/xarita/xarita.js` faylida istalgan payt o'zgartiradi; tekshirish: `npm run xarita`. Kodda 96 yoki 24 qotirib yozilmaydi.
+**Xarita:** hozir 128×128 plitka (1 plitka 32 px), ya'ni 4096×4096 px, har davlat zonasi 24×24, burchakdan 6 plitka ichkarida. Ko'llar, o'rmon, yakka daraxtlar, bulutlar. **Tuman** (Generals'dagidek): har davlat faqat o'z askari va binosi ko'rgan joyni ko'radi — dushman zonasini topish uchun razvedka kerak. Qoida hamma uchun bir xil. Xarita 4 tomonga **simmetrik**.
+Xaritani (kattalik, zona o'lchami va joyi, ko'l, o'rmon, daraxtlar, quduqlar, bulutlar, tuman) **o'qituvchi** `src/xarita/xarita.js` faylida istalgan payt o'zgartiradi; tekshirish: `npm run xarita`. Kodda 96 yoki 24 qotirib yozilmaydi.
 
 ```
 +---------------+---------------+

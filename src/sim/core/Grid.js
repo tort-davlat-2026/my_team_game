@@ -1,5 +1,5 @@
 // Grid.js — plitkalar to'ri: relyef, bandlik, koordinata o'girish (egasi: Savron).
-import { MAP_TILES, TILE_SIZE, BASE_SIZE, TERRAIN, CORNERS } from './constants.js';
+import { MAP_TILES, TILE_SIZE, BASE_SIZE, ZONE_OFFSET, TERRAIN, CORNERS } from './constants.js';
 
 export class Grid {
   /**
@@ -108,28 +108,31 @@ export class Grid {
     return { x: (tx + 0.5) * TILE_SIZE, y: (ty + 0.5) * TILE_SIZE };
   }
 
-  /** Davlat bazasi hududining chap-yuqori plitkasi. */
+  /** Davlat bazasi hududining (zonasining) chap-yuqori plitkasi. Zona burchakdan ZONE_OFFSET ichkarida. */
   baseOrigin(owner) {
     const c = CORNERS[owner];
     if (!c) throw new Error(`Noma'lum davlat: ${owner}`);
-    return { tx: c.flipX ? this.width - BASE_SIZE : 0, ty: c.flipY ? this.height - BASE_SIZE : 0 };
+    return {
+      tx: c.flipX ? this.width - ZONE_OFFSET - BASE_SIZE : ZONE_OFFSET,
+      ty: c.flipY ? this.height - ZONE_OFFSET - BASE_SIZE : ZONE_OFFSET,
+    };
   }
 
-  /** Plitka shu davlatning 24×24 baza hududidami. */
+  /** Plitka shu davlatning baza hududidami (BASE_SIZE×BASE_SIZE). */
   isInBaseArea(owner, tx, ty) {
     const o = this.baseOrigin(owner);
     return tx >= o.tx && ty >= o.ty && tx < o.tx + BASE_SIZE && ty < o.ty + BASE_SIZE;
   }
 
   /**
-   * Bazaning mahalliy koordinatasini (0..23, chap-yuqori burchak uchun) xarita koordinatasiga o'giradi.
+   * Bazaning mahalliy koordinatasini (0..BASE_SIZE−1, chap-yuqori burchak uchun) xarita koordinatasiga o'giradi.
    * w,h — bino o'lchami: aks ettirilganda bino chap-yuqori burchagi to'g'ri joyga tushishi uchun.
    */
   localToMap(owner, lx, ly, w = 1, h = 1) {
     const c = CORNERS[owner];
     if (!c) throw new Error(`Noma'lum davlat: ${owner}`);
-    const tx = c.flipX ? this.width - lx - w : lx;
-    const ty = c.flipY ? this.height - ly - h : ly;
+    const tx = c.flipX ? this.width - ZONE_OFFSET - lx - w : ZONE_OFFSET + lx;
+    const ty = c.flipY ? this.height - ZONE_OFFSET - ly - h : ZONE_OFFSET + ly;
     return { tx, ty };
   }
 }
