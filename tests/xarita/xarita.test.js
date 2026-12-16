@@ -11,7 +11,7 @@ const SAMPLE = Object.freeze({
   ponds: 2, pondRadiusMin: 2, pondRadiusMax: 3,
   forestClusters: 9, forestClusterMin: 10, forestClusterMax: 26, trees: 20,
   centerCorridor: 2, wellsPerQuadrant: 2, wellMinDistFromZone: 8, wellMinDistBetween: 8,
-  clouds: 10, fogOfWar: true,
+  clouds: 10, fogOfWar: true, startExplored: false,
   // Generals uslubi o'chiq (eski xarita): tayyor baza, tepaliksiz, uy qudug'isiz, xarobasiz, zona chizig'i bor
   startWith: 'baza', plateau: false, cliffDistance: 5, cliffThickness: 2, ramps: 3, rampWidth: 4,
   homeWell: false, ruins: 0, zoneBorders: true,
@@ -55,6 +55,7 @@ describe("Xarita rejasi (xarita.js)", () => {
     expect(err({ pondRadiusMin: 5, pondRadiusMax: 2 })).toMatch(/pondRadiusMax/);
     expect(err({ wellsPerQuadrant: 1.5 })).toMatch(/butun son/);
     expect(err({ fogOfWar: 'ha' })).toMatch(/true yoki false/);
+    expect(err({ startExplored: 1 })).toMatch(/startExplored.*true yoki false/);
     expect(err({ plateau: 1 })).toMatch(/plateau.*true yoki false/);
     expect(err({ startWith: 'hammasi' })).toMatch(/startWith.*'shtab' yoki 'baza'/);
     expect(err({ ramps: 4 })).toMatch(/ramps/);

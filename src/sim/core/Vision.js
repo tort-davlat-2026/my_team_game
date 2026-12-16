@@ -21,7 +21,9 @@ export function initVision(world) {
   for (const id of Object.keys(world.countries)) {
     world.vision[id] = new Uint8Array(size);
     world.visionLit[id] = [];
-    revealHome(world, id);
+    // Xarita boshidan ochiq bo'lsa — hammasi "ilgari ko'rilgan", aks holda faqat o'z hududi
+    if (FOG.START_EXPLORED) world.vision[id].fill(FOG.EXPLORED);
+    else revealHome(world, id);
   }
   updateVision(world);
 }

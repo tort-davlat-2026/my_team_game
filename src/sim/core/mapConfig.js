@@ -28,7 +28,7 @@ export const MAP_CONFIG_LIMITS = Object.freeze({
 });
 
 /** Ha/yo'q sozlamalar (true/false). */
-export const MAP_CONFIG_FLAGS = Object.freeze(['fogOfWar', 'plateau', 'homeWell', 'zoneBorders']);
+export const MAP_CONFIG_FLAGS = Object.freeze(['fogOfWar', 'startExplored', 'plateau', 'homeWell', 'zoneBorders']);
 
 /** Tanlov sozlamalari: kalit → ruxsat etilgan qiymatlar. */
 export const MAP_CONFIG_CHOICES = Object.freeze({ startWith: Object.freeze(['shtab', 'baza']) });

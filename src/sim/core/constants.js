@@ -109,6 +109,7 @@ export const MAPGEN = Object.freeze({
  */
 export const FOG = Object.freeze({
   ENABLED: MAP_CONFIG.fogOfWar, // o'qituvchi xarita.js da yoqadi/o'chiradi
+  START_EXPLORED: MAP_CONFIG.startExplored, // true — butun xarita boshidan EXPLORED (qonun 05, 9-band)
   UNIT_SIGHT_BONUS: 2,
   UNIT_SIGHT_MIN: 6,
   BUILDING_SIGHT: Object.freeze({ hq: 9, barracks: 5, factory: 5, tower: 8, wall: 2 }),

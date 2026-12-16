@@ -153,7 +153,7 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   faqat o'zini ochadi; (5) xarita boshidan `EXPLORED` (o'qituvchi `xarita.js` da `startExplored`);
   (6) yengilgan davlatga hamma ochiq.
 - **Boshlang'ich qiymat:** `LINGER_SECONDS` 5; `CLEAR_FACTOR` 1,5 (xaritamiz Generals'dan kichik, 2 juda keng).
-- **Holat:** 🟡 3 holat ✅; (5) ⏳ Q1 (o'qituvchi); (1), (2), (4), (6) ⏳ Q2; (3) ⏳ Q3.
+- **Holat:** 🟡 3 holat va (5) ✅; (1), (2), (4), (6) ⏳ Q2; (3) ⏳ Q3.
 
 ### 13-band. Radar (minimap)
 - **Generals'da:** radar o'z-o'zidan berilmaydi: bir fraksiyada shtab bilan bepul, boshqasida shtabda yaxshilash

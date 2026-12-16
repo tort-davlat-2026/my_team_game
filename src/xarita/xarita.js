@@ -39,8 +39,8 @@ export default {
   cliffThickness: 2,
   // Kirish yo'llari: 1 — faqat markaz tomonga (diagonal), 2 — ikki qo'shni tomonga, 3 — hammasi.
   ramps: 3,
-  // Kirish yo'li kengligi (plitka). 3..8.
-  rampWidth: 4,
+  // Kirish yo'li kengligi (plitka). 3..8. Generals: kirish 5 tank uzunligidan tor bo'lmasin (qonun 05, 4-band).
+  rampWidth: 5,
 
   // Uy qudug'i: har zona yonida (tepalik ichida) o'z quduqi, boshidan shu davlatniki.
   homeWell: true,
@@ -83,4 +83,9 @@ export default {
   // Tuman (Generals'dagidek): true — har davlat faqat o'z askarlari va binolari ko'rgan joyni ko'radi,
   // hali borilmagan joy qora. false — hamma hamma narsani ko'radi.
   fogOfWar: true,
+
+  // Xarita boshidan ochiq (Generals'ning onlayn o'yinidagidek, qonun 05, 9-band): true — butun xarita relyefi
+  // boshidan "ilgari ko'rilgan" (qorong'i), dushman esa faqat ko'rib turganda ko'rinadi.
+  // false — faqat o'z hududi ma'lum, qolgani qora (razvedka bilan ochiladi).
+  startExplored: true,
 };
