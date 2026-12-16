@@ -5,8 +5,8 @@ import { Simulation } from '../../src/sim/core/Simulation.js';
 import { EVENTS } from '../../src/sim/core/Events.js';
 import { COMMANDS, REJECT } from '../../src/sim/core/Commands.js';
 import { createUnit } from '../../src/sim/units/Unit.js';
-import { FOG, TILE_SIZE, COUNTRY_IDS } from '../../src/sim/core/constants.js';
-import { updateVision, isVisibleTo, tileExploredBy, sightOf } from '../../src/sim/core/Vision.js';
+import { FOG, TILE_SIZE, COUNTRY_IDS, BASE_SIZE } from '../../src/sim/core/constants.js';
+import { updateVision, isVisibleTo, tileExploredBy, tileVisibleTo, sightOf } from '../../src/sim/core/Vision.js';
 
 const hqOf = (sim, id) => [...sim.world.entities.values()].find((e) => e.type === 'hq' && e.owner === id);
 const describeFog = FOG.ENABLED ? describe : describe.skip;
@@ -19,6 +19,24 @@ describeFog('Tuman (xarita.js: fogOfWar: true)', () => {
         expect(isVisibleTo(sim.world, me, hqOf(sim, other))).toBe(me === other);
       }
     }
+  });
+
+  it("boshida o'z hududi (zona burchaklari) ma'lum, dushman hududi — yo'q; o'z qudug'i atrofi ko'rinadi", () => {
+    const sim = new Simulation({ seed: 2 });
+    const g = sim.world.grid;
+    for (const me of COUNTRY_IDS) {
+      for (const other of COUNTRY_IDS) {
+        const o = g.baseOrigin(other);
+        // Zonaning ikki qarama-qarshi burchagi
+        for (const [x, y] of [[o.tx, o.ty], [o.tx + BASE_SIZE - 1, o.ty + BASE_SIZE - 1]]) {
+          expect(tileExploredBy(sim.world, me, x, y)).toBe(me === other);
+        }
+      }
+    }
+    sim.world.wells[0].owner = 'britain';
+    sim.step();
+    const w = sim.world.wells[0];
+    expect(tileVisibleTo(sim.world, 'britain', w.tx, w.ty)).toBe(true);
   });
 
   it("getView dushmanning tumandagi birlik va binolarini ko'rsatmaydi", () => {

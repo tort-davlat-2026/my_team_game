@@ -20,7 +20,8 @@ export class World {
     this.rng = new Rng(seed);
     this.grid = new Grid(map.terrain);
     /** Quduqlar: owner — egasi (null — hech kimniki), capture* — egallash jarayoni (economy yuritadi). */
-    this.wells = map.wells.map((w) => ({ id: w.id, tx: w.tx, ty: w.ty, owner: null, captureOwner: null, captureProgress: 0 }));
+    // home — uy qudug'i bo'lsa, shu davlat ID'si (boshidan uniki), aks holda null
+    this.wells = map.wells.map((w) => ({ id: w.id, tx: w.tx, ty: w.ty, home: w.home ?? null, owner: null, captureOwner: null, captureProgress: 0 }));
     /** @type {Map<number, object>} Barcha birlik va binolar, id → entity. Qo'shilish tartibi = aylanish tartibi. */
     this.entities = new Map();
     /** Uchayotgan o'qlar (units/Projectile.js yuritadi). */

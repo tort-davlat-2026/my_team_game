@@ -2,7 +2,7 @@
 // Har davlat uchun plitkalar massivi: FOG.HIDDEN (hali ko'rilmagan), FOG.EXPLORED (ilgari ko'rilgan),
 // FOG.VISIBLE (hozir o'z birlik/binolari ko'rib turibdi). Qoida hamma davlat uchun bir xil.
 // FOG.ENABLED = false bo'lsa (xarita.js: fogOfWar: false) — hamma hamma narsani ko'radi.
-import { FOG, TILE_SIZE } from './constants.js';
+import { FOG, TILE_SIZE, BASE_SIZE, MAPGEN } from './constants.js';
 
 /**
  * Dunyoga tuman massivlarini qo'shadi. Simulation konstruktori chaqiradi.
@@ -21,8 +21,49 @@ export function initVision(world) {
   for (const id of Object.keys(world.countries)) {
     world.vision[id] = new Uint8Array(size);
     world.visionLit[id] = [];
+    revealHome(world, id);
   }
   updateVision(world);
+}
+
+/**
+ * O'yin boshida o'z hududi (zona va tepalik — qoyasi bilan) "ilgari ko'rilgan" bo'ladi:
+ * Generals'dagidek o'yinchi o'z bazasi joyini biladi, lekin u yerdagi dushmanni faqat ko'rib turganda ko'radi.
+ */
+function revealHome(world, id) {
+  const map = world.vision[id];
+  const { width, height } = world.grid;
+  const o = world.grid.baseOrigin(id);
+  const m = MAPGEN.PLATEAU ? MAPGEN.CLIFF_DISTANCE + MAPGEN.CLIFF_THICKNESS : MAPGEN.BASE_CLEAR_MARGIN;
+  for (let ty = Math.max(0, o.ty - m); ty <= Math.min(height - 1, o.ty + BASE_SIZE - 1 + m); ty++) {
+    for (let tx = Math.max(0, o.tx - m); tx <= Math.min(width - 1, o.tx + BASE_SIZE - 1 + m); tx++) {
+      map[ty * width + tx] = FOG.EXPLORED;
+    }
+  }
+}
+
+/** Doira ichidagi plitkalarni shu davlat uchun "hozir ko'rinadi" qiladi (cx, cy, rr — plitkada). */
+function light(world, owner, cx, cy, rr) {
+  const map = world.vision[owner];
+  const lit = world.visionLit[owner];
+  const { width, height } = world.grid;
+  const x0 = Math.max(0, Math.floor(cx - rr));
+  const x1 = Math.min(width - 1, Math.floor(cx + rr));
+  const y0 = Math.max(0, Math.floor(cy - rr));
+  const y1 = Math.min(height - 1, Math.floor(cy + rr));
+  const rr2 = rr * rr;
+  for (let ty = y0; ty <= y1; ty++) {
+    const dy = ty + 0.5 - cy;
+    for (let tx = x0; tx <= x1; tx++) {
+      const dx = tx + 0.5 - cx;
+      if (dx * dx + dy * dy > rr2) continue;
+      const i = ty * width + tx;
+      if (map[i] !== FOG.VISIBLE) {
+        map[i] = FOG.VISIBLE;
+        lit.push(i);
+      }
+    }
+  }
 }
 
 /** Entity'ning ko'rish radiusi, plitkada. */
@@ -32,43 +73,27 @@ export function sightOf(entity) {
 }
 
 /**
- * Har tik oxirida: "hozir ko'rinadi" → "ilgari ko'rilgan", keyin har birlik va bino atrofini "ko'rinadi" qiladi.
+ * Har tik oxirida: "hozir ko'rinadi" → "ilgari ko'rilgan", keyin har birlik, bino va o'z qudug'i atrofini "ko'rinadi" qiladi.
  */
 export function updateVision(world) {
   if (!world.vision) return;
-  const { width, height } = world.grid;
   for (const [id, lit] of Object.entries(world.visionLit)) {
     const map = world.vision[id];
     for (const i of lit) map[i] = FOG.EXPLORED;
     lit.length = 0;
   }
   for (const e of world.entities.values()) {
-    const map = world.vision[e.owner];
-    if (!map || e.hp <= 0) continue;
-    const lit = world.visionLit[e.owner];
+    if (!world.vision[e.owner] || e.hp <= 0) continue;
     const r = sightOf(e);
     // Ko'rish markazi: birlik — o'zi, bino — markazi (bino chetidan ham ko'rsin deb radiusga yarim o'lcham qo'shiladi)
     const cx = e.x / TILE_SIZE;
     const cy = e.y / TILE_SIZE;
     const extra = e.kind === 'building' ? Math.max(e.w ?? 1, e.h ?? 1) / 2 : 0;
-    const rr = r + extra;
-    const x0 = Math.max(0, Math.floor(cx - rr));
-    const x1 = Math.min(width - 1, Math.floor(cx + rr));
-    const y0 = Math.max(0, Math.floor(cy - rr));
-    const y1 = Math.min(height - 1, Math.floor(cy + rr));
-    const rr2 = rr * rr;
-    for (let ty = y0; ty <= y1; ty++) {
-      const dy = ty + 0.5 - cy;
-      for (let tx = x0; tx <= x1; tx++) {
-        const dx = tx + 0.5 - cx;
-        if (dx * dx + dy * dy > rr2) continue;
-        const i = ty * width + tx;
-        if (map[i] !== FOG.VISIBLE) {
-          map[i] = FOG.VISIBLE;
-          lit.push(i);
-        }
-      }
-    }
+    light(world, e.owner, cx, cy, r + extra);
+  }
+  // O'z quduqlari atrofi ham ko'rinadi (uy qudug'i va egallangan quduqlar)
+  for (const w of world.wells) {
+    if (w.owner && world.vision[w.owner]) light(world, w.owner, w.tx + 0.5, w.ty + 0.5, FOG.WELL_SIGHT);
   }
 }
 

@@ -3,16 +3,17 @@
 //   npm run xarita -- 7     — urug' 7 bilan
 // Xaritani terminalda chizadi va har davlat bazasi o'z zonasiga sig'ishini tekshiradi.
 // Xato bo'lsa chiqish kodi 1.
-import { MAP_CONFIG, MAP_TILES, BASE_SIZE, TERRAIN, WELL_COUNT, BUILDING_STATS, COUNTRY_IDS } from '../src/sim/core/constants.js';
+import { MAP_CONFIG, MAP_TILES, BASE_SIZE, TERRAIN, WELL_COUNT, BUILDING_STATS, COUNTRY_IDS, START_WITH } from '../src/sim/core/constants.js';
 import { generateMap } from '../src/sim/core/MapGen.js';
 import { Grid } from '../src/sim/core/Grid.js';
 import { COUNTRIES } from '../src/countries/index.js';
 
 // Xaritadagi harflar
-const CHAR = { [TERRAIN.GRASS]: '.', [TERRAIN.WATER]: '~', [TERRAIN.FOREST]: 'T' };
+const CHAR = { [TERRAIN.GRASS]: '.', [TERRAIN.WATER]: '~', [TERRAIN.FOREST]: 'T', [TERRAIN.CLIFF]: '#', [TERRAIN.RUIN]: 'X' };
 const COUNTRY_CHAR = { usa: 'A', russia: 'R', britain: 'B', uzbekistan: 'O' };
 const ZONE_CHAR = ':';
 const WELL_CHAR = 'Q';
+const HOME_WELL_CHAR = 'q';
 
 const seed = Number(process.argv[2] ?? 1);
 const problems = [];
@@ -49,6 +50,7 @@ for (const id of COUNTRY_IDS) {
   ];
   for (const it of items) {
     const s = BUILDING_STATS[it.type];
+    const shown = START_WITH !== 'shtab' || it.type === 'hq'; // 'shtab' rejimida faqat shtab qo'yiladi
     if (!s) {
       problems.push(`${id}: noma'lum bino turi '${it.type}'`);
       continue;
@@ -59,20 +61,23 @@ for (const id of COUNTRY_IDS) {
     const { tx, ty } = grid.localToMap(id, it.lx, it.ly, s.w, s.h);
     for (let y = ty; y < ty + s.h; y++) {
       for (let x = tx; x < tx + s.w; x++) {
-        if (grid.inBounds(x, y)) rows[y][x] = COUNTRY_CHAR[id];
+        if (shown && grid.inBounds(x, y)) rows[y][x] = COUNTRY_CHAR[id];
       }
     }
   }
 }
-for (const w of map.wells) rows[w.ty][w.tx] = WELL_CHAR;
+for (const w of map.wells) rows[w.ty][w.tx] = w.home ? HOME_WELL_CHAR : WELL_CHAR;
 
 // 2) Chiqarish
 console.log(`Xarita rejasi (src/xarita/xarita.js), urug' ${seed}:`);
 console.log(`  ${MAP_TILES}×${MAP_TILES} plitka, zona ${BASE_SIZE}×${BASE_SIZE}, zona burchakdan ${MAP_CONFIG.zoneOffset} ichkarida, ` +
   `ko'l radiusi ${MAP_CONFIG.lakeRadius}, mayda ko'llar ${MAP_CONFIG.ponds}/chorak, ` +
   `o'rmon bo'laklari ${MAP_CONFIG.forestClusters}/chorak, daraxtlar ${MAP_CONFIG.trees}/chorak, quduqlar ${WELL_COUNT}, ` +
-  `bulutlar ${MAP_CONFIG.clouds}, tuman ${MAP_CONFIG.fogOfWar ? 'yoqilgan' : "o'chiq"}`);
-console.log(`  Belgilar: . o't   ~ ko'l   T o'rmon   Q quduq   ${ZONE_CHAR} zona   ` +
+  `bulutlar ${MAP_CONFIG.clouds}, tuman ${MAP_CONFIG.fogOfWar ? 'yoqilgan' : "o'chiq"}, ` +
+  `boshlanish: ${START_WITH === 'shtab' ? 'faqat shtab' : 'tayyor baza'}, ` +
+  `tepalik ${MAP_CONFIG.plateau ? `bor (${MAP_CONFIG.ramps} kirish)` : "yo'q"}, ` +
+  `uy qudug'i ${MAP_CONFIG.homeWell ? 'bor' : "yo'q"}, xarobalar ${MAP_CONFIG.ruins}/chorak`);
+console.log(`  Belgilar: . o't   ~ ko'l   T o'rmon   # qoya   X xaroba   Q quduq   q uy qudug'i   ${ZONE_CHAR} zona   ` +
   `A AQSh  R Rossiya  B Britaniya  O O'zbekiston (binolar)\n`);
 console.log(rows.map((r) => r.join('')).join('\n'));
 

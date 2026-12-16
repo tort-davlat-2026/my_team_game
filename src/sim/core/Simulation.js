@@ -1,7 +1,7 @@
 // Simulation.js — simulyatsiya sikli (egasi: Savron).
 // Har step() = 1 tik (100 ms o'yin vaqti). Tizimlar CONTRACTS.md dagi qat'iy tartibda chaqiriladi.
 import {
-  COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE,
+  COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE, START_WITH,
 } from './constants.js';
 import { World } from './World.js';
 import { generateMap } from './MapGen.js';
@@ -46,6 +46,8 @@ export class Simulation {
     for (const id of ids) {
       this.world.addCountry(id, countries[id].config, controllers[id] ?? null);
       this.loadBase(id, countries[id].base);
+      // Uy qudug'i boshidan shu davlatniki (Generals'dagi baza yonidagi resurs)
+      for (const w of this.world.wells) if (w.home === id) w.owner = id;
     }
     // 4) Tuman: boshlanishda har davlat faqat o'z zonasi atrofini ko'radi
     initVision(this.world);
@@ -69,6 +71,7 @@ export class Simulation {
 
   /**
    * base.js ni (mahalliy koordinata 0..23) davlat burchagiga aks ettirib joylaydi.
+   * START_WITH = 'shtab' (Generals'dagidek) bo'lsa — faqat shtab qo'yiladi, qolgan bazani o'yinchi o'zi quradi.
    * Joy band yoki xaritadan tashqari bo'lsa — xato (validator buni oldinroq ushlashi kerak).
    */
   loadBase(owner, base) {
@@ -81,8 +84,9 @@ export class Simulation {
       if (!b) throw new Error(`Baza '${owner}': ${type} (${lx},${ly}) joyi band yoki xaritadan tashqarida`);
       return b;
     };
-    for (const b of base.buildings) place(b.type, b.tx, b.ty);
-    for (const [lx, ly] of base.walls ?? []) place('wall', lx, ly);
+    const onlyHq = START_WITH === 'shtab';
+    for (const b of base.buildings) if (!onlyHq || b.type === 'hq') place(b.type, b.tx, b.ty);
+    if (!onlyHq) for (const [lx, ly] of base.walls ?? []) place('wall', lx, ly);
     this.world.countries[owner].decor = (base.decor ?? []).map((d) => {
       const w = d.w ?? 1;
       const h = d.h ?? 1;

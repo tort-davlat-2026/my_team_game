@@ -11,6 +11,7 @@ import { CameraControl } from './CameraControl.js';
 import { BuildingRenderer } from './BuildingRenderer.js';
 import { UnitRenderer } from './UnitRenderer.js';
 import { CloudRenderer } from './CloudRenderer.js';
+import { RelyefRenderer } from './RelyefRenderer.js';
 import { FogRenderer } from './FogRenderer.js';
 import { Selection } from './Selection.js';
 import { BuildMenu } from './BuildMenu.js';
@@ -88,6 +89,8 @@ export class GameScene extends Phaser.Scene {
 
     // 4) Modullar (tartib = chizish tartibi)
     this.mapRenderer = new MapRenderer(this, this.ctx);
+    // Xarita qismi (o'qituvchi): tepalik qoyasi va xarobalar, binolar ostida
+    this.relyefRenderer = new RelyefRenderer(this, this.ctx);
     this.buildingRenderer = new BuildingRenderer(this, this.ctx);
     this.unitRenderer = new UnitRenderer(this, this.ctx);
     // Xarita qismi (o'qituvchi): bulutlar birliklar ustida, tuman eng ustida
@@ -96,7 +99,7 @@ export class GameScene extends Phaser.Scene {
     this.cameraControl = new CameraControl(this, this.ctx);
     this.ctx.camera = this.cameraControl;
 
-    this.worldModules = [this.mapRenderer, this.buildingRenderer, this.unitRenderer, this.cloudRenderer, this.fogRenderer];
+    this.worldModules = [this.mapRenderer, this.relyefRenderer, this.buildingRenderer, this.unitRenderer, this.cloudRenderer, this.fogRenderer];
     this.uiModules = [];
     if (this.countryId) {
       this.selection = new Selection(this, this.ctx);

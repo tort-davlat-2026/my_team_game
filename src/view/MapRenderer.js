@@ -1,6 +1,6 @@
 // MapRenderer.js — xaritani chizish: plitkalar, ko'l, o'rmon, quduqlar, baza chegaralari, bezaklar (egasi: Savron).
 import {
-  MAP_TILES, TILE_SIZE, BASE_SIZE, TERRAIN, COLORS, WELL_CAPTURE_SECONDS, TICKS_PER_SECOND,
+  MAP_TILES, TILE_SIZE, BASE_SIZE, TERRAIN, COLORS, WELL_CAPTURE_SECONDS, TICKS_PER_SECOND, MAP_CONFIG,
 } from '../sim/core/constants.js';
 import { colorToNumber } from '../countries/index.js';
 
@@ -72,7 +72,8 @@ export class MapRenderer {
 
     this.staticG = scene.add.graphics();
     ctx.worldLayer.add(this.staticG);
-    this.drawBaseBorders(this.staticG);
+    // Zona chizig'i o'qituvchining xarita rejasiga bog'liq (Generals'dagidek — chiziqsiz)
+    if (MAP_CONFIG.zoneBorders) this.drawBaseBorders(this.staticG);
     this.drawDecor(this.staticG);
 
     this.wellsG = scene.add.graphics();
