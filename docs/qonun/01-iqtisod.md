@@ -83,7 +83,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
   Markaz qurilganda 1 ta bepul yig'uvchi.
 - **Boshlang'ich qiymat:** narx 150, jon 300, tezlik 1.3; `COLLECTOR_BOXES` 4 (80 pul), `BOX_LOAD_SECONDS` 0.5,
   `UNLOAD_SECONDS` 2 (yuk hajmi Generals'dagi o'rta fraksiyadek; vaqtlar — bizning tanlov, turnirda sozlanadi).
-- **Holat:** ✅ Q2 (`UNIT_STATS.collector`, `updateCollectors`; yaratish vaqti 8 s — bizning tanlov).
+- **Holat:** ✅ Q2 (`UNIT_STATS.collector`, `updateCollectors`; yaratish vaqti 8 s — o'qituvchi tasdiqlagan, 2026-12-16).
 
 ### 9-band. Ta'minot markazi
 - **Generals'da:** yig'uvchilar pul tushiradigan bino; 1 energiya yeydi; narxi zavodga yaqin (1 500–2 000). [T]

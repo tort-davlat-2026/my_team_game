@@ -9,7 +9,7 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 **Boshqalarga ta'siri:** @Hamma - o'yin endi Generals'dagidek boshlanadi: shtab + quruvchi, pul ta'minotdan. Zonangizda hech narsa kutilmaydi — `base.js` dagi bino talabi bo'lsa (zavod, minora) standart AI kerakli stansiya va markazni o'zi qo'shadi; xohlasangiz `base.js` boshiga `powerPlant` va `supplyCenter` qo'ying. O'z AI'ingiz bo'lsa: `view.me.power`, `view.supplies`, `REJECT.notUnlocked` va BUILD `builderId` ni hisobga oling (CONTRACTS §6, §8.2). `isInTerritory` va `BUILD_RADIUS` olib tashlandi.
 **Keyingi qadam:** Q2 davomi: g'alaba/statistika (03-10/11), tuman arvohi va radar (02-12/13), AI yo'llari (05-8), interfeys (04), AI to'lqinlari (06-4/9).
 **Davom ettirish uchun:** omborlar joyi hozir `MapGen` da (`MAPGEN.HOME_SUPPLY_*`, `EXPANSION_SUPPLY_OUT`, `CENTER_PILE_OUT`); o'qituvchi xohlasa `xarita.js` ga `homeSupply/expansionSupply/supplyPiles` sifatida ko'chiriladi.
-**To'siq / savol:** yig'uvchi yaratish vaqti (8 s) qonunda yo'q — bizning tanlov; o'qituvchi tasdiqlasin.
+**To'siq / savol:** yo'q. Yig'uvchi yaratish vaqti 8 s — o'qituvchi tasdiqladi (qonun 01, 8-band Holat).
 
 ## 2026-12-16 (tun, 5) · oqituvchi/korinish-oynash · PR (yangi, #51 ustiga)
 **Holat:** ko'rib chiqishda

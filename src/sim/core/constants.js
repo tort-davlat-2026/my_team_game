@@ -233,7 +233,7 @@ export const UNIT_STATS = Object.freeze({
   }),
   // Quruvchi (qonun 01, 2-band): shtabda chiqadi, binolarni quradi va ta'mirlaydi
   builder: Object.freeze({ cost: 250, hp: 250, damage: 0, range: 0, speed: 1.4, buildTime: 10, archetype: 'vehicle' }),
-  // Yig'uvchi (qonun 01, 8-band): ta'minot markazida chiqadi. buildTime qonunda yo'q — bizning tanlov (turnirda sozlanadi)
+  // Yig'uvchi (qonun 01, 8-band): ta'minot markazida chiqadi. buildTime 8 s — o'qituvchi tasdiqlagan (2026-12-16), turnirda sozlanadi
   collector: Object.freeze({ cost: 150, hp: 300, damage: 0, range: 0, speed: 1.3, buildTime: 8, archetype: 'vehicle' }),
 });
 
