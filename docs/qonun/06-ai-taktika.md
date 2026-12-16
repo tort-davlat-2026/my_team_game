@@ -1,6 +1,7 @@
 # 06 — AI tuzilishi va taktika
 
-Asosiy o'quvchi: Fozil (`src/sim/ai/AIController.js`, turnir); o'z `zona.js` → `createAI` ini yozadigan har kim.
+Yadroda: Claude (o'qituvchi sessiyasi) — raqamlar (`AI.*`) va standart AI. Zonada (har kim o'zi): o'z `zona.createAI` si
+— zona AI bermasa, standart AI o'ynaydi.
 Band shakli — [README](README.md).
 
 **Bobning g'oyasi (Generals'da):** skirmish AI ikki qatlam: (1) kichik "ijrochi" — baza shablonini quradi,

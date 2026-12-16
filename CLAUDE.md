@@ -79,7 +79,14 @@ O'YIN QONUNI (Generals uslubi) — `docs/qonun/`
   "Generals'da bu shunday ishlaydi, bizda shunday bo'ladi".
 - Qonunda yo'q yoki unga zid qoidani o'ylab topma. G'oya bo'lsa: "QONUN-TAKLIF: <nima> - <nega>" matnini yoz,
   o'quvchi uni Issue qilib ochadi (o'qituvchiga).
-- Qonunda bor, lekin `CONTRACTS.md` da hali yo'q narsa uchun kod yozma: avval kontrakt (Savronga SO'ROV).
+- **Hech kim hech kimni kutmaydi** (`docs/qonun/07-bosqichlar.md`). Umumiy qoidalar (pul, qurilish, energiya, jang,
+  tajriba, g'alaba, AI raqamlari) — **yadro**: ularni Claude markazda, o'qituvchi sessiyasida, kontrakt va testlar
+  bilan yozadi. O'quvchi bilan ishlayotgan Claude yadro qoidasini o'zgartirmaydi va uni kutmaydi: o'quvchi **o'z
+  zonasini** (`src/countries/<id>/`: baza tartibi, o'z AI'si, config, rasmlar) rivojlantiradi. Yadroda hali yo'q
+  mexanika — hozirgi qoida bilan ishlanadi; zona bermagan narsa — standart ishlaydi.
+- **Claude qonunni o'zi nazorat qiladi:** har sessiyada zona kodini qonun va kontraktga solishtir (qiyinlik bonus
+  bermaydi, raqam `constants.js` dan, boshqa davlat papkasidan import yo'q, `npm run validate` va testlar o'tadi).
+  Zid narsani yozma, o'quvchiga qonundagi bandini ko'rsat.
 - **Mexanika olinadi, ko'chirma qilinmaydi.** Asl o'yinning nomi, fraksiyalari va generallari, birlik va bino
   nomlari hamda ko'rinishi, rasm, ovoz, musiqa, tayyor xaritalari va ekran dizayni ishlatilmaydi. Nomlar,
   rasmlar, raqamlar va xarita o'zimizniki. O'quvchi "aynan o'shandek qil" desa ham, sababini tushuntir va

@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-16 (tun) · oqituvchi/qonun-mustaqil · PR (yangi, #44 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi tuzatishi: qonun o'quvchilarni bir-birini kutishga majbur qilmasin (kechagi zona qoidasi). Qonun 1.1: umumiy qoidalar — **yadro**, ularni Claude markazda (o'qituvchi sessiyasida, xaritadek) kontrakt va testlar bilan yozadi; har o'quvchi faqat **o'z zonasini** rivojlantiradi; zona bermasa standart ishlaydi; yadroda yo'q mexanika kutilmaydi; Claude qonunni o'zi nazorat qiladi. 07-bosqichlar qayta yozildi (har bosqich: "Yadroga" va "Zonada (har kim o'zi)" ustunlari), README, boblar sarlavhalari, CLAUDE.md, skill 11-bo'lim va X34. "Savron kontraktni yozadi → keyin hamma" zanjiri olib tashlandi; #46, #47 yopildi, #45 yangilandi.
+**Fayllar:** docs/qonun/{README,01-iqtisod,02-jang,03-texnologiya,04-interfeys,05-xarita,06-ai-taktika,07-bosqichlar}.md, CLAUDE.md, .claude/skills/jamoa-ishi/SKILL.md, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Hamma - hech kimni kutmang: har kuni o'z zonangiz (`src/countries/<id>/`: `base.js` tartibi, `zona.createAI`, `config.js`, rasmlar). Qonun mexanikasi yadroga kirgach zonangizni unga moslaysiz. @Savron - Q2 kontraktini yozish sizdan so'ralmaydi (#47 yopildi). @Fozil - #46 yopildi: o'z zonangiz AI'si qonunga amal qilsin, standart AI yadroda.
+**Keyingi qadam:** #17 → #44 → shu PR merge; keyin yadroda Q1 qoldiqlari (qurish/ishlab chiqarish, standart AI qoidalari).
+**Davom ettirish uchun:** yadro bosqichi — 07-bosqichlar.md jadvali bo'yicha bitta PR (kod + constants + CONTRACTS + test).
+**To'siq / savol:** o'quvchilarning TZ'dagi yadro modullari (iqtisod, birliklar, AI, interfeys) rasman kimda qoladi — o'qituvchi qarori.
+**O'rgandim:** Qonun qanchalik to'g'ri bo'lmasin, "kim kimni kutadi" zanjiri jamoani to'xtatadi: umumiy qism bitta joyda, shaxsiy qism har kimda.
+
 ## 2026-12-16 (kech) · oqituvchi/q1-xarita · PR (yangi, #42 ustiga)
 **Holat:** ko'rib chiqishda
 **Qildim:** Qonunning Q1 xarita qismi (05-xarita, 4- va 9-band). (1) `xarita.js`: `startExplored: true` — Generals'ning onlayn o'yinidagidek butun xarita boshidan "ilgari ko'rilgan" (relyef ma'lum, dushman faqat ko'rilganda); `mapConfig.js` tekshiradi, `FOG.START_EXPLORED`, `Vision.initVision` hamma plitkani `EXPLORED` qiladi (o'chiq bo'lsa eskicha — faqat o'z hududi). (2) `rampWidth` 4 → 5 (kirish 5 tank uzunligidan tor emas). CONTRACTS §5.2, §5.3 va o'zgarishlar ro'yxati; `npm run xarita` yangi sozlamani ko'rsatadi; qonundagi holat ✅. 145 test (yangi: startExplored true/false, noto'g'ri qiymat), lint, validate, turnir, build, xarita.

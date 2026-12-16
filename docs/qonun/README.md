@@ -1,12 +1,14 @@
 # O'yin qonuni — "To'rt davlat" (Generals uslubi)
 
-Muallif: o'qituvchi Mashrab · versiya 1.0 · 2026-12-16
+Muallif: o'qituvchi Mashrab · versiya 1.1 · 2026-12-16
 
 Bu papka o'yinning **yagona qoidalar kitobi**. U Command & Conquer: Generals (2003) va Zero Hour (2003) o'yin
 tizimlari **qanday ishlashini** o'rganib tuzilgan. Maqsad — o'rganish: jamoa shu mexanikalarni o'zi noldan quradi.
 Qonun 4 o'quvchi va o'qituvchining Claude'i uchun **bir xil**. O'yin qoidasi bo'yicha `docs/TZ.md` bilan zid
-kelsa, qonun to'g'ri hisoblanadi (CLAUDE.md). Kod esa doim `CONTRACTS.md` bo'yicha yoziladi: qonundagi yangi
-qoida avval kontraktga kiradi (Savron), keyin kodga.
+kelsa, qonun to'g'ri hisoblanadi (CLAUDE.md). **Hech kim hech kimni kutmaydi:** umumiy qoidalar — **yadro**, ularni Claude markazda (o'qituvchi sessiyasida, xaritani
+yozgandek) kontrakt va testlar bilan birga yozadi; har o'quvchi faqat **o'z zonasini** (`src/countries/<id>/`)
+rivojlantiradi va har sessiyada Claude'i zonani qonunga solishtiradi. Zona bermasa — standart ishlaydi
+([07-bosqichlar.md](07-bosqichlar.md)).
 
 Hamma raqam va faktlar tekshirilgan manbalardan olingan: EA'ning ochiq manba kodi (GPL, 2025), o'yinning asl
 ma'lumot fayllari (INI), rasmiy qo'llanma va rasmiy strategiya kitobi. Manbalar va ishonch darajasi — [08-manbalar.md](08-manbalar.md).
@@ -17,15 +19,15 @@ ma'lumot fayllari (INI), rasmiy qo'llanma va rasmiy strategiya kitobi. Manbalar 
 
 `README.md` (shu fayl) — **hamma, har sessiyada**. Boblar — o'z ishini boshlashdan oldin.
 
-| Bob | Mavzu | Asosiy o'quvchi |
+| Bob | Mavzu | O'z zonangizda nima uchun kerak |
 | --- | --- | --- |
-| [01-iqtisod.md](01-iqtisod.md) | Quruvchi, qurilish, ta'minot, quduqlar, energiya, ishlab chiqarish, sotish va ta'mir | Iqtisod moduli egasi (Salohiddin; hozir Savron davom ettiryapti, Issue #28) |
-| [02-jang.md](02-jang.md) | Birlik turlari, zarar va zirh, tajriba, holat, ezish, panalash, ko'rinmaslik, tuman | Sardor |
-| [03-texnologiya.md](03-texnologiya.md) | Bino daraxti, yaxshilashlar, general unvoni va kuchlari, strategik qurol, g'alaba | Iqtisod moduli egasi; Savron (yadro, kontrakt) |
-| [04-interfeys.md](04-interfeys.md) | Boshqaruv, ekran, belgilar, xabarlar, ko'rinish qoidalari | Fozil; Sardor (Selection, UnitRenderer); BuildMenu/BuildingRenderer egasi; Savron (kamera, xarita) |
-| [05-xarita.md](05-xarita.md) | Xarita qurish qoidalari | O'qituvchi |
-| [06-ai-taktika.md](06-ai-taktika.md) | AI tuzilishi va taktika qoidalari | Fozil; o'z `zona.js` AI'sini yozadigan har kim |
-| [07-bosqichlar.md](07-bosqichlar.md) | Qaysi qoida qachon va kim tomonidan qo'shiladi | Hamma |
+| [01-iqtisod.md](01-iqtisod.md) | Quruvchi, qurilish, ta'minot, quduqlar, energiya, ishlab chiqarish, sotish va ta'mir | Hamma: `base.js` qurish tartibi, AI iqtisodi (quduq, yig'uvchi, pul sarflash) |
+| [02-jang.md](02-jang.md) | Birlik turlari, zarar va zirh, tajriba, holat, ezish, panalash, ko'rinmaslik, tuman | Hamma: maxsus birlik (`special.js`), AI jangi |
+| [03-texnologiya.md](03-texnologiya.md) | Bino daraxti, yaxshilashlar, general unvoni va kuchlari, strategik qurol, g'alaba | Hamma: `config.js` (qobiliyat, Q4 dan kuch tartibi va strategik qurol), baza tartibi |
+| [04-interfeys.md](04-interfeys.md) | Boshqaruv, ekran, belgilar, xabarlar, ko'rinish qoidalari | Zona rasmlari (`drawBuilding`, `drawUnit`) va interfeys bilan ishlaganda |
+| [05-xarita.md](05-xarita.md) | Xarita qurish qoidalari | O'qituvchi yozadi; hamma: bazangiz xaritaga qanday tayanadi |
+| [06-ai-taktika.md](06-ai-taktika.md) | AI tuzilishi va taktika qoidalari | Hamma: o'z `zona.createAI` si |
+| [07-bosqichlar.md](07-bosqichlar.md) | Qaysi qoida qachon; yadro va zona; hech kim kutmaydi | Hamma |
 | [08-manbalar.md](08-manbalar.md) | Manbalar, tekshirilgan raqamlar, ishonch darajasi | Raqam yoki qoidaga shubha bo'lganda |
 
 ---
@@ -129,4 +131,5 @@ Javob kelguncha amaldagi qonun bo'yicha ishlanadi.
 
 | Versiya | Sana | Nima |
 | --- | --- | --- |
+| 1.1 | 2026-12-16 | Mustaqillik: umumiy qoidalar yadroda (Claude markazda yozadi), o'quvchilar faqat o'z zonasida, hech kim kutmaydi (07) |
 | 1.0 | 2026-12-16 | Birinchi to'liq versiya: 8 bob, 5 bosqich (Q1–Q5), manbalar |

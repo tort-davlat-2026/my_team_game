@@ -1,6 +1,6 @@
 # 01 — Iqtisod: quruvchi, qurilish, ta'minot, quduqlar, energiya, ishlab chiqarish
 
-Asosiy o'quvchi: iqtisod moduli egasi (`src/sim/economy/`, `BuildMenu`, `BuildingRenderer`). Band shakli va
+Yadroda: Claude (o'qituvchi sessiyasi). Zonada (har kim o'zi): `base.js` qurish tartibi, AI iqtisodi. Band shakli va
 belgilar — [README](README.md), 3-bo'lim. Bosqichlar (Q1–Q5) — [07-bosqichlar.md](07-bosqichlar.md).
 
 **Bobning g'oyasi (Generals'da):** pul xaritada yotadi va tugaydi; uni yig'ish uchun mashina va bino kerak; bino
@@ -23,7 +23,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
 - **Bizda:** bitta quruvchi turi — `builder`, texnika (`vehicle`), **shtabda** chiqariladi, qurolsiz, tajriba olmaydi
   (02, 5-band), ta'minot yig'maydi. Hamma davlatda bir xil (balans modifierlari unga tegmaydi).
 - **Boshlang'ich qiymat:** narx 250, jon 250, tezlik 1.4 plitka/s, tayyorlanish 10 s (Generals ÷ 4; jon va tezlik — bizning tanlov).
-- **Holat:** ⏳ Q2 (kontrakt: yangi birlik turi, Savron; `Unit.js` — Sardor; `queueUnit` — iqtisod egasi).
+- **Holat:** ⏳ Q2 (yadro).
 
 ### 3-band. Bino qayerga qo'yiladi
 - **Generals'da:** **qurilish radiusi yo'q.** Quruvchi binoni xaritaning istalgan joyiga qo'yadi, agar: joy
@@ -36,7 +36,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
 - **Farq:** burish yo'q — top-down 2D'da shart emas.
 - **Boshlang'ich qiymat:** `SUPPLY_CENTER_GAP` = 3 plitka.
 - **Holat:** hozir `BUILD_RADIUS` (10 plitka) amal qiladi ✅; radiussiz qoida ⏳ Q2 (quruvchi bilan birga).
-  Rad sabablari kontraktga: `notExplored`, `noPath` (Savron).
+  Rad sabablari kontraktga: `notExplored`, `noPath`.
 
 ### 4-band. Narx qachon olinadi
 - **Generals'da:** **har doim oldindan va to'liq.** Bino — joylanganda; birlik va yaxshilash — navbatga qo'yilganda
@@ -60,7 +60,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
 - **Generals'da:** tugallanmagan binoni bekor qilsa pul **100%** qaytadi (ma'lumot faylida 50% yozilgan, lekin kod
   uni o'qimaydi — amalda 100%). [T]
 - **Bizda:** qurilayotgan bino uchun SELL/CANCEL → 100% qaytadi, bino o'chadi.
-- **Holat:** ⏳ Q2 (buyruq kontraktga — Savron).
+- **Holat:** ⏳ Q2 (yadro).
 
 ### 7-band. Ta'minot ombori (asosiy pul manbai)
 - **Generals'da:** pul xaritadagi omborlarda "quti" ko'rinishida turadi, **1 quti = 75**. Katta ombor 400 quti
@@ -70,7 +70,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
   o'tib bo'lmaydi). Bir vaqtda bitta yig'uvchi yuklaydi, qolganlari navbat kutadi. `boxes = 0` — tugagan (uyum
   yo'qoladi, katta ombor qoladi).
 - **Boshlang'ich qiymat:** quti 20; katta ombor 400 quti (8 000), uyum 150 (3 000), kichik uyum 50 (1 000).
-- **Holat:** ⏳ Q2 (xarita — o'qituvchi, 05-xarita 3-band; kontrakt — Savron).
+- **Holat:** ⏳ Q2 (xarita — 05-xarita 3-band; yadro).
 
 ### 8-band. Yig'uvchi
 - **Generals'da:** yig'uvchi omborga boradi, qutilarni **bittadan** (har biriga vaqt) yuklaydi, eng yaqin o'z
