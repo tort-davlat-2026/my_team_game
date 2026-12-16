@@ -62,7 +62,7 @@ Faqat `src/countries/russia/` dagi 3 faylni yozasan (`_template` dan boshla). Ba
 
 **config.js**
 - name: `'Rossiya'`. colors: primary `'#ef4444'`, secondary `'#7f1d1d'`. emblem: `'shield'`.
-- modifiers (8 ball ichida): piyoda arzonroq va tezroq tayyorlanadi, artilleriya masofasi uzoqroq, tank joni kamroq. Jadval bilan ko'rsat.
+- modifiers (8 ball ichida): piyoda arzonroq (bir xil pulga ko'proq askar; `buildTime` modifier emas, faqat `BALANCE.MODIFIABLE_STATS` dagi ko'rsatkichlar), artilleriya masofasi uzoqroq, tank joni kamroq. Jadval bilan ko'rsat.
 - special: "Raketa qurilmasi" — `'vehicle'`, zavodda. Juda uzoq masofa, zarbada 3 kichik snaryad (har biri 1 plitka splash), sekin, jon kam. Kuchi ≤ tank × 1.6.
 - ability: `'freeze'`, radius 4, sekinlash 50%, 8 s.
 - aiPersonality: aggression 0.7, expandPriority 0.6, preferredUnits `['infantry','artillery','special']`, attackWhenArmyValue 1000.

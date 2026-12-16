@@ -61,6 +61,16 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 **Davom ettirish uchun:** xaritani o'zgartirish - `src/xarita/xarita.js`, keyin `npm run xarita` va `npm test`.
 **To'siq / savol:** -
 **O'rgandim:** Mustaqillik uchun har modul "bermasa - standart" qoidasi bilan ishlashi kerak: shunda hech kim boshqasini kutmaydi.
+## 2026-12-14 · oqituvchi/tz-rossiya-piyoda · PR (yangi)
+**Holat:** tugadi (review kutyapti)
+**Qildim:** PR #3 (Fozil, CI va deploy) va PR #12 (qo'riqchi testlari, SKILL-TAKLIF #10 yopildi) merge qilindi. PR #6 (Savron, kontrakt v1.2) yangi main bilan alohida papkada tekshirildi: lint toza, 101/101 test, build OK, `src/sim/` da taqiqlangan API yo'q. Shundan keyin tasdiqlandi (Approve). Issue #16 ga javob berildi: `buildTime` modifier bo'lmaydi, Sardorning "piyoda narxi −20%" yechimi qabul qilindi. `docs/tz/sardor.md` matni shunga moslandi.
+**Fayllar:** docs/tz/sardor.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** @Savron - PR #6 da `PROGRESS.md` conflict'i bor (PR #3 tufayli): `git merge origin/main`, ikkala qatorni qoldiring, push qiling; yangi CI shu PR'da birinchi marta ishlaydi. @Sardor - Rossiya rejangiz (8 ball) tasdiqlandi, SO'ROV kerak emas. @Hamma - endi har PR'da `Tekshiruv` (CI) ishlaydi.
+`main` himoyasida `Tekshiruv` (CI) majburiy status check qilindi (`strict: false` - branch main bilan har doim teng bo'lishi shart emas; 1 tasdiq, force push va o'chirish taqiqi saqlandi).
+**Keyingi qadam:** PR #6 merge bo'lgach 1-bosqich boshlanadi. CI'dan oldin ochilgan PR'lar (#6, #11) bir marta `git merge origin/main` + push qilishi kerak, aks holda `Tekshiruv` ishlamaydi va merge bloklanadi.
+**Davom ettirish uchun:** PR #6 conflict'i Savronda; PR #11 Salohiddinning review'ini kutyapti.
+**To'siq / savol:** Telegram bot tokenini @BotFather'da `/revoke` qilib yangilash hali qilinmagan.
+
 
 ## 2026-12-10 (kech) · oqituvchi/skill-taklif-10 · PR (yangi)
 **Holat:** ko'rib chiqishda
