@@ -1,0 +1,186 @@
+# 01 — Iqtisod: quruvchi, qurilish, ta'minot, quduqlar, energiya, ishlab chiqarish
+
+Asosiy o'quvchi: iqtisod moduli egasi (`src/sim/economy/`, `BuildMenu`, `BuildingRenderer`). Band shakli va
+belgilar — [README](README.md), 3-bo'lim. Bosqichlar (Q1–Q5) — [07-bosqichlar.md](07-bosqichlar.md).
+
+**Bobning g'oyasi (Generals'da):** pul xaritada yotadi va tugaydi; uni yig'ish uchun mashina va bino kerak; bino
+quruvchi bilan quriladi; har bino energiya yeydi. Shuning uchun iqtisod — doimiy qaror: yana yig'uvchimi, yana
+zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-band).
+
+---
+
+### 1-band. O'yin boshlanishi
+- **Generals'da:** har o'yinchi faqat **bitta shtab** va **bitta quruvchi** bilan boshlaydi, boshqa bino yo'q.
+  Boshlang'ich pul standart 10 000 (Zero Hour lobbida 5 000 / 10 000 / 20 000 / 50 000 tanlanadi). [T]
+- **Bizda:** shtab + 1 quruvchi; pul `START_MONEY`. Shtab joyi `base.js` dan, qolganini o'yinchi (yoki AI) quradi.
+- **Boshlang'ich qiymat:** pul 1090 (300 + 790). Quruvchi Q2 da qo'shiladi; unga qadar BUILD quruvchisiz ishlaydi.
+- **Holat:** 🟡 shtab bilan boshlanish ✅ (CONTRACTS §5.4); boshlang'ich quruvchi ⏳ Q2.
+
+### 2-band. Quruvchi birlik
+- **Generals'da:** binoni **quruvchi birlik** quradi (navbatli "qurilish menyusi" emas). Quruvchi shtabda
+  chiqariladi, qurol yo'q, tajriba olmaydi. Narxi asosiy tankdan biroz qimmat (≈1,25 tank). Bitta fraksiyada
+  quruvchi ishchi piyoda bo'lib, u ta'minot ham yig'adi (arzon, 200). [T]
+- **Bizda:** bitta quruvchi turi — `builder`, texnika (`vehicle`), **shtabda** chiqariladi, qurolsiz, tajriba olmaydi
+  (02, 5-band), ta'minot yig'maydi. Hamma davlatda bir xil (balans modifierlari unga tegmaydi).
+- **Boshlang'ich qiymat:** narx 250, jon 250, tezlik 1.4 plitka/s, tayyorlanish 10 s (Generals ÷ 4; jon va tezlik — bizning tanlov).
+- **Holat:** ⏳ Q2 (kontrakt: yangi birlik turi, Savron; `Unit.js` — Sardor; `queueUnit` — iqtisod egasi).
+
+### 3-band. Bino qayerga qo'yiladi
+- **Generals'da:** **qurilish radiusi yo'q.** Quruvchi binoni xaritaning istalgan joyiga qo'yadi, agar: joy
+  ochilgan (hech qachon ko'rilmagan joyga — rad, "avval razvedka"), quruvchi yetib bora oladi, yer tekis, joy band
+  emas, suv/qoya emas, xarita chetida emas. Yagona masofa qoidasi: ta'minot markazi ta'minot omboriga juda yaqin
+  qo'yilmaydi. Joylashda binoni burish mumkin. [T]
+- **Bizda:** BUILD sharti — (a) hamma plitkalar `GRASS` va bo'sh (`isAreaFree`); (b) plitkalar shu davlat uchun
+  `FOG.HIDDEN` emas (ilgari ko'rilgan yoki ko'rinadi); (c) quruvchi u yerga yo'l topa oladi; (d) ta'minot markazi
+  ombor chetidan kamida `SUPPLY_CENTER_GAP` plitka uzoqda. Burish yo'q (2D, binolar to'rtburchak).
+- **Farq:** burish yo'q — top-down 2D'da shart emas.
+- **Boshlang'ich qiymat:** `SUPPLY_CENTER_GAP` = 3 plitka.
+- **Holat:** hozir `BUILD_RADIUS` (10 plitka) amal qiladi ✅; radiussiz qoida ⏳ Q2 (quruvchi bilan birga).
+  Rad sabablari kontraktga: `notExplored`, `noPath` (Savron).
+
+### 4-band. Narx qachon olinadi
+- **Generals'da:** **har doim oldindan va to'liq.** Bino — joylanganda; birlik va yaxshilash — navbatga qo'yilganda
+  (navbatda oxirgi bo'lsa ham). Puli yetmagan narsani joylab ham, navbatga qo'yib ham bo'lmaydi. [T]
+- **Bizda:** xuddi shunday: `placeBuilding` va `queueUnit` narxni darhol oladi; yetmasa `notEnoughMoney`.
+- **Holat:** ✅ (kontrakt §8.2).
+
+### 5-band. Qurilish jarayoni
+- **Generals'da:** joylangan zahoti maydonda bino "skeleti" paydo bo'ladi: **1 jon, 0%**. Jon va foiz **birga**
+  o'sadi va faqat quruvchi yonida ishlayotganda o'sadi. Quruvchi o'lsa yoki boshqa ishga ketsa, yarim bino qoladi;
+  **istalgan** quruvchi kelib davom ettiradi. Bir nechta quruvchi tezlatmaydi. Qurilayotgan bino energiya
+  bermaydi/olmaydi va faqat o'z maydonini ko'radi. 100% bo'lganda bino ishga tushadi, quruvchi chetga chiqadi. [T]
+- **Bizda:** xuddi shunday: `building.completed=false`, `buildProgress` 0→1, `hp = maxHp × buildProgress` (kamida 1),
+  o'sish faqat biriktirilgan quruvchi `BUILDER_REACH` ichida turganda. Qurilish vaqti — **narx ÷ 20 soniya**
+  (`BUILD_TIME_DIVISOR`), energiya yetmasa sekinlashadi (11-band).
+- **Farq:** Generals'da har binoning vaqti alohida yozilgan; bizda formula (davlatlar narxni o'zgartirmaydi, adolatli).
+- **Boshlang'ich qiymat:** `BUILDER_REACH` = 2 plitka.
+- **Holat:** 🟡 `buildProgress` bor (kontrakt §4.3); quruvchiga bog'lash ⏳ Q2.
+
+### 6-band. Qurilishni bekor qilish
+- **Generals'da:** tugallanmagan binoni bekor qilsa pul **100%** qaytadi (ma'lumot faylida 50% yozilgan, lekin kod
+  uni o'qimaydi — amalda 100%). [T]
+- **Bizda:** qurilayotgan bino uchun SELL/CANCEL → 100% qaytadi, bino o'chadi.
+- **Holat:** ⏳ Q2 (buyruq kontraktga — Savron).
+
+### 7-band. Ta'minot ombori (asosiy pul manbai)
+- **Generals'da:** pul xaritadagi omborlarda "quti" ko'rinishida turadi, **1 quti = 75**. Katta ombor 400 quti
+  (30 000), o'rtacha uyum 150 quti (11 250), kichik uyum 50 quti (3 750). Zaxira **qayta tiklanmaydi**: uyum
+  tugasa yo'qoladi, katta ombor bo'sh bezak bo'lib qoladi. Bir vaqtda **bitta** yig'uvchi yuklaydi. [T]
+- **Bizda:** `world.supplies[i] = {id, tx, ty, w, h, boxes, kind}` — xarita obyekti (bino emas, egasi yo'q,
+  o'tib bo'lmaydi). Bir vaqtda bitta yig'uvchi yuklaydi, qolganlari navbat kutadi. `boxes = 0` — tugagan (uyum
+  yo'qoladi, katta ombor qoladi).
+- **Boshlang'ich qiymat:** quti 20; katta ombor 400 quti (8 000), uyum 150 (3 000), kichik uyum 50 (1 000).
+- **Holat:** ⏳ Q2 (xarita — o'qituvchi, 05-xarita 3-band; kontrakt — Savron).
+
+### 8-band. Yig'uvchi
+- **Generals'da:** yig'uvchi omborga boradi, qutilarni **bittadan** (har biriga vaqt) yuklaydi, eng yaqin o'z
+  ta'minot markaziga olib boradi va **bir harakatda** tushiradi — pul shu zahoti hisobga tushadi. Yuk miqdori
+  fraksiyaga qarab 8 / 4 / 1 quti (600 / 300 / 75). Har yangi ta'minot markazi **bitta bepul yig'uvchi** bilan
+  keladi. Bitta omborga 2 ta yuk mashinasi yetarli ("to'yinish"), ortig'i navbatda turib qoladi. Yig'uvchi tajriba olmaydi. [T]
+- **Bizda:** bitta tur — `collector` (texnika, qurolsiz, ta'minot markazida chiqariladi). Sikl: eng yaqin
+  bo'sh bo'lmagan omborga borish → `COLLECTOR_BOXES` quti yuklash (har biri `BOX_LOAD_SECONDS`) → eng yaqin o'z
+  ta'minot markaziga borish → `UNLOAD_SECONDS` dan keyin `boxes × BOX_VALUE` pul. Buyruqsiz qolsa sikl o'zi davom etadi.
+  Markaz qurilganda 1 ta bepul yig'uvchi.
+- **Boshlang'ich qiymat:** narx 150, jon 300, tezlik 1.3; `COLLECTOR_BOXES` 4 (80 pul), `BOX_LOAD_SECONDS` 0.5,
+  `UNLOAD_SECONDS` 2 (yuk hajmi Generals'dagi o'rta fraksiyadek; vaqtlar — bizning tanlov, turnirda sozlanadi).
+- **Holat:** ⏳ Q2.
+
+### 9-band. Ta'minot markazi
+- **Generals'da:** yig'uvchilar pul tushiradigan bino; 1 energiya yeydi; narxi zavodga yaqin (1 500–2 000). [T]
+- **Bizda:** `supplyCenter` binosi, yig'uvchi chiqaradi, 1 energiya yeydi, ombordan `SUPPLY_CENTER_GAP` uzoqda.
+- **Boshlang'ich qiymat:** narx 400, jon 1000, o'lcham 3×3.
+- **Holat:** ⏳ Q2.
+
+### 10-band. Neft qudug'i (egallanadigan daromad)
+- **Generals'da:** neytral quduq binosi. Uni piyoda **egallaydi**: bu bir martalik o'yinchi yaxshilashi (kazarmada,
+  1 000, 30 s) bilan ochiladi, egallash ~25 s davom etadi (3 s tayyorlanish + 20 s + 2 s). Egallaganda **+1 000
+  bir marta**, keyin **har 12 s +200** — cheksiz. Quduqni dushman qayta egallashi mumkin. [T]
+- **Bizda:** `world.wells` — egallanadigan quduq. Egallanganda bir martalik pul va doimiy daromad.
+- **Farq (Q1 da):** hozir egallash — o'z piyodang 2 plitka ichida 8 s turadi, yaqinda dushman yo'q
+  (CONTRACTS §3.2). Generals usuli (yaxshilash + 25 s "egallash" harakati) — Q3.
+- **Boshlang'ich qiymat:** bir martalik 250; har 12 s +50 (≈ 4,2/s). Hozirgi qiymat: +2/s, bir martalik yo'q.
+- **Holat:** 🟡 egallash ✅; bir martalik pul va 12 s'lik to'lov ⏳ Q2; egallash yaxshilashi ⏳ Q3.
+
+### 11-band. Shtab pul bermaydi
+- **Generals'da:** shtab daromad bermaydi. Pul faqat ombor, quduq va ikkilamchi daromaddan (12-band). [T]
+- **Bizda:** Q2 dan boshlab `HQ_INCOME_PER_SEC` = 0. Q1 da (yig'uvchi yo'q paytda) shtab +4/s beradi.
+- **Holat:** 🟡 hozir +4/s (vaqtinchalik); ⏳ Q2 da 0.
+
+### 12-band. Ikkilamchi (cheksiz) daromad
+- **Generals'da:** har fraksiyada xaritaga bog'liq bo'lmagan "tomchi" daromad bor: masalan bino har 2 daqiqada
+  1 500, yoki bino har 2 s 20, yoki birlik har 2 s 5. O'yin oxirida omborlar tugaganda shu asosiy daromad bo'ladi. [T]
+- **Bizda:** bitta umumiy bino — **daromad binosi** (`incomeBuilding`): texnologiya markazidan keyin ochiladi,
+  har `INCOME_BUILDING_INTERVAL` soniyada pul beradi, 2 energiya yeydi.
+- **Boshlang'ich qiymat:** narx 600, har 10 s +25 (≈ 2,5/s).
+- **Holat:** ⏳ Q4.
+
+### 13-band. Energiya
+- **Generals'da:** oddiy balans: **ishlab chiqarilgan ≥ iste'mol** bo'lishi kerak. Stansiya +5 (bir martalik
+  yaxshilash bilan +10) yoki +10 beradi. Iste'mol: shtab va kazarma 0; ta'minot markazi, zavod, aerodrom 1;
+  texnologiya binosi 2; mudofaa minorasi 3; ikkilamchi daromad binosi 4; strategik qurol 10. Faqat **qurib
+  bo'lingan** binolar hisoblanadi. Energiya yetmasa ("brown-out"):
+  1. **radar o'chadi** (minimap ishlamaydi);
+  2. **mudofaa minoralari va strategik qurol o'chadi** (otmaydi, taymer yurmaydi);
+  3. **qurilish va ishlab chiqarish sekinlashadi:** tezlik = ishlab chiqarilgan/iste'mol, lekin 0,5 dan kam emas
+     va 0,8 dan ko'p emas — ya'ni har qanday kamomad kamida 1,25 baravar, katta kamomad 2 baravar sekinlashtiradi.
+  Formula xususiyati: stansiyasi umuman yo'q o'yinchi (ishlab chiqarish 0) eng sekin tezlikda (0,5) quradi —
+  shuning uchun o'yin "avval energiya" deb boshlanadi. Bitta fraksiya energiyasiz o'ynaydi. [T]
+- **Bizda:** hamma davlat energiya tizimida. `country.power = {produced, used}`, binolar ro'yxati o'zgarganda
+  qayta hisoblanadi. Kamomadda yuqoridagi 3 ta oqibat aynan shunday (formula ham, 0,5/0,8 chegarasi ham).
+  Ishlab chiqarish 0 bo'lsa — tezlik 0,5.
+- **Boshlang'ich qiymat:** stansiya narx 200, jon 750, o'lcham 2×3, +5 energiya; "kuchaytirish" yaxshilashi
+  (stansiya ustida, 125, 30 s) +5. Iste'mol: shtab 0, kazarma 0, ta'minot markazi 1, zavod 1, minora 3,
+  texnologiya markazi 2, daromad binosi 2, strategik qurol 10, devor 0.
+- **Holat:** ⏳ Q2. HUD'da energiya chizig'i — 04-interfeys, 3-band.
+
+### 14-band. Birlik ishlab chiqarish
+- **Generals'da:** har bino **bir vaqtda bittadan** chiqaradi; navbat **9** tagacha; narx navbatga qo'yilganda
+  olinadi; navbatdagi istalgan birlikni bekor qilish mumkin — pul 100% qaytadi; bino sotilsa navbatdagi hamma
+  pul qaytadi. Ikkinchi zavod — ikkinchi parallel navbat, lekin bitta birlikni tezlashtirmaydi (ko'paytuvchi 1,0).
+  Har ishlab chiqaruvchi binoda yig'ilish nuqtasi (rally) bor. [T]
+- **Bizda:** xuddi shunday; birlik chiqish joyi va rally — kontrakt §8.2. Energiya kamomadi sekinlashtiradi (13-band).
+- **Farq:** hozir navbat 5 va CANCEL oxirgisini bekor qiladi.
+- **Boshlang'ich qiymat:** `PRODUCTION_QUEUE_MAX` 9.
+- **Holat:** ✅ navbat, oldindan to'lov, 100% qaytarish, rally; ⏳ Q2: navbat 9, CANCEL istalgan o'rindan (`index`).
+
+### 15-band. Binoni sotish
+- **Generals'da:** istalgan o'z binosini sotish mumkin: **50%** narx, ~6 s "sotish" animatsiyasi tugaganda
+  to'lanadi. Shtab sotilsa — quruvchi chiqarib bo'lmaydi, radar va general kuchlari yo'qoladi (qayta qurilguncha). [T]
+- **Bizda:** `SELL {buildingId}` — `SELL_SECONDS` dan keyin 50% pul (`SELL_REFUND_RATIO`), bino yo'qoladi
+  (hodisa `buildingSold`). Qurilayotgan bino — 100% (6-band).
+- **Boshlang'ich qiymat:** `SELL_REFUND_RATIO` 0,5; `SELL_SECONDS` 6.
+- **Holat:** ⏳ Q2.
+
+### 16-band. Ta'mir va davolash
+- **Generals'da:** hech narsa o'zi tuzalmaydi (istisno: saralangan/qahramon birliklar, 02, 5-band; bitta
+  fraksiyaning binolari). Binoni **quruvchi bepul** ta'mirlaydi: soniyasiga maksimal jonning 2%, bir binoga bir
+  quruvchi. Texnika — zavodda (ichiga kirib) bepul; piyoda — kazarmada; samolyot — aerodromda. [T]
+- **Bizda:** REPAIR buyrug'i: quruvchi binoni 2%/s bepul ta'mirlaydi. Texnika zavod yoniga (`REPAIR_REACH`)
+  kelsa, piyoda kazarma yoniga kelsa — soniyasiga 2% tuzaladi (bino ichiga kirish yo'q — 2D soddalashtirish).
+- **Boshlang'ich qiymat:** `REPAIR_RATE` 0,02/s; `REPAIR_REACH` 2 plitka.
+- **Holat:** ⏳ Q2 (quruvchi ta'miri), ⏳ Q3 (zavod/kazarma ta'miri).
+
+### 17-band. Birlik chegarasi
+- **Generals'da:** **umumiy birlik chegarasi yo'q.** Faqat ba'zi turlarga: qahramon 1 ta, ba'zi binolar 1 ta,
+  aerodromda 4 samolyot o'rni, (Zero Hour'da ixtiyoriy) strategik qurol 1 ta. [T]
+- **Bizda:** `UNIT_CAP` 60.
+- **Farq:** brauzerda 240 birlikda 30 FPS talabi (TZ). Turga chegara: strategik qurol 1 ta (03, 9-band).
+- **Holat:** ✅.
+
+### 18-band. Narx va vaqt miqyosi (yo'l-yo'riq)
+Generals'dagi tipik narxlar va bizning taklif (÷ 4). Haqiqiy raqam — `constants.js`, turnir bilan sozlanadi.
+
+| Rol | Generals narxi, vaqti [T] | Bizda (taklif) |
+| --- | --- | --- |
+| Quruvchi | 1 000 | 250 |
+| Energiya stansiyasi | 800–1 000, 10 s | 200 |
+| Kazarma | 500–600, 10 s | 150 ✅ |
+| Ta'minot markazi | 1 500–2 000, 10–15 s | 400 |
+| Zavod | 2 000–2 500, 15–20 s | 300 ✅ (keyin 500 ko'rib chiqiladi) |
+| Mudofaa minorasi | 900–1 200, 15–25 s | 120 ✅ (keyin 250 ko'rib chiqiladi) |
+| Texnologiya markazi | 2 000–2 500, 45–60 s | 600 |
+| Strategik qurol | 5 000, 60 s | 1 250 |
+| Shtab (qayta qurish) | 2 000, 45 s | 500 |
+| Piyoda / tank / artilleriya | 150–300 / 600–900 / 900–1 600 | 50 / 200 / 250 ✅ |
+
+Qurilish vaqti bizda formula bilan (5-band), shuning uchun jadvalda faqat narx.

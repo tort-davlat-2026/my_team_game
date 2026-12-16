@@ -2,6 +2,55 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-16 (kech) · oqituvchi/q1-xarita · PR (yangi, #42 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** Qonunning Q1 xarita qismi (05-xarita, 4- va 9-band). (1) `xarita.js`: `startExplored: true` — Generals'ning onlayn o'yinidagidek butun xarita boshidan "ilgari ko'rilgan" (relyef ma'lum, dushman faqat ko'rilganda); `mapConfig.js` tekshiradi, `FOG.START_EXPLORED`, `Vision.initVision` hamma plitkani `EXPLORED` qiladi (o'chiq bo'lsa eskicha — faqat o'z hududi). (2) `rampWidth` 4 → 5 (kirish 5 tank uzunligidan tor emas). CONTRACTS §5.2, §5.3 va o'zgarishlar ro'yxati; `npm run xarita` yangi sozlamani ko'rsatadi; qonundagi holat ✅. 145 test (yangi: startExplored true/false, noto'g'ri qiymat), lint, validate, turnir, build, xarita.
+**Fayllar:** src/xarita/xarita.js, src/sim/core/{Vision,constants,mapConfig}.js, tools/xarita.js, tests/xarita/{tuman,xarita}.test.js, CONTRACTS.md, docs/qonun/{02-jang,05-xarita,07-bosqichlar}.md, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Fozil - AI endi o'yin boshida butun relyefni biladi (`view.fog` da `HIDDEN` yo'q), dushman birliklari va binolarini esa baribir razvedka bilan topadi; `Minimap` tumanni chizganda butun xarita qorong'i bo'ladi. @Hamma - testlarda "dushman hududi qora" deb kutmang: `FOG.START_EXPLORED` ga qarang.
+**Keyingi qadam:** #37 → #42 → shu PR merge; Q2 boshlash Issue'si.
+**Davom ettirish uchun:** eskicha (faqat o'z hududi ma'lum) — `xarita.js`: `startExplored: false`.
+**To'siq / savol:** menyu hozir faqat kuzatuvchi rejimini ochadi, shuning uchun tumanni brauzerda ko'rib bo'lmaydi (MenuScene — Fozil).
+**O'rgandim:** Generals'da "qora" qatlam faqat kampaniyada; onlayn o'yinda razvedka relyef uchun emas, dushman uchun kerak.
+
+## 2026-12-16 · oqituvchi/generals-qonun · PR (yangi, #37 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** "O'yin qonuni" — `docs/qonun/` (8 bob): Generals/Zero Hour tizimlari qanday ishlashi tasdiqlangan manbalardan (EA ochiq kodi, asl INI fayllar, rasmiy qo'llanma va strategiya kitobi) o'rganildi va bizning o'yinga moslandi. Har band: "Generals'da" / "Bizda" / "Farq" / "Boshlang'ich qiymat" / "Holat" (✅ / ⏳ Q1–Q5), ishonch belgisi [T]/[Y]/[Z]. Boblar: 01 iqtisod (quruvchi, ta'minot, energiya, sotish, ta'mir), 02 jang (zarar×zirh jadvali, tajriba, ezish, tuman), 03 texnologiya (bino zinapoyasi, yaxshilash, general unvoni va kuchlari, strategik qurol, g'alaba), 04 interfeys, 05 xarita, 06 AI va taktika, 07 bosqichlar (Q1–Q5: kim, nima, kontraktga nima), 08 manbalar. Pul miqyosi: Generals ÷ 4, soniya va foizlar o'zgarmaydi. CLAUDE.md, skill (11-bo'lim, X32–X34), sessiya hook'i (qonun o'zgarsa xabar), TZ'ga havola.
+**Fayllar:** docs/qonun/*.md, docs/TZ.md, CLAUDE.md, .claude/skills/jamoa-ishi/SKILL.md, .claude/hooks/sessiya-boshi.mjs, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Hamma - har sessiyada `docs/qonun/README.md` va o'z bobingizni o'qing; yangi mexanika — avval qonundagi band, keyin kontrakt, keyin kod. Qonunda yo'q g'oya — QONUN-TAKLIF Issue. Hozir Q1: amaldagi TZ va kontrakt qiymatlari ishlaydi. @Savron - Q2 boshlanganda kontrakt ro'yxati 07-bosqichlar.md da. @Fozil - AI qoidalari 06-bobda (Q1 qismi hozir ham kerak).
+**Keyingi qadam:** PR merge (#37 dan keyin); Q1 qismlari: `startExplored`, kirish kengligi 5; Q2 boshlash Issue'si.
+**Davom ettirish uchun:** batafsil tadqiqot `research_notes/Generals qoidalari dizayni va taktikasi/` (repoda emas).
+**To'siq / savol:** -
+**O'rgandim:** Generals'da adolat simmetriyadan emas, teng resurs va teng masofadan; qiyin AI ham pul yoki jon bonusi olmaydi.
+
+## 2026-12-15 (kechqurun) · oqituvchi/generals-zona · PR (yangi)
+**Holat:** ko'rib chiqishda
+**Qildim:** Avval Generals'dagi bazani o'rgandim (zona chizig'i yo'q, baza tepalikda va kirish yo'llari bor, baza yonida resurs, markazda egasiz binolar, o'yin faqat shtab bilan boshlanadi). Shu asosda `xarita.js` ga yangi sozlamalar qo'shdim: `startWith: 'shtab'` (base.js dan faqat shtab, pul 300+790=1090), `plateau` (zona atrofida qoya `TERRAIN.CLIFF`, 3 ta kirish yo'li: ikki yon va diagonal), `homeWell` (tepalik ichida o'z quduqi, boshidan egasiniki), `ruins` (markaz atrofida xaroba bloklari `TERRAIN.RUIN`), `zoneBorders: false`. Tuman: o'z hududi boshidan ma'lum, o'z qudug'i atrofi ko'rinadi. `RelyefRenderer` qoya va xarobalarni chizadi. Brauzerda tekshirildi, konsol toza. 143 test (yangilari: tepalik halqasi, kirishlar soni 1/2/3, uy qudug'i, xarobalar, 'shtab'/'baza' rejimi, boshlang'ich ko'rinish), lint, validate, turnir, build, qo'riqchi 25/25.
+**Fayllar:** src/xarita/xarita.js, src/sim/core/{MapGen,Simulation,World,Vision,constants,mapConfig}.js, src/view/{RelyefRenderer,GameScene,MapRenderer}.js, tools/xarita.js, tests/xarita/*, tests/core/Simulation.test.js, CONTRACTS.md, docs/TZ.md, .claude/*, .github/CODEOWNERS
+**Boshqalarga ta'siri:** @Hamma - o'yin endi faqat shtab bilan boshlanadi: base.js dan faqat shtab joyi va bezaklar olinadi; bazani o'z AI'ingiz BUILD bilan quradi (CONTRACTS §5.4, §9.2). @Salohiddin - `placeBuilding` endi o'yin uchun eng muhim: usiz hech kim bino qura olmaydi; qoya va xarobaga qurish mumkin emas. @Fozil - AI bazani qurishi kerak; `Minimap` qoya/xarobani chizsin. @Savron - `MapRenderer` da zona chizig'i `MAP_CONFIG.zoneBorders` ga bog'landi (1 qator), PR #23 bilan conflict bo'lishi mumkin. @Sardor - Rossiya base.js dan faqat shtab ishlatiladi.
+**Keyingi qadam:** PR merge; SO'ROV'lar.
+**Davom ettirish uchun:** eskicha (tayyor baza) qaytarish — `xarita.js`: `startWith: 'baza'`; tepaliksiz — `plateau: false`.
+**To'siq / savol:** `placeBuilding` hali stub — Salohiddin yozmaguncha o'yinda faqat shtablar turadi.
+**O'rgandim:** Generals'da zona chizig'i yo'q: chegara relyefning o'zi (qoya va kirish yo'llari).
+
+## 2026-12-15 (kech) · oqituvchi/xarita-tuman · PR (yangi, #29 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** Xarita 128×128; zona joyi `zoneOffset` (burchakdan 6 plitka ichkarida); mayda ko'llar (3/chorak), yakka daraxtlar (40/chorak), o'rmon 14 bo'lak, 12 quduq; bulutlar (16, `CloudRenderer`, soyasi bilan, shamol bo'ylab suzadi). Tuman (Generals'dagidek): `Vision.js` — har davlat faqat o'z birlik/binolari ko'rgan joyni ko'radi (qora / qorong'i / ochiq), hamma uchun bir xil; `getView` dushmanni faqat ko'rinsa beradi + `view.fog`; tumandagi dushmanga ATTACK — `badTarget`; `FogRenderer` (yumshoq chetli tekstura). Tezlik: tuman faqat o'zgargan plitkalarni yangilaydi (15000 tikli test sekinlashmadi). Testlar xarita raqamlariga bog'liq emas (`ZONE_OFFSET`, `WELL_COUNT`, `baseOrigin`). Headless Chrome'da tekshirildi: o'yinchi faqat o'z zonasini ko'radi (0 dushman), kuzatuvchida tuman yo'q, bulutlar suzadi, konsol toza. 132 test, lint, validate, turnir, build, qo'riqchi 25/25.
+**Fayllar:** src/xarita/xarita.js, src/sim/core/{Vision.js,Grid.js,MapGen.js,Simulation.js,Commands.js,constants.js,mapConfig.js}, src/view/{FogRenderer.js,CloudRenderer.js,GameScene.js}, tools/xarita.js, tests/xarita/*, tests/core/{Grid,MapGen,Simulation}.test.js, CONTRACTS.md, docs/TZ.md, .claude/*, .github/CODEOWNERS
+**Boshqalarga ta'siri:** @Hamma - zona endi burchakda emas: joyni faqat `grid.baseOrigin(id)` / `localToMap` dan oling, 0 yoki 96 ni qotirmang. @Sardor - `UnitRenderer` va `Selection` o'yinchi rejimida dushmanni faqat `isVisibleTo(world, ctx.countryId, e)` bo'lsa chizsin/tanlasin. @Savron - `BuildingRenderer` xuddi shunday; `constants/Grid/MapGen/Simulation/Commands` dagi o'zgarishlarni ko'ring (PR #18/#23 bilan conflict bo'lishi mumkin). @Fozil - AI dushmanni topish uchun razvedka qilsin (`view.fog`); `Minimap` tumanni ko'rsatsin va yashirin dushmanni chizmasin.
+**Keyingi qadam:** #29, keyin shu PR merge; SO'ROV'lar.
+**Davom ettirish uchun:** tumanni o'chirish - `xarita.js`: `fogOfWar: false`.
+**To'siq / savol:** Renderer'lar tuzatilmaguncha dushman birliklari tumanning "qorong'i" qismida xira ko'rinishi mumkin (qora qismda ko'rinmaydi).
+**O'rgandim:** Har tik butun xaritani aylanish 15000 tikli o'yinda sezilarli sekin - faqat o'zgargan joyni yangilash kerak.
+
+## 2026-12-15 · oqituvchi/zonalar · PR (yangi)
+**Holat:** ko'rib chiqishda
+**Qildim:** Har kim o'z zonasida mustaqil, xaritani o'qituvchi boshqaradi. (1) Xarita rejasi `src/xarita/xarita.js`: kattalik, zona o'lchami, ko'l, o'rmon, quduqlar; `constants.js` shundan oladi (`MAP_CONFIG`), `mapConfig.js` tekshiradi, `MapGen` imkonsiz rejada tushunarli xato beradi; `npm run xarita [-- urug']` xaritani terminalda chizadi va bazalar zonaga sig'ishini tekshiradi. (2) Har davlatga `zona.js` (ixtiyoriy: `createAI`, `drawBuilding`, `drawUnit`, `drawDecor`) va papkada xohlagan yangi fayl; `createAI(id, difficulty)` (GameScene, turnir), `drawWithZona` — xato bersa standart ishlaydi, o'yin to'xtamaydi. Boshqa davlat papkasidan import — test ushlaydi. (3) Baza: bino soni/devor/bezak erkin, adolat — shtab 1, `START_BUILDINGS_BUDGET` 790, 2 chiqish. ESLint sim qoidalari `src/countries`, `src/xarita` ga ham. CONTRACTS §5.2, §9, §9.2, §9.4, §12; TZ, CLAUDE.md, skill 6-bo'lim, qo'riqchi, CODEOWNERS. 122 test (21 yangi: 64/128 xarita, ko'lsiz, 4 quduq), lint, validate, turnir, build, qo'riqchi 25/25.
+**Fayllar:** src/xarita/xarita.js, src/sim/core/mapConfig.js, src/sim/core/constants.js, src/sim/core/MapGen.js, src/countries/*/zona.js, src/countries/index.js, src/countries/createAI.js, src/view/GameScene.js, tools/tournament.js, tools/xarita.js, package.json, eslint.config.js, tests/xarita/, tests/zona/, tests/core/MapGen.test.js, CONTRACTS.md, docs/TZ.md, CLAUDE.md, .claude/skills/jamoa-ishi/SKILL.md, .claude/hooks/jamoa-qorovul.mjs, .github/CODEOWNERS
+**Boshqalarga ta'siri:** @Hamma - `src/countries/<id>/zona.js` sizniki: o'z modulingizda kutish bo'lsa, shu yerda ishlang (CONTRACTS §9.4). Kodda 96/24 qotirmang - xarita o'zgaradi. @Savron - `constants.js` xarita qismi endi `xarita.js` dan; `createAI.js` sizniki; `BuildingRenderer` (`drawBuilding`), `MapRenderer` (`drawDecor`, noma'lum bezak turi) va `validateCountry` (yangi `BASE_RULES`) - SO'ROV Issue'lari. PR #18/#23 bilan `CONTRACTS.md`/`constants.js` da kichik conflict bo'lishi mumkin. @Sardor - `UnitRenderer` da `drawWithZona(owner, 'drawUnit', ...)`; `BASE_RULES.MAX_WALLS/BARRACKS_COUNT/TOWER_COUNT` yo'q - Rossiya testlari `START_BUILDINGS_BUDGET` ga o'tsin (Rossiya bazasi 700 ≤ 790). @Fozil - turnir endi `createAI` orqali (zona.js dagi AI yoki sizning AIController).
+**Keyingi qadam:** PR merge; Renderer'lar uchun SO'ROV'lar bajarilishi.
+**Davom ettirish uchun:** xaritani o'zgartirish - `src/xarita/xarita.js`, keyin `npm run xarita` va `npm test`.
+**To'siq / savol:** -
+**O'rgandim:** Mustaqillik uchun har modul "bermasa - standart" qoidasi bilan ishlashi kerak: shunda hech kim boshqasini kutmaydi.
 ## 2026-12-14 · oqituvchi/tz-rossiya-piyoda · PR (yangi)
 **Holat:** tugadi (review kutyapti)
 **Qildim:** PR #3 (Fozil, CI va deploy) va PR #12 (qo'riqchi testlari, SKILL-TAKLIF #10 yopildi) merge qilindi. PR #6 (Savron, kontrakt v1.2) yangi main bilan alohida papkada tekshirildi: lint toza, 101/101 test, build OK, `src/sim/` da taqiqlangan API yo'q. Shundan keyin tasdiqlandi (Approve). Issue #16 ga javob berildi: `buildTime` modifier bo'lmaydi, Sardorning "piyoda narxi −20%" yechimi qabul qilindi. `docs/tz/sardor.md` matni shunga moslandi.
@@ -11,6 +60,7 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 **Keyingi qadam:** PR #6 merge bo'lgach 1-bosqich boshlanadi. CI'dan oldin ochilgan PR'lar (#6, #11) bir marta `git merge origin/main` + push qilishi kerak, aks holda `Tekshiruv` ishlamaydi va merge bloklanadi.
 **Davom ettirish uchun:** PR #6 conflict'i Savronda; PR #11 Salohiddinning review'ini kutyapti.
 **To'siq / savol:** Telegram bot tokenini @BotFather'da `/revoke` qilib yangilash hali qilinmagan.
+
 
 ## 2026-12-10 (kech) · oqituvchi/skill-taklif-10 · PR (yangi)
 **Holat:** ko'rib chiqishda

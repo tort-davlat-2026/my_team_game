@@ -1,0 +1,590 @@
+# CONTRACTS.md — modullar orasidagi kelishuv (API)
+
+Egasi: **Savron** (@Savronbek12). Versiya: **1.2** · 2026-12-13 (o'zgarishlar ro'yxati — oxirida)
+
+Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
+Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
+O'zgarish kerak bo'lsa: `SO'ROV: Savron - <nima kerak> - <nega>` deb GitHub Issue oching. Kontraktni faqat Savron PR orqali o'zgartiradi.
+
+`tests/contract.test.js` kontraktni avtomatik tekshiradi: u doim o'tishi shart.
+
+---
+
+## 1. Asosiy qoidalar
+
+- `src/sim/**` — sof JavaScript. **Taqiqlangan:** `phaser` importi, `window`, `document`, `Math.random()`, `Date.now()`, `performance` (ESLint ushlaydi).
+- Tasodif faqat `world.rng` dan: `world.rng.next()`, `world.rng.int(a, b)`, `world.rng.pick(arr)`.
+- Vaqt faqat tiklarda: soniyasiga **10 tik** (`TICKS_PER_SECOND`). Soniyani tikka: `secondsToTicks(s)` (`src/sim/core/World.js`).
+- Barcha raqamlar `src/sim/core/constants.js` da. Yangi raqam kerak bo'lsa — Savronga SO'ROV.
+- Davlat ID'lari faqat: `'usa'`, `'russia'`, `'britain'`, `'uzbekistan'` (`COUNTRY_IDS`).
+- Koordinatalar: entity `x, y` — **piksel** (birlik/bino markazi). Plitka `tx, ty` — butun son. 1 plitka = 32 px. Xarita hozir 128×128 plitka = 4096×4096 px — o'lchamni **o'qituvchi** `src/xarita/xarita.js` da belgilaydi (§5.2). Kodda 96/24 yozilmaydi: faqat `MAP_TILES`, `MAP_PX`, `BASE_SIZE`.
+- Simulyatsiyani o'zgartirish faqat `sim.issueCommand(countryId, cmd)` orqali. Natijalar `sim.events.on(name, fn)` orqali.
+- `src/view/**` faqat chizadi va kiritishni o'qiydi. `sim.world` ni **faqat o'qiydi**, hech qachon o'zgartirmaydi.
+
+---
+
+## 2. Simulation API (`src/sim/core/Simulation.js`, Savron)
+
+```js
+import { Simulation } from './sim/core/Simulation.js';
+const sim = new Simulation({ seed, countries, controllers });
+```
+
+| A'zo | Tavsif |
+| --- | --- |
+| `new Simulation({seed = 1, countries = COUNTRIES, controllers = {}})` | `countries`: `id → {config, base, drawSpecial}` (standart `src/countries/index.js`). `controllers`: `id → {onTick(view) → cmd[]}` yoki `null` (odam o'yinchi). Har davlat avval `validateCountry` dan o'tadi; o'tmasa `Error` (sabablar bilan). |
+| `sim.step()` | 1 tik. O'yin tugagan bo'lsa hech narsa qilmaydi. |
+| `sim.issueCommand(countryId, cmd)` | Buyruqni navbatga qo'yadi, **keyingi `step()` boshida** bajariladi. `true` qaytaradi. Rad etilsa `commandRejected` hodisasi. |
+| `sim.getView(countryId)` | Boshqaruvchi uchun dunyo **nusxasi** (pastda). |
+| `sim.events` | `EventBus`: `on(name, fn) → unsubscribe`, `off(name, fn)`. |
+| `sim.world` | `World` (faqat o'qish uchun — view renderlari shu yerdan chizadi). |
+| `sim.speed` | Ko'rinish tezligi (1, 2, 5, 10). Simulyatsiya buni ishlatmaydi, `GameScene` o'rnatadi. |
+| `sim.tick` | Joriy tik (getter). |
+| `sim.isOver` | O'yin tugadimi (getter). |
+| `sim.winner` | G'olib ID yoki `null` (getter). |
+| `sim.destroy()` | Obunalarni tozalash. |
+
+### 2.1. Har tik ichidagi tartib (`step()`) — O'ZGARMAYDI
+
+| # | Bosqich | Kim | Funksiya |
+| --- | --- | --- | --- |
+| – | `prevX/prevY ← x/y` (interpolyatsiya uchun) | Savron | `Simulation.step` |
+| 0 | Boshqaruvchilardan buyruqlar (COUNTRY_IDS tartibida) | Savron | `controller.onTick(view)` |
+| 1 | **Buyruqlar** (navbat tartibida) | Savron | `processCommand` |
+| 2 | **Iqtisod** (daromad, quduqlar) | Salohiddin | `updateEconomy(world)` |
+| 3 | **Qurilish / ishlab chiqarish** | Salohiddin | `updateProduction(world)` |
+| 4 | **Qobiliyatlar** | Salohiddin | `updateAbilities(world)` |
+| 5 | **Harakat** | Sardor | `updateMovement(world)` |
+| 6 | **Jang** (birliklar va minoralar) | Sardor | `updateCombat(world)` |
+| 7 | **O'qlar** | Sardor | `updateProjectiles(world)` |
+| 8 | **O'liklarni tozalash**, keyin **tuman** (kim nimani ko'radi) | Savron | `removeDead()`, `updateVision(world)` |
+| 9 | `tick += 1`, **ochko** va **g'alaba tekshiruvi** | Savron | `updateScores()`, `checkVictory()` |
+
+**Muhim:** hech bir tizim entity'ni o'zi o'chirmaydi. Zarar beruvchi `target.hp` ni kamaytiradi va `target.lastAttackerId`, `target.lastAttackerOwner` ni yozadi. O'chirish, hodisa va ochko — 8-bosqichda Yadroda.
+
+---
+
+## 3. World (`src/sim/core/World.js`, Savron)
+
+| Maydon | Turi | Tavsif |
+| --- | --- | --- |
+| `seed` | number | Urug' |
+| `tick` | number | Joriy tik (0 dan) |
+| `rng` | `Rng` | Yagona tasodif manbai |
+| `grid` | `Grid` | Plitkalar (pastda) |
+| `entities` | `Map<id, entity>` | Barcha birlik va binolar. Aylanish tartibi = qo'shilish tartibi (determinizm uchun) |
+| `projectiles` | `object[]` | Uchayotgan o'qlar (Sardor) |
+| `wells` | `object[]` | `WELL_COUNT` ta quduq: `{id, tx, ty, home, owner, captureOwner, captureProgress}`; `home` — uy qudug'i bo'lsa davlat ID'si, aks holda null (§5.4) |
+| `countries` | `{id: CountryState}` | Davlatlar holati |
+| `units` | `object` | **Sardorning** ichki joyi (masalan `world.units.pathQueue`, `world.units.spatialHash`). Boshqalar tegmaydi |
+| `economy` | `object` | **Salohiddinning** ichki joyi (masalan faol qobiliyatlar ro'yxati). Boshqalar tegmaydi |
+| `events` | `EventBus` | Hodisalar |
+| `over`, `winner` | bool, string\|null | Natija |
+
+Metodlar: `addEntity(fields) → entity` (id, prevX, prevY, effects, lastAttacker* ni o'zi qo'yadi), `getEntity(id)`, `removeEntity(id)` (faqat Yadro va eliminate), `unitsOf(owner)`, `buildingsOf(owner)`, `emit(name, payload)` (`tick` ni o'zi qo'shadi).
+
+### 3.1. CountryState — `world.countries[id]`
+
+| Maydon | Kim yozadi | Tavsif |
+| --- | --- | --- |
+| `id`, `config`, `controller` | Yadro | `config` — davlatning `config.js` |
+| `money` | Salohiddin | Pul (boshida 300). Kasr bo'lishi mumkin; ko'rsatishda `Math.floor` |
+| `alive` | Yadro | Shtab yo'q qilinsa `false` |
+| `score` | Yadro | `armyValue + killValue + wells × 50` (har tik) |
+| `wells` | Yadro | Egallangan quduqlar soni (`well.owner` dan hisoblanadi) |
+| `armyValue` | Yadro | Tirik birliklar `cost` yig'indisi |
+| `killValue` | Yadro | Yo'q qilingan dushman birlik/binolari qiymati |
+| `abilityCooldown` | Salohiddin | Qobiliyat qayta tiklanishigacha qolgan **tiklar** |
+| `decor` | Yadro | Bezaklar xarita koordinatasida `{kind, tx, ty, w, h}` |
+
+### 3.2. Quduq — `world.wells[i]`
+
+`{id: 0..7, tx, ty, owner: id|null, captureOwner: id|null, captureProgress: tiklar}`.
+Egallash: o'z **piyoda**ng quduqdan 2 plitka ichida 8 soniya (80 tik) tursa va yaqinda dushman bo'lmasa → `owner` o'zgaradi, `wellCaptured` chiqadi (Salohiddin, `updateEconomy`).
+
+---
+
+## 4. Entity shakli
+
+### 4.1. Umumiy maydonlar (har bir entity)
+
+| Maydon | Tavsif |
+| --- | --- |
+| `id` | Butun son, 1 dan (Yadro beradi) |
+| `kind` | `'unit'` \| `'building'` |
+| `type` | birlik: `'infantry'\|'tank'\|'artillery'\|'special'`; bino: `'hq'\|'barracks'\|'factory'\|'tower'\|'wall'` |
+| `owner` | Davlat ID |
+| `x`, `y` | Markaz, piksel |
+| `prevX`, `prevY` | Oldingi tikdagi joy (Yadro yozadi; view interpolyatsiya qiladi) |
+| `hp`, `maxHp` | Jon |
+| `lastAttackerId`, `lastAttackerOwner` | Oxirgi zarar bergan (ochko uchun; jang yozadi) |
+| `effects` | Qobiliyat ta'sirlari (Salohiddin yozadi, Sardor hisobga oladi, `untilTick` o'tgach Salohiddin o'chiradi):<br>`slow: {factor, untilTick}` — **tezlik ko'paytuvchisi** (0.5 = 50% sekin, freeze);<br>`hidden: {untilTick}` — dushman nishonga ololmaydi (camouflage);<br>`armor: {bonus, untilTick}` — qo'shimcha zirh ulushi 0..1 (fortify) |
+
+### 4.2. Birlik (`kind: 'unit'`) — `createUnit` yaratadi
+
+| Maydon | Tavsif |
+| --- | --- |
+| `archetype` | `'infantry'` \| `'vehicle'` |
+| `cost`, `damage`, `range`, `speed` | `getUnitStats` dan (modifierlar qo'llangan). damage — soniyasiga, range — plitka, speed — plitka/soniya |
+| `order` | `null` \| `{type:'move', x, y}` \| `{type:'attackMove', x, y}` \| `{type:'attack', targetId}`. Buyruqlar yozadi; istisno — birlikni **yaratgan** tizim boshlang'ich buyruqni yozishi mumkin (`updateProduction` rally, `mobilize`, `spawnStressArmy`) |
+| `path` | `null` yoki `[{tx,ty}, ...]`. Buyruq kelganda `null` bo'ladi → harakat tizimi qayta hisoblaydi |
+| `targetId` | Joriy nishon yoki `null` |
+| `cooldown` | Keyingi o'q/zarbagacha tiklar |
+| `angle` | Qarash burchagi, radian (chizish uchun) |
+
+Sardor o'z ichki maydonlarini qo'shishi mumkin (masalan `pathIndex`, `stuckTicks`, `pushX/pushY`) — ularni boshqalar ishlatmaydi. Yuqoridagilar o'zgarmaydi.
+
+### 4.3. Bino (`kind: 'building'`) — `createBuilding` yaratadi
+
+| Maydon | Tavsif |
+| --- | --- |
+| `tx`, `ty`, `w`, `h` | Chap-yuqori plitka va o'lcham (plitka). `x, y` — markaz |
+| `completed` | Qurib bo'lindimi |
+| `buildProgress` | 0..1 |
+| `queue` | Ishlab chiqarish navbati: `['tank', 'infantry', ...]` (ko'pi bilan `PRODUCTION_QUEUE_MAX`) |
+| `produceProgress` | Navbatdagi birinchi birlik uchun o'tgan tiklar |
+| `rallyX`, `rallyY` | Yangi birlik boradigan nuqta yoki `null` |
+| `armor` | Zirh ulushi 0..1 (fortify) |
+| `cooldown`, `targetId` | Minora uchun (Sardor) |
+
+Bino plitkalari `grid.occupiedBy` da bino `id` si bilan band. `removeEntity` ularni bo'shatadi.
+
+### 4.4. O'q — `world.projectiles[i]` (Sardor)
+
+`{id, owner, sourceId, sourceType, x, y, prevX, prevY, targetId|null, tx, ty, speed, damage, splash}`. `tx, ty` — mo'ljal (piksel), `splash` — plitka radiusi (0 = bitta nishon).
+
+- `sourceType` — otgan birlik/bino turi (`'tank'`, `'artillery'`, `'special'`, `'tower'`...). Zarar ko'paytuvchisi o'q **tekkan paytda** nishon turiga qarab olinadi; UnitRenderer o'q/snaryad/raketani shu bilan farqlaydi.
+- `id` = `world.nextId++`; `prevX/prevY` ni **`updateProjectiles` (Sardor)** har tik yozadi (Yadro faqat `entities` uchun yozadi).
+
+---
+
+## 5. Grid (`src/sim/core/Grid.js`, Savron)
+
+| Metod | Tavsif |
+| --- | --- |
+| `width`, `height` | 96 |
+| `terrain` | `Uint8Array`, `TERRAIN.GRASS=0`, `WATER=1`, `FOREST=2`, `CLIFF=3` (tepalik qoyasi), `RUIN=4` (xaroba). Faqat `GRASS` dan o'tiladi va unga quriladi |
+| `inBounds(tx, ty)` | Xarita ichidami |
+| `terrainAt(tx, ty)` | Plitka turi (tashqarida −1) |
+| `isWalkableTerrain(tx, ty)` | Relyef bo'yicha o'tsa bo'ladimi (binolarsiz) |
+| `passable(tx, ty)` | O't **va** bino yo'q — birlik o'ta oladi |
+| `occupantAt(tx, ty)` | Bino id yoki 0 |
+| `isAreaFree(tx, ty, w, h)` | Bino qo'yish uchun bo'shmi |
+| `occupy(tx, ty, w, h, id)`, `release(tx, ty, w, h, id)` | Band qilish / bo'shatish |
+| `worldToTile(x, y)` | → `{tx, ty}` |
+| `tileToWorld(tx, ty)` | → `{x, y}` plitka markazi |
+| `baseOrigin(owner)` | Baza hududining chap-yuqori plitkasi |
+| `isInBaseArea(owner, tx, ty)` | 24×24 baza hududidami |
+| `localToMap(owner, lx, ly, w, h)` | `base.js` koordinatasini xaritaga o'giradi |
+| `nearestPassable(tx, ty, maxRadius?)` | Eng yaqin o'tiladigan plitka `{tx, ty}` yoki `null` (deterministik) |
+
+### 5.1. Geometriya (`src/sim/core/geometry.js`, Savron)
+
+| Funksiya | Qoida |
+| --- | --- |
+| `distanceTo(x, y, target)` | Masofa, px. **Birlikkacha — markazdan markazgacha. Binogacha — bino to'rtburchagining eng yaqin nuqtasigacha** (ichida 0). Jang, minora, AI va qobiliyatlar shuni ishlatadi |
+| `isHidden(entity, tick)` | `effects.hidden.untilTick > tick` |
+
+Burchaklar: `usa` — shimoli-g'arb, `russia` — shimoli-sharq (x aks), `britain` — janubi-g'arb (y aks), `uzbekistan` — janubi-sharq (ikkalasi).
+
+---
+
+### 5.2. Xarita rejasi (`src/xarita/xarita.js`, o'qituvchi)
+
+Xaritani **faqat o'qituvchi** boshqaradi: kattalik, zona (baza) o'lchami, ko'l, o'rmon, quduqlar.
+`constants.js` shu fayldan `MAP_CONFIG`, `MAP_TILES`, `MAP_PX`, `BASE_SIZE`, `MAPGEN`, `WELL_COUNT` ni oladi;
+`src/sim/core/mapConfig.js` (`validateMapConfig`, `assertMapConfig`) rejani tekshiradi — xato bo'lsa o'yin aniq o'zbekcha xabar bilan to'xtaydi.
+
+| Sozlama | Ma'nosi | Chegara |
+| --- | --- | --- |
+| `mapTiles` | Xarita tomoni (plitka) | 64..160, juft |
+| `zoneSize` | Davlat zonasi tomoni (= `BASE_SIZE`) | 16..xarita yarmi − 16 |
+| `zoneOffset` | Zona burchakdan qancha ichkarida (= `ZONE_OFFSET`) | 0..yarmi − zona − 12 |
+| `zoneClearMargin` | Zona atrofida o'rmonsiz chiziq | 0..8 |
+| `lakeRadius` | Markaziy ko'l (0 — yo'q) | 0..yarmi − (zoneOffset + zona) − 4 |
+| `ponds`, `pondRadiusMin/Max` | Mayda ko'llar (chorakda) | 0..10; 1..8 |
+| `trees` | Yakka daraxtlar (chorakda, o'tib bo'lmaydi) | 0..300 |
+| `forestClusters`, `forestClusterMin/Max` | O'rmon bo'laklari (chorakda) | 0..40; 1..100 |
+| `centerCorridor` | O'rta chiziqlarda o'rmonsiz yo'lak | 0..8 |
+| `wellsPerQuadrant`, `wellMinDistFromZone`, `wellMinDistBetween` | Quduqlar | 1..4; 2..30; 3..30 |
+| `clouds` | Bulutlar (faqat bezak, `CloudRenderer`) | 0..60 |
+| `fogOfWar` | Tuman yoqilganmi (§5.3) | true / false |
+| `startExplored` | Xarita boshidan `EXPLORED` (relyef ma'lum, dushman ko'rinmaydi) yoki faqat o'z hududi (§5.3) | true / false |
+| `startWith` | Boshlanish (§5.4): `'shtab'` — faqat shtab, `'baza'` — base.js dagi tayyor baza | 'shtab' / 'baza' |
+| `plateau`, `cliffDistance`, `cliffThickness` | Zona tepalikda: atrofida qoya (`TERRAIN.CLIFF`), zonadan `cliffDistance` uzoqda | true/false; 3..10; 1..4 |
+| `ramps`, `rampWidth` | Tepalikka kirish yo'llari: 1 — diagonal (markazga), 2 — ikki yon, 3 — hammasi | 1..3; 3..8 |
+| `homeWell` | Uy qudug'i: tepalik ichida, zona yonida, boshidan shu davlatniki (`well.home`) | true / false |
+| `ruins` | Markaz atrofida egasiz xaroba binolar (`TERRAIN.RUIN`, o'tib bo'lmaydi) | 0..12 |
+| `zoneBorders` | Zona atrofida rangli to'rtburchak chizilsinmi (`MapRenderer`) | true / false |
+
+Xarita doim 4 tomonga simmetrik (adolat). O'quvchilar bu faylga tegmaydi; kod `MAP_TILES`/`BASE_SIZE`/`ZONE_OFFSET` qiymatiga tayanmasligi kerak (xarita o'zgarishi mumkin). Zona joyi faqat `grid.baseOrigin(id)` va `grid.localToMap(...)` dan olinadi — `0` yoki burchak qotirib yozilmaydi.
+Tekshirish: `npm run xarita [-- urug']` (`tools/xarita.js`) — xaritani terminalda chizadi, bazalar zonaga sig'ishini tekshiradi.
+
+### 5.3. Tuman — fog of war (`src/sim/core/Vision.js`)
+
+Qoida **hamma davlat uchun bir xil** (odam ham, AI ham). `FOG.ENABLED` = `xarita.js` dagi `fogOfWar`.
+
+- `world.vision[id]` — `Uint8Array(width × height)`, indeks `ty × width + tx`: `FOG.HIDDEN` (0, hali ko'rilmagan), `FOG.EXPLORED` (1, ilgari ko'rilgan), `FOG.VISIBLE` (2, hozir ko'rinadi). Tuman o'chiq — `world.vision = null`.
+- Ko'rish radiusi: birlik — `max(FOG.UNIT_SIGHT_MIN, range + FOG.UNIT_SIGHT_BONUS)`, bino — `FOG.BUILDING_SIGHT[type]` (+ yarim o'lchami). Har tik oxirida `updateVision(world)`.
+- `isVisibleTo(world, viewerId, entity)` — dushman entity hozir ko'rinadimi (o'ziniki — doim; tuman o'chiq yoki `viewerId` null — doim `true`). `tileVisibleTo`, `tileExploredBy`, `sightOf` ham eksport.
+- **getView** dushmanning ko'rinmaydigan birlik va binolarini bermaydi; `view.fog` — o'z tuman massivi (faqat o'qish). Quduqlar (joyi va egasi) doim ko'rinadi.
+- **ATTACK** ko'rinmayotgan dushmanga — `badTarget`. Qobiliyat (ABILITY) nuqtaga beriladi — tumanga ham mumkin.
+- **Boshlanish:** `FOG.START_EXPLORED` (`xarita.js` dagi `startExplored`) — butun xarita boshidan `EXPLORED` (Generals'ning onlayn o'yinidagidek: relyef ma'lum, dushman faqat ko'rilganda). O'chiq bo'lsa — faqat o'z hududi (zona va tepalik, qoyasi bilan) boshidan `EXPLORED`. O'z quduqlari (uy qudug'i va egallanganlar) atrofi `FOG.WELL_SIGHT` radiusda ko'rinadi.
+- **Ko'rinish:** `FogRenderer` o'yinchi davlati tumanini chizadi (kuzatuvchida yo'q). `UnitRenderer`, `BuildingRenderer`, `Minimap`, `Selection` o'yinchi rejimida dushmanni faqat `isVisibleTo(world, ctx.countryId, e)` bo'lsa chizadi/tanlaydi.
+
+### 5.4. Zona — Generals uslubi (o'qituvchi, `xarita.js`)
+
+- **Tepalik:** zona atrofida `cliffDistance` masofada qoya halqasi; ichi bo'sh (baza kengayadi), kirish yo'llari faqat markazga qaragan tomonlarda. Qoyadan o'tib ham, unga qurib ham bo'lmaydi (`grid.passable` = false).
+- **Uy qudug'i:** har davlatga bitta, tepalik ichida (`well.home = id`), o'yin boshida egasi shu davlat. Boshqa quduqlar kabi tortib olinishi mumkin. `WELL_COUNT` uni ham sanaydi.
+- **Xarobalar:** markaziy ko'l atrofida egasiz `TERRAIN.RUIN` bloklari — to'siq va pana.
+- **Boshlanish `startWith: 'shtab'`:** `loadBase` base.js dan **faqat shtabni** (va bezaklarni) qo'yadi; boshqa binolar va devorlar qo'yilmaydi. Ularning byudjeti (`BASE_RULES.START_BUILDINGS_BUDGET`, 790) `START_MONEY` ga qo'shiladi: 300 + 790 = 1090. Bazani o'yinchi (yoki AI) BUILD bilan o'zi quradi. `'baza'` — eskicha, base.js to'liq.
+- Hammasi 4 tomonga aks ettiriladi: hamma davlat uchun bir xil.
+
+---
+
+## 6. Buyruqlar (`src/sim/core/Commands.js`)
+
+Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
+
+| Buyruq | Maydonlar | Kim bajaradi |
+| --- | --- | --- |
+| `MOVE` | `{type:'MOVE', unitIds:number[], x, y}` (piksel) | Yadro: `unit.order = {type:'move',x,y}`, `path=null`, `targetId=null` |
+| `ATTACK_MOVE` | `{type:'ATTACK_MOVE', unitIds, x, y}` | Yadro: `unit.order = {type:'attackMove',x,y}` — yo'lda dushman uchrasa hujum qiladi, keyin davom etadi (Sardor) |
+| `ATTACK` | `{type:'ATTACK', unitIds, targetId}` | Yadro: `unit.order = {type:'attack',targetId}`, `targetId`, `path=null` |
+| `STOP` | `{type:'STOP', unitIds}` | Yadro: `order=null`, `path=null`, `targetId=null` |
+| `BUILD` | `{type:'BUILD', buildingType, tx, ty}` | `placeBuilding` (Salohiddin) |
+| `PRODUCE` | `{type:'PRODUCE', buildingId, unitType}` | `queueUnit` (Salohiddin) |
+| `CANCEL` | `{type:'CANCEL', buildingId}` | `cancelUnit` (Salohiddin) — navbatdagi **oxirgi**sini bekor qiladi |
+| `ABILITY` | `{type:'ABILITY', x, y}` (piksel) | `useAbility` (Salohiddin) |
+
+> ⚠️ TZ'da `BUILD{type,tx,ty}` deb yozilgan, lekin `type` maydoni buyruq turi uchun band. Shuning uchun bino turi **`buildingType`** deb ataladi.
+
+`unitIds` dagi begona yoki o'lgan birliklar jimgina tashlab ketiladi; birortasi qolmasa — rad.
+
+### 6.1. Rad etish sabablari (`REJECT`)
+
+| Sabab | Qachon |
+| --- | --- |
+| `unknownCommand` | Turi noma'lum yoki buyruq obyekt emas |
+| `countryDead` | Davlat o'yindan chiqqan |
+| `noUnits` | `unitIds` da o'z tirik birligingiz yo'q |
+| `outOfBounds` | Nuqta/plitka xaritadan tashqarida |
+| `badTarget` | Nishon yo'q, o'lgan, o'zingizniki yoki **ko'rinmas** (camouflage) |
+| `badBuilding` | Bino turi noma'lum/`hq`, yoki bino yo'q/sizniki emas |
+| `badUnitType` | Birlik turi noma'lum yoki bu bino uni chiqarmaydi |
+| `notEnoughMoney` | Pul yetmaydi |
+| `notInTerritory` | Shtab/o'z binolaringizdan 10 plitkadan uzoq |
+| `blocked` | Joy band, suv yoki o'rmon |
+| `unitCap` | 60 birlik chegarasi (navbatdagilar ham hisoblanadi) |
+| `queueFull` | Navbat to'la (5) |
+| `queueEmpty` | Bekor qilishga narsa yo'q |
+| `notCompleted` | Bino hali qurilmagan |
+| `abilityCooldown` | Qobiliyat hali tiklanmagan |
+| `notImplemented` | Stub hali almashtirilmagan |
+
+Economy funksiyalari (`placeBuilding`, `queueUnit`, `cancelUnit`, `useAbility`) **`{ok: true}` yoki `{ok: false, reason}`** qaytaradi, `reason` — shu jadvaldan. `commandRejected` hodisasini ular emas, Yadro chiqaradi.
+
+---
+
+## 7. Hodisalar (`src/sim/core/Events.js`, `EVENTS`)
+
+Har bir hodisada `tick` maydoni bor (Yadro qo'shadi). Hodisani chiqarish: `world.emit(EVENTS.X, {...})`.
+
+| Hodisa | Maydonlar | Kim chiqaradi |
+| --- | --- | --- |
+| `unitCreated` | `unitId, owner, type, x, y` | `createUnit` (Sardor) |
+| `unitKilled` | `unitId, owner, type, x, y, killerId, killerOwner, value` | Yadro (`removeDead`) |
+| `buildingPlaced` | `buildingId, owner, type, tx, ty` | `createBuilding` (Salohiddin) |
+| `buildingCompleted` | `buildingId, owner, type` | `createBuilding` (completed=true) yoki `updateProduction` |
+| `buildingDestroyed` | `buildingId, owner, type, tx, ty, killerOwner, value` | Yadro (`removeDead`) |
+| `wellCaptured` | `wellId, owner, prevOwner` | `updateEconomy` (Salohiddin) |
+| `abilityUsed` | `owner, ability, x, y` | `useAbility` (Salohiddin) |
+| `commandRejected` | `countryId, cmd, reason` | Yadro (`processCommand`) |
+| `countryEliminated` | `countryId, byCountryId` | Yadro |
+| `gameOver` | `winner, reason ('conquest'\|'timeout'), scores {id: score}` | Yadro |
+
+Ro'yxatda yo'q nom bilan `on`/`emit` — xato.
+
+---
+
+## 8. Modul funksiyalari
+
+### 8.1. units/ — Sardor
+
+| Fayl | Funksiya | Shartnoma |
+| --- | --- | --- |
+| `unitTypes.js` | `getUnitStats(world, owner, type)` | → `{cost, hp, damage, range, speed, buildTime, archetype, minRange?, splash?, projectiles?, vsInfantry?, vsVehicle?, vsBuilding?}`. Asosiy qiymat × (1 + modifier/100). `special` — `config.special` + narx `specialUnitCost` dan |
+| `Unit.js` | `createUnit(world, owner, type, x, y)` | Entity yaratadi (`world.addEntity`), `unitCreated` chiqaradi, entity qaytaradi. 60 chegarasini **chaqiruvchi** tekshiradi: `queueUnit` (navbatdagilar bilan), `mobilize` qobiliyati (Salohiddin — chegaradan oshganini yaratmaydi); `spawnStressArmy` — sinov, istisno |
+| `Unit.js` | `updateMovement(world)` | `order` bo'yicha yurish, A*, itarilish, 3 s tiqilsa qayta hisoblash, `effects.slow` |
+| `Pathfinding.js` | `findPath(grid, from, to)` | `from`, `to`: `{tx, ty}`. → `[{tx,ty}, ...]` (from kirmaydi, to kiradi). **`from === to` — `[]`, yo'l yo'q — `null`.** `to` o'tib bo'lmaydigan bo'lsa (bino, ko'l) — unga eng yaqin o'tiladigan plitkagacha yo'l |
+| `Combat.js` | `updateCombat(world)` | Nishon tanlash, zarar (soniyasiga ÷ 10 har tik yoki cooldown bilan), ko'paytuvchilar, minoralar, `lastAttacker*` |
+| `Projectile.js` | `updateProjectiles(world)` | O'qlarni siljitish, yetganda zarar (splash) |
+
+Raqamlar: `UNIT_STATS`, `DAMAGE_MULTIPLIERS`, `UNIT_CAP`, `REPATH_SECONDS`, `UNIT_TUNING` (`PATHS_PER_TICK`, `RADIUS_PX`, `ATTACK_INTERVAL_SECONDS`, `PROJECTILE_SPEED`, `ARTILLERY_PROJECTILE_SPEED`, `ARRIVE_DISTANCE_PX`, `AUTO_ACQUIRE_BONUS`). Yangisi kerak bo'lsa — SO'ROV.
+Minoralar otishi ham Sardorda (`updateCombat`, `BUILDING_STATS.tower.damage/range`).
+
+Zarar ko'paytuvchilari: `DAMAGE_MULTIPLIERS` (tank→piyoda ×1.5, piyoda→texnika ×0.5, artilleriya→bino ×1.5), maxsus birlikda `vsInfantry/vsVehicle/vsBuilding`. 
+
+**Zirh (yagona formula):** `zarar × (1 − min(ARMOR_MAX, armor + (effects.armor?.bonus ?? 0)))`, `ARMOR_MAX = 0.9`. `armor` va `effects.armor` faqat **binolarda** (fortify); birliklarda zirh 0.
+
+**Masofa:** `distanceTo` (§5.1) — binogacha eng yaqin chetigacha. Minora `range` ham shunday o'lchanadi.
+
+**Bino ostida qolgan birlik:** `updateMovement` o'tib bo'lmaydigan plitkada turgan birlikni `grid.nearestPassable` bilan eng yaqin o'tiladigan plitkaga chiqaradi (Sardor). `placeBuilding` birliklarni tekshirmaydi.
+
+**Ko'rinmas birliklar (`effects.hidden`):** splash zarari **tegadi**; avtomatik nishon tanlanmaydi; `updateCombat` ko'rinmas bo'lib qolgan `targetId` ni `null` qiladi; Yadro ko'rinmas dushmanga `ATTACK` ni `badTarget` bilan rad etadi; `getView` dushmanning ko'rinmas birliklarini ko'rsatmaydi.
+
+### 8.2. economy/ — Salohiddin
+
+| Fayl | Funksiya | Shartnoma |
+| --- | --- | --- |
+| `buildingTypes.js` | `getBuildingStats(type)` | → `{cost, hp, w, h, produces[], damage?, range?}` |
+| `Building.js` | `createBuilding(world, owner, type, tx, ty, completed = false)` | Faqat joy bo'shligini tekshiradi, plitkalarni band qiladi, `buildingPlaced` (+ completed bo'lsa `buildingCompleted`) chiqaradi. → entity yoki `null`. Yadro bazani shu bilan yuklaydi |
+| `Building.js` | `placeBuilding(world, owner, type, tx, ty)` | BUILD: hudud, joy, pul → `{ok, reason?, building?}` |
+| `Building.js` | `queueUnit(world, owner, buildingId, unitType)` | PRODUCE: qurilgan, shu turni chiqaradi, pul, 60 chegara, navbat → `{ok, reason?}` |
+| `Building.js` | `cancelUnit(world, owner, buildingId)` | CANCEL → `{ok, reason?}`, pul qaytadi |
+| `Building.js` | `updateProduction(world)` | Qurilish (narx ÷ 20 s) va navbat; tayyor birlik → `createUnit`. **Paydo bo'lish joyi:** binoning xarita markaziga qaragan tomonidagi qo'shni plitkadan `grid.nearestPassable` — o'sha plitka markazi. **Rally:** `rallyX/rallyY` bo'lsa, `createUnit` dan keyin `unit.order = {type:'move', x: rallyX, y: rallyY}` yozadi |
+| `Economy.js` | `updateEconomy(world)` | Shtab +4/s, quduq +2/s, quduq egallash |
+| `Abilities.js` | `useAbility(world, owner, x, y)` | ABILITY → `{ok, reason?}`, `abilityUsed` |
+| `Abilities.js` | `updateAbilities(world)` | Faol ta'sirlar, `abilityCooldown` kamayishi |
+
+### 8.3. balance/ — Salohiddin
+
+| Fayl | Funksiya | Shartnoma |
+| --- | --- | --- |
+| `validateCountry.js` | `validateCountry(config, base)` | → `{ok, errors: string[]}`. Har xato aniq, o'zbekcha |
+| `costFormula.js` | `powerRatio(stats)` | Kuch tankka nisbatan (tank = 1) |
+| `costFormula.js` | `specialUnitCost(special)` | Narx; tank ko'rsatkichlarida ≈ 200 |
+| `costFormula.js` | `abilityCooldownSeconds(ability)` | ≥ 60 |
+
+**Tavsiya etilgan kuch formulasi** (Salohiddin aniqlashtirib PR qilishi mumkin; davlatlar shunga qarab loyihalanadi):
+
+```
+powerRatio = sqrt((hp / 450) × (damage / 35)) × (0.5 + 0.25 × speed / 1.2 + 0.25 × range / 5) × avg(vsInfantry, vsVehicle, vsBuilding)
+```
+
+> ⚠️ Bu formula `projectiles` va `splash` ni hisobga olmaydi (Sardorning izohi): 3 snaryadli splash'li birlik qog'ozda kuchsizroq ko'rinadi. Salohiddin `costFormula` ni yozganda ularni ham hisobga olsin va shu bo'limni PR orqali yangilasin.
+
+### 8.4. ai/ — Fozil
+
+```js
+class AIController {
+  constructor(countryId, personality, difficulty = 'normal') // difficulty: 'easy' | 'normal' | 'hard'
+  onTick(view) // → cmd[]  (har tik chaqiriladi)
+}
+```
+
+AI faqat `view` ni o'qiydi va buyruq qaytaradi. Tasodif kerak bo'lsa — o'zining urug'li `Rng` nusxasi (`new Rng(view.tick ^ ...)`) yoki deterministik qoida; `Math.random` taqiqlangan.
+
+### 8.5. `getView(countryId)` shakli
+
+```js
+{
+  tick, countryId,
+  me,         // {id, money, alive, score, wells, armyValue, killValue, abilityCooldown} yoki null
+  config,     // o'z davlatining config.js
+  countries,  // {id: me bilan bir xil shakl} — hamma davlatlar (tuman yo'q)
+  entities,   // barcha entity'larning NUSXASI (path = null)
+  wells,      // quduqlar nusxasi
+  grid,       // Grid (faqat o'qish: passable, worldToTile, ...)
+  baseOrigin, // {tx, ty} — o'z bazasining chap-yuqori plitkasi
+  fog,        // o'z tuman massivi (Uint8Array, §5.3) yoki null (tuman o'chiq). Faqat o'qish
+}
+```
+
+Tuman: `entities` da dushmanning faqat hozir ko'rinadigan birlik va binolari bor (§5.3). AI dushmanni topish uchun razvedka qiladi.
+
+---
+
+## 9. Davlat sxemasi (`src/countries/<id>/`)
+
+Har davlat papkasi — shu davlat egasining **erkin zonasi**. Majburiy 4 fayl: `config.js`, `base.js`, `special.js`, `zona.js`.
+Papka ichida **xohlagancha yangi fayl** yaratish mumkin (masalan, `ai.js`, `rasmlar.js`) va ularni shu 4 fayldan import qilish mumkin.
+Papkadagi kod faqat o'z papkasidan va `src/sim/core/constants.js`, `src/sim/core/Rng.js` dan import qiladi; boshqa davlat papkasidan — **hech qachon**.
+`src/countries/**` da ham `src/sim` qoidalari amal qiladi: `Math.random`, `Date.now`, `window`, `document`, Phaser — taqiq (ESLint).
+`_template/` — namuna. `index.js` (faqat Savron) 4 davlatni qotirib import qiladi.
+
+### 9.1. `config.js` — `export default {...}`
+
+```js
+{
+  id: 'usa',                       // papka nomi bilan bir xil
+  name: 'AQSh',
+  colors: { primary: '#3b82f6', secondary: '#1e3a8a' },
+  emblem: 'star',                  // 'star' | 'shield' | 'crown' | 'cotton' | 'circle'
+  modifiers: {                     // FOIZ: −20..+20, 5 ga karrali; yo'q kalit = 0
+    infantry:  { hp, damage, speed, range, cost },
+    tank:      { ... },
+    artillery: { ... },
+  },
+  special: {
+    name, archetype: 'infantry'|'vehicle', producedAt: 'barracks'|'factory',
+    hp, damage, range, speed, buildTime,
+    vsInfantry?, vsVehicle?, vsBuilding?,   // standart 1
+    minRange?,     // plitka, standart 0 (artilleriyadek yaqinga otolmaydi)
+    splash?,       // plitka radiusi, standart 0 (bitta nishon)
+    projectiles?,  // bir zarbadagi snaryadlar soni, standart 1 (Rossiya: 3)
+  },
+  ability: { type: 'airStrike', radius: 3, damage: 180 },   // shablon parametrlari (pastda)
+  aiPersonality: { aggression, expandPriority, preferredUnits: [...], attackWhenArmyValue },
+}
+```
+
+Ball: foydali +5% (yoki `cost` −5%) = 1 ball, zararli = −1 ball. Jami ≤ 8 (`BALANCE.POINT_BUDGET`).
+
+Qobiliyat parametrlari (`ABILITY_TEMPLATES`):
+
+| `type` | Parametrlar |
+| --- | --- |
+| `airStrike` | `radius` 2–4, `damage` 100–250 |
+| `freeze` | `radius` 3–5, `slow` 30–60 (%), `duration` 5–10 (s) |
+| `camouflage` | `units` 5–15, `duration` 8–15 (s) |
+| `mobilize` | `soldiers` 4–10 |
+| `fortify` | `repair` 20–50 (%), `armor` 20–40 (%) |
+
+### 9.2. `base.js` — `export default {...}`
+
+```js
+{
+  buildings: [{ type: 'hq', tx, ty }, { type: 'barracks', ... }, { type: 'tower', ... }, { type: 'tower', ... }],
+  walls: [[tx, ty], ...],           // ≤ 40
+  decor: [{ kind, tx, ty, w?, h? }], // kind: 'emblemPole'|'helipad'|'tree'|'rock'|'sandbags'|'crates'
+}
+```
+
+- **Diqqat:** xarita rejasida `startWith: 'shtab'` bo'lsa (Generals uslubi, §5.4), o'yinda base.js dan faqat **shtab joyi** va **bezaklar** olinadi. Qolgan binolar o'yin davomida BUILD bilan quriladi — tartibni o'z AI'ingizda (`zona.createAI`) yozing.
+- Koordinatalar **mahalliy**, 0..23, doim **chap-yuqori** burchak uchun. Markaz tomoni — o'ng-past.
+- `tx, ty` — binoning chap-yuqori plitkasi; bino to'liq 0..23 ichida bo'lishi shart.
+- Koordinata chegarasi: 0..`BASE_SIZE − 1` (standart 0..23; o'qituvchi zonani o'zgartirsa — o'zgaradi).
+- **Erkin:** qaysi binolar, nechta, qayerda; devorlar soni; bezaklar. Boshlang'ich bazada `hq`, `barracks`, `factory`, `tower`, `wall` bo'lishi mumkin.
+- **Adolat (`BASE_RULES`):** shtab aynan 1 ta; shtabdan boshqa binolar va devorlar narxi (`BUILDING_STATS.cost`) yig'indisi ≤ `START_BUILDINGS_BUDGET` (790 = kazarma + 2 minora + 40 devor);
+  markazga kamida `MIN_GATES` (2) ta, har biri ≥ `GATE_WIDTH` (3) plitka keng chiqish. Validator (`validateCountry`) shularni tekshiradi.
+- Bezak plitkani band qilmaydi, faqat chiziladi. `kind` — `DECOR_KINDS` dan biri **yoki** davlat `zona.drawDecor` da o'zi chizadigan yangi tur.
+
+### 9.3. `special.js`
+
+```js
+export function drawSpecial(g, colors) { ... }
+```
+
+- Hech narsa import qilmaydi. Faqat `g.fillStyle(color, alpha)`, `g.fillRect`, `g.fillCircle`, `g.fillTriangle`.
+- `colors` — `{primary, secondary}` **son** ko'rinishida (`0x3b82f6`).
+- Rasm (0,0) markazda, ~32×32 px, **o'ngga (+x) qaragan**. Burish va joylashni UnitRenderer qiladi.
+
+### 9.4. `zona.js` — davlatning erkin qismi (hammasi ixtiyoriy)
+
+```js
+export default {
+  createAI: null,      // (countryId, personality, difficulty) → { onTick(view) → cmd[] }
+  drawBuilding: null,  // (g, type, colors, wPx, hPx) → true (chizdim) | false (standart chizilsin)
+  drawUnit: null,      // (g, type, colors) → true | false   type: 'infantry'|'tank'|'artillery'
+  drawDecor: null,     // (g, kind, colors, wPx, hPx) → true | false
+}
+```
+
+- `null` yoki `false` qaytarsa — **standart** (umumiy) versiya ishlaydi. Shuning uchun hech kim boshqasini kutmaydi.
+- Rasm funksiyalari: `special.js` qoidalari — faqat `g.fillStyle/fillRect/fillCircle/fillTriangle`, (0,0) markaz, `colors` son ko'rinishida; birlik o'ngga (+x) qaragan.
+- `createAI`: `AIController` bilan bir xil shartnoma (§8.4): faqat `view` ni o'qiydi, buyruq qaytaradi, tasodif faqat urug'li `Rng`.
+- **Xavfsizlik:** `createAI` dan kelgan AI xato bersa — o'sha tikda buyruq yo'q (o'yin to'xtamaydi); rasm funksiyasi xato bersa — standart rasm. Konsolda bir marta ogohlantirish.
+
+Kim chaqiradi:
+
+| Funksiya | Chaqiruvchi |
+| --- | --- |
+| `createAI` | `createAI(id, difficulty)` — `src/countries/createAI.js` (Savron). `GameScene` va `tools/tournament.js` shu orqali AI yaratadi |
+| `drawBuilding` | `BuildingRenderer`: avval `drawWithZona(owner, 'drawBuilding', g, type, colors, wPx, hPx)`, `false` bo'lsa — o'z standart rasmi |
+| `drawUnit` | `UnitRenderer`: avval `drawWithZona(owner, 'drawUnit', g, type, colors)`, `false` bo'lsa — standart |
+| `drawDecor` | `MapRenderer`: avval `drawWithZona(owner, 'drawDecor', g, kind, colors, wPx, hPx)`, `false` bo'lsa — standart (noma'lum tur chizilmaydi) |
+
+`src/countries/index.js`: `COUNTRIES` (`id → {config, base, drawSpecial, zona}`), `TEMPLATE_COUNTRY`, `colorToNumber('#rrggbb') → 0xrrggbb`, `drawWithZona(id, hook, ...args) → bool`.
+
+---
+
+## 10. Ko'rinish modullari (`src/view/`)
+
+`GameScene` (Savron) barcha modullarni yaratadi: **`new Modul(scene, ctx)`**, har kadr **`update(alpha, deltaMs)`**, sahna yopilganda **`destroy()`**.
+UI modullarda ixtiyoriy **`containsPoint(screenX, screenY) → bool`** — sichqoncha panel ustida bo'lsa `true` (shunda dunyo bosishi e'tiborsiz qoladi).
+
+`ctx` (GameScene.ctx):
+
+| Maydon | Tavsif |
+| --- | --- |
+| `scene` | GameScene |
+| `sim`, `world` | Simulation va uning dunyosi (faqat o'qish) |
+| `mode` | `'observe'` \| `'play'` |
+| `countryId` | O'yinchi davlati yoki `null` (kuzatuvchi) |
+| `worldLayer` | Dunyo qatlami (zoom bilan) — xarita, bino, birliklar |
+| `uiLayer` | Interfeys qatlami (zoomsiz, ekran px) — HUD, menyu, minimap |
+| `camera` | `CameraControl`: `jumpTo(x, y)`, `getViewRect()`, `zoomAt(z, sx, sy)` |
+| `isPointerOverUI(pointer)` | Sichqoncha biror UI panel ustidami |
+
+**Qoida:** har bir yaratilgan Phaser obyekti `ctx.worldLayer.add(obj)` yoki `ctx.uiLayer.add(obj)` ga qo'shiladi (aks holda ikki kamerada ikki marta chiziladi).
+Interpolyatsiya: `x = prevX + (x − prevX) × alpha`.
+
+| Modul | Egasi | Qatlam | Qachon yaratiladi |
+| --- | --- | --- | --- |
+| `MapRenderer` | Savron | world | doim. `drawEmblem(g, emblem, x, y, size, color)` eksport qiladi |
+| `BuildingRenderer` | Salohiddin | world | doim |
+| `UnitRenderer` | Sardor | world | doim (`COUNTRIES[id].drawSpecial` ni ishlatadi) |
+| `Selection` | Sardor | world/ui | faqat `play`. `selectedIds` maydoni. Chap tugma — tanlash/ramka, o'ng — MOVE/ATTACK, **F** + chap — ATTACK_MOVE, **X** — STOP, **Shift+1..9** — guruhni saqlash, **1..9** — guruhni tanlash, **Q** — ABILITY. Buyruqni **to'g'ridan-to'g'ri** `ctx.sim.issueCommand(ctx.countryId, cmd)` bilan yuboradi (bufer yo'q; simulyatsiyada o'yinchi davlatining boshqaruvchisi `null`) |
+| `BuildMenu` | Salohiddin | ui | faqat `play`. Pastki panel |
+| `HUD` | Fozil | ui | doim. Tezlik tugmalari `scene.setSpeed(n)`, `scene.togglePause()` |
+| `Minimap` | Fozil | ui | doim. `ctx.camera.jumpTo`, `ctx.camera.getViewRect()` |
+| `StatsPanel` | Fozil | ui | faqat `observe` |
+| `RelyefRenderer` | O'qituvchi | world | doim. Tepalik qoyasi va xarobalar, xarita ustida, binolar ostida |
+| `CloudRenderer` | O'qituvchi | world | doim. Bulutlar (bezak), birliklar ustida |
+| `FogRenderer` | O'qituvchi | world | doim (faqat `play` da chizadi). Tuman, eng ustida |
+
+**Sinov rejimi:** `?test=stress` — o'yin boshida har davlatga 60 birlik (`spawnStressArmy`, `src/sim/core/debug.js`), hammasi markazga ATTACK_MOVE; o'ng-yuqorida FPS va birliklar soni. Unumdorlikni (240 birlik, ≥ 30 FPS) shu bilan tekshiring.
+
+GameScene ochiq API: `scene.speed`, `scene.paused`, `setSpeed(1|2|5|10)`, `changeSpeed(±1)`, `togglePause()`, `setPaused(bool)`, `scene.seed`.
+**Klaviatura — kim qaysi tugmani band qiladi (boshqa modul tegmaydi):**
+
+| Tugma | Modul | Vazifa |
+| --- | --- | --- |
+| W A S D, ekran chetlari, g'ildirak | CameraControl | Kamera, zoom 0.5–2 |
+| Space, `,` `.` | GameScene | Pauza, tezlik −/+ |
+| F + chap, X, 1..9, Shift+1..9, Q | Selection | ATTACK_MOVE, STOP, guruhlar, qobiliyat |
+| Esc | BuildMenu | Bino joylashni bekor qilish |
+
+Ctrl+raqam ishlatilmaydi (brauzer tab almashtiradi).
+
+Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, difficulty?, seed?})`. O'yin tugagach GameScene → `ResultScene` ga `{winner, reason, scores, tick, seed, mode, countryId}` beradi. Urug' bo'lmasa `?seed=` URL dan, u ham bo'lmasa tasodifiy.
+
+---
+
+## 11. Asboblar
+
+| Buyruq | Fayl | Egasi | Shartnoma |
+| --- | --- | --- | --- |
+| `npm run validate` | `tools/validate.js` | Salohiddin | Hamma davlat o'tsa chiqish kodi 0, aks holda 1 |
+| `npm run tournament -- --games N [--quick]` | `tools/tournament.js` | Fozil | Natija `public/tournament-results.json` |
+
+---
+
+## 12. Fayl egalari
+
+| Yo'l | Egasi |
+| --- | --- |
+| `src/sim/core/*`, `src/view/GameScene.js`, `MapRenderer.js`, `CameraControl.js`, `src/main.js`, `index.html` | Savron |
+| `src/countries/index.js`, `src/countries/createAI.js`, `src/countries/_template/*`, `src/countries/usa/*` (zona.js va har qanday yangi fayl) | Savron |
+| `package.json`, `package-lock.json`, `vite.config.js`, `eslint.config.js`, `.nvmrc`, `.gitignore`, `.gitattributes`, `CONTRACTS.md`, `.github/CODEOWNERS` | Savron |
+| `src/sim/units/*`, `src/view/UnitRenderer.js`, `src/view/Selection.js`, `src/countries/russia/*` (zona.js va har qanday yangi fayl) | Sardor |
+| `src/sim/economy/*`, `src/sim/balance/*`, `src/view/BuildingRenderer.js`, `src/view/BuildMenu.js`, `tools/validate.js`, `src/countries/britain/*` (zona.js va har qanday yangi fayl) | Salohiddin |
+| `src/sim/ai/*`, `src/view/HUD.js`, `Minimap.js`, `StatsPanel.js`, `MenuScene.js`, `ResultScene.js`, `tools/tournament.js`, `.github/workflows/*`, `src/countries/uzbekistan/*` (zona.js va har qanday yangi fayl) | Fozil |
+| `tests/<modul>/*` | Shu modul egasi. `tests/contract.test.js`, `tests/core/*` — Savron |
+| `PROGRESS.md` | Hamma (faqat yangi qator qo'shiladi) |
+| `CLAUDE.md`, `docs/*`, `src/xarita/*` (xarita rejasi), `tools/xarita.js`, `src/view/FogRenderer.js`, `src/view/CloudRenderer.js`, `src/view/RelyefRenderer.js` | O'qituvchi |
+
+---
+
+## O'zgarishlar ro'yxati
+
+| Versiya | Nima o'zgardi | Sabab |
+| --- | --- | --- |
+| q1-xarita (o'qituvchi, 2026-12-16) | §5.2 `startExplored` (yangi), `rampWidth` 5; §5.3 boshlanish: `FOG.START_EXPLORED` | O'yin qonuni 05-xarita, 4- va 9-band (Q1) |
+| generals-zona (o'qituvchi, 2026-12-15) | §5.2 `startWith`, `plateau`, `cliffDistance`, `cliffThickness`, `ramps`, `rampWidth`, `homeWell`, `ruins`, `zoneBorders`; §5.4 yangi: tepalik va kirish yo'llari, uy qudug'i (`well.home`), xarobalar, faqat shtab bilan boshlanish (`START_MONEY` 1090); `TERRAIN.CLIFF`, `TERRAIN.RUIN`; §5.3 o'z hududi boshidan ma'lum, o'z qudug'i ko'radi (`FOG.WELL_SIGHT`); §9.2 base.js dan faqat shtab; §10 `RelyefRenderer` | O'qituvchi: zona haqiqiy Generals'dagidek bo'lsin |
+| tuman (o'qituvchi, 2026-12-15) | Xarita 128×128; §5.2 `zoneOffset` (zona joyi), mayda ko'llar, yakka daraxtlar, bulutlar, `fogOfWar`; §5.3 tuman (`Vision.js`, `world.vision`, `isVisibleTo`), §2.1 8-bosqichda `updateVision`, §8.5 `view.fog` va dushman faqat ko'rinsa, ATTACK tumandagiga — `badTarget`; §10 `CloudRenderer`, `FogRenderer` | O'qituvchi: Generals'dagidek — davlatlar bir-birining zonasini ko'rmasin |
+| zona (o'qituvchi, 2026-12-15) | §5.2 xarita rejasi `src/xarita/xarita.js` (o'qituvchi): kattalik, zona, ko'l, o'rmon, quduqlar; `MAP_CONFIG`, `mapConfig.js`, `npm run xarita`. §9 davlat papkasi — erkin zona, §9.4 `zona.js` (o'z AI, bino/birlik/bezak rasmlari), `createAI`, `drawWithZona`. §9.2 baza: bino soni erkin, `START_BUILDINGS_BUDGET` 790; `BARRACKS_COUNT`, `TOWER_COUNT`, `MAX_WALLS` olib tashlandi. ESLint sim qoidalari `src/countries` va `src/xarita` ga ham | O'qituvchi: har kim o'z zonasida mustaqil ishlasin, xaritani o'qituvchi boshqaradi |
+| 1.2 | Tugmalar jadvali (F/X/1..9/Shift+1..9, A va S kamerada); bino ostidagi birlikni chiqarish; paydo bo'lish joyi va rally; `findPath` → `null`/`[]`; o'qda `sourceType`, o'q `prevX/prevY` ni Sardor yozadi; yagona zirh formulasi (`ARMOR_MAX`); `distanceTo`, `isHidden`, `grid.nearestPassable`; ko'rinmas birlik qoidalari; `UNIT_CAP` chaqiruvchilari; kuch formulasi eslatmasi | Sardorning PR #6 dagi 8 bandi |
+| 1.1 | `ATTACK_MOVE` buyrug'i va `order.type = 'attackMove'`; `world.units` / `world.economy` ichki joylari; `effects` ma'nosi aniqlashtirildi; `UNIT_TUNING` va `STRESS_TEST` raqamlari; `special.projectiles/splash/minRange` tavsifi; Selection buyruqni to'g'ridan-to'g'ri yuboradi; `?test=stress` | Sardorning savollari (Issue #2) |
+| 1.0 | Birinchi versiya | 0-bosqich |

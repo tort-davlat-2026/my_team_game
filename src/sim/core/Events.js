@@ -1,0 +1,56 @@
+// Events.js — hodisalar shinasi (egasi: Savron).
+// Simulyatsiya natijalarini hodisa sifatida chiqaradi: sim.events.on('unitKilled', fn).
+// Hodisa nomlari va maydonlari CONTRACTS.md da.
+
+/** Barcha hodisa nomlari. Boshqa nom ishlatilmaydi. */
+export const EVENTS = Object.freeze({
+  UNIT_CREATED: 'unitCreated',
+  UNIT_KILLED: 'unitKilled',
+  BUILDING_PLACED: 'buildingPlaced',
+  BUILDING_COMPLETED: 'buildingCompleted',
+  BUILDING_DESTROYED: 'buildingDestroyed',
+  WELL_CAPTURED: 'wellCaptured',
+  ABILITY_USED: 'abilityUsed',
+  COMMAND_REJECTED: 'commandRejected',
+  COUNTRY_ELIMINATED: 'countryEliminated',
+  GAME_OVER: 'gameOver',
+});
+
+const KNOWN = new Set(Object.values(EVENTS));
+
+export class EventBus {
+  constructor() {
+    /** @type {Map<string, Function[]>} */
+    this.listeners = new Map();
+  }
+
+  /** Hodisaga obuna bo'lish. Obunani bekor qiluvchi funksiya qaytaradi. */
+  on(name, fn) {
+    if (!KNOWN.has(name)) throw new Error(`Noma'lum hodisa: ${name}`);
+    if (!this.listeners.has(name)) this.listeners.set(name, []);
+    this.listeners.get(name).push(fn);
+    return () => this.off(name, fn);
+  }
+
+  /** Obunani bekor qilish. */
+  off(name, fn) {
+    const list = this.listeners.get(name);
+    if (!list) return;
+    const i = list.indexOf(fn);
+    if (i >= 0) list.splice(i, 1);
+  }
+
+  /** Hodisani chiqarish. Faqat simulyatsiya ichida chaqiriladi. */
+  emit(name, payload) {
+    if (!KNOWN.has(name)) throw new Error(`Noma'lum hodisa: ${name}`);
+    const list = this.listeners.get(name);
+    if (!list) return;
+    // Nusxa: tinglovchi o'zini o'chirsa ham sikl buzilmaydi
+    for (const fn of [...list]) fn(payload);
+  }
+
+  /** Hamma obunalarni o'chirish (sahna yopilganda). */
+  clear() {
+    this.listeners.clear();
+  }
+}
