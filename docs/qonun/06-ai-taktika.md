@@ -31,7 +31,7 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   bo'lsa, aks holda bu safar hech narsa. "Joy xavfsiz" — atrofida ko'rinib turgan muhim dushman yo'q (yig'uvchi
   va quruvchi hisob emas). Yo'q qilingan bino **30 s** dan keyin qayta quriladi. Quruvchi yo'q bo'lsa — navbat
   boshiga quruvchi qo'yiladi. Eng yaqin bo'sh quruvchi tanlanadi. [T]
-- **Bizda:** aynan shunday: `AI_BUILD_PASS_SECONDS` 2, `AI_REBUILD_DELAY_SECONDS` 30, `AI_SAFE_RADIUS` 10 plitka.
+- **Bizda:** aynan shunday: `AI.BUILD_PASS_SECONDS` 2, `AI.REBUILD_DELAY_SECONDS` 30, `AI.SAFE_RADIUS` 10 plitka (kontrakt §8.4).
 - **Holat:** ⏳ Q1 (quruvchisiz — BUILD to'g'ridan-to'g'ri), Q2 (quruvchi bilan).
 
 ### 3-band. Iqtisod
@@ -40,7 +40,7 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   hisoblanadi. Kengayish: o'z bazasiga eng yaqin, zaxirasi yetarli, yonida o'z markazi yo'q va **dushmanga
   aniq yaqinroq bo'lmagan** ombor (rad: 0,4 × o'z masofasi² > 0,6 × dushman masofasi²). Yig'uvchi yoki quruvchi
   urilsa "iqtisodim hujumda" deb eslab qoladi va jamoani markaz qo'riqlashiga yuboradi. [T]
-- **Bizda:** aynan shu qoidalar (`AI_COLLECTORS_PER_CENTER` 2). Q1 da: quduqlarni egallash (eng yaqin, dushmanga
+- **Bizda:** aynan shu qoidalar (`AI.COLLECTORS_PER_CENTER` 2, Q2). Q1 da: quduqlarni egallash (eng yaqin, dushmanga
   yaqinroq bo'lmagani — xuddi shu formula bilan).
 - **Holat:** 🟡 quduq egallash ⏳ Q1; ombor va yig'uvchi ⏳ Q2.
 
@@ -53,7 +53,7 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   eshik** yo'lidan biri; jamoa yo'l boshida to'planib, birga kiradi. [T]
 - **Bizda:** xuddi shunday: jamoa = `{units: {...}, minSize, priority}`; to'planish va kirish — `view.approaches`
   (05, 8-band). Ketma-ket to'lqinlar **har xil yo'l**dan (bir xil yo'lni takrorlash — ma'lum zaif tomon, 10-band).
-  `AI_TEAM_WAIT_SECONDS` 60.
+  `AI.TEAM_WAIT_SECONDS` 60 (Q2).
 - **Holat:** ⏳ Q2 (yo'llar xaritaga kirgach). Q1 da: armiya qiymati `attackWhenArmyValue` ga yetganda markaz yo'lidan hujum.
 
 ### 5-band. Dushman tanlash
@@ -105,7 +105,7 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
 ### 10-band. Ma'lum zaif tomonlar (takrorlamang)
 - **Generals'da (o'yinchilar kuzatuvi):** standart AI bir xil yo'llarni takrorlaydi, o'rtacha baza quradi, uzoq vaqt
   **pulni sarflamay** o'tiradi; birinchi to'lqin faqat texnika — arzon tankka qarshi piyoda uni to'xtatadi. [Y]
-- **Bizda:** AI pul `AI_MONEY_FLOAT` (400) dan oshsa, albatta biror narsa quradi yoki chiqaradi; to'lqinlar yo'li
+- **Bizda:** AI pul `AI.MONEY_FLOAT` (400) dan oshsa, albatta biror narsa quradi yoki chiqaradi; to'lqinlar yo'li
   almashadi; birinchi to'lqin aralash.
 - **Holat:** ⏳ Q1.
 
