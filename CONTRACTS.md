@@ -333,18 +333,19 @@ Zarar ko'paytuvchilari: `DAMAGE_MULTIPLIERS` (tank→piyoda ×1.5, piyoda→texn
 
 **Ko'rinmas birliklar (`effects.hidden`):** splash zarari **tegadi**; avtomatik nishon tanlanmaydi; `updateCombat` ko'rinmas bo'lib qolgan `targetId` ni `null` qiladi; Yadro ko'rinmas dushmanga `ATTACK` ni `badTarget` bilan rad etadi; `getView` dushmanning ko'rinmas birliklarini ko'rsatmaydi.
 
-### 8.2. economy/ — Salohiddin
+### 8.2. economy/ — yadro (o'qituvchi sessiyasida Claude; qonun 1.1)
 
 | Fayl | Funksiya | Shartnoma |
 | --- | --- | --- |
 | `buildingTypes.js` | `getBuildingStats(type)` | → `{cost, hp, w, h, produces[], damage?, range?}` |
 | `Building.js` | `createBuilding(world, owner, type, tx, ty, completed = false)` | Faqat joy bo'shligini tekshiradi, plitkalarni band qiladi, `buildingPlaced` (+ completed bo'lsa `buildingCompleted`) chiqaradi. → entity yoki `null`. Yadro bazani shu bilan yuklaydi |
-| `Building.js` | `placeBuilding(world, owner, type, tx, ty)` | BUILD: hudud, joy, pul → `{ok, reason?, building?}` |
-| `Building.js` | `queueUnit(world, owner, buildingId, unitType)` | PRODUCE: qurilgan, shu turni chiqaradi, pul, 60 chegara, navbat → `{ok, reason?}` |
-| `Building.js` | `cancelUnit(world, owner, buildingId)` | CANCEL → `{ok, reason?}`, pul qaytadi |
+| `Building.js` | `placeBuilding(world, owner, type, tx, ty)` | BUILD: xarita ichida (`outOfBounds`), joy (`blocked`), hudud (`notInTerritory`), pul (`notEnoughMoney`) — shu tartibda. Narx **oldindan** olinadi → `{ok, reason?, building?}` |
+| `Building.js` | `isInTerritory(entities, owner, area)` | Hudud qoidasi (yagona): shtab yoki o'z **qurib bo'lingan** binosidan `BUILD_RADIUS` ichida; devor hudud bermaydi. Yadro ham, AI ham (`view.entities` bilan) shuni ishlatadi |
+| `Building.js` | `queueUnit(world, owner, buildingId, unitType)` | PRODUCE: qurilgan (`notCompleted`), shu turni chiqaradi (`badUnitType`; maxsus — `config.special.producedAt` binosida), navbat (`queueFull`), 60 chegara navbatdagilar bilan (`unitCap`), pul — shu tartibda. Narx navbatga qo'yilganda olinadi → `{ok, reason?}` |
+| `Building.js` | `cancelUnit(world, owner, buildingId)` | CANCEL: navbatdagi **oxirgi** birlik, pul `CANCEL_REFUND_RATIO` (100%) qaytadi → `{ok, reason?}` |
 | `Building.js` | `updateProduction(world)` | Qurilish (narx ÷ 20 s) va navbat; tayyor birlik → `createUnit`. **Paydo bo'lish joyi:** binoning xarita markaziga qaragan tomonidagi qo'shni plitkadan `grid.nearestPassable` — o'sha plitka markazi. **Rally:** `rallyX/rallyY` bo'lsa, `createUnit` dan keyin `unit.order = {type:'move', x: rallyX, y: rallyY}` yozadi |
-| `Economy.js` | `updateEconomy(world)` | Shtab +4/s, quduq +2/s, quduq egallash |
-| `Abilities.js` | `useAbility(world, owner, x, y)` | ABILITY → `{ok, reason?}`, `abilityUsed` |
+| `Economy.js` | `updateEconomy(world)` | Har soniya boshida (`tick % 10 === 0`): qurib bo'lingan shtab +4, har quduq +2 (o'yindan chiqqan davlatga yo'q). Quduq egallash §3.2: doirada faqat bitta davlatning piyodasi va boshqa davlat birligi yo'q bo'lsa `captureProgress` o'sadi, aks holda 0 |
+| `Abilities.js` | `useAbility(world, owner, x, y)` | ABILITY → `{ok, reason?}`, `abilityUsed`. `airStrike` — `delaySeconds` dan keyin radius ichidagi **dushman** birlik va binolariga zarar (zirh formulasi bilan); `freeze` — dushman birliklariga `effects.slow`; `camouflage` — nuqtaga eng yaqin `units` ta o'z birligiga `effects.hidden`; `mobilize` — shtab yonida bepul piyoda (60 chegarasigacha), `order = move (x,y)`; `fortify` — hamma o'z binolari `repair`% ta'mir va `effects.armor`. Qayta tiklanish `abilityCooldownSeconds` |
 | `Abilities.js` | `updateAbilities(world)` | Faol ta'sirlar, `abilityCooldown` kamayishi |
 
 ### 8.3. balance/ — Salohiddin
@@ -364,11 +365,12 @@ powerRatio = sqrt((hp / 450) × (damage / 35)) × (0.5 + 0.25 × speed / 1.2 + 0
 
 > ⚠️ Bu formula `projectiles` va `splash` ni hisobga olmaydi (Sardorning izohi): 3 snaryadli splash'li birlik qog'ozda kuchsizroq ko'rinadi. Salohiddin `costFormula` ni yozganda ularni ham hisobga olsin va shu bo'limni PR orqali yangilasin.
 
-### 8.4. ai/ — Fozil
+### 8.4. ai/ — umumiy AI: yadro (o'qituvchi sessiyasida Claude); davlatning o'z AI'si — zonada (§9.4)
 
 ```js
 class AIController {
-  constructor(countryId, personality, difficulty = 'normal') // difficulty: 'easy' | 'normal' | 'hard'
+  constructor(countryId, personality, difficulty = 'normal', base = null) // difficulty: 'easy' | 'normal' | 'hard'
+  // base — davlatning base.js i (qurish shabloni, 06-1); createAI uzatadi
   onTick(view) // → cmd[]  (har tik chaqiriladi)
 }
 ```
@@ -387,6 +389,8 @@ AI faqat `view` ni o'qiydi va buyruq qaytaradi. Tasodif kerak bo'lsa — o'zinin
 | Nishon: `AI.TARGETING[difficulty]` — `random` / `closest` / `focus` (hammasi bitta nishonga) | — | 06-6 |
 | Pul `AI.MONEY_FLOAT` dan oshsa — albatta qurish yoki chiqarish | 400 | 06-10 |
 | Qiyinlik pul, jon, zarar yoki tezlik bonusi **bermaydi** | — | 06 (umumiy) |
+
+Standart `AIController` uslubi (qoida emas, zona AI'si o'zinikini tanlaydi): `constants.js` dagi `DEFAULT_AI`.
 
 ### 8.5. `getView(countryId)` shakli
 
@@ -594,6 +598,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| yadro-iqtisod (o'qituvchi, 2026-12-16) | §8.2 egasi — yadro; har funksiya tekshiruv tartibi aniq yozildi; yangi `isInTerritory`; §8.4 `AIController` 4-parametr `base`, egasi — yadro; `constants.js`: `DEFAULT_AI` | Qonun 1.1: umumiy qoidalar markazda yoziladi, o'quvchilar kutmaydi |
 | q1-ai (o'qituvchi, 2026-12-16) | §8.4 AI qoidalari jadvali; `constants.js`: `AI`, `AI_DIFFICULTIES` | O'yin qonuni 06-ai-taktika (Q1): AI raqamlari faqat constants.js da bo'lsin |
 | q1-xarita (o'qituvchi, 2026-12-16) | §5.2 `startExplored` (yangi), `rampWidth` 5; §5.3 boshlanish: `FOG.START_EXPLORED` | O'yin qonuni 05-xarita, 4- va 9-band (Q1) |
 | generals-zona (o'qituvchi, 2026-12-15) | §5.2 `startWith`, `plateau`, `cliffDistance`, `cliffThickness`, `ramps`, `rampWidth`, `homeWell`, `ruins`, `zoneBorders`; §5.4 yangi: tepalik va kirish yo'llari, uy qudug'i (`well.home`), xarobalar, faqat shtab bilan boshlanish (`START_MONEY` 1090); `TERRAIN.CLIFF`, `TERRAIN.RUIN`; §5.3 o'z hududi boshidan ma'lum, o'z qudug'i ko'radi (`FOG.WELL_SIGHT`); §9.2 base.js dan faqat shtab; §10 `RelyefRenderer` | O'qituvchi: zona haqiqiy Generals'dagidek bo'lsin |

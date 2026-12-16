@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-16 | O'qituvchi | Yadro Q1: iqtisod (qurish, navbat, bekor qilish, daromad, quduq egallash), 5 qobiliyat, standart AI (qonun 06). CONTRACTS §8.2/§8.4. 186 test | Sardor: birliklar PR'i (AI qo'shini yurishi uchun); Salohiddin/Fozil: iqtisod va standart AI'ni qayta yozmang |
 | 2026-12-16 | O'qituvchi | Qonun 1.1 — hech kim kutmaydi: umumiy qoidalar yadroda (Claude markazda yozadi), o'quvchilar faqat o'z zonasida; 07-bosqichlar, CLAUDE.md, skill | Hamma: har kuni o'z zonangiz |
 | 2026-12-16 | O'qituvchi | Qonun Q1 AI raqamlari: `constants.js` `AI` (2 s sikl, 30 s qayta qurish, kengayish formulasi, dushman 5 s, nishon usuli, pul ≤400), CONTRACTS §8.4 jadvali. PR #17 conflict'i hal qilindi. 150 test | Fozil: AI'ni §8.4 bo'yicha yozsin |
 | 2026-12-16 | O'qituvchi | Qonun Q1 xarita: xarita boshidan ochiq (`startExplored`, dushman faqat ko'rilganda), kirish kengligi 5. 145 test | Fozil: AI va Minimap `HIDDEN` siz tumanni hisobga olsin |
