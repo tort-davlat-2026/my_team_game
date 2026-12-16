@@ -1,7 +1,7 @@
 // CONTRACTS.md v1.1 qo'shimchalari: ATTACK_MOVE, world.units/world.economy, stress-test.
 import { describe, it, expect } from 'vitest';
 import { Simulation } from '../../src/sim/core/Simulation.js';
-import { COMMANDS, REJECT } from '../../src/sim/core/Commands.js';
+import { COMMANDS, REJECT, processCommand } from '../../src/sim/core/Commands.js';
 import { EVENTS } from '../../src/sim/core/Events.js';
 import { createUnit } from '../../src/sim/units/Unit.js';
 import { spawnStressArmy } from '../../src/sim/core/debug.js';
@@ -13,8 +13,8 @@ describe('ATTACK_MOVE buyrug\'i', () => {
     const u = createUnit(sim.world, 'usa', 'tank', 400, 900);
     u.targetId = 5;
     u.path = [{ tx: 1, ty: 1 }];
-    sim.issueCommand('usa', { type: COMMANDS.ATTACK_MOVE, unitIds: [u.id], x: 1500, y: 1500 });
-    sim.step();
+    // Buyruqning o'zi (step emas): harakat tizimi shu tikning o'zida yangi yo'lni hisoblab qo'yadi
+    processCommand(sim.world, 'usa', { type: COMMANDS.ATTACK_MOVE, unitIds: [u.id], x: 1500, y: 1500 });
     expect(u.order).toEqual({ type: 'attackMove', x: 1500, y: 1500 });
     expect(u.targetId).toBeNull();
     expect(u.path).toBeNull();

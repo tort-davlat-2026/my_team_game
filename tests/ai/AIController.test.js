@@ -13,9 +13,15 @@ function aiGame(difficulty = 'normal', seed = 3, ticks = 2400) {
   for (const id of COUNTRY_IDS) controllers[id] = createAI(id, difficulty);
   const sim = new Simulation({ seed, controllers });
   const rejected = [];
+  const completed = [];
+  const created = [];
+  const killed = [];
   sim.events.on(EVENTS.COMMAND_REJECTED, (e) => rejected.push(e));
-  for (let i = 0; i < ticks; i++) sim.step();
-  return { sim, rejected, controllers };
+  sim.events.on(EVENTS.BUILDING_COMPLETED, (e) => completed.push(e));
+  sim.events.on(EVENTS.UNIT_CREATED, (e) => created.push(e));
+  sim.events.on(EVENTS.UNIT_KILLED, (e) => killed.push(e));
+  for (let i = 0; i < ticks && !sim.isOver; i++) sim.step();
+  return { sim, rejected, completed, created, killed, controllers };
 }
 
 /** Holatning qisqa izi (determinizm uchun). */
@@ -27,15 +33,16 @@ function fingerprint(sim) {
 }
 
 describe('Standart AI o\'yini (4 davlat, 4 daqiqa)', () => {
-  const { sim, rejected } = aiGame();
+  // Haqiqiy jang bor: binolar buzilishi mumkin, shuning uchun "qurdimi / chiqardimi" hodisalar bo'yicha tekshiriladi
+  const { sim, rejected, completed, created, killed } = aiGame();
 
   it('hamma buyruqlari qoidaga mos — birorta ham rad etilmaydi', () => {
     expect(rejected).toEqual([]);
   });
 
-  it('base.js shablonini quradi va kazarma + zavodga ega bo\'ladi', () => {
+  it('base.js shablonini quradi, kazarma va zavod ham quriladi', () => {
     for (const id of COUNTRY_IDS) {
-      const types = sim.world.buildingsOf(id).map((b) => b.type);
+      const types = completed.filter((e) => e.owner === id).map((e) => e.type);
       expect(types).toContain('barracks');
       expect(types).toContain('factory');
       // Shablondagi har bino o'z joyida
@@ -48,14 +55,20 @@ describe('Standart AI o\'yini (4 davlat, 4 daqiqa)', () => {
 
   it('aralash qo\'shin chiqaradi (piyoda va texnika)', () => {
     for (const id of COUNTRY_IDS) {
-      const arch = new Set(sim.world.unitsOf(id).map((u) => u.archetype));
-      expect(arch.has('infantry')).toBe(true);
-      expect(arch.has('vehicle')).toBe(true);
+      const types = new Set(created.filter((e) => e.owner === id).map((e) => e.type));
+      expect(types.has('infantry')).toBe(true);
+      expect(types.has('tank') || types.has('artillery') || types.has('special')).toBe(true);
     }
   });
 
+  it('hujumga boradi: jang bo\'ladi (birliklar halok bo\'ladi)', () => {
+    expect(killed.length).toBeGreaterThan(0);
+  });
+
   it('pulni to\'plab o\'tirmaydi (MONEY_FLOAT)', () => {
-    for (const id of COUNTRY_IDS) expect(sim.world.countries[id].money).toBeLessThan(AI.MONEY_FLOAT * 2);
+    for (const id of COUNTRY_IDS) {
+      if (sim.world.countries[id].alive) expect(sim.world.countries[id].money).toBeLessThan(AI.MONEY_FLOAT * 2);
+    }
   });
 });
 
