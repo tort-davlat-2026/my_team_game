@@ -1,0 +1,175 @@
+# 03 — Texnologiya: bino daraxti, yaxshilashlar, general unvoni va kuchlari, strategik qurol, g'alaba
+
+Asosiy o'quvchi: iqtisod moduli egasi (binolar, yaxshilashlar, qobiliyatlar); Savron (yadro: unvon, g'alaba,
+kontrakt). Band shakli — [README](README.md), 3-bo'lim.
+
+**Bobning g'oyasi (Generals'da):** texnologiya — qisqa zinapoya: har pog'ona oldingi pog'onadagi **binoga egalik**
+bilan ochiladi (alohida "tadqiqot" sotib olinmaydi). Kuchli tanlovlar oz va qimmat. Davlatning o'ziga xosligi
+general kuchlarini **tanlash**da: hammasini olishga ochko yetmaydi.
+
+---
+
+### 1-band. Bino zinapoyasi
+- **Generals'da:** hamma fraksiyada bir xil zinapoya (asl ma'lumot fayllaridan) [T]:
+
+  | Bino (rol) | Talab qiladi | Energiya |
+  | --- | --- | --- |
+  | Shtab | — (boshlang'ich; quruvchi bilan qayta qurish mumkin) | 0 |
+  | Energiya stansiyasi | — | + |
+  | Kazarma | — | 0 |
+  | Ta'minot markazi | energiya stansiyasi | −1 |
+  | Mudofaa minorasi | energiya stansiyasi | −3 |
+  | Zavod | ta'minot markazi | −1 |
+  | Aerodrom | ta'minot markazi | −1 |
+  | Texnologiya markazi (1 ta) | zavod (yoki aerodrom) | −2 |
+  | Ikkilamchi daromad binosi | texnologiya markazi | −4 |
+  | Strategik qurol | texnologiya markazi | −10 |
+
+  Talab — faqat **egalik**: talab qilingan bino yo'q qilinsa, unga bog'liq tugmalar yana yopiladi (bino qayta
+  qurilguncha). Ba'zi birliklar binodan tashqari general kuchi sotib olishni ham talab qiladi (6-band).
+- **Bizda:** aynan shu zinapoya (aerodromsiz, Q5 gacha). `BUILDING_STATS[type].requires = [...]`; `placeBuilding`
+  talab bajarilmasa `notUnlocked` bilan rad etadi; BuildMenu yopiq tugmani kulrang ko'rsatadi va nima kerakligini yozadi.
+  Shtab hammaga bitta; qayta qurish — faqat eskisi yo'q bo'lsa.
+- **Holat:** 🟡 kazarma, zavod, minora ✅ (talabsiz); energiya stansiyasi, ta'minot markazi va talablar ⏳ Q2;
+  texnologiya markazi, daromad binosi, strategik qurol ⏳ Q4.
+
+### 2-band. Birliklar qayerda chiqadi va nimani talab qiladi
+- **Generals'da:** shtab — quruvchi; kazarma — piyodalar; zavod — texnika; ba'zi kuchli birliklar texnologiya
+  markazini yoki general kuchini talab qiladi. [T]
+- **Bizda:**
+
+  | Birlik | Bino | Qo'shimcha talab |
+  | --- | --- | --- |
+  | quruvchi | shtab | — |
+  | piyoda | kazarma | — |
+  | raketachi | kazarma | — |
+  | yig'uvchi | ta'minot markazi | — |
+  | tank | zavod | — |
+  | artilleriya | zavod | texnologiya markazi (Q4 dan) |
+  | maxsus birlik | `config.special.producedAt` | general kuchi "maxsus birlik" (Q4 dan) |
+- **Holat:** 🟡 piyoda, tank, artilleriya, maxsus ✅; qolgani 07-bosqichlar bo'yicha.
+
+### 3-band. Yaxshilashlar
+- **Generals'da:** yaxshilash pul bilan, ta'sir qiladigan birliklarni chiqaradigan binoda sotib olinadi. Ikki xil:
+  **o'yinchi yaxshilashi** (hamma hozirgi va keyingi birliklarga) va **obyekt yaxshilashi** (bitta bino yoki
+  birlikka). Narxi asosan 500–2 500, vaqti 30–60 s. Navbatga qo'yilganda pul olinadi, bekor qilinsa 100%. Misollar:
+  zirh (2 000, 60 s, o'yinchi), tankka qarshi raketa (800, 30 s), stansiya kuchaytirish (500, 30 s, obyekt),
+  tajriba ikki baravar tez (1 500, 60 s), binoni egallash (1 000, 30 s). [T]
+- **Bizda:** RESEARCH `{buildingId, upgrade}` buyrug'i, `country.upgrades` to'plami (o'yinchi) yoki
+  `building.upgrades` (obyekt). Ro'yxat — hamma davlatga bir xil:
+
+  | Yaxshilash | Qayerda | Turi | Narx, vaqt | Ta'siri |
+  | --- | --- | --- | --- | --- |
+  | Egallash | kazarma | o'yinchi | 250, 30 s | piyoda quduq/bino egallay oladi (02, 9-band) |
+  | Kuchaytirish | energiya stansiyasi | obyekt | 125, 30 s | stansiya +5 energiya |
+  | Tajriba o'qitish | texnologiya markazi | o'yinchi | 375, 60 s | birliklar tajribani 2 baravar tez oladi |
+  | Kompozit zirh | texnologiya markazi | o'yinchi | 500, 60 s | texnika olgan zarar ×0,8 (bizning qiymat) |
+  | Kuchli o'q | zavod | o'yinchi | 400, 45 s | piyoda va minora zarari ×1,25 (bizning qiymat) |
+
+  Sotib olingan o'yinchi yaxshilashi bino yo'qolsa ham qoladi (bizning qoida).
+- **Holat:** ⏳ Q4 (Egallash va Kuchaytirish — Q3/Q2 da o'z bandi bilan).
+
+### 4-band. General unvoni (davlat darajasi)
+- **Generals'da:** o'yinchining o'z tajribasi bor (birliklarnikidan alohida). U **faqat dushman birlik va binolarini
+  yo'q qilishdan** keladi: har o'ldirilgan obyekt o'z tajriba qiymatini (qurbon darajasi bo'yicha) o'yinchiga ham
+  beradi. O'z, ittifoqchi, neytral va qurilayotgan obyektdan — hech narsa. 5 unvon, ochko chegaralari
+  **0 / 800 / 1 500 / 2 500 / 5 000**. Har unvon "sotib olish ochkosi" beradi: **1, 1, 1, 1, 3** — jami 7
+  (o'yin boshida 1-unvon bilan 1 ochko bor). Strategik qurol binosi o'ldiruvchiga 400 beradi. [T]
+- **Bizda:** `country.rankXp`, `country.rank` (1..5), `country.powerPoints`. O'ldirish tajribasi 02, 5-banddagi
+  `xpValue` bilan bir xil. Hodisa `countryPromoted {countryId, rank}`.
+- **Boshlang'ich qiymat:** chegaralar Generals ÷ 4: **0 / 200 / 375 / 625 / 1 250**; ochkolar 1, 1, 1, 1, 3.
+  Strategik qurol binosi `xpValue` 100.
+- **Holat:** ⏳ Q4.
+
+### 5-band. General kuchlari: umumiy qoidalar
+- **Generals'da:** har kuch **1 ochko** turadi. Uch pog'ona: 1-unvon, 3-unvon, 5-unvon kuchlari. Ba'zilari 3
+  darajali (2- va 3-daraja oldingisini talab qiladi): darajalar kuchning **hajmini** oshiradi (5→10→20 askar,
+  1→2→3 samolyot), taymer esa bir xil. Qaytish vaqti 1:30 (razvedka) … 4:00 (ko'pchilik) … 6:00 (5-unvon zarbalari).
+  Sotib olinganda kuch **darhol tayyor**, taymer har ishlatilgandan keyin yuradi. Taymer **o'yinchiga bitta**
+  (ikkinchi shtab ikkinchi zaryad bermaydi). Kuch shtabdan yoki yon paneldan ishlatiladi: xaritada nuqta
+  bosiladi, radius kursori ta'sir doirasini ko'rsatadi; ishlatilgach nishon atrofi 30–40 s ko'rinib turadi. Kuch
+  taymeri boshqalarga ko'rinmaydi. Samolyot bilan keladigan kuchni yo'lda urib tushirish mumkin. Tanlov o'yin
+  oxirigacha o'zgarmaydi. [T]
+- **Bizda:** aynan shunday: `BUY_POWER {power}` va `USE_POWER {power, x, y}`; qaytish vaqti har kuch uchun
+  `GENERAL_POWERS[power].cooldown`; shtab yo'q bo'lsa kuch ishlatilmaydi (`noHq`). Nishon atrofi 30 s ko'rinadi.
+  Yetkazib beruvchi samolyot yo'q (Q5 gacha) — ta'sir kechikish bilan nuqtada.
+- **Holat:** ⏳ Q4. Hozirgi bitta qobiliyat (Q tugmasi, `config.ability`) shu tizimning birinchi bo'lagi ✅.
+
+### 6-band. General kuchlari menyusi
+- **Generals'da:** kuch turlari: (1) birlik ochish, (2) "tayyorgarlik" — tanlangan tur tajribali bo'lib chiqadi,
+  (3) desant (askarlar nuqtaga tushadi), (4) havo zarbasi, (5) artilleriya o'qi, (6) iqtisod (pul o'g'irlash yoki
+  o'ldirish uchun mukofot), (7) ta'mir doirasi, (8) razvedka, (9) o'chirish (texnika va binolarni vaqtincha ishdan
+  chiqarish), (10) minalar, (11) zarar bonusi, (12) ko'rinmaslik. 1-unvonda — ochish va tayyorgarlik; 3-unvonda —
+  3 darajali desant/zarba/iqtisod/ta'mir; 5-unvonda — bitta og'ir zarba. [T]
+- **Bizda (hamma davlatga bir xil menyu, faqat 1-unvondagi davlat kuchi har xil):**
+
+  | Unvon | Kuch | Darajalar | Qaytish | Ta'siri |
+  | --- | --- | --- | --- | --- |
+  | 1 | Maxsus birlik | 1 | — | `config.special` ni chiqarishga ruxsat |
+  | 1 | Davlat kuchi | 1 | formula (≥ 60 s) | `config.ability` (5 shablondan biri: `airStrike`, `freeze`, `camouflage`, `mobilize`, `fortify`) |
+  | 1 | Tayyorgarlik | 1 | — | piyoda **tajribali** bo'lib chiqadi |
+  | 3 | Desant | 3 | 4:00 | nuqtaga 4 / 8 / 16 piyoda |
+  | 3 | Zarba | 3 | 4:00 | 1 / 2 / 3 portlash: har biri 150 zarar, radius 1,5 plitka |
+  | 3 | Shoshilinch ta'mir | 3 | 4:00 | radius 3 plitkadagi o'z texnikasi va binolari: 10 s davomida 3 / 5 / 8 %/s |
+  | 3 | Razvedka | 1 | 1:30 | radius 6 plitka 30 s ochiq |
+  | 5 | Og'ir zarba | 1 | 6:00 | 1 000 zarar, radius 3 plitka |
+
+  Raqamlar — Generals naqshi (desant 5/10/20 ga yaqin, zarba darajasi soni bilan), lekin miqdori — bizning tanlov
+  (turnir bilan sozlanadi). AI uchun `config.aiPersonality.powerOrder` — sotib olish tartibi (06, 7-band).
+- **Holat:** ⏳ Q4. Q4 gacha `config.ability` hozirgidek darhol mavjud ✅.
+
+### 7-band. Strategik qurol
+- **Generals'da:** har fraksiyada bitta: narx 5 000, qurilish 60 s, 10 energiya, texnologiya markazini talab qiladi,
+  jon 4 000 (eng kuchli general zarbasi ham bir o'zi yiqita olmaydi). Uch shakl [T]:
+
+  | Shakl | Taymer | Zarar |
+  | --- | --- | --- |
+  | Nur | 4:00 | 10 s davomida yonadigan nur (400/s), egasi uni yerda yurgizadi — eng kichik hudud |
+  | Zalp | 5:00 | 200 radiusga sochilgan 9 ta raketa, har biri 500 (r 50) + 150 (r 200) va zaharli joy |
+  | Bomba | 6:00 | bitta katta portlash: markazda 3 500, chetga qarab 300 gacha (r 210) — eng katta hudud |
+
+  Taymer qurilish **tugaganda** boshlanadi va har otishdan keyin qaytadan. Har binoning o'z taymeri. Zero Hour lobbisida
+  "strategik qurolni cheklash" — o'yinchiga bittadan. Bino egallanishi mumkin.
+- **Bizda:** `config.superweapon: 'nur' | 'zalp' | 'bomba'` — davlat tanlaydi (balans byudjetidan tashqari: uchalasi
+  Generals'dagidek "kuchliroq = sekinroq" bilan tenglashtirilgan). Davlatga **1 ta**. Narx 1 250, energiya 10, jon 2 000.
+- **Boshlang'ich qiymat (bizning miqyos):** nur — 4:00, 10 s, 200/s, radius 1,5 plitka (Q5 gacha yurgizilmaydi);
+  zalp — 5:00, 9 raketa radius 6 plitkaga, har biri 250 (r 1) + 75 (r 5); bomba — 6:00, markazda 1 750, r 6 plitkada 150.
+  Ishlatish — USE_POWER bilan, o'z taymeri bilan.
+- **Holat:** ⏳ Q4.
+
+### 8-band. Strategik qurol hamma uchun ochiq
+- **Generals'da:** qurol **atayin ochiq**: bino atrofi hamma o'yinchiga tumandan ochiladi; **har o'yinchi uning
+  taymerini ko'radi** (ekranning o'ng-yuqorisida, egasining rangida); uch lahzada ovozli ogohlantirish — qurildi,
+  tayyor, otildi (o'ziniki / ittifoqchi / dushman uchun alohida). Qurilayotgan bino taymer yurgizmaydi. Ma'nosi:
+  raqib qayerdaligini va qancha vaqt qolganini biladi — "hozir hujum qil" qarori paydo bo'ladi. Energiya yetmasa
+  strategik qurol o'chadi. [T]
+- **Bizda:** aynan shunday: `world.superweapons` ro'yxati (`ownerId, buildingId, readyTick`) getView'da **hammaga**
+  beriladi; bino atrofi `SUPERWEAPON_REVEAL` plitka hamma uchun `VISIBLE`; xabarlar `superweaponBuilt`,
+  `superweaponReady`, `superweaponFired` hodisalari orqali (04, 8-band). Energiya kamomadida taymer **to'xtaydi**.
+- **Boshlang'ich qiymat:** `SUPERWEAPON_REVEAL` 3 plitka.
+- **Holat:** ⏳ Q4.
+
+### 9-band. Turga chegara
+- **Generals'da:** texnologiya markazi 1 ta; (Zero Hour opsiyasi bilan) strategik qurol 1 ta; qahramon 1 ta. [T]
+- **Bizda:** shtab 1 ta, texnologiya markazi 1 ta, strategik qurol 1 ta (`BUILDING_STATS[type].limit`), rad sababi `limitReached`.
+- **Holat:** ⏳ Q2 (shtab), Q4 (qolganlari).
+
+### 10-band. G'alaba va mag'lubiyat
+- **Generals'da:** o'yinchi **"g'alaba uchun hisobga olinadigan" binolari qolmaganda** yengiladi (birliklari bo'lsa
+  ham). Shu zahoti: uning qolgan hamma obyekti yo'q qilinadi, hammaga "<o'yinchi> yengildi" xabari chiqadi, unga
+  butun xarita ochiladi va u kuzatuvchi bo'ladi. O'yin bitta ittifoq qolganda tugaydi. Vaqt chegarasi yo'q. [T]
+- **Bizda:** hisobga olinadigan binolar — **devor va bezakdan boshqa hamma bino** (qurilayotgani ham). Ulardan
+  bittasi ham qolmasa — `countryEliminated`, qolgan birliklar yo'qoladi, unga xarita ochiladi (02, 12-band).
+  Shtab yo'q bo'lsa davlat o'ynayveradi, lekin quruvchi chiqara olmaydi va general kuchlarini ishlata olmaydi
+  (shtabni boshqa quruvchi qayta qurishi mumkin).
+- **Farq:** (1) ittifoqlar yo'q — 4 davlat har biri o'zi uchun; (2) **25 daqiqa** chegarasi va ochko bo'yicha g'olib
+  saqlanadi (turnir o'yinlari tugashi kerak, TZ).
+- **Holat:** hozir "shtab yo'q qilinsa davlat chiqadi" ✅ (Q1); Generals qoidasi ⏳ Q2 (quruvchi bilan birga — shtabni
+  qayta qurish imkoni bo'lmasa, bu qoida adolatsiz bo'ladi).
+
+### 11-band. Ochko (bizning qo'shimcha)
+- **Generals'da:** o'yin oxiridagi jadval 7 raqam: chiqarilgan, yo'qotilgan va yo'q qilingan birliklar; qurilgan,
+  yo'qotilgan va yo'q qilingan binolar; yig'ilgan pul. Qatorlar yashirin umumiy ochko bo'yicha tartiblanadi. [T]
+- **Bizda:** g'olib aniqlash ochkosi (25 daqiqa uchun) — kontrakt §3.1 ✅. Natija sahnasida Generals'dagi 7 raqam
+  ko'rsatiladi (04, 10-band); buning uchun Yadro `country.stats` ni yuritadi.
+- **Holat:** ✅ ochko; ⏳ Q2 statistika.

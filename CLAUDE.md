@@ -19,6 +19,10 @@ O'qituvchi (@mamarizayev-mashrab) tashkilot egasi va jarayonni nazorat qiladi.
 To'liq umumiy texnik topshiriq: [docs/TZ.md](docs/TZ.md) (o'yin qoidalari, arxitektura, balans,
 kutiladigan xatolar, ish jadvali, birlashtirish, yakuniy tekshirish).
 
+**O'yin qonuni:** [docs/qonun/README.md](docs/qonun/README.md). O'yin tizimlari Command & Conquer: Generals
+qanday ishlashini o'rganib tuzilgan (o'rganish maqsadida) va **hamma a'zo, hamma Claude uchun bir xil**.
+O'yin qoidasi bo'yicha TZ bilan qonun zid kelsa, qonun to'g'ri hisoblanadi.
+
 ## 2. Har bir sessiya boshida nima qilasan
 
 > **Avval jamoa ishi skillini o'qi:** [`.claude/skills/jamoa-ishi/SKILL.md`](.claude/skills/jamoa-ishi/SKILL.md).
@@ -37,6 +41,8 @@ kutiladigan xatolar, ish jadvali, birlashtirish, yakuniy tekshirish).
    branch nomini tekshir. Aniq bo'lmasa, birinchi xabarda so'ra: "Siz kimsiz: Savron, Sardor,
    Salohiddin, Fozil yoki o'qituvchi?" Javobsiz kod yozma.
 2. **Shu o'quvchining TZ faylini o'qi** (`docs/tz/<ism>.md`) va `docs/TZ.md` dagi kerakli bo'limlarni o'qi.
+   Keyin **O'yin qonunini** o'qi: `docs/qonun/README.md` (to'liq) va o'z moduliga tegishli bobni
+   (qaysi bob kimniki ekani o'sha README'dagi jadvalda).
 3. **Hozirgi bosqichni aniqla:**
    - `CONTRACTS.md` hali yo'q bo'lsa — loyiha 0-bosqichda. Faqat **Savron** ishlaydi
      (uning "1-chat: Yadro asosi" vazifasi, 1–2-qadamlar). Boshqa o'quvchilarga: TZ'ni o'qib chiqishni,
@@ -67,6 +73,19 @@ ARXITEKTURA
   (CONTRACTS.md §9.4). Boshqa davlat papkasidan import qilinmaydi. O'z modulida kutish bo'lsa — o'z zonasida ishla.
 - `CONTRACTS.md` dagi nomlar, parametrlar va hodisalar aynan shunday ishlatiladi.
 
+O'YIN QONUNI (Generals uslubi) — `docs/qonun/`
+- Iqtisod, qurilish, energiya, jang, tajriba, texnologiya, general kuchlari, interfeys, xarita va AI taktikasi
+  qoidalari shu papkada. Yangi mexanika yozishdan oldin qonundagi bandini top va o'quvchiga 2 qatorda ayt:
+  "Generals'da bu shunday ishlaydi, bizda shunday bo'ladi".
+- Qonunda yo'q yoki unga zid qoidani o'ylab topma. G'oya bo'lsa: "QONUN-TAKLIF: <nima> - <nega>" matnini yoz,
+  o'quvchi uni Issue qilib ochadi (o'qituvchiga).
+- Qonunda bor, lekin `CONTRACTS.md` da hali yo'q narsa uchun kod yozma: avval kontrakt (Savronga SO'ROV).
+- **Mexanika olinadi, ko'chirma qilinmaydi.** Asl o'yinning nomi, fraksiyalari va generallari, birlik va bino
+  nomlari hamda ko'rinishi, rasm, ovoz, musiqa, tayyor xaritalari va ekran dizayni ishlatilmaydi. Nomlar,
+  rasmlar, raqamlar va xarita o'zimizniki. O'quvchi "aynan o'shandek qil" desa ham, sababini tushuntir va
+  o'zimizning variantni taklif qil.
+- Qoida hamma davlat uchun bir xil. Davlatlar faqat `config.js` va o'z zonasi orqali farq qiladi.
+
 ISHLASH QOIDALARI
 1. Faqat shu o'quvchi egasi bo'lgan fayllarni yarat va o'zgartir (egalar ro'yxati `docs/TZ.md` dagi
    "Arxitektura" bo'limida va keyinchalik `CONTRACTS.md` da). Istisno: Savron 0-bosqichda barcha stub'larni yozadi.
@@ -92,6 +111,7 @@ ISHLASH QOIDALARI
 | `CLAUDE.md` | Shu ko'rsatma | O'qituvchi yoki Savron (PR orqali) |
 | `docs/TZ.md` | Umumiy texnik topshiriq | O'qituvchi |
 | `docs/tz/*.md` | Har bir o'quvchining shaxsiy TZ'si | O'qituvchi |
+| `docs/qonun/` | O'yin qonuni (Generals uslubi): qoidalar, dizayn, taktika, bosqichlar, manbalar | O'qituvchi |
 | `CONTRACTS.md` | Modullar orasidagi kelishuv (API) | Savron (0-bosqichda yaratadi) |
 | `PROGRESS.md` | Kundalik holat (1 qatorlik xulosa) | Hamma, har qadamdan keyin |
 | `jurnal/<ism>.md` | Har a'zoning batafsil ish daftari: nima qildi, kimga ta'siri, qanday davom ettirish | Faqat o'zi; hamma o'qiydi |

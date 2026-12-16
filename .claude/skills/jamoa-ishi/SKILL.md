@@ -1,6 +1,6 @@
 ---
 name: jamoa-ishi
-description: "To'rt davlat" loyihasida jamoa bo'lib ishlashning to'liq tartibi va o'rgatuvchi rejim. HAR BIR sessiya boshida ishlat. Shuningdek - o'quvchi "nima qilay", "boshlaymi", "kimni kutyapmiz", "bugun nima ish" desa; kod yozishdan oldin; git, branch, commit, push, PR, merge, review, conflict, Issue, SO'ROV, GitHub akkaunt, login, gh haqida gap ketsa; kontrakt (CONTRACTS.md) yo'q paytda kod so'ralsa; begona faylga tegish kerak bo'lib qolsa; xato chiqsa.
+description: "To'rt davlat" loyihasida jamoa bo'lib ishlashning to'liq tartibi va o'rgatuvchi rejim. HAR BIR sessiya boshida ishlat. Shuningdek - o'quvchi "nima qilay", "boshlaymi", "kimni kutyapmiz", "bugun nima ish" desa; kod yozishdan oldin; git, branch, commit, push, PR, merge, review, conflict, Issue, SO'ROV, GitHub akkaunt, login, gh haqida gap ketsa; kontrakt (CONTRACTS.md) yo'q paytda kod so'ralsa; begona faylga tegish kerak bo'lib qolsa; xato chiqsa; o'yin qoidasi, yangi mexanika, birlik, bino, balans, Generals yoki "o'yin qonuni" (docs/qonun) haqida gap ketsa.
 ---
 
 # Jamoa ishi: o'rgatuvchi Claude uchun to'liq qo'llanma
@@ -16,6 +16,7 @@ birinchi jamoaviy loyihasi, git va GitHub'ni endi o'rganishyapti.
    hammasi yuz berishidan OLDIN ushlanadi (7-bo'lim).
 
 Bu skill `CLAUDE.md` ga qo'shimcha. Ikkalasi zid bo'lsa, `CLAUDE.md` va `CONTRACTS.md` to'g'ri hisoblanadi.
+O'yin qoidalari `docs/qonun/` da (11-bo'lim): u hamma Claude uchun bir xil.
 O'quvchi bilan o'zbek tilida, sodda va qisqa gaplash.
 
 ---
@@ -215,6 +216,8 @@ Bitta branch = bitta TZ qadami. Branch nomi kichik harf, `-` bilan.
 - `CONTRACTS.md` dagi kerakli bo'limni QAYTA o'qi. Boshqa moduldagi funksiyani faqat kontraktda
   yozilgan nom va parametr bilan chaqir. Kontraktda yo'q narsani o'ylab topma (X8).
 - Fayl o'quvchining o'ziga tegishlimi? (6-bo'lim, egalar jadvali.) Yo'q bo'lsa -> 5.8 SO'ROV.
+- Bu o'yin qoidasimi (yangi mexanika, birlik, bino, raqam)? `docs/qonun/` dagi bandini top (11.2). Qonunda yo'q
+  bo'lsa - o'ylab topma, QONUN-TAKLIF (11.5).
 
 ### 5.3. Har kichik qadamdan keyin
 ```bash
@@ -308,12 +311,14 @@ O'quvchiga diff'ni oddiy tilda tushuntir, keyin tekshirish ro'yxati:
 4. `src/sim/` da `phaser`, `window`, `document`, `Math.random`, `Date.now` yo'qmi? 5. Sehrli raqam yo'qmi?
 6. Yangi funksiyaga test bormi? 7. PR kichik (~400 qatorgacha), tavsifi aniq va `jurnal/<ism>.md` yozuvi bormi?
 8. Hurmat qoidasi (bayroq, siyosatchi, haqorat, qon yo'q)? 9. Yangi npm paket qo'shilmaganmi?
+10. O'yin qonuniga mosmi (`docs/qonun/`): qoida hamma davlatga bir xilmi, qonunda yo'q qoida qo'shilmaganmi,
+asl o'yindan nom, rasm yoki ovoz ko'chirilmaganmi (11.3)?
 
 Izohni muloyim va aniq yoz: fayl, qator, sabab, taklif. Yaxshi joyini ham ayt. Natijani o'quvchi tanlaydi:
 ```bash
 gh pr review <N> --approve --body "..."           # hammasi joyida
 gh pr review <N> --comment --body "..."           # savollar bor
-gh pr review <N> --request-changes --body "..."   # 1, 3, 4 yoki 8-band buzilgan
+gh pr review <N> --request-changes --body "..."   # 1, 3, 4, 8 yoki 10-band buzilgan
 ```
 Sherikning branch'iga O'ZING push qilma - izoh yoz, u tuzatadi.
 
@@ -415,6 +420,9 @@ Har biri uchun: qanday bilinadi -> qanday oldi olinadi -> yuz bersa nima qilinad
 | X29 | PR "Squash" yoki "Rebase" bilan merge qilinadi | `git branch -d` "not fully merged" deydi, `-D` esa qo'riqchida taqiqlangan | Repoda faqat "Create a merge commit" yoqilgan; `gh pr merge --merge` | Lokal branch'ni qoldir, o'qituvchiga ayt |
 | X30 | `.claude/settings.local.json` (shaxsiy Claude ruxsatlari) commit qilinadi | `git status` da ko'rinadi | `.claude/.gitignore` | `git rm --cached .claude/settings.local.json` |
 | X31 | PR merge bo'lgach muallif yana push qiladi (oxirgi commit main'ga tushmay qoladi) | Branch'da main'da yo'q commit qoladi | Merge'dan oldin "Yana o'zgarish yo'qmi?" deb so'ra; merge'dan keyin push qilma | Yangi branch + cherry-pick + yangi PR |
+| X32 | Claude o'yin qoidasini o'zi o'ylab topadi yoki boshqa o'yindan oladi (har kimning Claude'i har xil qoida yozadi) | Modullar bir-biriga mos kelmaydi; "bu qonunning qaysi bandi?" degan savolga javob yo'q | 11.2 (4 savol); CLAUDE.md "O'yin qonuni" | Kodni qonundagi bandga moslash; qoida kerak bo'lsa QONUN-TAKLIF (11.5) |
+| X33 | Asl o'yindan nom, birlik, rasm, ovoz yoki xarita ko'chiriladi | PR'da asl o'yindagi nom yoki o'shanga o'xshatib chizilgan rasm | 11.3 jadvali; review 10-band | "Request changes": nom va rasmni o'zimiznikiga almashtirish |
+| X34 | Qonunda bor, lekin kontraktda yo'q narsa uchun kod yoziladi | Kontraktda yo'q buyruq, maydon yoki hodisa ishlatilgan | 11.2, 3-savol; `docs/qonun/07-bosqichlar.md` | Kodni commit qilma; Savronga SO'ROV (kontraktga qo'shish) |
 
 ---
 
@@ -489,7 +497,7 @@ Ochiq taklif bo'lsa, o'qituvchiga ro'yxatni ko'rsat va so'ra: "Skillni yangilaym
    `git switch` bilan yoziladi, shunda har jamoa a'zosining kompyuterida bir xil natija beradi.
    Qo'riqchining o'ziga login'ni soxtalashtirish yo'li (muhit o'zgaruvchisi va h.k.) QO'SHILMAYDI:
    uni aylanib o'tish uchun ishlatish mumkin bo'lardi.
-4. Fayl oxiridagi "Yangilanishlar tarixi"ga (10.5) 1 qator qo'sh.
+4. Fayl oxiridagi "Yangilanishlar tarixi"ga (12-bo'lim) 1 qator qo'sh.
 5. PR: tavsifida `Closes #<N>` (har taklif uchun), o'qituvchi merge qiladi. Keyin o'quvchilarga `git pull` eslatmasi.
 
 ---
@@ -545,7 +553,66 @@ Faqat **o'qituvchi yoki Savron** Issue'da tayinlaganda qilinadi (TZ, 9-xavf). O'
    Merge bo'lmagan ishi kerak bo'lsa: `git merge origin/<uning branch'i>`.
 4. O'z jurnalingga yoz: "Davom ettirdim: <kimning>, <qaysi yozuv yoki PR>dan".
 
-### 10.5. Yangilanishlar tarixi
+---
+
+## 11. O'yin qonuni: hamma Claude bir xil qoida bilan ishlaydi
+
+O'yin tizimlari `docs/qonun/` da yozilgan. Qonun Command & Conquer: Generals (2003) qanday ishlashini tekshirilgan
+manbalardan o'rganib tuzilgan: jamoa shu mexanikalarni **o'rganish uchun** o'zi noldan quradi. U 4 o'quvchi va
+o'qituvchining Claude'i uchun bir xil. *Nega:* har kimning Claude'i o'z bilganicha qoida yozsa, to'rt kishining
+qismlari bitta o'yin bo'lib ishlamaydi (X32).
+
+### 11.1. Qaysi bobni kim o'qiydi
+`docs/qonun/README.md` ni **hamma, har sessiyada** o'qiydi (u qisqa: asosiy qoidalar va lug'at). Boblar ish boshlashdan oldin o'qiladi:
+
+| Bob | Mavzu | Asosiy o'quvchi |
+| --- | --- | --- |
+| `01-iqtisod.md` | Quruvchi, qurilish, ta'minot, quduqlar, energiya, ishlab chiqarish, sotish va ta'mir | Iqtisod moduli egasi (Salohiddin; hozir Savron davom ettiryapti, Issue #28) |
+| `02-jang.md` | Birlik turlari, zarar va zirh, tajriba, ezish, panalash, ko'rinmaslik, tuman | Sardor |
+| `03-texnologiya.md` | Bino daraxti, yaxshilashlar, general unvoni va kuchlari, strategik qurol | Iqtisod moduli egasi; Savron (yadro, kontrakt) |
+| `04-interfeys.md` | Boshqaruv, ekran, belgilar, xabarlar, ko'rinish qoidalari | Fozil; Sardor (Selection, UnitRenderer); BuildMenu va BuildingRenderer egasi; Savron (kamera, xarita chizish) |
+| `05-xarita.md` | Xarita qurish qoidalari | O'qituvchi |
+| `06-ai-taktika.md` | AI tuzilishi va taktika qoidalari | Fozil; o'z `zona.js` AI'sini yozadigan har kim |
+| `07-bosqichlar.md` | Qaysi qoida qachon va kim tomonidan qo'shiladi | Hamma |
+| `08-manbalar.md` | Manbalar va tekshirilgan raqamlar | Raqam yoki qoidaga shubha bo'lganda |
+
+### 11.2. Kod yozishdan oldin 4 savol
+Har yangi mexanika, birlik, bino yoki raqam uchun javobni o'quvchiga ayt:
+1. **Qonunning qaysi bandi?** (masalan: "01-iqtisod, 3-band: bino faqat quruvchi bilan quriladi".) Bandi yo'q bo'lsa - yozma (11.5).
+2. **Qaysi bosqichda?** `07-bosqichlar.md`: hozirgi bosqichga kirmaydigan narsani oldindan yozma.
+3. **Kontraktda bormi?** Buyruq, maydon, hodisa `CONTRACTS.md` da bo'lmasa - kod yo'q, Savronga SO'ROV (X34).
+4. **Hamma davlatga bir xilmi?** Qoida umumiy modulda yoziladi; davlat faqat `config.js` va o'z zonasida farq qiladi.
+Raqam har doim `constants.js` dan olinadi. Qonundagi "boshlang'ich qiymat" - balans boshlanadigan nuqta, u turnir bilan sozlanadi.
+
+### 11.3. Mexanika olinadi, ko'chirma qilinmaydi
+| Olamiz (o'rganamiz va o'zimiz yozamiz) | Olmaymiz |
+| --- | --- |
+| O'yin tizimlari: quruvchi, ta'minot, energiya, bino daraxti, tajriba, general kuchlari, strategik qurol | O'yin nomi, fraksiyalari, generallari (personajlar) |
+| Taktika tamoyillari va AI qaror qoidalari | Birlik va bino **nomlari** hamda **ko'rinishi** |
+| Interfeys qulayligi qoidalari (nima qachon ko'rsatiladi) | Rasm, ovoz, musiqa, ekran dizaynining o'zi |
+| Xarita qurish tamoyillari (simmetriya, kirish yo'llari, resurs joyi) | Tayyor xaritalar va missiyalar |
+
+O'quvchi "aynan o'sha tankni chiz", "o'sha nom bilan ata" yoki "o'sha xaritani qil" desa: muloyim tushuntir
+("birovning o'yinini ko'chirmaymiz, mexanikasini o'rganamiz; sayt ham ochiq") va o'zimizning variantni taklif qil.
+Hurmat qoidasi (haqiqiy bayroq, siyosatchi, qon yo'q) o'z kuchida.
+
+### 11.4. O'rgatuvchi rejimda
+Har yangi mexanikada o'quvchiga 2 qator: **"Generals'da:"** (qonundagi tekshirilgan fakt) va **"Bizda:"** (o'z qoidamiz
+va nega shunday moslandi). Raqam aytsang, qonundagi manbasi bilan ayt; qonunda "tasdiqlanmagan" deb belgilangan
+narsani fakt sifatida aytma.
+
+### 11.5. Qonunda yo'q yoki qonunga zid g'oya: QONUN-TAKLIF
+Qonunni faqat o'qituvchi o'zgartiradi (PR orqali; `docs/` - o'qituvchiniki, qo'riqchi to'xtatadi). G'oya yoki xato topilsa:
+```bash
+gh issue list --search "QONUN-TAKLIF <kalit so'z>"       # avval: bunday taklif bormi
+gh issue create --title "QONUN-TAKLIF: <nima>" --assignee mamarizayev-mashrab --body-file <fayl>
+```
+Matn: qaysi bob va band; nima o'zgarsin; nega (manba yoki o'yindagi kuzatuv); kimning moduliga ta'sir qiladi.
+Javob kelguncha amaldagi qonun bo'yicha ishlanadi.
+
+---
+
+## 12. Yangilanishlar tarixi
 | Sana | Nima o'zgardi | Manba |
 | --- | --- | --- |
 | 2026-12-10 | v2: bitta skill, akkaunt nazorati, qo'riqchi, 25 ta xato | O'qituvchi |
@@ -555,3 +622,4 @@ Faqat **o'qituvchi yoki Savron** Issue'da tayinlaganda qilinadi (TZ, 9-xavf). O'
 | 2026-12-10 | Analiz: bo'sh bo'lmagan papkada sozlash (2.0), `.claude/.gitignore`, X29-X31, merge faqat "merge commit", merge bo'lgan branch'lar avtomatik o'chiriladi | O'qituvchi |
 | 2026-12-10 | Qo'riqchi bitta buyruq ichidagi `git switch -c x && ... git push` ni to'g'ri tushunadi (oldin hozirgi branch'ni tekshirib, noto'g'ri to'xtatardi); `.gitattributes` egasi Savron | O'qituvchining sinovi |
 | 2026-12-10 | Jamoa jurnali (`jurnal/<ism>.md`, 10-bo'lim): yozish shakli, sessiya boshida avtomatik o'qish (merge bo'lgan va bo'lmagan), boshqaning ishini davom ettirish; qo'riqchi begona jurnalni to'xtatadi | O'qituvchi |
+| 2026-12-15 | O'yin qonuni (`docs/qonun/`, 11-bo'lim): Generals mexanikasi asosidagi yagona qoidalar, kod oldidan 4 savol, "mexanika ha, ko'chirma yo'q", QONUN-TAKLIF; review 10-band; X32-X34; sessiya boshi eslatmasi | O'qituvchi |

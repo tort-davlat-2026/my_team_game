@@ -74,6 +74,9 @@ function main() {
   if (changedTeamFiles.length) {
     out.push(`Jamoa qoidalari yangilangan: ${changedTeamFiles.join(', ')}. Yangilangandan keyin .claude/skills/jamoa-ishi/SKILL.md ni QAYTADAN to'liq o'qi va o'quvchiga nima o'zgarganini 2-3 qatorda ayt.`);
     if (hookChanged) out.push("Qo'riqchi (hook) o'zgargan: yangilangandan keyin o'quvchiga Claude Code'ni qayta ochishni ayt (/exit, keyin claude).");
+    if (changedTeamFiles.some((f) => f.startsWith('docs/qonun/'))) {
+      out.push("O'YIN QONUNI yangilangan (docs/qonun/): yangilangandan keyin docs/qonun/README.md va o'z bobingni QAYTADAN o'qi, o'quvchiga nima o'zgarganini ayt.");
+    }
   }
 
   // 4) Bosqich va kim
@@ -81,6 +84,11 @@ function main() {
   out.push(contract ? "CONTRACTS.md main'da BOR - 1-bosqich yoki keyingisi." : "CONTRACTS.md main'da YO'Q - 0-bosqich (faqat Savron va Fozil kod yozadi).");
   const ism = run(['config', 'jamoa.ism']);
   out.push(ism ? `Sozlangan o'quvchi: ${ism}.` : "jamoa.ism sozlanmagan - avval skill 2-bo'lim (birinchi marta sozlash).");
+
+  // 4a) O'yin qonuni (Generals uslubi): hamma Claude bir xil qoida bilan ishlaydi
+  if (run(['cat-file', '-e', 'HEAD:docs/qonun/README.md']) !== null) {
+    out.push("O'yin qonuni: docs/qonun/README.md ni o'qi (hamma uchun bir xil qoidalar); kod yozishdan oldin o'z modulingning bobini ham o'qi. Qonunda yo'q qoidani o'ylab topma (skill 11-bo'lim).");
+  }
 
   // 5) Jamoa jurnali: sheriklar nima qildi (main'da yangi + hali merge bo'lmagan branch'larda)
   readJournals(ism);
