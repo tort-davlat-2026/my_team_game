@@ -65,6 +65,10 @@ O'yinning eng katta o'zgarishi. Shundan keyin o'yin "Generals'dagidek" o'ynaladi
 | Interfeys: kontekstli panel, arvoh joylash, "soat", jon chizig'i, xabarlar, pinglar, tugmalar | 04-1…9 | §10 | — |
 | AI to'lqinlari, ochilish | 06-4, 06-9 | `AI.*` (to'lqin, kutish) | o'z ochilishi va to'lqin tarkibi |
 
+**Holat (2026-12-16, `oqituvchi/q2-iqtisod`):** ✅ birinchi 8 qator (quruvchi, radiussiz qurish, bekor/sotish/ta'mir,
+ta'minot, daromad, energiya, zinapoya, navbat 9) — yadro, standart AI va ko'rinish bilan. ⏳ qolganlari: g'alaba/statistika,
+tuman arvohi va radar, AI yo'llari, interfeys, AI to'lqinlari; AI'ning binoni sotishi.
+
 ## Q3 — Jang chuqurligi (zirh, tajriba, ezish)
 
 | Nima | Qonun | Yadroga (kontrakt) | Zonada (har kim o'zi) |

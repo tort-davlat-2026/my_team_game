@@ -3,11 +3,19 @@
 import { TICKS_PER_SECOND, UNIT_CAP, VIEW } from '../sim/core/constants.js';
 import { EVENTS } from '../sim/core/Events.js';
 import { REJECT } from '../sim/core/Commands.js';
+import { BUILDING_NAMES } from './BuildMenu.js';
 
 /** Rad etish sabablari — o'yinchi tushunadigan tilda. */
 const REASON_TEXT = Object.freeze({
   [REJECT.NOT_ENOUGH_MONEY]: "Pul yetmaydi",
-  [REJECT.NOT_IN_TERRITORY]: "Bu joy hududingizdan uzoq (shtab yoki binodan 10 plitka)",
+  [REJECT.NOT_EXPLORED]: "Bu joy hali ko'rilmagan — avval razvedka qiling",
+  [REJECT.NO_PATH]: "Quruvchi u yerga yetib bora olmaydi",
+  [REJECT.NO_BUILDER]: "Quruvchi yo'q — shtabda quruvchi tayyorlang",
+  [REJECT.NEAR_SUPPLY]: "Ta'minot markazi omborga juda yaqin (kamida 3 plitka)",
+  [REJECT.NOT_UNLOCKED]: "Avval kerakli binoni quring",
+  [REJECT.LIMIT_REACHED]: "Bu turdagi binolar chegarasi",
+  [REJECT.NOTHING_TO_REPAIR]: "Bino butun — ta'mir kerak emas",
+  [REJECT.ALREADY_SELLING]: "Bino allaqachon sotilyapti",
   [REJECT.BLOCKED]: "Joy band yoki o'tib bo'lmaydi",
   [REJECT.UNIT_CAP]: `Birliklar soni chegarada (${UNIT_CAP})`,
   [REJECT.QUEUE_FULL]: "Navbat to'la",
@@ -19,7 +27,6 @@ const REASON_TEXT = Object.freeze({
   [REJECT.BAD_UNIT_TYPE]: "Bu bino bunday birlik chiqarmaydi",
   [REJECT.BAD_BUILDING]: "Bino topilmadi",
 });
-const BUILDING_NAMES = Object.freeze({ hq: 'Shtab', barracks: 'Kazarma', factory: 'Zavod', tower: 'Minora', wall: 'Devor' });
 const ABILITY_NAMES = Object.freeze({
   airStrike: 'havo zarbasi', freeze: 'muzlatish', camouflage: 'kamuflyaj', mobilize: 'safarbarlik', fortify: 'mustahkam mudofaa',
 });
@@ -90,6 +97,12 @@ export class HUD {
     on(EVENTS.ABILITY_USED, (e) => {
       if (e.owner !== countryId) this.push(`${name(e.owner)}: ${ABILITY_NAMES[e.ability] ?? e.ability}!`);
     });
+    on(EVENTS.BUILDING_SOLD, (e) => {
+      if (e.owner === countryId) this.push(`${BUILDING_NAMES[e.type]} sotildi: +${Math.floor(e.refund)}`, STYLE.GOOD);
+    });
+    on(EVENTS.POWER_CHANGED, (e) => {
+      if (e.countryId === countryId && e.used > e.produced) this.push('Energiya yetmayapti! Stansiya quring', STYLE.WARN);
+    });
     on(EVENTS.COUNTRY_ELIMINATED, (e) => this.push(`${name(e.countryId)} o'yindan chiqdi`));
     return () => offs.forEach((off) => typeof off === 'function' && off());
   }
@@ -115,7 +128,9 @@ export class HUD {
         let units = 0;
         for (const e of sim.world.entities.values()) if (e.kind === 'unit' && e.owner === countryId) units += 1;
         const cd = c.abilityCooldown > 0 ? `${Math.ceil(c.abilityCooldown / TICKS_PER_SECOND)} s` : 'tayyor';
-        lines.push(`Pul: ${Math.floor(c.money)}   Birlik: ${units}/${UNIT_CAP}   Quduq: ${c.wells}`);
+        const p = c.power ?? { produced: 0, used: 0 };
+        const low = p.used > p.produced ? ' ⚠' : '';
+        lines.push(`Pul: ${Math.floor(c.money)}   Energiya: ${p.produced}/${p.used}${low}   Birlik: ${units}/${UNIT_CAP}   Quduq: ${c.wells}`);
         lines.push(`Q — ${ABILITY_NAMES[c.config.ability?.type] ?? 'qobiliyat'}: ${cd}   Ochko: ${c.score}`);
       }
     }

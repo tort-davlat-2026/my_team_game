@@ -92,7 +92,8 @@ describe('Simulation: yaratish va bazalar', () => {
     const sim = new Simulation({ seed: 3 });
     const usa = [...sim.world.entities.values()].filter((e) => e.owner === 'usa');
     // 'shtab' (Generals'dagidek) — faqat shtab; 'baza' — base.js dagi 38 devor bilan
-    if (START_WITH === 'shtab') expect(usa.map((e) => e.type)).toEqual(['hq']);
+    // Shtab + 1 quruvchi (qonun 01, 1-band)
+    if (START_WITH === 'shtab') expect(usa.map((e) => e.type)).toEqual(['hq', 'builder']);
     else expect(usa.filter((e) => e.type === 'wall')).toHaveLength(38);
     expect(hqOf(sim, 'usa')).toMatchObject({ tx: ZONE_OFFSET + 5, ty: ZONE_OFFSET + 5 });
     // O'zbekiston (janubi-sharq) shtabi aks ettirilgan

@@ -55,6 +55,9 @@ export function createUnit(world, owner, type, x, y) {
     chaseGoal: null, // quvilayotgan nishon plitkasi
     inRange: false, // nishon otish masofasidami (Combat yozadi)
     lastShotTick: null, // oxirgi otish tiki (UnitRenderer chaqnash uchun)
+    // Ishchilar (yadro, economy/Workers.js): vazifa va yuk. Hamma birlikda bor (yashirin klass o'zgarmasin)
+    task: null, // null | {type:'build'|'repair', buildingId, tries} | {type:'collect', state, supplyId, centerId, timer, tries}
+    carry: 0, // yig'uvchidagi quti soni
   });
   world.emit(EVENTS.UNIT_CREATED, { unitId: unit.id, owner, type, x, y });
   return unit;

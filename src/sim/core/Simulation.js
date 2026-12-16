@@ -1,7 +1,7 @@
 // Simulation.js — simulyatsiya sikli (egasi: Savron).
 // Har step() = 1 tik (100 ms o'yin vaqti). Tizimlar CONTRACTS.md dagi qat'iy tartibda chaqiriladi.
 import {
-  COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE, START_WITH,
+  COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE, START_WITH, WORKER_TYPES,
 } from './constants.js';
 import { World } from './World.js';
 import { generateMap } from './MapGen.js';
@@ -11,7 +11,8 @@ import { isHidden } from './geometry.js';
 import { initVision, updateVision, isVisibleTo } from './Vision.js';
 import { COUNTRIES as DEFAULT_COUNTRIES } from '../../countries/index.js';
 import { updateEconomy } from '../economy/Economy.js';
-import { updateProduction, createBuilding } from '../economy/Building.js';
+import { updateProduction, createBuilding, spawnPoint } from '../economy/Building.js';
+import { createUnit } from '../units/Unit.js';
 import { updateAbilities } from '../economy/Abilities.js';
 import { updateMovement } from '../units/Unit.js';
 import { updateCombat } from '../units/Combat.js';
@@ -85,8 +86,16 @@ export class Simulation {
       return b;
     };
     const onlyHq = START_WITH === 'shtab';
-    for (const b of base.buildings) if (!onlyHq || b.type === 'hq') place(b.type, b.tx, b.ty);
+    let hq = null;
+    for (const b of base.buildings) {
+      if (onlyHq && b.type !== 'hq') continue;
+      const built = place(b.type, b.tx, b.ty);
+      if (b.type === 'hq') hq = built;
+    }
     if (!onlyHq) for (const [lx, ly] of base.walls ?? []) place('wall', lx, ly);
+    // Shtab + 1 quruvchi bilan boshlanadi (qonun 01, 1-band)
+    const p = hq ? spawnPoint(this.world, hq) : null;
+    if (p) createUnit(this.world, owner, 'builder', p.x, p.y);
     this.world.countries[owner].decor = (base.decor ?? []).map((d) => {
       const w = d.w ?? 1;
       const h = d.h ?? 1;
@@ -199,7 +208,7 @@ export class Simulation {
     world.emit(EVENTS.COUNTRY_ELIMINATED, { countryId, byCountryId: byCountryId ?? null });
   }
 
-  /** Ochko = tirik qo'shin qiymati + yo'q qilingan dushman qiymati + har quduq uchun 50. */
+  /** Ochko = tirik qo'shin (jangchilar) qiymati + yo'q qilingan dushman qiymati + har quduq uchun 50. */
   updateScores() {
     const world = this.world;
     const army = {};
@@ -209,7 +218,8 @@ export class Simulation {
       wells[id] = 0;
     }
     for (const e of world.entities.values()) {
-      if (e.kind === 'unit' && army[e.owner] !== undefined) army[e.owner] += e.cost ?? 0;
+      // Qo'shin qiymati — faqat jangchilar (ishchilar qurolsiz, qo'shin emas)
+      if (e.kind === 'unit' && army[e.owner] !== undefined && !WORKER_TYPES.includes(e.type)) army[e.owner] += e.cost ?? 0;
     }
     for (const w of world.wells) if (w.owner && wells[w.owner] !== undefined) wells[w.owner] += 1;
     for (const [id, c] of Object.entries(world.countries)) {
@@ -256,6 +266,7 @@ export class Simulation {
       countries[id] = {
         id, money: c.money, alive: c.alive, score: c.score, wells: c.wells,
         armyValue: c.armyValue, killValue: c.killValue, abilityCooldown: c.abilityCooldown,
+        power: { ...(c.power ?? { produced: 0, used: 0 }) },
       };
     }
     const entities = [];
@@ -266,6 +277,8 @@ export class Simulation {
       const copy = { ...e };
       if (e.queue) copy.queue = [...e.queue];
       if (e.order) copy.order = { ...e.order };
+      if (e.task) copy.task = { ...e.task };
+      if (e.selling) copy.selling = { ...e.selling };
       if (e.path) copy.path = null; // yo'l ichki ma'lumot, AI ga kerak emas
       copy.effects = { ...e.effects };
       entities.push(copy);
@@ -278,6 +291,7 @@ export class Simulation {
       countries,
       entities,
       wells: world.wells.map((w) => ({ ...w })),
+      supplies: world.supplies.map((s) => ({ ...s })), // ta'minot omborlari (xarita obyekti, tumanda ham ko'rinadi)
       grid: world.grid, // faqat o'qish uchun (passable, worldToTile, ...)
       baseOrigin: world.countries[countryId] ? world.grid.baseOrigin(countryId) : null,
       // Tuman: Uint8Array (FOG.HIDDEN/EXPLORED/VISIBLE), indeks ty * grid.width + tx. Tuman o'chiq — null. Faqat o'qish.

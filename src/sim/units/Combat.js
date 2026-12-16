@@ -6,6 +6,7 @@ import {
 import { secondsToTicks } from '../core/World.js';
 import { distanceTo, isHidden } from '../core/geometry.js';
 import { getUnitStats } from './unitTypes.js';
+import { hasPower } from '../economy/Building.js';
 import { SpatialHash } from './SpatialHash.js';
 
 /** Zarbalar oralig'i (tik). */
@@ -178,6 +179,12 @@ function acquire(world, shooter, hash, buildingHash, maxPx, minPx) {
  */
 function updateUnit(world, u, hash, buildingHash) {
   if (u.cooldown > 0) u.cooldown -= 1;
+  // Qurolsiz (ishchi) birlik otmaydi (qonun 01, 2-, 8-band)
+  if (!(u.damage > 0)) {
+    u.targetId = null;
+    u.inRange = false;
+    return;
+  }
   const order = u.order;
   if (order?.type === 'move') {
     u.targetId = null;
@@ -221,7 +228,11 @@ function updateUnit(world, u, hash, buildingHash) {
 /** Minora: qurilgan bo'lsa, masofadagi eng yaqin dushmanga otadi (masofa minora markazidan — distanceTo). */
 function updateTower(world, tower, hash, buildingHash) {
   if (tower.cooldown > 0) tower.cooldown -= 1;
-  if (!tower.completed) return;
+  // Energiya yetmasa minora o'chadi (qonun 01, 13-band); sotilayotgan bino ishlamaydi (15-band)
+  if (!tower.completed || tower.selling || !hasPower(world.countries[tower.owner])) {
+    tower.targetId = null;
+    return;
+  }
   const w = weaponOf(world, tower);
   let t = tower.targetId ? world.getEntity(tower.targetId) : null;
   if (t && (!validTarget(world, tower.owner, t) || distanceTo(tower.x, tower.y, t) > w.rangePx)) t = null;

@@ -30,7 +30,7 @@ general kuchlarini **tanlash**da: hammasini olishga ochko yetmaydi.
 - **Bizda:** aynan shu zinapoya (aerodromsiz, Q5 gacha). `BUILDING_STATS[type].requires = [...]`; `placeBuilding`
   talab bajarilmasa `notUnlocked` bilan rad etadi; BuildMenu yopiq tugmani kulrang ko'rsatadi va nima kerakligini yozadi.
   Shtab hammaga bitta; qayta qurish — faqat eskisi yo'q bo'lsa.
-- **Holat:** 🟡 kazarma, zavod, minora ✅ (talabsiz); energiya stansiyasi, ta'minot markazi va talablar ⏳ Q2;
+- **Holat:** ✅ Q2: energiya stansiyasi, ta'minot markazi, kazarma, zavod, minora va talablar (`requires`);
   texnologiya markazi, daromad binosi, strategik qurol ⏳ Q4.
 
 ### 2-band. Birliklar qayerda chiqadi va nimani talab qiladi
@@ -152,7 +152,7 @@ general kuchlarini **tanlash**da: hammasini olishga ochko yetmaydi.
 ### 9-band. Turga chegara
 - **Generals'da:** texnologiya markazi 1 ta; (Zero Hour opsiyasi bilan) strategik qurol 1 ta; qahramon 1 ta. [T]
 - **Bizda:** shtab 1 ta, texnologiya markazi 1 ta, strategik qurol 1 ta (`BUILDING_STATS[type].limit`), rad sababi `limitReached`.
-- **Holat:** ⏳ Q2 (shtab), Q4 (qolganlari).
+- **Holat:** ✅ Q2 (shtab — `limit: 1`), ⏳ Q4 (qolganlari).
 
 ### 10-band. G'alaba va mag'lubiyat
 - **Generals'da:** o'yinchi **"g'alaba uchun hisobga olinadigan" binolari qolmaganda** yengiladi (birliklari bo'lsa

@@ -10,6 +10,11 @@ export function secondsToTicks(seconds) {
   return Math.round(seconds * TICKS_PER_SECOND);
 }
 
+/** Ombor grid'da qanday id bilan yoziladi (manfiy — bino emas). */
+export function supplyGridId(supply) {
+  return -(supply.id + 1);
+}
+
 export class World {
   /**
    * @param {{seed:number, map:{terrain:Uint8Array, wells:{id:number,tx:number,ty:number}[]}}} opts
@@ -22,6 +27,13 @@ export class World {
     /** Quduqlar: owner — egasi (null — hech kimniki), capture* — egallash jarayoni (economy yuritadi). */
     // home — uy qudug'i bo'lsa, shu davlat ID'si (boshidan uniki), aks holda null
     this.wells = map.wells.map((w) => ({ id: w.id, tx: w.tx, ty: w.ty, home: w.home ?? null, owner: null, captureOwner: null, captureProgress: 0 }));
+    /**
+     * Ta'minot omborlari (qonun 01, 7-band): xarita obyekti, egasi yo'q, plitkasini band qiladi (o'tib bo'lmaydi).
+     * Grid'da id o'rniga -(id + 1) yoziladi — bino id'lari bilan aralashmaydi. boxes — qolgan quti,
+     * loaderId — hozir yuklayotgan yig'uvchi (bir vaqtda bittasi). Uyum tugasa ro'yxatdan o'chadi.
+     */
+    this.supplies = (map.supplies ?? []).map((s) => ({ ...s, loaderId: null }));
+    for (const s of this.supplies) this.grid.occupy(s.tx, s.ty, s.w, s.h, supplyGridId(s));
     /** @type {Map<number, object>} Barcha birlik va binolar, id → entity. Qo'shilish tartibi = aylanish tartibi. */
     this.entities = new Map();
     /** Uchayotgan o'qlar (units/Projectile.js yuritadi). */
@@ -51,6 +63,7 @@ export class World {
       armyValue: 0, // tirik birliklar narxlari yig'indisi
       killValue: 0, // yo'q qilingan dushman birlik va binolari qiymati
       abilityCooldown: 0, // qobiliyat qayta tiklanishigacha qolgan tiklar
+      power: { produced: 0, used: 0 }, // energiya (qonun 01, 13-band), Yadro har tik hisoblaydi
       decor: [], // bazadagi bezaklar, xarita koordinatasida
     };
     return this.countries[id];

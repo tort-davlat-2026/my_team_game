@@ -20,6 +20,8 @@ const STYLE = Object.freeze({
   WELL_PX: 4,
   VIEW_RECT: 0xffffff,
   REDRAW_MS: 100, // dinamik qatlam shuncha ms da bir qayta chiziladi
+  SUPPLY: 0xd97706, // qutisi bor ombor
+  SUPPLY_EMPTY: 0x57534e,
 });
 
 export class Minimap {
@@ -77,6 +79,11 @@ export class Minimap {
     const k = this.scale;
     g.clear();
     const color = (id) => colorToNumber(COUNTRIES[id]?.config.colors.primary ?? '#ffffff');
+    // Ta'minot omborlari (xarita obyekti — tumanda ham ko'rinadi)
+    for (const s of world.supplies ?? []) {
+      g.fillStyle(s.boxes > 0 ? STYLE.SUPPLY : STYLE.SUPPLY_EMPTY, 1);
+      g.fillRect(s.tx * TILE_SIZE * k, s.ty * TILE_SIZE * k, Math.max(2, s.w * TILE_SIZE * k), Math.max(2, s.h * TILE_SIZE * k));
+    }
     for (const w of world.wells) {
       g.fillStyle(w.owner ? color(w.owner) : COLORS.WELL_NEUTRAL, 1);
       const x = (w.tx + 0.5) * TILE_SIZE * k;

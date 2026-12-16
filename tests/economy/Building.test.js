@@ -1,13 +1,13 @@
-// Binolar: qo'yish, qurilish, navbat, bekor qilish, yangi birlik (qonun 01, kontrakt §6, §8.2).
+// Binolar: qo'yish, qurilish, navbat, bekor qilish, yangi birlik (qonun 01, kontrakt §6, §8.2). Q2 qismi — Q2.test.js.
 import { describe, it, expect } from 'vitest';
 import { COMMANDS, REJECT } from '../../src/sim/core/Commands.js';
 import { EVENTS } from '../../src/sim/core/Events.js';
 import {
-  createBuilding, placeBuilding, queueUnit, cancelUnit, isInTerritory, constructionTicks, spawnPoint,
+  createBuilding, placeBuilding, queueUnit, cancelUnit, constructionTicks, spawnPoint,
 } from '../../src/sim/economy/Building.js';
 import { createUnit } from '../../src/sim/units/Unit.js';
 import {
-  BUILDING_STATS, UNIT_STATS, PRODUCTION_QUEUE_MAX, UNIT_CAP, TILE_SIZE, MAP_PX, BUILD_RADIUS,
+  BUILDING_STATS, UNIT_STATS, PRODUCTION_QUEUE_MAX, UNIT_CAP, MAP_PX, TILE_SIZE,
 } from '../../src/sim/core/constants.js';
 import { makeSim, hqOf, freeSpotNear, collect, run } from './helpers.js';
 
@@ -34,18 +34,13 @@ describe('placeBuilding (BUILD)', () => {
     expect(w.countries.usa.money).toBe(m0);
   });
 
-  it("hududdan tashqari — notInTerritory; pul yetmasa — notEnoughMoney", () => {
+  it('pul yetmasa — notEnoughMoney (pul yechilmaydi)', () => {
     const sim = makeSim();
     const w = sim.world;
-    const center = Math.floor(MAP_PX / TILE_SIZE / 2);
-    // Markazdan bo'sh joy (ko'l/o'rmon bo'lmagan) qidiramiz
-    let spot = null;
-    for (let d = 0; d < 30 && !spot; d++) if (w.grid.isAreaFree(center + d, center, 2, 2)) spot = { tx: center + d, ty: center };
-    expect(placeBuilding(w, 'usa', 'tower', spot.tx, spot.ty).reason).toBe(REJECT.NOT_IN_TERRITORY);
-
-    const { tx, ty } = freeSpotNear(w, 'usa', 'factory');
-    w.countries.usa.money = BUILDING_STATS.factory.cost - 1;
-    expect(placeBuilding(w, 'usa', 'factory', tx, ty).reason).toBe(REJECT.NOT_ENOUGH_MONEY);
+    const { tx, ty } = freeSpotNear(w, 'usa', 'barracks');
+    w.countries.usa.money = BUILDING_STATS.barracks.cost - 1;
+    expect(placeBuilding(w, 'usa', 'barracks', tx, ty).reason).toBe(REJECT.NOT_ENOUGH_MONEY);
+    expect(w.countries.usa.money).toBe(BUILDING_STATS.barracks.cost - 1);
   });
 
   it("xaritadan chiqib ketadigan bino — outOfBounds; shtab va noma'lum tur — badBuilding", () => {
@@ -66,29 +61,20 @@ describe('placeBuilding (BUILD)', () => {
   });
 });
 
-describe('Hudud (isInTerritory)', () => {
-  it("qurib bo'lingan bino hudud beradi; qurilmagan bino va devor bermaydi", () => {
-    const b = (type, tx, completed = true) => ({ kind: 'building', owner: 'usa', type, tx, ty: 0, w: 1, h: 1, hp: 10, completed });
-    const area = { tx: 20, ty: 0, w: 1, h: 1 };
-    // 20 − (8+1) = 11 plitka > BUILD_RADIUS
-    expect(isInTerritory([b('tower', 8)], 'usa', area)).toBe(false);
-    expect(isInTerritory([b('tower', 20 - BUILD_RADIUS - 1)], 'usa', area)).toBe(true);
-    expect(isInTerritory([b('tower', 20 - BUILD_RADIUS - 1, false)], 'usa', area)).toBe(false);
-    expect(isInTerritory([b('wall', 19)], 'usa', area)).toBe(false);
-    expect(isInTerritory([{ ...b('tower', 19), owner: 'russia' }], 'usa', area)).toBe(false);
-  });
-});
-
 describe('Qurilish (updateProduction)', () => {
-  it('narx ÷ 20 soniyada tugaydi va buildingCompleted chiqadi; jon to\'ladi', () => {
+  it('quruvchi yonida narx ÷ 20 soniyada tugaydi va buildingCompleted chiqadi; jon to\'ladi', () => {
     const sim = makeSim();
     const done = collect(sim, EVENTS.BUILDING_COMPLETED);
     const { tx, ty } = freeSpotNear(sim.world, 'usa', 'barracks');
-    sim.issueCommand('usa', { type: COMMANDS.BUILD, buildingType: 'barracks', tx, ty });
+    const b = placeBuilding(sim.world, 'usa', 'barracks', tx, ty).building;
+    // Quruvchini darhol bino yoniga qo'yamiz (yo'l vaqti hisobga kirmasin)
+    const builder = sim.world.unitsOf('usa').find((u) => u.type === 'builder');
+    builder.x = b.x;
+    builder.y = (b.ty + b.h + 0.5) * TILE_SIZE;
+    builder.order = null;
     const total = constructionTicks('barracks');
     expect(total).toBe((BUILDING_STATS.barracks.cost / 20) * 10); // 7,5 s = 75 tik
     run(sim, total - 1);
-    const b = sim.world.buildingsOf('usa').find((x) => x.type === 'barracks');
     expect(b.completed).toBe(false);
     expect(done).toHaveLength(0);
     sim.step();
@@ -151,8 +137,9 @@ describe('queueUnit / cancelUnit (PRODUCE / CANCEL)', () => {
     const w = sim.world;
     const b = readyBarracks(sim);
     w.countries.usa.money = 10000;
-    for (let i = 0; i < UNIT_CAP - 1; i++) createUnit(w, 'usa', 'infantry', 100, 100);
-    expect(queueUnit(w, 'usa', b.id, 'infantry').ok).toBe(true); // 59 + 1 navbatda = 60
+    // Boshlang'ich quruvchi ham hisobda: 1 + 58 + 1 navbatda = 60
+    for (let i = 0; i < UNIT_CAP - 2; i++) createUnit(w, 'usa', 'infantry', 100, 100);
+    expect(queueUnit(w, 'usa', b.id, 'infantry').ok).toBe(true);
     expect(queueUnit(w, 'usa', b.id, 'infantry').reason).toBe(REJECT.UNIT_CAP);
   });
 

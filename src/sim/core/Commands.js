@@ -1,11 +1,13 @@
 // Commands.js — buyruqlarni tekshirish va bajarish (egasi: Savron).
 // Simulyatsiyani o'zgartirishning yagona yo'li: sim.issueCommand(countryId, cmd) → shu yerda bajariladi.
 // Noto'g'ri buyruq rad etiladi va 'commandRejected' hodisasi chiqadi (sabab bilan).
-import { MAP_PX, BUILDING_TYPES, UNIT_TYPES } from './constants.js';
+import { MAP_PX, BUILDING_TYPES, UNIT_TYPES, WORKER_TYPES } from './constants.js';
 import { EVENTS } from './Events.js';
 import { isHidden } from './geometry.js';
 import { isVisibleTo } from './Vision.js';
-import { placeBuilding, queueUnit, cancelUnit } from '../economy/Building.js';
+import {
+  placeBuilding, queueUnit, cancelUnit, sellBuilding, repairBuilding,
+} from '../economy/Building.js';
 import { useAbility } from '../economy/Abilities.js';
 
 /** Buyruq turlari. */
@@ -14,9 +16,11 @@ export const COMMANDS = Object.freeze({
   ATTACK_MOVE: 'ATTACK_MOVE', // {type, unitIds, x, y} — yo'lda uchragan dushmanga hujum qilib boradi
   ATTACK: 'ATTACK', // {type, unitIds, targetId}
   STOP: 'STOP', // {type, unitIds}
-  BUILD: 'BUILD', // {type, buildingType, tx, ty}
+  BUILD: 'BUILD', // {type, buildingType, tx, ty, builderId?} — builderId bo'lmasa eng yaqin bo'sh quruvchi
   PRODUCE: 'PRODUCE', // {type, buildingId, unitType}
-  CANCEL: 'CANCEL', // {type, buildingId}
+  CANCEL: 'CANCEL', // {type, buildingId, index?} — index bo'lmasa navbatdagi oxirgisi
+  SELL: 'SELL', // {type, buildingId} — 50% narx SELL_SECONDS dan keyin; qurilayotgan bino — darhol 100%
+  REPAIR: 'REPAIR', // {type, buildingId, builderId?} — quruvchi ta'mirlaydi yoki chala binoni quradi
   ABILITY: 'ABILITY', // {type, x, y}
 });
 
@@ -30,18 +34,33 @@ export const REJECT = Object.freeze({
   BAD_BUILDING: 'badBuilding', // bino turi noma'lum, bino yo'q yoki sizniki emas
   BAD_UNIT_TYPE: 'badUnitType', // birlik turi noma'lum yoki bu bino chiqarmaydi
   NOT_ENOUGH_MONEY: 'notEnoughMoney',
-  NOT_IN_TERRITORY: 'notInTerritory', // shtab/binolaringizdan 10 plitkadan uzoq
   BLOCKED: 'blocked', // joy band yoki o'tib bo'lmaydigan plitka
   UNIT_CAP: 'unitCap', // 60 birlik chegarasi
   QUEUE_FULL: 'queueFull',
   QUEUE_EMPTY: 'queueEmpty',
   NOT_COMPLETED: 'notCompleted', // bino hali qurilmagan
   ABILITY_COOLDOWN: 'abilityCooldown',
+  NOT_EXPLORED: 'notExplored', // joy hali ko'rilmagan (tumanda) — avval razvedka (qonun 01, 3-band)
+  NO_PATH: 'noPath', // quruvchi u yerga yetib bora olmaydi
+  NO_BUILDER: 'noBuilder', // tirik quruvchi yo'q (yoki builderId quruvchi emas)
+  NEAR_SUPPLY: 'nearSupply', // ta'minot markazi omborga SUPPLY_CENTER_GAP dan yaqin
+  NOT_UNLOCKED: 'notUnlocked', // kerakli bino (requires) qurilmagan (qonun 03, 1-band)
+  LIMIT_REACHED: 'limitReached', // turga chegara (qonun 03, 9-band)
+  NOTHING_TO_REPAIR: 'nothingToRepair', // bino butun
+  ALREADY_SELLING: 'alreadySelling',
   NOT_IMPLEMENTED: 'notImplemented', // stub hali almashtirilmagan
 });
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const inMapPx = (x, y) => isNum(x) && isNum(y) && x >= 0 && y >= 0 && x < MAP_PX && y < MAP_PX;
+
+/** Ishchi (quruvchi/yig'uvchi) — qurolsiz birlik. */
+const isWorker = (u) => WORKER_TYPES.includes(u.type);
+
+/** Yangi buyruq ishchining vazifasini (qurish, yig'ish) bekor qiladi. */
+function dropTask(u) {
+  if ('task' in u) u.task = null;
+}
 
 /** unitIds dan shu davlatning tirik birliklarini ajratadi. */
 function ownUnits(world, countryId, unitIds) {
@@ -79,6 +98,7 @@ function execute(world, countryId, cmd) {
       if (units.length === 0) return { ok: false, reason: REJECT.NO_UNITS };
       const orderType = cmd.type === COMMANDS.MOVE ? 'move' : 'attackMove';
       for (const u of units) {
+        dropTask(u);
         u.order = { type: orderType, x: cmd.x, y: cmd.y };
         u.targetId = null;
         u.path = null; // units/ yangi yo'lni o'zi hisoblaydi
@@ -92,7 +112,8 @@ function execute(world, countryId, cmd) {
       if (isHidden(target, world.tick)) return { ok: false, reason: REJECT.BAD_TARGET };
       // Tumandagi (ko'rinmayotgan) dushmanga ham hujum buyrug'i berilmaydi
       if (!isVisibleTo(world, countryId, target)) return { ok: false, reason: REJECT.BAD_TARGET };
-      const units = ownUnits(world, countryId, cmd.unitIds);
+      // Ishchilar qurolsiz — hujumga yuborilmaydi
+      const units = ownUnits(world, countryId, cmd.unitIds).filter((u) => !isWorker(u));
       if (units.length === 0) return { ok: false, reason: REJECT.NO_UNITS };
       for (const u of units) {
         u.order = { type: 'attack', targetId: target.id };
@@ -105,6 +126,7 @@ function execute(world, countryId, cmd) {
       const units = ownUnits(world, countryId, cmd.unitIds);
       if (units.length === 0) return { ok: false, reason: REJECT.NO_UNITS };
       for (const u of units) {
+        dropTask(u);
         u.order = null;
         u.targetId = null;
         u.path = null;
@@ -118,7 +140,7 @@ function execute(world, countryId, cmd) {
       if (!Number.isInteger(cmd.tx) || !Number.isInteger(cmd.ty) || !world.grid.inBounds(cmd.tx, cmd.ty)) {
         return { ok: false, reason: REJECT.OUT_OF_BOUNDS };
       }
-      const r = placeBuilding(world, countryId, cmd.buildingType, cmd.tx, cmd.ty);
+      const r = placeBuilding(world, countryId, cmd.buildingType, cmd.tx, cmd.ty, cmd.builderId ?? null);
       return r.ok ? { ok: true } : { ok: false, reason: r.reason };
     }
     case COMMANDS.PRODUCE: {
@@ -131,7 +153,16 @@ function execute(world, countryId, cmd) {
     case COMMANDS.CANCEL: {
       const b = world.entities.get(cmd.buildingId);
       if (!b || b.kind !== 'building' || b.owner !== countryId) return { ok: false, reason: REJECT.BAD_BUILDING };
-      const r = cancelUnit(world, countryId, cmd.buildingId);
+      if (cmd.index !== undefined && !Number.isInteger(cmd.index)) return { ok: false, reason: REJECT.UNKNOWN_COMMAND };
+      const r = cancelUnit(world, countryId, cmd.buildingId, cmd.index);
+      return r.ok ? { ok: true } : { ok: false, reason: r.reason };
+    }
+    case COMMANDS.SELL: {
+      const r = sellBuilding(world, countryId, cmd.buildingId);
+      return r.ok ? { ok: true } : { ok: false, reason: r.reason };
+    }
+    case COMMANDS.REPAIR: {
+      const r = repairBuilding(world, countryId, cmd.buildingId, cmd.builderId ?? null);
       return r.ok ? { ok: true } : { ok: false, reason: r.reason };
     }
     case COMMANDS.ABILITY: {
