@@ -1,0 +1,153 @@
+# 04 — Interfeys: boshqaruv, ekran, belgilar, xabarlar
+
+Asosiy o'quvchi: Fozil (`HUD`, `Minimap`, `StatsPanel`, `MenuScene`, `ResultScene`); Sardor (`Selection`,
+`UnitRenderer`); `BuildMenu`/`BuildingRenderer` egasi; Savron (`CameraControl`, `MapRenderer`). Band shakli — [README](README.md).
+
+**Bobning g'oyasi (Generals'da):** ekran — bitta pastki "buyruq paneli", u **tanlangan narsaga qarab** o'zgaradi.
+Ma'lumot kam va kerakli paytda ko'rsatiladi: jon chizig'i faqat tanlanganda, ovozli xabar faqat xavf, yo'qotish va
+pul haqida. "Bosganda nima bo'ladi?" degan savolga javobni **kursor** beradi.
+
+**Ko'chirma emas:** quyidagilar — *funksional qoidalar* (nima, qachon, qayerda). Rang, shakl, shrift, ikonka, ovoz
+— o'zimizniki, kodda chiziladi (CLAUDE.md: tashqi rasm/ovoz yo'q).
+
+---
+
+### 1-band. Ekran hududlari
+- **Generals'da:** pastda buyruq paneli: chapda **radar** (minimap), o'rtada ikki qator **buyruq tugmalari**
+  (tanlangan obyektning imkoniyatlari), o'ngda tanlangan obyekt **portreti va joni** yoki **ishlab chiqarish
+  navbati**; panelning yuqori chetida **pul** va ingichka **energiya chizig'i**; o'ng-yuqori burchakda general
+  kuchlari tugmasi (Zero Hour'da yon panelda kuch tugmalari). Strategik qurol taymerlari — jang maydonining
+  o'ng-yuqorisida, egasining rangida. [T]
+- **Bizda:** pastki panel (BuildMenu) — **kontekstli**: quruvchi tanlansa — binolar; kazarma/zavod — birliklar,
+  yaxshilashlar va navbat; shtab — quruvchi va general kuchlari; hech narsa tanlanmasa — bo'sh yoki maslahat.
+  Minimap — chap-pastda. HUD: pul, energiya chizig'i (`ishlab chiqarilgan / iste'mol`, kamomadda qizil),
+  unvon yulduzlari va bo'sh ochko soni, strategik qurol taymerlari o'ng-yuqorida.
+- **Holat:** 🟡 BuildMenu, HUD, Minimap ✅ (stub/qisman); kontekstli panel ⏳ Q2; energiya ⏳ Q2; unvon, taymerlar ⏳ Q4.
+
+### 2-band. Sichqoncha
+- **Generals'da:** standart sxema — chap tugma tanlaydi va buyruq beradi, o'ng tugma bekor qiladi, o'ng tugmani
+  bosib sudrash xaritani suradi. Sozlamada "muqobil sxema": buyruq **o'ng** tugmada (boshqa RTS'lardagidek). Chap
+  sudrash — ramka; ikki marta bosish — ekrandagi shu turdagi hamma (Alt bilan — butun xaritadagi); Shift —
+  qo'shish/olib tashlash. [T]
+- **Bizda:** **muqobil sxema** (o'ng tugma — buyruq) ✅ (kontrakt §10). Qo'shiladi: o'ng tugmani sudrash — kamera;
+  Alt + ikki marta bosish — butun xaritadagi shu tur.
+- **Holat:** ✅ asosiy; ⏳ Q2 qo'shimchalar.
+
+### 3-band. Klaviatura
+- **Generals'da:** Ctrl+raqam — guruh yaratish; raqam — guruhni tanlash (tez ikki marta — kamera guruhga);
+  Shift+raqam — guruhni tanlovga qo'shish; **Q** — hamma jangovar birliklar (quruvchi va yig'uvchisiz); **E** —
+  tanlangan turdagi hamma; **H** — kamera shtabga; **Space** — so'nggi xabar joyiga; **S** — to'xtash;
+  **X** — tarqalish; **A** — hujum bilan yurish; **G** — qo'riqlash; Ctrl bosib turish — majburiy otish; Alt bosib
+  turish — yo'l nuqtalari; Ctrl+F1..F8 — kamera xatcho'pi. Panel tugmalari harfini o'z yozuvida ko'rsatadi. [T]
+- **Bizda:** brauzer va kamera (WASD) sababli ba'zi tugmalar boshqacha. Yagona jadval:
+
+  | Vazifa | Generals | Bizda | Holat |
+  | --- | --- | --- | --- |
+  | Guruh saqlash / tanlash | Ctrl+raqam / raqam | **Shift+raqam** / raqam (tez ikki marta — kamera) | ✅ |
+  | Hujum bilan yurish | A | **F** + chap | ✅ |
+  | To'xtash | S | **X** | ✅ |
+  | Qobiliyat / general kuchi | panel | **Q** | ✅ |
+  | Kamera | strelkalar, chet | **WASD**, chet, g'ildirak | ✅ |
+  | Pauza, tezlik | — | Space, `,` `.` | ✅ |
+  | Kamera shtabga | H | **H** | ⏳ Q2 |
+  | Tanlangan turdagi hamma | E | **E** | ⏳ Q2 |
+  | Hamma jangovar birliklar | Q | **T** | ⏳ Q2 |
+  | So'nggi xabar joyiga | Space | **V** | ⏳ Q2 |
+  | Qo'riqlash | G | **G** | ⏳ Q3 |
+  | Majburiy otish | Ctrl bosib | **Alt** bosib + o'ng | ⏳ Q3 |
+  | Yo'l nuqtalari | Alt bosib | **Shift** + o'ng (navbatga qo'shish) | ⏳ Q3 |
+  | Binoni sotish / ta'mir | panel | panel tugmasi | ⏳ Q2 |
+
+  Panel tugmasidagi harf — uning tugmasi (yozuvda ajratib ko'rsatiladi). Yangi tugma faqat kontrakt §10 jadvali orqali.
+- **Farq:** Ctrl+raqam brauzer tabini almashtiradi; A/S — kamera.
+
+### 4-band. Kamera
+- **Generals'da:** chetga surish, o'ng-sudrash, g'ildirak bilan zoom, burish (o'rta tugma), bir bosishda standart
+  holatga qaytarish; qiyalik o'zgarmaydi. [T]
+- **Bizda:** 2D yuqoridan: chet, WASD, g'ildirak (0,5–2) ✅; burish yo'q. Minimapni bosish — kamera o'sha joyga ✅.
+- **Holat:** ✅.
+
+### 5-band. Binoni joylash
+- **Generals'da:** quruvchi panelidan bino tanlanadi; binoning **"arvoh" nusxasi** kursorga ergashadi; joy
+  noqonuniy bo'lsa arvoh **qizil**. Bosib qo'yib yuborilganda quriladi; noqonuniy joyda — **aniq sabab** yoziladi
+  ("avval razvedka qiling", "joy band" va h.k.). Joylash rejimidan chiqish — bekor qilish. [T]
+- **Bizda:** xuddi shunday: arvoh to'rtburchak, qonuniy — davlat rangida yarim shaffof, noqonuniy — qizil;
+  rad sababi (`REJECT` dan) o'zbekcha matn bilan. Esc — bekor ✅.
+- **Holat:** 🟡 ⏳ Q2 (quruvchi bilan).
+
+### 6-band. Ishlab chiqarish ko'rinishi
+- **Generals'da:** jarayon tugma ustida **"soat" ko'rinishida** (aylanma qorong'i to'ldirish, foiz yozilmaydi). Shu
+  "soat" general kuchining qayta tiklanishini ham ko'rsatadi. Navbat — 9 ta alohida ikonka; ikonkani bosish **o'sha**
+  birlikni bekor qiladi. Tugma 5 holatda: yashirin, cheklangan (talab bajarilmagan), tayyor emas, pul yetmaydi,
+  faol. Qurilayotgan bino ustida foiz yozuvi va **ko'k–moviy** chiziq. Rad etilgan buyruq — matn (pul yetmasa —
+  ovoz ham). Tanlangan binoning yig'ilish nuqtasi bayroqcha bilan ko'rinadi. [T]
+- **Bizda:** xuddi shunday (o'z rasmimiz bilan). `commandRejected` → HUD xabar lentasida matn.
+- **Holat:** 🟡 navbat ✅; "soat", 5 holat, bekor qilish ikonkasi ⏳ Q2.
+
+### 7-band. Birlik belgilari
+- **Generals'da:** [T]
+  - **Jon chizig'i** faqat tanlanganda yoki kursor ostida. Rangi uzluksiz: 100% yashil → 50% sariq → 0% qizil;
+    og'ir shikastda qizilga, butun holatda yashilga suriladi. Qurilayotgan yoki o'chirilgan obyekt — ko'k–moviy chiziq.
+  - **Daraja belgisi** (tajribali, saralangan, qahramon) — hammaga ko'rinadi; oddiyda belgi yo'q.
+  - Garnizon/yo'lovchi va o'q belgilari — faqat egasiga.
+  - Tanlanganda qisqa oq "chaqnash"; yurish buyrug'i joyida qisqa belgi; bino ortidagi birlik xira ko'rinadi.
+  - **Kursor** — asosiy ko'rsatkich: yurish, hujum, hujum bilan yurish, masofadan tashqari, majburiy otish, kirish,
+    egallash, ta'mir, mumkin emas va h.k. (~36 ta). Doiraviy kuchlar yerda **radius doirasi** bilan.
+- **Bizda:** xuddi shunday. Kursor — kamida: oddiy, tanlash, yurish, hujum, mumkin emas, joylash, kuch radiusi.
+- **Holat:** 🟡 tanlash halqasi, buyruq belgisi ✅; jon chizig'i qoidasi, rang gradienti ⏳ Q2; daraja ⏳ Q3; kursorlar ⏳ Q3.
+
+### 8-band. Xabarlar (e'lonchi)
+- **Generals'da:** e'lonchi — **ustuvorlikli navbat**: har hodisa turining ustuvorligi, takrorlanish orasidagi eng kam
+  vaqt va eskirish muddati bor (eskirgan xabar tashlab yuboriladi). Ustuvorlik: bino yo'qotildi 8; baza hujumda 7;
+  strategik qurol otildi 5; strategik qurol aniqlandi/tayyor, unvon oshdi 4; pul yetmaydi, yaxshilash tayyor 3;
+  energiya kam 2. **"Qurilish tugadi" yoki "birlik tayyor" e'loni yo'q** — yangi birlik o'z ovozi bilan bildiradi.
+  "Baza hujumda" faqat g'alaba uchun hisobga olinadigan bino urilganda. Hujum xabari — to'plam: radar pingi + panel
+  porlashi + matn + ovoz. [T]
+- **Bizda:** HUD'da **xabar lentasi** (matn) shu ustuvorlik, takrorlanish oralig'i va eskirish bilan. Ovoz —
+  ixtiyoriy, faqat kodda sintez qilingan qisqa signal (Web Audio), fayl yo'q.
+- **Boshlang'ich qiymat:** takrorlanish oralig'i 10 s, eskirish 5 s (bizning tanlov).
+- **Holat:** ⏳ Q2.
+
+### 9-band. Radar pinglari
+- **Generals'da:** hodisa joyida radarda rangli **ping**: 4 s yashaydi, oxirgi 0,5 s so'nadi; 250 birlik (≈ 25 katak)
+  va 10 s ichidagi takror ping yangidan chiqmaydi. Turlari: qurilish, yaxshilash, hujum ostida (qizil), ma'lumot
+  (sariq), ko'rinmas birlik topildi va h.k. "So'nggi hodisa" tugmasi kamerani o'sha joyga olib boradi. [T]
+- **Bizda:** Minimap pinglari shu qoidalar bilan (`PING_SECONDS` 4, takror radiusi 8 plitka, 10 s); **V** — kamera
+  so'nggi pingga.
+- **Holat:** ⏳ Q2.
+
+### 10-band. Natija sahnasi
+- **Generals'da:** har o'yinchiga qator, 7 raqam: chiqarilgan, yo'qotilgan, yo'q qilingan birliklar; qurilgan,
+  yo'qotilgan, yo'q qilingan binolar; yig'ilgan pul. [T]
+- **Bizda:** ResultScene — g'olib, sabab va shu 7 raqam (`country.stats`, 03, 11-band).
+- **Holat:** 🟡 g'olib va ochko ✅; 7 raqam ⏳ Q2.
+
+### 11-band. Strategik qurol taymeri
+- **Generals'da:** o'ng-yuqorida matnli taymer: egasining rangida, tayyor bo'lganda yarim soniyada miltillaydi va
+  qalin bo'ladi. Hamma o'yinchiga ko'rinadi. [T]
+- **Bizda:** xuddi shunday (HUD, `view.superweapons`).
+- **Holat:** ⏳ Q4.
+
+### 12-band. Tuman ko'rinishi
+- **Generals'da:** ko'rilmagan — qora; tuman — taxminan **yarim yorug'lik**; ochiq — to'liq. Radarda ham xuddi shu
+  3 qatlam, ko'rinmayotgan obyekt radarda chizilmaydi. Xarita chegarasidan tashqari — qora. [T]
+- **Bizda:** FogRenderer (`FOG_EXPLORED_ALPHA` 0,55) ✅; Minimap tumani ⏳ (Issue #33).
+- **Holat:** 🟡.
+
+### 13-band. Davlat rangi
+- **Generals'da:** 8 qat'iy rang. Rang butun birlikka emas, faqat belgilangan qismlariga beriladi; shu rang
+  interfeysda ham ishlatiladi (yig'ilish bayrog'i, taymer, joylash arvohi). [T]
+- **Bizda:** `config.colors.primary/secondary`; birlikda rang belgilangan qismlarga (korpus emas, belgi/minora);
+  interfeysda bir xil rang.
+- **Holat:** ✅.
+
+### 14-band. Menyu va o'yin sozlamalari
+- **Generals'da:** o'yin oldidan jadval: har o'rin uchun kim o'ynaydi (bo'sh, AI — 3 daraja, odam), rang, fraksiya,
+  jamoa, boshlanish joyi; Zero Hour'da boshlang'ich pul tanlovi va "strategik qurolni cheklash". Skirmishda tezlik. [T]
+- **Bizda:** MenuScene: rejim (kuzatish/o'ynash), davlat, AI darajasi (oson/o'rta/qiyin), urug'; tezlik x1–x10 ✅.
+  Boshlang'ich pul tanlovi — ⏳ Q4 (ixtiyoriy).
+- **Holat:** ✅.
+
+### 15-band. Vaqt
+- **Generals'da:** simulyatsiya qat'iy **30 kadr/s**; "tezlik" — kadr chegarasi, qoidalar o'zgarmaydi. [T]
+- **Bizda:** 10 tik/s, x1–x10 — simulyatsiya bir xil, faqat tezroq yuradi ✅ (TZ).

@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-16 · oqituvchi/generals-qonun · PR (yangi, #37 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** "O'yin qonuni" — `docs/qonun/` (8 bob): Generals/Zero Hour tizimlari qanday ishlashi tasdiqlangan manbalardan (EA ochiq kodi, asl INI fayllar, rasmiy qo'llanma va strategiya kitobi) o'rganildi va bizning o'yinga moslandi. Har band: "Generals'da" / "Bizda" / "Farq" / "Boshlang'ich qiymat" / "Holat" (✅ / ⏳ Q1–Q5), ishonch belgisi [T]/[Y]/[Z]. Boblar: 01 iqtisod (quruvchi, ta'minot, energiya, sotish, ta'mir), 02 jang (zarar×zirh jadvali, tajriba, ezish, tuman), 03 texnologiya (bino zinapoyasi, yaxshilash, general unvoni va kuchlari, strategik qurol, g'alaba), 04 interfeys, 05 xarita, 06 AI va taktika, 07 bosqichlar (Q1–Q5: kim, nima, kontraktga nima), 08 manbalar. Pul miqyosi: Generals ÷ 4, soniya va foizlar o'zgarmaydi. CLAUDE.md, skill (11-bo'lim, X32–X34), sessiya hook'i (qonun o'zgarsa xabar), TZ'ga havola.
+**Fayllar:** docs/qonun/*.md, docs/TZ.md, CLAUDE.md, .claude/skills/jamoa-ishi/SKILL.md, .claude/hooks/sessiya-boshi.mjs, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Hamma - har sessiyada `docs/qonun/README.md` va o'z bobingizni o'qing; yangi mexanika — avval qonundagi band, keyin kontrakt, keyin kod. Qonunda yo'q g'oya — QONUN-TAKLIF Issue. Hozir Q1: amaldagi TZ va kontrakt qiymatlari ishlaydi. @Savron - Q2 boshlanganda kontrakt ro'yxati 07-bosqichlar.md da. @Fozil - AI qoidalari 06-bobda (Q1 qismi hozir ham kerak).
+**Keyingi qadam:** PR merge (#37 dan keyin); Q1 qismlari: `startExplored`, kirish kengligi 5; Q2 boshlash Issue'si.
+**Davom ettirish uchun:** batafsil tadqiqot `research_notes/Generals qoidalari dizayni va taktikasi/` (repoda emas).
+**To'siq / savol:** -
+**O'rgandim:** Generals'da adolat simmetriyadan emas, teng resurs va teng masofadan; qiyin AI ham pul yoki jon bonusi olmaydi.
+
 ## 2026-12-15 (kechqurun) · oqituvchi/generals-zona · PR (yangi)
 **Holat:** ko'rib chiqishda
 **Qildim:** Avval Generals'dagi bazani o'rgandim (zona chizig'i yo'q, baza tepalikda va kirish yo'llari bor, baza yonida resurs, markazda egasiz binolar, o'yin faqat shtab bilan boshlanadi). Shu asosda `xarita.js` ga yangi sozlamalar qo'shdim: `startWith: 'shtab'` (base.js dan faqat shtab, pul 300+790=1090), `plateau` (zona atrofida qoya `TERRAIN.CLIFF`, 3 ta kirish yo'li: ikki yon va diagonal), `homeWell` (tepalik ichida o'z quduqi, boshidan egasiniki), `ruins` (markaz atrofida xaroba bloklari `TERRAIN.RUIN`), `zoneBorders: false`. Tuman: o'z hududi boshidan ma'lum, o'z qudug'i atrofi ko'rinadi. `RelyefRenderer` qoya va xarobalarni chizadi. Brauzerda tekshirildi, konsol toza. 143 test (yangilari: tepalik halqasi, kirishlar soni 1/2/3, uy qudug'i, xarobalar, 'shtab'/'baza' rejimi, boshlang'ich ko'rinish), lint, validate, turnir, build, qo'riqchi 25/25.
