@@ -21,7 +21,7 @@ describeFog('Tuman (xarita.js: fogOfWar: true)', () => {
     }
   });
 
-  it("boshida o'z hududi (zona burchaklari) ma'lum, dushman hududi — yo'q; o'z qudug'i atrofi ko'rinadi", () => {
+  it("boshida: o'z hududi doim ma'lum, dushman hududi — faqat startExplored bo'lsa; o'z qudug'i atrofi ko'rinadi", () => {
     const sim = new Simulation({ seed: 2 });
     const g = sim.world.grid;
     for (const me of COUNTRY_IDS) {
@@ -29,7 +29,7 @@ describeFog('Tuman (xarita.js: fogOfWar: true)', () => {
         const o = g.baseOrigin(other);
         // Zonaning ikki qarama-qarshi burchagi
         for (const [x, y] of [[o.tx, o.ty], [o.tx + BASE_SIZE - 1, o.ty + BASE_SIZE - 1]]) {
-          expect(tileExploredBy(sim.world, me, x, y)).toBe(me === other);
+          expect(tileExploredBy(sim.world, me, x, y)).toBe(me === other || FOG.START_EXPLORED);
         }
       }
     }
@@ -92,10 +92,46 @@ describeFog('Tuman (xarita.js: fogOfWar: true)', () => {
   });
 });
 
-describe("Tuman o'chiq (fogOfWar: false)", () => {
+describe("Tuman: xarita rejasining boshqa holatlari (startExplored, fogOfWar)", () => {
   afterEach(() => {
     vi.doUnmock('../../src/xarita/xarita.js');
     vi.resetModules();
+  });
+
+  /** Boshqa xarita rejasi bilan Simulation'ni qaytadan yuklaydi. */
+  async function simWith(overrides) {
+    vi.resetModules();
+    vi.doMock('../../src/xarita/xarita.js', () => ({ default: { ...plan, fogOfWar: true, ...overrides } }));
+    const { Simulation: Sim } = await import('../../src/sim/core/Simulation.js');
+    const V = await import('../../src/sim/core/Vision.js');
+    const C = await import('../../src/sim/core/constants.js');
+    return { sim: new Sim({ seed: 2 }), V, C };
+  }
+
+  it("startExplored: true — butun xarita boshidan ma'lum (EXPLORED), lekin dushman ko'rinmaydi", async () => {
+    const { sim, V, C } = await simWith({ startExplored: true });
+    const { width, height } = sim.world.grid;
+    for (const id of C.COUNTRY_IDS) {
+      // Hech bir plitka "hali ko'rilmagan" emas
+      expect(sim.world.vision[id].includes(C.FOG.HIDDEN)).toBe(false);
+      expect(V.tileExploredBy(sim.world, id, 0, 0)).toBe(true);
+      expect(V.tileExploredBy(sim.world, id, width - 1, height - 1)).toBe(true);
+      // Dushman binolari va birliklari baribir ko'rinmaydi
+      expect(sim.getView(id).entities.every((e) => e.owner === id)).toBe(true);
+    }
+  });
+
+  it("startExplored: false — faqat o'z hududi ma'lum, xarita burchagi va dushman zonasi qora", async () => {
+    const { sim, V, C } = await simWith({ startExplored: false });
+    const g = sim.world.grid;
+    for (const me of C.COUNTRY_IDS) {
+      for (const other of C.COUNTRY_IDS) {
+        const o = g.baseOrigin(other);
+        expect(V.tileExploredBy(sim.world, me, o.tx, o.ty)).toBe(me === other);
+      }
+      // Xarita markazi hech kimga ma'lum emas
+      expect(V.tileExploredBy(sim.world, me, g.width / 2, g.height / 2)).toBe(false);
+    }
   });
 
   it('hamma hamma narsani ko\'radi', async () => {

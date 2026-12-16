@@ -209,6 +209,7 @@ Xaritani **faqat o'qituvchi** boshqaradi: kattalik, zona (baza) o'lchami, ko'l, 
 | `wellsPerQuadrant`, `wellMinDistFromZone`, `wellMinDistBetween` | Quduqlar | 1..4; 2..30; 3..30 |
 | `clouds` | Bulutlar (faqat bezak, `CloudRenderer`) | 0..60 |
 | `fogOfWar` | Tuman yoqilganmi (§5.3) | true / false |
+| `startExplored` | Xarita boshidan `EXPLORED` (relyef ma'lum, dushman ko'rinmaydi) yoki faqat o'z hududi (§5.3) | true / false |
 | `startWith` | Boshlanish (§5.4): `'shtab'` — faqat shtab, `'baza'` — base.js dagi tayyor baza | 'shtab' / 'baza' |
 | `plateau`, `cliffDistance`, `cliffThickness` | Zona tepalikda: atrofida qoya (`TERRAIN.CLIFF`), zonadan `cliffDistance` uzoqda | true/false; 3..10; 1..4 |
 | `ramps`, `rampWidth` | Tepalikka kirish yo'llari: 1 — diagonal (markazga), 2 — ikki yon, 3 — hammasi | 1..3; 3..8 |
@@ -228,7 +229,7 @@ Qoida **hamma davlat uchun bir xil** (odam ham, AI ham). `FOG.ENABLED` = `xarita
 - `isVisibleTo(world, viewerId, entity)` — dushman entity hozir ko'rinadimi (o'ziniki — doim; tuman o'chiq yoki `viewerId` null — doim `true`). `tileVisibleTo`, `tileExploredBy`, `sightOf` ham eksport.
 - **getView** dushmanning ko'rinmaydigan birlik va binolarini bermaydi; `view.fog` — o'z tuman massivi (faqat o'qish). Quduqlar (joyi va egasi) doim ko'rinadi.
 - **ATTACK** ko'rinmayotgan dushmanga — `badTarget`. Qobiliyat (ABILITY) nuqtaga beriladi — tumanga ham mumkin.
-- **Boshlanish:** o'z hududi (zona va tepalik, qoyasi bilan) boshidan `EXPLORED` — o'yinchi o'z bazasi joyini biladi. O'z quduqlari (uy qudug'i va egallanganlar) atrofi `FOG.WELL_SIGHT` radiusda ko'rinadi.
+- **Boshlanish:** `FOG.START_EXPLORED` (`xarita.js` dagi `startExplored`) — butun xarita boshidan `EXPLORED` (Generals'ning onlayn o'yinidagidek: relyef ma'lum, dushman faqat ko'rilganda). O'chiq bo'lsa — faqat o'z hududi (zona va tepalik, qoyasi bilan) boshidan `EXPLORED`. O'z quduqlari (uy qudug'i va egallanganlar) atrofi `FOG.WELL_SIGHT` radiusda ko'rinadi.
 - **Ko'rinish:** `FogRenderer` o'yinchi davlati tumanini chizadi (kuzatuvchida yo'q). `UnitRenderer`, `BuildingRenderer`, `Minimap`, `Selection` o'yinchi rejimida dushmanni faqat `isVisibleTo(world, ctx.countryId, e)` bo'lsa chizadi/tanlaydi.
 
 ### 5.4. Zona — Generals uslubi (o'qituvchi, `xarita.js`)
@@ -580,6 +581,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| q1-xarita (o'qituvchi, 2026-12-16) | §5.2 `startExplored` (yangi), `rampWidth` 5; §5.3 boshlanish: `FOG.START_EXPLORED` | O'yin qonuni 05-xarita, 4- va 9-band (Q1) |
 | generals-zona (o'qituvchi, 2026-12-15) | §5.2 `startWith`, `plateau`, `cliffDistance`, `cliffThickness`, `ramps`, `rampWidth`, `homeWell`, `ruins`, `zoneBorders`; §5.4 yangi: tepalik va kirish yo'llari, uy qudug'i (`well.home`), xarobalar, faqat shtab bilan boshlanish (`START_MONEY` 1090); `TERRAIN.CLIFF`, `TERRAIN.RUIN`; §5.3 o'z hududi boshidan ma'lum, o'z qudug'i ko'radi (`FOG.WELL_SIGHT`); §9.2 base.js dan faqat shtab; §10 `RelyefRenderer` | O'qituvchi: zona haqiqiy Generals'dagidek bo'lsin |
 | tuman (o'qituvchi, 2026-12-15) | Xarita 128×128; §5.2 `zoneOffset` (zona joyi), mayda ko'llar, yakka daraxtlar, bulutlar, `fogOfWar`; §5.3 tuman (`Vision.js`, `world.vision`, `isVisibleTo`), §2.1 8-bosqichda `updateVision`, §8.5 `view.fog` va dushman faqat ko'rinsa, ATTACK tumandagiga — `badTarget`; §10 `CloudRenderer`, `FogRenderer` | O'qituvchi: Generals'dagidek — davlatlar bir-birining zonasini ko'rmasin |
 | zona (o'qituvchi, 2026-12-15) | §5.2 xarita rejasi `src/xarita/xarita.js` (o'qituvchi): kattalik, zona, ko'l, o'rmon, quduqlar; `MAP_CONFIG`, `mapConfig.js`, `npm run xarita`. §9 davlat papkasi — erkin zona, §9.4 `zona.js` (o'z AI, bino/birlik/bezak rasmlari), `createAI`, `drawWithZona`. §9.2 baza: bino soni erkin, `START_BUILDINGS_BUDGET` 790; `BARRACKS_COUNT`, `TOWER_COUNT`, `MAX_WALLS` olib tashlandi. ESLint sim qoidalari `src/countries` va `src/xarita` ga ham | O'qituvchi: har kim o'z zonasida mustaqil ishlasin, xaritani o'qituvchi boshqaradi |

@@ -73,7 +73,7 @@ console.log(`Xarita rejasi (src/xarita/xarita.js), urug' ${seed}:`);
 console.log(`  ${MAP_TILES}×${MAP_TILES} plitka, zona ${BASE_SIZE}×${BASE_SIZE}, zona burchakdan ${MAP_CONFIG.zoneOffset} ichkarida, ` +
   `ko'l radiusi ${MAP_CONFIG.lakeRadius}, mayda ko'llar ${MAP_CONFIG.ponds}/chorak, ` +
   `o'rmon bo'laklari ${MAP_CONFIG.forestClusters}/chorak, daraxtlar ${MAP_CONFIG.trees}/chorak, quduqlar ${WELL_COUNT}, ` +
-  `bulutlar ${MAP_CONFIG.clouds}, tuman ${MAP_CONFIG.fogOfWar ? 'yoqilgan' : "o'chiq"}, ` +
+  `bulutlar ${MAP_CONFIG.clouds}, tuman ${MAP_CONFIG.fogOfWar ? (MAP_CONFIG.startExplored ? 'yoqilgan, xarita boshidan ochiq' : 'yoqilgan') : "o'chiq"}, ` +
   `boshlanish: ${START_WITH === 'shtab' ? 'faqat shtab' : 'tayyor baza'}, ` +
   `tepalik ${MAP_CONFIG.plateau ? `bor (${MAP_CONFIG.ramps} kirish)` : "yo'q"}, ` +
   `uy qudug'i ${MAP_CONFIG.homeWell ? 'bor' : "yo'q"}, xarobalar ${MAP_CONFIG.ruins}/chorak`);

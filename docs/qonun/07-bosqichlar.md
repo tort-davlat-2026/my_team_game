@@ -24,8 +24,8 @@ Generals'ga mos qilib, hozirgi vazifalar tugatiladi. **Yangi kontrakt deyarli ke
 | Nima | Qonun | Kim | Kontraktga |
 | --- | --- | --- | --- |
 | Faqat shtab bilan boshlanish, tepalik, 3 kirish, uy qudug'i, tuman | 01-1, 05-2/4, 02-12 | o'qituvchi | ✅ bor |
-| Xarita boshidan tumanda (`startExplored`) | 05-9, 02-12(5) | o'qituvchi | `xarita.js` sozlamasi |
-| Kirish kengligi 5 plitka | 05-4 | o'qituvchi | — |
+| ✅ Xarita boshidan tumanda (`startExplored`) | 05-9, 02-12(5) | o'qituvchi | ✅ §5.2, §5.3 |
+| ✅ Kirish kengligi 5 plitka | 05-4 | o'qituvchi | — |
 | `placeBuilding`, `queueUnit`, `updateProduction`: oldindan to'lov, 100% qaytarish, rally | 01-4, 01-14 | iqtisod egasi (Savron, #28) | ✅ bor |
 | Quduq egallash (8 s) | 01-10 | iqtisod egasi | ✅ bor |
 | AI: base.js tartibida qurish, 2 s sikl, 30 s qayta qurish, xavfsiz joy | 06-1, 06-2 | Fozil / davlat `createAI` | — |

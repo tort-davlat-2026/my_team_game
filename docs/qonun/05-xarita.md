@@ -39,9 +39,9 @@ hammaga bir xil masofada. Bizda soddalik uchun xarita 4 tomonga aks ettiriladi (
 - **Generals'da (rasmiy xarita qo'llanmasi):** har bazaga **kamida 3 ta kirish** (2 ta to'g'ri, 1 ta aylanma);
   hech bir kirish yoki tor joy **5 tank uzunligidan** (≈ 13–15 katak) tor emas; har bazada **ko'pi bilan bitta** tor
   joy; baza faqat ko'prik orqali ulanmasin; bazalar orasida ko'p ochiq, talashiladigan maydon. [T]
-- **Bizda:** 3 kirish (`ramps: 3`: ikki yon — "to'g'ri", diagonal — markazga). Kenglik **kamida 5 plitka**
+- **Bizda:** 3 kirish (`ramps: 3`: ikki yon — "to'g'ri", diagonal — markazga). Kenglik **kamida 5 plitka** (`rampWidth: 5`)
   (≈ 15 katak). Ko'prik yo'q.
-- **Holat:** 🟡 3 kirish ✅; `rampWidth` 4 → **5** (⏳ Q1, o'qituvchi).
+- **Holat:** ✅
 
 ### 5-band. Fuqaro binolari (garnizon va pana)
 - **Generals'da:** deyarli har fuqaro binosiga 10 tagacha piyoda kiradi; qo'llanma ularni "kichik kuch katta kuchni
@@ -84,7 +84,7 @@ hammaga bir xil masofada. Bizda soddalik uchun xarita 4 tomonga aks ettiriladi (
   **tumanga** o'tadi — relyef ko'rinadi, dushman ko'rinmaydi. [T]
 - **Bizda:** `xarita.js` da `startExplored: true` — butun xarita boshidan `FOG.EXPLORED`. Razvedka baribir kerak:
   dushman birliklari va binolari faqat ko'ringanda chiziladi.
-- **Holat:** ⏳ Q1 (o'qituvchi: `xarita.js`, `Vision.js`).
+- **Holat:** ✅ (`startExplored`, `FOG.START_EXPLORED`; o'chirish — `startExplored: false`).
 
 ### 10-band. Cheklovlar va unumdorlik
 - **Generals'da:** qo'llanma byudjeti: o'yinchiga ~100 obyekt, "o'rmon"ga 40 daraxt, 6 ta sayr qiluvchi fuqaro;

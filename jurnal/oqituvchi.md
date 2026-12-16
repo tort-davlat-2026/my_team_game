@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-16 (kech) · oqituvchi/q1-xarita · PR (yangi, #42 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** Qonunning Q1 xarita qismi (05-xarita, 4- va 9-band). (1) `xarita.js`: `startExplored: true` — Generals'ning onlayn o'yinidagidek butun xarita boshidan "ilgari ko'rilgan" (relyef ma'lum, dushman faqat ko'rilganda); `mapConfig.js` tekshiradi, `FOG.START_EXPLORED`, `Vision.initVision` hamma plitkani `EXPLORED` qiladi (o'chiq bo'lsa eskicha — faqat o'z hududi). (2) `rampWidth` 4 → 5 (kirish 5 tank uzunligidan tor emas). CONTRACTS §5.2, §5.3 va o'zgarishlar ro'yxati; `npm run xarita` yangi sozlamani ko'rsatadi; qonundagi holat ✅. 145 test (yangi: startExplored true/false, noto'g'ri qiymat), lint, validate, turnir, build, xarita.
+**Fayllar:** src/xarita/xarita.js, src/sim/core/{Vision,constants,mapConfig}.js, tools/xarita.js, tests/xarita/{tuman,xarita}.test.js, CONTRACTS.md, docs/qonun/{02-jang,05-xarita,07-bosqichlar}.md, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Fozil - AI endi o'yin boshida butun relyefni biladi (`view.fog` da `HIDDEN` yo'q), dushman birliklari va binolarini esa baribir razvedka bilan topadi; `Minimap` tumanni chizganda butun xarita qorong'i bo'ladi. @Hamma - testlarda "dushman hududi qora" deb kutmang: `FOG.START_EXPLORED` ga qarang.
+**Keyingi qadam:** #37 → #42 → shu PR merge; Q2 boshlash Issue'si.
+**Davom ettirish uchun:** eskicha (faqat o'z hududi ma'lum) — `xarita.js`: `startExplored: false`.
+**To'siq / savol:** menyu hozir faqat kuzatuvchi rejimini ochadi, shuning uchun tumanni brauzerda ko'rib bo'lmaydi (MenuScene — Fozil).
+**O'rgandim:** Generals'da "qora" qatlam faqat kampaniyada; onlayn o'yinda razvedka relyef uchun emas, dushman uchun kerak.
+
 ## 2026-12-16 · oqituvchi/generals-qonun · PR (yangi, #37 ustiga)
 **Holat:** ko'rib chiqishda
 **Qildim:** "O'yin qonuni" — `docs/qonun/` (8 bob): Generals/Zero Hour tizimlari qanday ishlashi tasdiqlangan manbalardan (EA ochiq kodi, asl INI fayllar, rasmiy qo'llanma va strategiya kitobi) o'rganildi va bizning o'yinga moslandi. Har band: "Generals'da" / "Bizda" / "Farq" / "Boshlang'ich qiymat" / "Holat" (✅ / ⏳ Q1–Q5), ishonch belgisi [T]/[Y]/[Z]. Boblar: 01 iqtisod (quruvchi, ta'minot, energiya, sotish, ta'mir), 02 jang (zarar×zirh jadvali, tajriba, ezish, tuman), 03 texnologiya (bino zinapoyasi, yaxshilash, general unvoni va kuchlari, strategik qurol, g'alaba), 04 interfeys, 05 xarita, 06 AI va taktika, 07 bosqichlar (Q1–Q5: kim, nima, kontraktga nima), 08 manbalar. Pul miqyosi: Generals ÷ 4, soniya va foizlar o'zgarmaydi. CLAUDE.md, skill (11-bo'lim, X32–X34), sessiya hook'i (qonun o'zgarsa xabar), TZ'ga havola.
