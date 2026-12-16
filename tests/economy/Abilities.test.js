@@ -4,6 +4,7 @@ import { REJECT } from '../../src/sim/core/Commands.js';
 import { EVENTS } from '../../src/sim/core/Events.js';
 import { useAbility, updateAbilities } from '../../src/sim/economy/Abilities.js';
 import { createUnit } from '../../src/sim/units/Unit.js';
+import { abilityCooldownSeconds } from '../../src/sim/balance/costFormula.js';
 import { TILE_SIZE, TICKS_PER_SECOND, ABILITY_TEMPLATES, ABILITY_MIN_COOLDOWN_SECONDS, UNIT_CAP } from '../../src/sim/core/constants.js';
 import { makeSim, hqOf, collect } from './helpers.js';
 
@@ -29,7 +30,8 @@ describe('Havo zarbasi (airStrike)', () => {
     const far = createUnit(w, 'russia', 'tank', 1000 + 5 * TILE_SIZE, 1000);
     expect(useAbility(w, 'usa', 1000, 1000)).toEqual({ ok: true });
     expect(used[0]).toMatchObject({ owner: 'usa', ability: 'airStrike', x: 1000, y: 1000 });
-    expect(w.countries.usa.abilityCooldown).toBe(ABILITY_MIN_COOLDOWN_SECONDS * TICKS_PER_SECOND);
+    expect(w.countries.usa.abilityCooldown).toBe(abilityCooldownSeconds({ type: 'airStrike', radius: 3, damage: 180 }) * TICKS_PER_SECOND);
+    expect(w.countries.usa.abilityCooldown).toBeGreaterThanOrEqual(ABILITY_MIN_COOLDOWN_SECONDS * TICKS_PER_SECOND);
     const delay = ABILITY_TEMPLATES.airStrike.delaySeconds * TICKS_PER_SECOND;
     tickTo(w, delay - 1);
     expect(enemy.hp).toBe(enemy.maxHp);

@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-16 (tun, 4) · oqituvchi/yadro-balans · PR (yangi, #50 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** Topilma: `validateCountry` stub edi ("hozircha hamma davlat o'tadi") — `npm run validate` va CI 8 ballik byudjet, maxsus birlik kuchi, qobiliyat oralig'i va baza adolatini umuman tekshirmasdi. Yadroda yozildi: (1) validator — id/nom/rang/emblem, modifierlar (birlik, ko'rsatkich, −20..+20, 5 ga karrali, ball ≤ 8), maxsus birlik (archetype, producedAt, sonlar, minRange < range, kuch ≤ 1.6), qobiliyat (shablon oralig'i, ortiqcha parametr yo'q), aiPersonality, base (shtab 1, zonada, ustma-ust emas, byudjet ≤ 790, 2 ta 3 plitkalik mustaqil darvoza — "bitta to'siq hamma yo'lni yopmasin" usuli). (2) costFormula — kontrakt formulasi + splash (+15%/plitka) va minRange (−5%/plitka), Sardorning izohi bo'yicha; narx = 200 × kuch (5 ga yaxlit); qobiliyat tiklanishi 60..120 s parametrlarning kuchiga qarab. Hamma davlat, namuna va Sardorning hali kirmagan Rossiyasi (kuch 1,46) o'tadi. 276 test (21 yangi).
+**Fayllar:** src/sim/balance/{validateCountry,costFormula}.js, src/sim/economy/buildingTypes.js, src/sim/core/constants.js, CONTRACTS.md, tests/balance/validateCountry.test.js, tests/economy/Abilities.test.js, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Hamma - endi validator haqiqatan tekshiradi: config.js yoki base.js ni o'zgartirsangiz `npm run validate` ni ishga tushiring, xato matni nima tuzatishni aytadi. AQSh maxsus birligi narxi 315 (kuch 1,57), qobiliyat tiklanishi 91 s. @Salohiddin - balans yadroda; Britaniya zonangiz va turnir tahlili sizda. @Sardor - Rossiyangiz yangi validatordan o'tadi (raketa 290).
+**Keyingi qadam:** ko'rinish (o'yinchi qo'lda o'ynashi uchun menyu, HUD, qurilish menyusi).
+**Davom ettirish uchun:** QONUN-TAKLIF: maxsus birlik `buildTime` ga pastki chegara yo'q (1 s qilib qo'yish mumkin) — qonunda bandi yo'q, o'qituvchi qarori kerak.
+**To'siq / savol:** yuqoridagi QONUN-TAKLIF.
+**O'rgandim:** "validate o'tdi" degan yashil belgi stub ham bo'lishi mumkin — tekshiruvchining o'zini tekshirish kerak.
+
 ## 2026-12-16 (tun, 3) · oqituvchi/yadro-birliklar · PR (yangi, #49 ustiga)
 **Holat:** ko'rib chiqishda
 **Qildim:** #17 merge qilindi (Savron tasdiqlagan). Sardorning `sardor/unit-types` branchi (16 commit: A* yo'l topish, harakat, jang, o'qlar, SpatialHash, Selection, UnitRenderer, 4 test fayli) PR'siz qolgan edi — uni o'zgartirmasdan `merge` qilib yadroga olib kirdim (commit muallifi Sardor bo'lib qoladi). Conflict faqat PROGRESS.md da (ikkala tomon, sana tartibida). Haqiqiy birliklar bilan 4 test eski taxminda qolgan edi: ATTACK_MOVE testi endi `processCommand` ni to'g'ridan-to'g'ri tekshiradi (harakat shu tikda yo'l hisoblaydi), ochko testi narxni modifierli `getUnitStats` dan oladi, AI testlari "qurdimi/chiqardimi"ni hodisalar bo'yicha tekshiradi (jang paytida binolar buziladi) + yangi test: jang bo'ladi. 4 AI bilan 4 daqiqada 72 birlik halok bo'ladi, quduqlar egallanadi, buzilgan bino 30 s dan keyin qayta quriladi, rad etilgan buyruq yo'q. 255 test, lint, validate, build. O'quvchilarning eski PR'lariga (#18, #20, #23, #26) conflict ko'rsatmasi yozildi; #44, #48, #36 ga Savrondan review so'raldi.

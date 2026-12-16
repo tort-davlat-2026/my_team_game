@@ -1,4 +1,4 @@
-// buildingTypes.js — bino ko'rsatkichlari (egasi: Salohiddin).
+// buildingTypes.js — bino ko'rsatkichlari (yadro). Maxsus birlik — Building.producesOf (config.special.producedAt).
 import { BUILDING_STATS } from '../core/constants.js';
 
 /**
@@ -6,6 +6,5 @@ import { BUILDING_STATS } from '../core/constants.js';
  * @param {'hq'|'barracks'|'factory'|'tower'|'wall'} type
  */
 export function getBuildingStats(type) {
-  // STUB: Salohiddin almashtiradi (masalan, maxsus birlikni produces ga qo'shish)
   return BUILDING_STATS[type];
 }
