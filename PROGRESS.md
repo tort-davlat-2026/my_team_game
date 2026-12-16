@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-16 | O'qituvchi | Ko'rinish: odam o'ynashi mumkin — menyu (kuzatish / davlat + qiyinlik), qurilish paneli (yashil/qizil soya, Shift bilan ketma-ket, Esc), birlik buyurtmasi va bekor qilish (o'ng tugma), HUD (pul, birlik, qobiliyat, tezlik, o'zbekcha xabarlar), binolar (tuman, qurilish jarayoni, jon), minikarta, kuzatuvchi jadvali, natija sahnasi. Brauzerda sinaldi | Salohiddin/Fozil: bu fayllarni qayta yozmang — o'z rasmingizni `zona.js` (`drawBuilding`) orqali bering |
 | 2026-12-16 | O'qituvchi | Balans yadrosi: validator haqiqatan tekshiradi (8 ball, maxsus kuch ≤1.6, qobiliyat oralig'i, baza byudjeti, 2 darvoza), kuch formulasi splash/minRange bilan, qobiliyat tiklanishi 60–120 s. 276 test | Hamma: config/base o'zgarsa `npm run validate` |
 | 2026-12-16 | O'qituvchi | Sardorning birliklar tizimi (yo'l topish, harakat, jang, o'qlar, tanlash, chizish) yadroga kirdi; AI'lar haqiqatan jang qiladi. #17 merge. 255 test | Sardor: endi faqat `sardor/rossiya` zonasini PR qiling |
 | 2026-12-16 | O'qituvchi | Yadro Q1: iqtisod (qurish, navbat, bekor qilish, daromad, quduq egallash), 5 qobiliyat, standart AI (qonun 06). CONTRACTS §8.2/§8.4. 186 test | Sardor: birliklar PR'i (AI qo'shini yurishi uchun); Salohiddin/Fozil: iqtisod va standart AI'ni qayta yozmang |
