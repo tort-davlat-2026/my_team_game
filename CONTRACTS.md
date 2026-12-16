@@ -375,6 +375,19 @@ class AIController {
 
 AI faqat `view` ni o'qiydi va buyruq qaytaradi. Tasodif kerak bo'lsa — o'zining urug'li `Rng` nusxasi (`new Rng(view.tick ^ ...)`) yoki deterministik qoida; `Math.random` taqiqlangan.
 
+**AI qoidalari (O'yin qonuni `docs/qonun/06-ai-taktika.md`, Q1)** — umumiy `AIController` ham, davlatning `zona.createAI` si ham shularga amal qiladi. Raqamlar `constants.js` dagi `AI` va `AI_DIFFICULTIES` da:
+
+| Qoida | Raqam | Qonun |
+| --- | --- | --- |
+| Baza ro'yxati (`base.js` tartibi) har `AI.BUILD_PASS_SECONDS` da tekshiriladi; birinchi qurilmagan va xavfsiz joydagi bino — pul yetsa quriladi, yetmasa bu safar hech narsa | 2 s | 06-1, 06-2 |
+| Yo'q qilingan bino `AI.REBUILD_DELAY_SECONDS` dan keyin qayta quriladi | 30 s | 06-2 |
+| Joy xavfli: `AI.SAFE_RADIUS` ichida ko'rinib turgan dushman jangchisi bor | 10 plitka | 06-2 |
+| Kengayish (quduq): o'ziga eng yaqin; rad, agar `EXPAND_OWN_WEIGHT × d_o'z² > EXPAND_ENEMY_WEIGHT × d_dushman²` | 0,4 / 0,6 | 06-3 |
+| Dushman har `AI.ENEMY_REASSESS_SECONDS` da baholanadi, birlik yoki zavodi qolmasa almashadi; eng yaqin bazali; boshqa AI hujum qilayotganiga `+ENEMY_TARGETED_PENALTY` plitka | 5 s; 17 | 06-5 |
+| Nishon: `AI.TARGETING[difficulty]` — `random` / `closest` / `focus` (hammasi bitta nishonga) | — | 06-6 |
+| Pul `AI.MONEY_FLOAT` dan oshsa — albatta qurish yoki chiqarish | 400 | 06-10 |
+| Qiyinlik pul, jon, zarar yoki tezlik bonusi **bermaydi** | — | 06 (umumiy) |
+
 ### 8.5. `getView(countryId)` shakli
 
 ```js
@@ -581,6 +594,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| q1-ai (o'qituvchi, 2026-12-16) | §8.4 AI qoidalari jadvali; `constants.js`: `AI`, `AI_DIFFICULTIES` | O'yin qonuni 06-ai-taktika (Q1): AI raqamlari faqat constants.js da bo'lsin |
 | q1-xarita (o'qituvchi, 2026-12-16) | §5.2 `startExplored` (yangi), `rampWidth` 5; §5.3 boshlanish: `FOG.START_EXPLORED` | O'yin qonuni 05-xarita, 4- va 9-band (Q1) |
 | generals-zona (o'qituvchi, 2026-12-15) | §5.2 `startWith`, `plateau`, `cliffDistance`, `cliffThickness`, `ramps`, `rampWidth`, `homeWell`, `ruins`, `zoneBorders`; §5.4 yangi: tepalik va kirish yo'llari, uy qudug'i (`well.home`), xarobalar, faqat shtab bilan boshlanish (`START_MONEY` 1090); `TERRAIN.CLIFF`, `TERRAIN.RUIN`; §5.3 o'z hududi boshidan ma'lum, o'z qudug'i ko'radi (`FOG.WELL_SIGHT`); §9.2 base.js dan faqat shtab; §10 `RelyefRenderer` | O'qituvchi: zona haqiqiy Generals'dagidek bo'lsin |
 | tuman (o'qituvchi, 2026-12-15) | Xarita 128×128; §5.2 `zoneOffset` (zona joyi), mayda ko'llar, yakka daraxtlar, bulutlar, `fogOfWar`; §5.3 tuman (`Vision.js`, `world.vision`, `isVisibleTo`), §2.1 8-bosqichda `updateVision`, §8.5 `view.fog` va dushman faqat ko'rinsa, ATTACK tumandagiga — `badTarget`; §10 `CloudRenderer`, `FogRenderer` | O'qituvchi: Generals'dagidek — davlatlar bir-birining zonasini ko'rmasin |

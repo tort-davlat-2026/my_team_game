@@ -256,6 +256,32 @@ export const ABILITY_TEMPLATES = Object.freeze({
 export const ABILITY_MIN_COOLDOWN_SECONDS = 60;
 
 // ---------------------------------------------------------------------------
+// AI qoidalari (O'yin qonuni 06-ai-taktika.md, Q1). Hamma AI uchun bir xil: umumiy AIController ham,
+// davlatning zona.createAI si ham. Qiyinlik pul, jon yoki zarar bonusi BERMAYDI.
+// ---------------------------------------------------------------------------
+
+/** Qiyinlik darajalari. */
+export const AI_DIFFICULTIES = Object.freeze(['easy', 'normal', 'hard']);
+
+export const AI = Object.freeze({
+  // 06, 2-band: qurish sikli
+  BUILD_PASS_SECONDS: 2, // baza ro'yxati har 2 s tekshiriladi (bino/birlik tayyor bo'lsa — darhol)
+  REBUILD_DELAY_SECONDS: 30, // yo'q qilingan bino 30 s dan keyin qayta quriladi
+  SAFE_RADIUS: 10, // plitka: shu radiusda ko'rinib turgan dushman jangchisi bo'lsa joy xavfli (quruvchi/yig'uvchi hisob emas)
+  // 06, 3-band: kengayish (quduq/ombor tanlash). Rad etiladi, agar
+  // EXPAND_OWN_WEIGHT × (o'z bazasigacha masofa)² > EXPAND_ENEMY_WEIGHT × (eng yaqin dushman bazasigacha masofa)²
+  EXPAND_OWN_WEIGHT: 0.4,
+  EXPAND_ENEMY_WEIGHT: 0.6,
+  // 06, 5-band: dushman tanlash
+  ENEMY_REASSESS_SECONDS: 5, // har 5 s qayta baholanadi (joriy dushmanning birlik yoki zavodi qolmasa almashadi)
+  ENEMY_TARGETED_PENALTY: 17, // plitka: boshqa AI hujum qilayotgan dushmanga masofa jarimasi
+  // 06, 6-band: nishon tanlash usuli qiyinlik bo'yicha
+  TARGETING: Object.freeze({ easy: 'random', normal: 'closest', hard: 'focus' }),
+  // 06, 10-band: pul to'plab o'tirmaslik — bundan ko'p pul bo'lsa albatta biror narsa qurish/chiqarish
+  MONEY_FLOAT: 400,
+});
+
+// ---------------------------------------------------------------------------
 // Boshlang'ich baza qoidalari (base.js)
 // ---------------------------------------------------------------------------
 
