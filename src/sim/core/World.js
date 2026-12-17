@@ -3,7 +3,7 @@
 import { Rng } from './Rng.js';
 import { Grid } from './Grid.js';
 import { EventBus } from './Events.js';
-import { START_MONEY, TICKS_PER_SECOND } from './constants.js';
+import { START_MONEY, TICKS_PER_SECOND, CORNERS } from './constants.js';
 
 /** Soniyani tikka o'giradi (butun songa yaxlitlab). */
 export function secondsToTicks(seconds) {
@@ -51,6 +51,22 @@ export class World {
      */
     this.supplies = (map.supplies ?? []).map((s) => ({ ...s, loaderId: null }));
     for (const s of this.supplies) this.grid.occupy(s.tx, s.ty, s.w, s.h, supplyGridId(s));
+    // AI yo'llari (qonun 05, 8-band): id → {center, side1, side2}, har biri {entry, gather} — o'tiladigan plitkada
+    // Adolat: nuqta faqat aks ettirilmagan burchakda (chap-yuqori) suriladi, qolganlariga aks ettiriladi —
+    // nearestPassable qidiruv tartibi burchakka qarab boshqa natija bermasin
+    this.approaches = {};
+    const last = this.grid.width - 1;
+    const refId = Object.keys(map.approaches ?? {}).find((id) => !CORNERS[id]?.flipX && !CORNERS[id]?.flipY);
+    const ref = refId ? map.approaches[refId] : null;
+    for (const id of Object.keys(map.approaches ?? {})) {
+      const c = CORNERS[id] ?? { flipX: false, flipY: false };
+      const flip = (p) => ({ tx: c.flipX ? last - p.tx : p.tx, ty: c.flipY ? last - p.ty : p.ty });
+      this.approaches[id] = {};
+      for (const [name, a] of Object.entries(ref ?? map.approaches[id])) {
+        const fix = (p) => flip(this.grid.nearestPassable(p.tx, p.ty) ?? p);
+        this.approaches[id][name] = { entry: fix(a.entry), gather: fix(a.gather) };
+      }
+    }
     /** @type {Map<number, object>} Barcha birlik va binolar, id → entity. Qo'shilish tartibi = aylanish tartibi. */
     this.entities = new Map();
     /** Uchayotgan o'qlar (units/Projectile.js yuritadi). */

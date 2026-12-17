@@ -90,6 +90,7 @@ export const MAPGEN = Object.freeze({
   RAMPS: MAP_CONFIG.ramps, // kirish yo'llari: 1 — diagonal, 2 — ikki yon, 3 — hammasi
   RAMP_WIDTH: MAP_CONFIG.rampWidth, // kirish yo'li kengligi (plitka)
   RAMP_APPROACH: 4, // kirish yo'li oldida qoya tashqarisida tozalanadigan masofa (plitka)
+  APPROACH_GATHER_OUT: 8, // AI yo'llari (qonun 05, 8-band): to'planish nuqtasi qoya tashqi chetidan shuncha tashqarida
   HOME_WELL: MAP_CONFIG.homeWell, // har zona yonida o'z quduqi
   HOME_WELL_ZONE_DIST: 3, // uy qudug'i zonadan shuncha uzoqda (tepalik ichida)
   HOME_WELL_ALONG: 4, // uy qudug'i zona chetidan shuncha ichkarida (yon tomon bo'ylab)
@@ -346,6 +347,10 @@ export const AI = Object.freeze({
   TARGETING: Object.freeze({ easy: 'random', normal: 'closest', hard: 'focus' }),
   // 06, 10-band: pul to'plab o'tirmaslik — bundan ko'p pul bo'lsa albatta biror narsa qurish/chiqarish
   MONEY_FLOAT: 400,
+  // 06, 4-band: to'lqinlar va yo'llar
+  TEAM_WAIT_SECONDS: 60, // jamoa to'planish nuqtasida hamma yig'ilguncha, ko'pi bilan shuncha kutadi
+  WAVE_MAX: Object.freeze({ easy: 3, normal: 4, hard: 5 }), // to'lqin shu raqamgacha kattalashadi
+  WAVE_GROWTH: 0.25, // har keyingi to'lqin chegarasi attackWhenArmyValue × (1 + shu × to'lqin raqami)
 });
 
 /**
@@ -364,6 +369,8 @@ export const DEFAULT_AI = Object.freeze({
   PLACE_MARGIN: 1, // plitka: avtomatik qo'yilgan bino atrofida bo'sh joy (yo'llar yopilmasin)
   BUILDERS: 2, // quruvchilar soni (qonun 07, Q2: "AI: 2-quruvchi")
   COLLECTORS_PER_CENTER: 2, // har ta'minot markaziga yig'uvchi (bittasi markaz bilan bepul keladi)
+  GATHER_RADIUS: 5, // plitka: to'planish nuqtasidan shu radiusda turgan birlik "yig'ilgan" hisoblanadi
+  ENTRY_RADIUS: 4, // plitka: kirish nuqtasiga shu radiusda yetgan birlik bo'lsa — jamoa bazaga kirgan
   EXPAND_SUPPLY_TILES: 12, // eng yaqin qutili ombor markazlardan shundan uzoq bo'lsa — uning yoniga yangi markaz
 });
 

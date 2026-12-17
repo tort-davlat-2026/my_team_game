@@ -52,7 +52,12 @@ export class AIController {
     this.typeCursor = new Map(); // bino id → navbatdagi birlik turi indeksi (aralash qo'shin)
     this.wellGuards = new Map(); // birlik id → quduq id
     this.enemy = null;
-    this.attacking = false;
+    // To'lqin (qonun 06, 4-band): idle → gathering (yo'l boshida to'planish) → attacking
+    this.phase = 'idle';
+    this.wave = 0; // nechanchi to'lqin (0 dan)
+    this.route = null; // joriy yo'l {name, entry, gather} (px)
+    this.routeEnemy = null;
+    this.gatherSince = 0;
     this.nextBuildTick = 0;
     this.nextThinkTick = 0;
     this.nextEnemyTick = 0;
@@ -183,7 +188,15 @@ export class AIController {
       let place = slot;
       if (slot.auto) {
         if (ctx.ownBuildings.filter((b) => b.type === slot.type).length >= slot.nth) continue;
-        if (unlockProblem(view.entities, this.countryId, slot.type)) continue; // talab hali qurilyapti
+        if (unlockProblem(view.entities, this.countryId, slot.type)) {
+          // Ochilish tartibi (qonun 06, 9-band): talabi qurilayotgan bo'lsa — keyingi binoga o'tmay, pulni shunga saqlaymiz
+          const reqs = BUILDING_STATS[slot.type].requires ?? [];
+          if (reqs.length && reqs.every((r) => ctx.ownBuildings.some((b) => b.type === r))) {
+            this.reserve = BUILDING_STATS[slot.type].cost;
+            return;
+          }
+          continue;
+        }
         place = this.findSpot(view, ctx, slot.type);
         if (!place) continue;
       } else {
@@ -409,7 +422,11 @@ export class AIController {
   /** Ishchilar: DEFAULT_AI.BUILDERS quruvchi (shtabda), har markazga COLLECTORS_PER_CENTER yig'uvchi. Qo'shindan oldin. */
   produceWorkers(view, ctx, cmds) {
     const queuedOf = (type) => ctx.ownBuildings.reduce((n, b) => n + (b.queue ?? []).filter((q) => q === type).length, 0);
+    // UNIT_CAP: tirik birliklar + navbatdagilar (queueUnit bilan bir xil hisob)
+    let units = ctx.ownUnits.length + ctx.builders.length + ctx.collectors.length;
+    for (const b of ctx.ownBuildings) units += b.queue?.length ?? 0;
     const order = (building, type) => {
+      if (units >= UNIT_CAP) return false;
       const cost = this.unitCost(view, type);
       if (ctx.money < cost) {
         this.reserve = Math.max(this.reserve, cost);
@@ -417,6 +434,7 @@ export class AIController {
       }
       cmds.push({ type: COMMANDS.PRODUCE, buildingId: building.id, unitType: type });
       ctx.money -= cost;
+      units += 1;
       return true;
     };
     if (ctx.builders.length + queuedOf('builder') < DEFAULT_AI.BUILDERS && ctx.hq?.completed && !ctx.hq.selling) {
@@ -562,34 +580,112 @@ export class AIController {
     return { x: ctx.home.x + (dx / len) * dist, y: ctx.home.y + (dy / len) * dist };
   }
 
-  /** Hujum nuqtasi: dushman shtabi ko'rinsa — u, aks holda dushman bazasi markazi. */
+  /**
+   * Hujum nuqtasi: dushman shtabi ko'rinsa — u; aks holda ko'rinib turgan eng yaqin binosi; aks holda tumandagi
+   * arvohi (ilgari ko'rilgan bino, qonun 02, 12-band); hech biri bo'lmasa — dushman bazasi markazi.
+   * Devor nishon emas: g'alaba uchun hisobga olinadigan binolar (qonun 03, 10-band).
+   */
   objective(view, ctx) {
     const hq = ctx.enemies.find((e) => e.owner === this.enemy && e.type === 'hq');
     if (hq) return { x: hq.x, y: hq.y };
+    const near = (list) => list
+      .filter((b) => b.owner === this.enemy && b.type !== 'wall')
+      .sort((p, q) => tilesBetween(p.x, p.y, ctx.home.x, ctx.home.y) - tilesBetween(q.x, q.y, ctx.home.x, ctx.home.y)
+        || p.id - q.id)[0];
+    const seen = near(ctx.enemies.filter((e) => e.kind === 'building'));
+    if (seen) return { x: seen.x, y: seen.y };
+    const ghost = near(view.ghosts ?? []);
+    if (ghost) return { x: ghost.x, y: ghost.y };
     return this.enemyBaseCenters(view).find((b) => b.id === this.enemy) ?? null;
+  }
+
+  /** Joriy to'lqin uchun qo'shin qiymati chegarasi: har to'lqin kattaroq, WAVE_MAX gacha (qonun 06, 4-band). */
+  waveThreshold() {
+    const base = this.personality.attackWhenArmyValue ?? Infinity;
+    const n = Math.min(this.wave, AI.WAVE_MAX[this.difficulty] - 1);
+    return base * (1 + AI.WAVE_GROWTH * n);
+  }
+
+  /**
+   * Dushman bazasiga 3 yo'l tartibda: markaz, qanot (o'z bazamizga yaqinroq yon kirish), orqa eshik (05, 8-band).
+   * Yo'llar bo'lmasa — bo'sh ro'yxat.
+   */
+  routesTo(view, ctx, enemyId) {
+    const set = view.approaches?.[enemyId];
+    if (!set) return [];
+    const px = (p) => ({ x: (p.tx + 0.5) * TILE_SIZE, y: (p.ty + 0.5) * TILE_SIZE });
+    const make = (name, a) => ({ name, entry: px(a.entry), gather: px(a.gather) });
+    const sides = [set.side1, set.side2].filter(Boolean)
+      .map((a) => ({ a, d: tilesBetween(ctx.home.x, ctx.home.y, px(a.gather).x, px(a.gather).y) }))
+      .sort((p, q) => p.d - q.d);
+    const out = [];
+    if (set.center) out.push(make('center', set.center));
+    if (sides[0]) out.push(make('flank', sides[0].a));
+    if (sides[1]) out.push(make('backdoor', sides[1].a));
+    return out;
+  }
+
+  /** To'lqinni orqaga qaytarish: keyingi to'lqin kattaroq va boshqa yo'ldan. */
+  endWave(ctx, army, cmds) {
+    if (this.phase === 'attacking') this.wave += 1;
+    this.phase = 'idle';
+    this.route = null;
+    const rally = this.rallyPoint(ctx);
+    cmds.push({ type: COMMANDS.MOVE, unitIds: army.map((u) => u.id), x: rally.x, y: rally.y });
   }
 
   commandArmy(view, ctx, cmds) {
     const army = ctx.ownUnits.filter((u) => !this.wellGuards.has(u.id));
     if (army.length === 0) return;
     const value = army.reduce((s, u) => s + (u.cost ?? 0), 0);
-    const threshold = this.personality.attackWhenArmyValue ?? Infinity;
+    const threshold = this.waveThreshold();
 
-    if (!this.attacking && this.enemy && value >= threshold) this.attacking = true;
-    if (this.attacking && (value < threshold * DEFAULT_AI.RETREAT_RATIO || !this.enemy)) {
-      this.attacking = false;
-      const rally = this.rallyPoint(ctx);
-      cmds.push({ type: COMMANDS.MOVE, unitIds: army.map((u) => u.id), x: rally.x, y: rally.y });
+    // Qo'shin kamayib ketdi yoki dushman yo'q / almashdi — to'lqin tugaydi
+    if (this.phase !== 'idle'
+      && (value < threshold * DEFAULT_AI.RETREAT_RATIO || !this.enemy || this.routeEnemy !== this.enemy)) {
+      this.endWave(ctx, army, cmds);
+      return;
+    }
+    // Yangi to'lqin: qo'shin yetarli va bazaga xavf yo'q — yo'l tanlab, uning boshida to'planamiz
+    if (this.phase === 'idle' && this.enemy && value >= threshold && ctx.threats.length === 0) {
+      const routes = this.routesTo(view, ctx, this.enemy);
+      this.route = routes.length ? routes[this.wave % routes.length] : null;
+      this.routeEnemy = this.enemy;
+      this.phase = this.route ? 'gathering' : 'attacking';
+      this.gatherSince = view.tick;
+    }
+
+    // To'planish paytida bazaga xavf — to'lqin bekor (raqami o'smaydi), qo'shin mudofaaga
+    if (this.phase === 'gathering' && ctx.threats.length > 0) {
+      this.phase = 'idle';
+      this.route = null;
+    }
+    if (this.phase === 'gathering') {
+      const g = this.route.gather;
+      const far = army.filter((u) => tilesBetween(u.x, u.y, g.x, g.y) > DEFAULT_AI.GATHER_RADIUS);
+      const waited = view.tick - this.gatherSince >= ticks(AI.TEAM_WAIT_SECONDS);
+      if (far.length === 0 || waited) {
+        // Hamma yig'ildi yoki 60 s o'tdi — birga kiramiz
+        this.phase = 'attacking';
+        cmds.push({ type: COMMANDS.ATTACK_MOVE, unitIds: army.map((u) => u.id), x: this.route.entry.x, y: this.route.entry.y });
+        return;
+      }
+      const lost = far.filter((u) => !u.order || u.order.type !== 'move');
+      if (lost.length) cmds.push({ type: COMMANDS.MOVE, unitIds: lost.map((u) => u.id), x: g.x, y: g.y });
+      this.engage(ctx, army, cmds);
       return;
     }
 
     let goal = null;
-    if (ctx.threats.length > 0 && !this.attacking) {
+    if (this.phase === 'attacking') {
+      // Avval kirish nuqtasigacha, kimdir kirgach — bazaning o'ziga
+      const entered = !this.route
+        || army.some((u) => tilesBetween(u.x, u.y, this.route.entry.x, this.route.entry.y) <= DEFAULT_AI.ENTRY_RADIUS);
+      goal = entered ? this.objective(view, ctx) : this.route.entry;
+    } else if (ctx.threats.length > 0) {
       // Mudofaa: shtabga eng yaqin xavf tomon
       goal = [...ctx.threats].sort((a, b) => tilesBetween(a.x, a.y, ctx.home.x, ctx.home.y)
         - tilesBetween(b.x, b.y, ctx.home.x, ctx.home.y) || a.id - b.id)[0];
-    } else if (this.attacking) {
-      goal = this.objective(view, ctx);
     }
 
     if (goal) {
@@ -670,7 +766,7 @@ export class AIController {
       case 'camouflage': {
         // Hujum paytida qo'shin markazida
         const army = ctx.ownUnits.filter((u) => !this.wellGuards.has(u.id));
-        if (this.attacking && army.length) {
+        if (this.phase === 'attacking' && army.length) {
           at = { x: army.reduce((s, u) => s + u.x, 0) / army.length, y: army.reduce((s, u) => s + u.y, 0) / army.length };
         }
         break;

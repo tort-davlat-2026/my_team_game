@@ -54,7 +54,11 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
 - **Bizda:** xuddi shunday: jamoa = `{units: {...}, minSize, priority}`; to'planish va kirish — `view.approaches`
   (05, 8-band). Ketma-ket to'lqinlar **har xil yo'l**dan (bir xil yo'lni takrorlash — ma'lum zaif tomon, 10-band).
   `AI.TEAM_WAIT_SECONDS` 60 (Q2).
-- **Holat:** ⏳ Q2 (yo'llar xaritaga kirgach). Q1 ✅: qo'shin qiymati `attackWhenArmyValue` ga yetganda dushman bazasiga hujum, `DEFAULT_AI.RETREAT_RATIO` dan tushsa — orqaga.
+- **Holat:** 🟡 Q2 (`oqituvchi/q2-ai`) ✅: to'lqinlar — har to'lqin chegarasi `attackWhenArmyValue × (1 + AI.WAVE_GROWTH × n)`,
+  `AI.WAVE_MAX` (3/4/5) to'lqindan keyin o'smaydi; yo'l navbat bilan: markaz → qanot → orqa eshik; qo'shin yo'l boshida
+  (`gather`) to'planadi, hamma yig'ilsa yoki `AI.TEAM_WAIT_SECONDS` (60) o'tsa birga kirish nuqtasiga hujum qiladi, kirgach —
+  shtab yoki eng yaqin bino (arvohi ham). Bazaga xavf bo'lsa to'planish bekor. `RETREAT_RATIO` dan tushsa — orqaga, keyingi
+  to'lqin. ⏳ Q3: bir nechta jamoa shabloni (`{units, minSize, priority}`) va atrofdagi birliklarni jalb qilish.
 
 ### 5-band. Dushman tanlash
 - **Generals'da:** dushman har **5 s** qayta baholanadi, lekin faqat joriy dushmanning birliklari yoki ishlab
@@ -100,7 +104,8 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   soni, keyin matchga qarab 1–2 ishlab chiqaruvchi bino. Farqi — erta bosim yoki kech daromad tanlovi. [T, fikr]
 - **Bizda (Q2 dan):** stansiya → 2-quruvchi → ta'minot markazi (bepul yig'uvchi + 1) → kazarma → kengayish ombori
   → zavod. Q1 da: kazarma → minora → zavod → quduqlar.
-- **Holat:** 🟡 Q1 ✅ (base.js tartibi; shablonda zavod yo'q bo'lsa — kazarmadan keyin avtomatik joyga); Q2 ⏳.
+- **Holat:** ✅ Q2 (`oqituvchi/q2-ai`): standart AI stansiya → 2-quruvchi → ta'minot markazi → kazarma → … tartibda quradi;
+  navbatdagi binoning talabi qurilayotgan bo'lsa, keyingisiga o'tmay pulni shunga saqlaydi. Tartibning o'zi — `base.js`.
 
 ### 10-band. Ma'lum zaif tomonlar (takrorlamang)
 - **Generals'da (o'yinchilar kuzatuvi):** standart AI bir xil yo'llarni takrorlaydi, o'rtacha baza quradi, uzoq vaqt

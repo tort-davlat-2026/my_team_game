@@ -449,6 +449,7 @@ Standart `AIController` uslubi (qoida emas, zona AI'si o'zinikini tanlaydi): `co
   fog,        // o'z tuman massivi (Uint8Array, §5.3) yoki null (tuman o'chiq). Faqat o'qish
   ghosts,     // tumandagi dushman binolari arvohi (nusxa, §5.3)
   hasRadar,   // radar (minimap) bormi (§5.3)
+  approaches, // AI yo'llari: {id: {center, side1, side2}}, har biri {entry:{tx,ty}, gather:{tx,ty}} (qonun 05, 8-band). Faqat o'qish
 }
 ```
 
@@ -645,6 +646,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
 | yadro-balans (o'qituvchi, 2026-12-16) | §8.3 egasi — yadro; validator qoidalari ro'yxati, darvozalar algoritmi; kuch formulasiga splash/minRange; qobiliyat tiklanishi formulasi; `BALANCE` ga yangi raqamlar | `validateCountry` stub edi — validate hech narsani tekshirmasdi |
+| q2-ai (o'qituvchi, 2026-12-17) | §8.5 `approaches` (`world.approaches`, `MapGen` beradi); `constants.js`: `MAPGEN.APPROACH_GATHER_OUT`, `AI.TEAM_WAIT_SECONDS`, `AI.WAVE_MAX`, `AI.WAVE_GROWTH`, `DEFAULT_AI.GATHER_RADIUS`, `DEFAULT_AI.ENTRY_RADIUS` | Qonun 07, Q2: 05-8, 06-4, 06-9 |
 | q2-golib (o'qituvchi, 2026-12-16) | §3.1 `alive` yangi yengilish qoidasi, `stats`; §5.3 tuman kechikishi, qurilayotgan bino, yengilganga ochiq, arvohlar, radar; §6 BUILD `hq` (qayta qurish), `noHq`; §7 `gameOver.stats`; §8.5 `ghosts`, `hasRadar`, `me.stats`; `constants.js`: `FOG.LINGER_SECONDS`, `hq.cost` 500 | Qonun 07, Q2: 03-10, 03-11, 02-12, 02-13 |
 | q2-iqtisod (o'qituvchi, 2026-12-16) | §3 `supplies`, `power`, quduq to'lovi; §3.3 ombor; §4 yangi turlar, `task`, `carry`, `selling`; §6 `SELL`, `REPAIR`, `BUILD.builderId`, `CANCEL.index`, 8 yangi REJECT, `notInTerritory` olib tashlandi, navbat 9; §7 `buildingSold`, `powerChanged`; §8.2 `placementProblem`, `unlockProblem`, `sellBuilding`, `repairBuilding`, energiya, `Workers.js`; `isInTerritory` va `BUILD_RADIUS` olib tashlandi; §8.5 `supplies`, `me.power` | Qonun 07, Q2 — Generals iqtisodi (qonun 01, 03) |
 | korinish-oynash (o'qituvchi, 2026-12-16) | §10: BuildingRenderer, BuildMenu, HUD, Minimap, StatsPanel egasi — yadro; BuildMenu va BuildingRenderer xatti-harakati yozildi; ResultScene ma'lumotiga `difficulty` qo'shildi | Odam o'ynashi uchun ko'rinish kerak edi; qonun 1.1 — umumiy qism markazda |
