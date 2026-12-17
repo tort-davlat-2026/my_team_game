@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-16 (tun, 2) · oqituvchi/yadro-iqtisod · PR (yangi, #48 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** Yadroning Q1 bo'shlig'i markazda yozildi (qonun 1.1 bo'yicha, hech kim kutmasin). (1) `Building.js`: `placeBuilding` (xarita/joy/hudud/pul, narx oldindan), `queueUnit` (qurilgan, tur, navbat 5, 60 chegara navbat bilan, pul), `cancelUnit` (oxirgisi, 100%), `updateProduction` (qurilish narx÷20 s, birlik buildTime, markaz tomonda chiqish, rally); umumiy `isInTerritory` (devor hudud bermaydi). (2) `Economy.js`: har soniya shtab +4, quduq +2; quduq egallash 8 s (faqat piyoda, dushman yo'q). (3) `Abilities.js`: 5 shablon — havo zarbasi (3 s kechikish, zirh bilan), muzlatish, kamuflyaj, safarbarlik (60 chegarasi), mustahkam mudofaa; ta'sirlar muddati, cooldown. (4) Standart `AIController` qonun 06 bo'yicha: base.js tartibida qurish (2 s, 30 s qayta qurish, xavfsiz joy), zavod/kazarma bo'lmasa avtomatik joy, aralash qo'shin, pul to'plamaslik, quduqlar (kengayish formulasi), dushman tanlash (5 s, jarima 17), hujum/chekinish, nishon (easy/normal/hard), qobiliyat. `createAI` AI'ga base.js beradi. `DEFAULT_AI` sozlamalari constants.js da. CONTRACTS §8.2, §8.4; qonun 06/07 holat qatorlari. 186 test (36 yangi), lint, validate, turnir, build. 4 AI bilan 5 daqiqalik o'yinda birorta buyruq rad etilmadi.
+**Fayllar:** src/sim/economy/{Building,Economy,Abilities}.js, src/sim/ai/AIController.js, src/countries/createAI.js, src/sim/core/constants.js, CONTRACTS.md, docs/qonun/{06-ai-taktika,07-bosqichlar}.md, tests/economy/*, tests/ai/AIController.test.js, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Salohiddin - iqtisod va qobiliyatlar endi yadroda: ularni qayta yozmang; o'z zonangiz (`src/countries/britain/`) va balans (`costFormula`, validator) sizda. @Fozil - standart AI yadroda; o'z `zona.createAI` ingizni xohlasangiz shundan o'rganing. @Sardor - harakat va jang hali main'da stub: `sardor/unit-types` branchingizni PR qiling, shunda AI qo'shini yuradi va jang qiladi. @Hamma - turnir hozir vaqt bo'yicha tugaydi (birliklar yurmaydi) — natijaga qarab balans qilmang.
+**Keyingi qadam:** #17 → #44 → #48 → shu PR merge; Sardorning birliklar PR'i kelgach — AI hujumini haqiqiy jangda tekshirish.
+**Davom ettirish uchun:** AI sozlamalari `DEFAULT_AI` da; qoida raqamlari `AI` da (o'zgartirish — qonun bilan).
+**To'siq / savol:** yo'q.
+**O'rgandim:** "Teng holatda id bo'yicha" tartib arzon kazarmani doim birinchi qo'yib, tank uchun pul yig'ilishiga yo'l qo'ymasdi — sun'iy o'yin yurgizib ko'rmaguncha bu ko'rinmaydi.
+
 ## 2026-12-16 (tun) · oqituvchi/qonun-mustaqil · PR (yangi, #44 ustiga)
 **Holat:** ko'rib chiqishda
 **Qildim:** O'qituvchi tuzatishi: qonun o'quvchilarni bir-birini kutishga majbur qilmasin (kechagi zona qoidasi). Qonun 1.1: umumiy qoidalar — **yadro**, ularni Claude markazda (o'qituvchi sessiyasida, xaritadek) kontrakt va testlar bilan yozadi; har o'quvchi faqat **o'z zonasini** rivojlantiradi; zona bermasa standart ishlaydi; yadroda yo'q mexanika kutilmaydi; Claude qonunni o'zi nazorat qiladi. 07-bosqichlar qayta yozildi (har bosqich: "Yadroga" va "Zonada (har kim o'zi)" ustunlari), README, boblar sarlavhalari, CLAUDE.md, skill 11-bo'lim va X34. "Savron kontraktni yozadi → keyin hamma" zanjiri olib tashlandi; #46, #47 yopildi, #45 yangilandi.

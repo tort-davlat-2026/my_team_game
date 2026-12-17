@@ -281,6 +281,22 @@ export const AI = Object.freeze({
   MONEY_FLOAT: 400,
 });
 
+/**
+ * Umumiy (standart) AIController sozlamalari. Bu QOIDA emas — faqat standart AI'ning uslubi.
+ * Davlatning zona.createAI si o'z uslubini tanlaydi, lekin yuqoridagi AI qoidalariga amal qiladi.
+ */
+export const DEFAULT_AI = Object.freeze({
+  THINK_SECONDS: 1, // ishlab chiqarish, qo'shin va qobiliyat qarorlari shu oraliqda
+  QUEUE_TARGET: 2, // har bino navbatida odatda shuncha birlik (pul MONEY_FLOAT dan oshsa — to'liq navbat)
+  WELL_GUARDS: 1, // har nishondagi quduqqa yuboriladigan piyoda soni
+  RETREAT_RATIO: 0.3, // hujumdagi qo'shin qiymati attackWhenArmyValue × shu dan tushsa — orqaga
+  ENGAGE_RADIUS: 8, // plitka: birlik atrofida shu radiusdagi ko'rinib turgan dushmanga nishon beriladi
+  RALLY_DISTANCE: 4, // plitka: yig'ilish nuqtasi shtabdan xarita markazi tomonga shuncha uzoqda
+  ABILITY_MIN_TARGETS: 3, // havo zarbasi/muzlatish kamida shuncha dushmanga tegsa ishlatiladi
+  FORTIFY_HP_RATIO: 0.6, // binolar joni shu ulushdan tushsa — mustahkam mudofaa
+  PLACE_MARGIN: 1, // plitka: avtomatik qo'yilgan bino atrofida bo'sh joy (yo'llar yopilmasin)
+});
+
 // ---------------------------------------------------------------------------
 // Boshlang'ich baza qoidalari (base.js)
 // ---------------------------------------------------------------------------

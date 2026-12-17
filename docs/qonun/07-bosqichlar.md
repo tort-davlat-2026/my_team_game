@@ -40,10 +40,10 @@ yaxshi, lekin **hech kim ularni kutmaydi**: yadroni oxiriga Claude yetkazadi.
 | --- | --- | --- | --- |
 | Faqat shtab bilan boshlanish, tepalik, 3 kirish, uy qudug'i, tuman | 01-1, 05-2/4, 02-12 | ✅ | `base.js`: binolar tartibi = qurish tartibi |
 | Xarita boshidan tumanda (`startExplored`), kirish 5 plitka | 05-4, 05-9 | ✅ | — |
-| Qurish va ishlab chiqarish: oldindan to'lov, 100% qaytarish, rally | 01-4, 01-6, 01-14 | ⏳ | — |
-| Quduq egallash (8 s) | 01-10 | ⏳ | AI'da qaysi quduqqa borish |
-| AI qoidalari raqamlari (`AI.*`): 2 s sikl, 30 s qayta qurish, xavfsiz joy, kengayish formulasi, dushman 5 s, nishon usuli, pul ≤ 400 | 06-1…3, 5, 6, 10 | ✅ raqamlar (PR #44); umumiy AI ⏳ | o'z `createAI` si shu qoidalar bilan; `aiPersonality` — urg'u |
-| Mudofaa yoyi, qobiliyat "eng qimmat nuqta"ga | 06-7, 06-8 | ⏳ umumiy AI | o'z AI'sida minora joyi va qobiliyat vaqti |
+| Qurish va ishlab chiqarish: oldindan to'lov, 100% qaytarish, rally | 01-4, 01-6, 01-14 | ✅ (yadro-iqtisod) | — |
+| Quduq egallash (8 s) | 01-10 | ✅ (yadro-iqtisod) | AI'da qaysi quduqqa borish |
+| AI qoidalari raqamlari (`AI.*`): 2 s sikl, 30 s qayta qurish, xavfsiz joy, kengayish formulasi, dushman 5 s, nishon usuli, pul ≤ 400 | 06-1…3, 5, 6, 10 | ✅ raqamlar (PR #44); umumiy AI ✅ (yadro-iqtisod) | o'z `createAI` si shu qoidalar bilan; `aiPersonality` — urg'u |
+| Mudofaa yoyi, qobiliyat "eng qimmat nuqta"ga | 06-7, 06-8 | 🟡 qobiliyat ✅; minora joyi — base.js da | o'z AI'sida minora joyi va qobiliyat vaqti |
 
 ## Q2 — Generals iqtisodi (quruvchi, ta'minot, energiya)
 

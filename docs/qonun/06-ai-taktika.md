@@ -22,7 +22,7 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
 - **Bizda:** shablon = davlatning `base.js` (binolar ro'yxati, mahalliy koordinatada; tartib = qurish tartibi).
   `startWith: 'shtab'` da o'yin faqat shtab bilan boshlanadi, AI shablondagi qolgan binolarni BUILD bilan quradi.
   Umumiy AI (Fozil) `base.js` tartibiga amal qiladi; davlat o'z `createAI` sida boshqa tartib yozishi mumkin.
-- **Holat:** 🟡 base.js ✅; AI qurishi ⏳ (Issue #39).
+- **Holat:** ✅ base.js; standart AI uni tartib bilan quradi (`AIController`, yadro).
 
 ### 2-band. Qurish sikli
 - **Generals'da:** baza o'tishi **har 2 s** (va bino/birlik tayyor bo'lganda darhol): (1) qurilayotgan binoda
@@ -32,7 +32,7 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   va quruvchi hisob emas). Yo'q qilingan bino **30 s** dan keyin qayta quriladi. Quruvchi yo'q bo'lsa — navbat
   boshiga quruvchi qo'yiladi. Eng yaqin bo'sh quruvchi tanlanadi. [T]
 - **Bizda:** aynan shunday: `AI.BUILD_PASS_SECONDS` 2, `AI.REBUILD_DELAY_SECONDS` 30, `AI.SAFE_RADIUS` 10 plitka (kontrakt §8.4).
-- **Holat:** ⏳ Q1 (quruvchisiz — BUILD to'g'ridan-to'g'ri), Q2 (quruvchi bilan).
+- **Holat:** ✅ Q1 (quruvchisiz — BUILD to'g'ridan-to'g'ri, `AIController.buildPass`); Q2 — quruvchi bilan.
 
 ### 3-band. Iqtisod
 - **Generals'da:** har ta'minot markazi qurilgach, AI kerakli yig'uvchi sonini yozib qo'yadi: **2 (+1 bepul)** —
@@ -42,7 +42,7 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   urilsa "iqtisodim hujumda" deb eslab qoladi va jamoani markaz qo'riqlashiga yuboradi. [T]
 - **Bizda:** aynan shu qoidalar (`AI.COLLECTORS_PER_CENTER` 2, Q2). Q1 da: quduqlarni egallash (eng yaqin, dushmanga
   yaqinroq bo'lmagani — xuddi shu formula bilan).
-- **Holat:** 🟡 quduq egallash ⏳ Q1; ombor va yig'uvchi ⏳ Q2.
+- **Holat:** 🟡 quduq egallash ✅ Q1 (`AIController.captureWells`); ombor va yig'uvchi ⏳ Q2.
 
 ### 4-band. Jamoalar, to'lqinlar va yo'llar
 - **Generals'da:** jamoa shabloni: tarkib (min/max), ustuvorlik, shart. Jamoa quriladi, agar: sharti rost, nusxalari
@@ -54,7 +54,7 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
 - **Bizda:** xuddi shunday: jamoa = `{units: {...}, minSize, priority}`; to'planish va kirish — `view.approaches`
   (05, 8-band). Ketma-ket to'lqinlar **har xil yo'l**dan (bir xil yo'lni takrorlash — ma'lum zaif tomon, 10-band).
   `AI.TEAM_WAIT_SECONDS` 60 (Q2).
-- **Holat:** ⏳ Q2 (yo'llar xaritaga kirgach). Q1 da: armiya qiymati `attackWhenArmyValue` ga yetganda markaz yo'lidan hujum.
+- **Holat:** ⏳ Q2 (yo'llar xaritaga kirgach). Q1 ✅: qo'shin qiymati `attackWhenArmyValue` ga yetganda dushman bazasiga hujum, `DEFAULT_AI.RETREAT_RATIO` dan tushsa — orqaga.
 
 ### 5-band. Dushman tanlash
 - **Generals'da:** dushman har **5 s** qayta baholanadi, lekin faqat joriy dushmanning birliklari yoki ishlab
@@ -63,7 +63,7 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   bitta odamga birdan yopirilmasin. [T]
 - **Bizda:** aynan shu qoida. Bazaning joyi tumandan ma'lum (xarita ochiq, 05, 9-band), dushman binolari esa
   razvedkadan keyin.
-- **Holat:** ⏳ Q1.
+- **Holat:** ✅ Q1 (`AIController.chooseEnemy`).
 
 ### 6-band. Nishon tanlash va qiyinlik
 - **Generals'da:** birlik nishoni: `ustuvorlik jadvali − masofa / 100` (kamida 1), eng kattasi; ahamiyatsiz
@@ -73,7 +73,7 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   jamoalar, to'lqinlar va nishon usuli ishlashida. [T]
 - **Bizda:** `difficulty`: `easy` — tasodifiy nishon (AI o'z urug'li `Rng` i), kam jamoa, 3 to'lqin; `normal` — eng
   yaqin, 4 to'lqin; `hard` — jamlangan o'q, 5 to'lqin. Hech qaysi darajada bonus yo'q.
-- **Holat:** ⏳ Q1 (nishon usuli), Q2 (to'lqinlar).
+- **Holat:** ✅ Q1 nishon usuli (`AIController.engage`); ⏳ Q2 to'lqinlar.
 
 ### 7-band. General kuchlari va strategik qurol
 - **Generals'da:** har fraksiyada 2 ta tartiblangan kuch ro'yxati (7 tadan); AI birinchi ochkoda bittasini tasodifan
@@ -84,7 +84,7 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
 - **Bizda:** `config.aiPersonality.powerOrder` — sotib olish tartibi (03, 6-band); zarba kuchlari va strategik qurol
   — "eng qimmat nuqta" qoidasi bilan (faqat ko'rinayotgan yoki arvohi bor dushman obyektlari, 02, 12-band).
   Hozirgi qobiliyat (Q) uchun ham shu qoida.
-- **Holat:** 🟡 qobiliyat uchun ⏳ Q1; kuchlar ⏳ Q4.
+- **Holat:** 🟡 qobiliyat ✅ Q1 (`AIController.useAbility`); kuchlar ⏳ Q4.
 
 ### 8-band. Mudofaa joylash
 - **Generals'da:** mudofaa binolari baza markazi atrofidagi **aylana** ustida (radius = baza radiusi + qo'shimcha).
@@ -92,7 +92,7 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   2 — chapda, 3 — o'ngda, ...); "yon" mudofaa qanot va orqa eshik yo'nalishlarida navbatma-navbat. Erta
   ortiqcha mudofaa — xato (11-band). [T]
 - **Bizda:** minoralar tepalik kirishlari yo'nalishida, shu tartibda; birinchisi — markaz (diagonal) kirishga.
-- **Holat:** ⏳ Q1.
+- **Holat:** 🟡 minoralar joyi base.js da (davlat zonasi) ✅; avtomatik aylana bo'yicha joylash ⏳ Q2.
 
 ### 9-band. Ochilish (birinchi daqiqalar)
 - **Generals'da (strategiya qo'llanmalari):** hamma ochilishlar bir naqshda: **energiya birinchi** (kerak bo'lsa),
@@ -100,14 +100,14 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   soni, keyin matchga qarab 1–2 ishlab chiqaruvchi bino. Farqi — erta bosim yoki kech daromad tanlovi. [T, fikr]
 - **Bizda (Q2 dan):** stansiya → 2-quruvchi → ta'minot markazi (bepul yig'uvchi + 1) → kazarma → kengayish ombori
   → zavod. Q1 da: kazarma → minora → zavod → quduqlar.
-- **Holat:** ⏳ Q1/Q2.
+- **Holat:** 🟡 Q1 ✅ (base.js tartibi; shablonda zavod yo'q bo'lsa — kazarmadan keyin avtomatik joyga); Q2 ⏳.
 
 ### 10-band. Ma'lum zaif tomonlar (takrorlamang)
 - **Generals'da (o'yinchilar kuzatuvi):** standart AI bir xil yo'llarni takrorlaydi, o'rtacha baza quradi, uzoq vaqt
   **pulni sarflamay** o'tiradi; birinchi to'lqin faqat texnika — arzon tankka qarshi piyoda uni to'xtatadi. [Y]
 - **Bizda:** AI pul `AI.MONEY_FLOAT` (400) dan oshsa, albatta biror narsa quradi yoki chiqaradi; to'lqinlar yo'li
   almashadi; birinchi to'lqin aralash.
-- **Holat:** ⏳ Q1.
+- **Holat:** ✅ Q1: pul `MONEY_FLOAT` dan oshsa navbat to'liq to'ldiriladi; qo'shin aralash (aylanma tur). To'lqin yo'llari ⏳ Q2.
 
 ### 11-band. Taktika tamoyillari (AI va o'yinchi uchun)
 Generals strategiya qo'llanmalaridan (o'yinchilar fikri, lekin hammasida takrorlanadi):

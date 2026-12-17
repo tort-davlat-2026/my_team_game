@@ -1,5 +1,5 @@
 // createAI.js — davlat uchun AI boshqaruvchisini yaratish (egasi: Savron).
-// Davlat zona.js da createAI bersa — uning AI'si, bermasa — umumiy AIController (Fozil).
+// Davlat zona.js da createAI bersa — uning AI'si, bermasa — umumiy AIController (yadro).
 // GameScene va tools/tournament.js shu funksiyani ishlatadi.
 import { AIController } from '../sim/ai/AIController.js';
 import { COUNTRIES } from './index.js';
@@ -15,7 +15,8 @@ export function createAI(id, difficulty = 'normal', countries = COUNTRIES) {
   if (!country) throw new Error(`Noma'lum davlat: ${id}`);
   const personality = country.config.aiPersonality;
   const custom = country.zona?.createAI;
-  if (typeof custom !== 'function') return new AIController(id, personality, difficulty);
+  // Standart AI qurish shabloni sifatida davlatning base.js ini oladi (qonun 06, 1-band)
+  if (typeof custom !== 'function') return new AIController(id, personality, difficulty, country.base);
 
   const ai = custom(id, personality, difficulty);
   if (!ai || typeof ai.onTick !== 'function') {
