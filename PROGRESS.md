@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-17 | O'qituvchi | #44–#55 main'ga qo'shildi, sayt yangilandi. Determinizm testiga 30 s vaqt berildi (parallel yurganda 5 s yetmasdi). 314 test | — |
 | 2026-12-17 | O'qituvchi | Q2 AI: har bazaga 3 yo'l (markaz / qanot / orqa eshik), AI to'lqinlari (yo'l boshida to'planish, 60 s kutish, har to'lqin kattaroq va boshqa yo'ldan), ochilish tartibi (stansiya → 2-quruvchi → ta'minot → kazarma), hujumda arvoh binolarni topadi. 314 test | O'z AI'si borlar: `view.approaches` dan foydalanishi mumkin |
 | 2026-12-16 | O'qituvchi | Q2 g'alaba va tuman: devordan boshqa bino qolmasa yengiladi, shtab qayta quriladi (500), shtabsiz general kuchi yo'q; 7 raqamli statistika va natija jadvali; tuman 5 s kechikish, arvohlar, yengilganga ochiq; radar (shtab + energiya). 310 test | Shtab narxi 500 — Generals ÷ 4 |
 | 2026-12-16 | O'qituvchi | Q2 iqtisod: quruvchi (qurish/ta'mir), radiussiz qurish, zinapoya (stansiya → ta'minot → zavod), energiya, ta'minot omborlari va yig'uvchi, shtab daromadi 0, quduq +250 va 12 s da +50, SELL/REPAIR, navbat 9; AI va panel moslandi. 296 test | Yig'uvchi vaqti 8 s — o'qituvchi tasdiqladi |
