@@ -1,7 +1,7 @@
 # 04 — Interfeys: boshqaruv, ekran, belgilar, xabarlar
 
-Asosiy o'quvchi: Fozil (`HUD`, `Minimap`, `StatsPanel`, `MenuScene`, `ResultScene`); Sardor (`Selection`,
-`UnitRenderer`); `BuildMenu`/`BuildingRenderer` egasi; Savron (`CameraControl`, `MapRenderer`). Band shakli — [README](README.md).
+Yadroda: Claude (o'qituvchi sessiyasi) va interfeys fayllari egalari. Zonada (har kim o'zi): `drawBuilding`, `drawUnit`,
+`drawDecor` rasmlari. Band shakli — [README](README.md).
 
 **Bobning g'oyasi (Generals'da):** ekran — bitta pastki "buyruq paneli", u **tanlangan narsaga qarab** o'zgaradi.
 Ma'lumot kam va kerakli paytda ko'rsatiladi: jon chizig'i faqat tanlanganda, ovozli xabar faqat xavf, yo'qotish va

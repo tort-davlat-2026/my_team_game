@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-16 | O'qituvchi | Qonun 1.1 — hech kim kutmaydi: umumiy qoidalar yadroda (Claude markazda yozadi), o'quvchilar faqat o'z zonasida; 07-bosqichlar, CLAUDE.md, skill | Hamma: har kuni o'z zonangiz |
 | 2026-12-16 | O'qituvchi | Qonun Q1 AI raqamlari: `constants.js` `AI` (2 s sikl, 30 s qayta qurish, kengayish formulasi, dushman 5 s, nishon usuli, pul ≤400), CONTRACTS §8.4 jadvali. PR #17 conflict'i hal qilindi. 150 test | Fozil: AI'ni §8.4 bo'yicha yozsin |
 | 2026-12-16 | O'qituvchi | Qonun Q1 xarita: xarita boshidan ochiq (`startExplored`, dushman faqat ko'rilganda), kirish kengligi 5. 145 test | Fozil: AI va Minimap `HIDDEN` siz tumanni hisobga olsin |
 | 2026-12-16 | O'qituvchi | O'yin qonuni `docs/qonun/` (8 bob, Generals uslubi, tasdiqlangan manbalardan): iqtisod, jang, texnologiya, interfeys, xarita, AI, bosqichlar Q1–Q5, manbalar. CLAUDE.md, skill, hook | Hamma: README va o'z bobini o'qisin; Q2 dan oldin Savron kontraktni yangilaydi |

@@ -1,7 +1,7 @@
 # 03 — Texnologiya: bino daraxti, yaxshilashlar, general unvoni va kuchlari, strategik qurol, g'alaba
 
-Asosiy o'quvchi: iqtisod moduli egasi (binolar, yaxshilashlar, qobiliyatlar); Savron (yadro: unvon, g'alaba,
-kontrakt). Band shakli — [README](README.md), 3-bo'lim.
+Yadroda: Claude (o'qituvchi sessiyasi). Zonada (har kim o'zi): `config.js` (qobiliyat, kuch tartibi, strategik qurol),
+baza tartibi. Band shakli — [README](README.md), 3-bo'lim.
 
 **Bobning g'oyasi (Generals'da):** texnologiya — qisqa zinapoya: har pog'ona oldingi pog'onadagi **binoga egalik**
 bilan ochiladi (alohida "tadqiqot" sotib olinmaydi). Kuchli tanlovlar oz va qimmat. Davlatning o'ziga xosligi

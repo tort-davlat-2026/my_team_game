@@ -1,6 +1,6 @@
 # 02 — Jang: birliklar, zarar va zirh, tajriba, holat, ezish, ko'rinmaslik, tuman
 
-Asosiy o'quvchi: Sardor (`src/sim/units/`, `UnitRenderer`, `Selection`). Band shakli — [README](README.md), 3-bo'lim.
+Yadroda: Claude (o'qituvchi sessiyasi). Zonada (har kim o'zi): maxsus birlik, AI jangi, birlik rasmi. Band shakli — [README](README.md), 3-bo'lim.
 
 **Bobning g'oyasi (Generals'da):** "kim kimni yengadi" degan qotirilgan jadval yo'q. Yengish 5 narsadan kelib
 chiqadi: **zarar turi × zirh foizi**, masofa va eng kam masofa, splash (portlash radiusi), qurol havoga ota

@@ -422,7 +422,7 @@ Har biri uchun: qanday bilinadi -> qanday oldi olinadi -> yuz bersa nima qilinad
 | X31 | PR merge bo'lgach muallif yana push qiladi (oxirgi commit main'ga tushmay qoladi) | Branch'da main'da yo'q commit qoladi | Merge'dan oldin "Yana o'zgarish yo'qmi?" deb so'ra; merge'dan keyin push qilma | Yangi branch + cherry-pick + yangi PR |
 | X32 | Claude o'yin qoidasini o'zi o'ylab topadi yoki boshqa o'yindan oladi (har kimning Claude'i har xil qoida yozadi) | Modullar bir-biriga mos kelmaydi; "bu qonunning qaysi bandi?" degan savolga javob yo'q | 11.2 (4 savol); CLAUDE.md "O'yin qonuni" | Kodni qonundagi bandga moslash; qoida kerak bo'lsa QONUN-TAKLIF (11.5) |
 | X33 | Asl o'yindan nom, birlik, rasm, ovoz yoki xarita ko'chiriladi | PR'da asl o'yindagi nom yoki o'shanga o'xshatib chizilgan rasm | 11.3 jadvali; review 10-band | "Request changes": nom va rasmni o'zimiznikiga almashtirish |
-| X34 | Qonunda bor, lekin kontraktda yo'q narsa uchun kod yoziladi | Kontraktda yo'q buyruq, maydon yoki hodisa ishlatilgan | 11.2, 3-savol; `docs/qonun/07-bosqichlar.md` | Kodni commit qilma; Savronga SO'ROV (kontraktga qo'shish) |
+| X34 | Yadroda hali yo'q qonun mexanikasi zonada o'zicha yoziladi yoki o'quvchi uni kutib o'tiradi | Kontraktda yo'q buyruq, maydon yoki hodisa ishlatilgan; "Q2 kelguncha ish yo'q" | 11.2, 3-savol; `docs/qonun/07-bosqichlar.md` | Zonani hozirgi qoida bilan rivojlantirish (baza tartibi, AI, config, rasm); yadroni kutmaslik |
 
 ---
 
@@ -562,25 +562,32 @@ manbalardan o'rganib tuzilgan: jamoa shu mexanikalarni **o'rganish uchun** o'zi 
 o'qituvchining Claude'i uchun bir xil. *Nega:* har kimning Claude'i o'z bilganicha qoida yozsa, to'rt kishining
 qismlari bitta o'yin bo'lib ishlamaydi (X32).
 
+**Hech kim hech kimni kutmaydi** (`docs/qonun/07-bosqichlar.md`): umumiy qoidalar — **yadro**, ularni Claude markazda
+(o'qituvchi sessiyasida, xaritani yozgandek) kontrakt va testlar bilan yozadi. O'quvchi bilan ishlayotgan Claude yadroni
+o'zgartirmaydi va kutmaydi — o'quvchi **o'z zonasini** rivojlantiradi (`src/countries/<id>/`: baza tartibi, o'z AI'si,
+config, rasmlar). Zona bermagan narsa — standart ishlaydi; yadroda hali yo'q mexanika — hozirgi qoida bilan ishlanadi.
+Qonunni **Claude o'zi nazorat qiladi**: har sessiyada zona kodini qonunga solishtiradi (11.2).
+
 ### 11.1. Qaysi bobni kim o'qiydi
 `docs/qonun/README.md` ni **hamma, har sessiyada** o'qiydi (u qisqa: asosiy qoidalar va lug'at). Boblar ish boshlashdan oldin o'qiladi:
 
-| Bob | Mavzu | Asosiy o'quvchi |
+| Bob | Mavzu | O'z zonangizda nima uchun kerak |
 | --- | --- | --- |
-| `01-iqtisod.md` | Quruvchi, qurilish, ta'minot, quduqlar, energiya, ishlab chiqarish, sotish va ta'mir | Iqtisod moduli egasi (Salohiddin; hozir Savron davom ettiryapti, Issue #28) |
-| `02-jang.md` | Birlik turlari, zarar va zirh, tajriba, ezish, panalash, ko'rinmaslik, tuman | Sardor |
-| `03-texnologiya.md` | Bino daraxti, yaxshilashlar, general unvoni va kuchlari, strategik qurol | Iqtisod moduli egasi; Savron (yadro, kontrakt) |
-| `04-interfeys.md` | Boshqaruv, ekran, belgilar, xabarlar, ko'rinish qoidalari | Fozil; Sardor (Selection, UnitRenderer); BuildMenu va BuildingRenderer egasi; Savron (kamera, xarita chizish) |
+| `01-iqtisod.md` | Quruvchi, qurilish, ta'minot, quduqlar, energiya, ishlab chiqarish, sotish va ta'mir | Hamma: `base.js` qurish tartibi, AI iqtisodi |
+| `02-jang.md` | Birlik turlari, zarar va zirh, tajriba, ezish, panalash, ko'rinmaslik, tuman | Hamma: maxsus birlik, AI jangi |
+| `03-texnologiya.md` | Bino daraxti, yaxshilashlar, general unvoni va kuchlari, strategik qurol | Hamma: `config.js`, baza tartibi |
+| `04-interfeys.md` | Boshqaruv, ekran, belgilar, xabarlar, ko'rinish qoidalari | Zona rasmlari va interfeys bilan ishlaganda |
 | `05-xarita.md` | Xarita qurish qoidalari | O'qituvchi |
-| `06-ai-taktika.md` | AI tuzilishi va taktika qoidalari | Fozil; o'z `zona.js` AI'sini yozadigan har kim |
-| `07-bosqichlar.md` | Qaysi qoida qachon va kim tomonidan qo'shiladi | Hamma |
+| `06-ai-taktika.md` | AI tuzilishi va taktika qoidalari | Hamma: o'z `zona.createAI` si |
+| `07-bosqichlar.md` | Qaysi qoida qachon; yadro va zona | Hamma |
 | `08-manbalar.md` | Manbalar va tekshirilgan raqamlar | Raqam yoki qoidaga shubha bo'lganda |
 
 ### 11.2. Kod yozishdan oldin 4 savol
 Har yangi mexanika, birlik, bino yoki raqam uchun javobni o'quvchiga ayt:
 1. **Qonunning qaysi bandi?** (masalan: "01-iqtisod, 3-band: bino faqat quruvchi bilan quriladi".) Bandi yo'q bo'lsa - yozma (11.5).
 2. **Qaysi bosqichda?** `07-bosqichlar.md`: hozirgi bosqichga kirmaydigan narsani oldindan yozma.
-3. **Kontraktda bormi?** Buyruq, maydon, hodisa `CONTRACTS.md` da bo'lmasa - kod yo'q, Savronga SO'ROV (X34).
+3. **Yadroda bormi?** Buyruq, maydon, hodisa `CONTRACTS.md` da bo'lmasa - zonada uni ishlatma va kutma: hozirgi qoida
+   bilan zonani rivojlantir; yadroni Claude o'qituvchi sessiyasida qo'shadi (X34).
 4. **Hamma davlatga bir xilmi?** Qoida umumiy modulda yoziladi; davlat faqat `config.js` va o'z zonasida farq qiladi.
 Raqam har doim `constants.js` dan olinadi. Qonundagi "boshlang'ich qiymat" - balans boshlanadigan nuqta, u turnir bilan sozlanadi.
 
@@ -623,3 +630,4 @@ Javob kelguncha amaldagi qonun bo'yicha ishlanadi.
 | 2026-12-10 | Qo'riqchi bitta buyruq ichidagi `git switch -c x && ... git push` ni to'g'ri tushunadi (oldin hozirgi branch'ni tekshirib, noto'g'ri to'xtatardi); `.gitattributes` egasi Savron | O'qituvchining sinovi |
 | 2026-12-10 | Jamoa jurnali (`jurnal/<ism>.md`, 10-bo'lim): yozish shakli, sessiya boshida avtomatik o'qish (merge bo'lgan va bo'lmagan), boshqaning ishini davom ettirish; qo'riqchi begona jurnalni to'xtatadi | O'qituvchi |
 | 2026-12-15 | O'yin qonuni (`docs/qonun/`, 11-bo'lim): Generals mexanikasi asosidagi yagona qoidalar, kod oldidan 4 savol, "mexanika ha, ko'chirma yo'q", QONUN-TAKLIF; review 10-band; X32-X34; sessiya boshi eslatmasi | O'qituvchi |
+| 2026-12-16 | Hech kim kutmaydi: qonun yadrosi Claude markazda (o'qituvchi sessiyasi), o'quvchilar faqat o'z zonasida; 11-bo'lim, 11.1, 11.2, X34 | O'qituvchi |

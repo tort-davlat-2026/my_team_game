@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-16 (tun) · oqituvchi/qonun-mustaqil · PR (yangi, #44 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi tuzatishi: qonun o'quvchilarni bir-birini kutishga majbur qilmasin (kechagi zona qoidasi). Qonun 1.1: umumiy qoidalar — **yadro**, ularni Claude markazda (o'qituvchi sessiyasida, xaritadek) kontrakt va testlar bilan yozadi; har o'quvchi faqat **o'z zonasini** rivojlantiradi; zona bermasa standart ishlaydi; yadroda yo'q mexanika kutilmaydi; Claude qonunni o'zi nazorat qiladi. 07-bosqichlar qayta yozildi (har bosqich: "Yadroga" va "Zonada (har kim o'zi)" ustunlari), README, boblar sarlavhalari, CLAUDE.md, skill 11-bo'lim va X34. "Savron kontraktni yozadi → keyin hamma" zanjiri olib tashlandi; #46, #47 yopildi, #45 yangilandi.
+**Fayllar:** docs/qonun/{README,01-iqtisod,02-jang,03-texnologiya,04-interfeys,05-xarita,06-ai-taktika,07-bosqichlar}.md, CLAUDE.md, .claude/skills/jamoa-ishi/SKILL.md, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Hamma - hech kimni kutmang: har kuni o'z zonangiz (`src/countries/<id>/`: `base.js` tartibi, `zona.createAI`, `config.js`, rasmlar). Qonun mexanikasi yadroga kirgach zonangizni unga moslaysiz. @Savron - Q2 kontraktini yozish sizdan so'ralmaydi (#47 yopildi). @Fozil - #46 yopildi: o'z zonangiz AI'si qonunga amal qilsin, standart AI yadroda.
+**Keyingi qadam:** #17 → #44 → shu PR merge; keyin yadroda Q1 qoldiqlari (qurish/ishlab chiqarish, standart AI qoidalari).
+**Davom ettirish uchun:** yadro bosqichi — 07-bosqichlar.md jadvali bo'yicha bitta PR (kod + constants + CONTRACTS + test).
+**To'siq / savol:** o'quvchilarning TZ'dagi yadro modullari (iqtisod, birliklar, AI, interfeys) rasman kimda qoladi — o'qituvchi qarori.
+**O'rgandim:** Qonun qanchalik to'g'ri bo'lmasin, "kim kimni kutadi" zanjiri jamoani to'xtatadi: umumiy qism bitta joyda, shaxsiy qism har kimda.
+
 ## 2026-12-16 (kechqurun) · oqituvchi/q1-ai-raqamlar · PR (yangi)
 **Holat:** ko'rib chiqishda
 **Qildim:** #37, #42, #43 merge bo'ldi. Qonunning Q1 AI qismi uchun raqamlar `constants.js` ga: `AI` (qurish sikli 2 s, qayta qurish 30 s, xavfsiz radius 10, kengayish formulasi 0,4/0,6, dushman 5 s va jarima 17, nishon usuli qiyinlik bo'yicha random/closest/focus, pul to'plamaslik 400) va `AI_DIFFICULTIES`; CONTRACTS §8.4 da AI qoidalari jadvali; qonun 06/07 nomlari moslandi. PR #17 (Rossiya TZ) main bilan conflict'i hal qilindi (PROGRESS va jurnal — ikkala tomon, sana tartibida). 150 test (yangi `tests/core/AiRules.test.js`), lint, validate.
