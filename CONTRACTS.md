@@ -579,6 +579,8 @@ UI modullarda ixtiyoriy **`containsPoint(screenX, screenY) → bool`** — sichq
 | `worldLayer` | Dunyo qatlami (zoom bilan) — xarita, bino, birliklar |
 | `uiLayer` | Interfeys qatlami (zoomsiz, ekran px) — HUD, menyu, minimap |
 | `camera` | `CameraControl`: `jumpTo(x, y)`, `getViewRect()`, `zoomAt(z, sx, sy)` |
+| `art` | `ArtCache` (`src/view/art/`): soxta 3D rasmlarni bir marta chizib, Phaser rasmiga aylantiradi (`strip` — 16 yo'nalish, `single` — bino) |
+| `objectLayer` | Texnika va binolar rasmlari uchun Container (`worldLayer` ichida); har kadr `depth` (= oyog'ining `y` i) bo'yicha tartiblanadi — pastdagi oldinda |
 | `isPointerOverUI(pointer)` | Sichqoncha biror UI panel ustidami |
 
 **Qoida:** har bir yaratilgan Phaser obyekti `ctx.worldLayer.add(obj)` yoki `ctx.uiLayer.add(obj)` ga qo'shiladi (aks holda ikki kamerada ikki marta chiziladi).
@@ -587,8 +589,8 @@ Interpolyatsiya: `x = prevX + (x − prevX) × alpha`.
 | Modul | Egasi | Qatlam | Qachon yaratiladi |
 | --- | --- | --- | --- |
 | `MapRenderer` | Savron | world | doim. `drawEmblem(g, emblem, x, y, size, color)` eksport qiladi |
-| `BuildingRenderer` | yadro | world | doim. Tuman, qurilish jarayoni, jon chizig'i; davlat `zona.drawBuilding(g, type, colors, w, h)` bersa — uning rasmi ((0,0) — bino markazi) |
-| `UnitRenderer` | Sardor | world | doim (`COUNTRIES[id].drawSpecial` ni ishlatadi) |
+| `BuildingRenderer` | yadro | world | doim. Standart rasm — soxta 3D (`art/models.js`): bino, minora quroli (nishonga buriladi), ta'minot ombori, arvoh; qurilayotgan bino pastdan yuqoriga "o'sadi". Tuman, jon chizig'i; davlat `zona.drawBuilding(g, type, colors, w, h)` bersa va `true` qaytarsa — uning rasmi ((0,0) — bino markazi) |
+| `UnitRenderer` | yadro (Sardor yozgan) | world | doim. Standart rasm — soxta 3D, 16 yo'nalish: korpus harakatga, minora nishonga buriladi. Davlat `zona.drawUnit` bersa va `true` qaytarsa — uning rasmi; maxsus birlik — `COUNTRIES[id].drawSpecial` |
 | `Selection` | Sardor | world/ui | faqat `play`. `selectedIds` maydoni. Chap tugma — tanlash/ramka, o'ng — MOVE/ATTACK, **F** + chap — ATTACK_MOVE, **X** — STOP, **Shift+1..9** — guruhni saqlash, **1..9** — guruhni tanlash, **Q** — ABILITY. Buyruqni **to'g'ridan-to'g'ri** `ctx.sim.issueCommand(ctx.countryId, cmd)` bilan yuboradi (bufer yo'q; simulyatsiyada o'yinchi davlatining boshqaruvchisi `null`) |
 | `BuildMenu` | yadro | ui | faqat `play`. Pastki panel: bino tugmasi → soya (yashil/qizil) → chap BUILD, o'ng/Esc bekor, Shift ketma-ket; birlik tugmasi → PRODUCE (navbati eng qisqa bino), o'ng → CANCEL. Joylashda `containsPoint` butun ekran uchun `true` |
 | `HUD` | yadro | ui | doim. Tezlik tugmalari `scene.setSpeed(n)`, `scene.togglePause()` |
@@ -646,6 +648,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
 | yadro-balans (o'qituvchi, 2026-12-16) | §8.3 egasi — yadro; validator qoidalari ro'yxati, darvozalar algoritmi; kuch formulasiga splash/minRange; qobiliyat tiklanishi formulasi; `BALANCE` ga yangi raqamlar | `validateCountry` stub edi — validate hech narsani tekshirmasdi |
+| jiddiy-uslub (o'qituvchi, 2026-12-17) | §10 `ctx.art`, `ctx.objectLayer`; `BuildingRenderer` va `UnitRenderer` standart rasmi soxta 3D (`src/view/art/`); zona ilgaklari o'zgarmadi | O'qituvchi so'rovi: jiddiy harbiy uslub. Faqat ko'rinish, o'yin qoidasi o'zgarmadi |
 | q2-ai (o'qituvchi, 2026-12-17) | §8.5 `approaches` (`world.approaches`, `MapGen` beradi); `constants.js`: `MAPGEN.APPROACH_GATHER_OUT`, `AI.TEAM_WAIT_SECONDS`, `AI.WAVE_MAX`, `AI.WAVE_GROWTH`, `DEFAULT_AI.GATHER_RADIUS`, `DEFAULT_AI.ENTRY_RADIUS` | Qonun 07, Q2: 05-8, 06-4, 06-9 |
 | q2-golib (o'qituvchi, 2026-12-16) | §3.1 `alive` yangi yengilish qoidasi, `stats`; §5.3 tuman kechikishi, qurilayotgan bino, yengilganga ochiq, arvohlar, radar; §6 BUILD `hq` (qayta qurish), `noHq`; §7 `gameOver.stats`; §8.5 `ghosts`, `hasRadar`, `me.stats`; `constants.js`: `FOG.LINGER_SECONDS`, `hq.cost` 500 | Qonun 07, Q2: 03-10, 03-11, 02-12, 02-13 |
 | q2-iqtisod (o'qituvchi, 2026-12-16) | §3 `supplies`, `power`, quduq to'lovi; §3.3 ombor; §4 yangi turlar, `task`, `carry`, `selling`; §6 `SELL`, `REPAIR`, `BUILD.builderId`, `CANCEL.index`, 8 yangi REJECT, `notInTerritory` olib tashlandi, navbat 9; §7 `buildingSold`, `powerChanged`; §8.2 `placementProblem`, `unlockProblem`, `sellBuilding`, `repairBuilding`, energiya, `Workers.js`; `isInTerritory` va `BUILD_RADIUS` olib tashlandi; §8.5 `supplies`, `me.power` | Qonun 07, Q2 — Generals iqtisodi (qonun 01, 03) |

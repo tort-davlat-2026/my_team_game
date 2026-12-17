@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-17 (3) · oqituvchi/jiddiy-uslub · PR (yangi)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi so'rovi: texnika va binolar "bolalarcha" emas, jiddiy harbiy ko'rinishda. Avval namunalar (Desktop/texnika-namunalar) — 8-namuna tanlandi. Yadro ko'rinishiga kiritildi: `src/view/art/Iso.js` (qiya proyeksiya: yer tekis, balandlik yuqoriga; prizma, qiya tom, yorug'lik bo'yicha tus, soya, deterministik kir naqshi), `models.js` (tank, artilleriya, raketa bloki, askar, quruvchi, yig'uvchi; shtab, stansiya, kazarma, zavod, ta'minot markazi, minora, devor, ombor uyumi — shakllar o'zimizniki), `ArtCache.js` (bir marta chizib Phaser rasmiga aylantiradi; texnika 16 yo'nalish lentasi). `UnitRenderer`/`BuildingRenderer` rasmlarni `ctx.objectLayer` ga qo'yadi (y bo'yicha tartib); minora va tank quroli nishonga buriladi, chaqnash stvol uchida; qurilayotgan bino pastdan o'sadi; arvoh — kulrang rasm. Zona ilgaklari (`drawUnit`, `drawBuilding`, `drawSpecial`) ustun, `false` bo'lsa — yangi standart rasm. Sinov: 314 test, lint, validate, build; brauzerda kuzatuvchi va o'yinchi rejimi, konsolda xato yo'q; 244 birlikli stress — FPS eski versiya bilan bir xil (chizish kadriga 0,23 ms).
+**Fayllar:** src/view/art/{Iso,models,ArtCache}.js (yangi), src/view/{UnitRenderer,BuildingRenderer,GameScene}.js, CONTRACTS.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** @Hamma - texnika va binolar yangi uslubda, hech narsa qilish shart emas. Maxsus birlik hali yassi: u sizning `special.js` (drawSpecial) rasmingiz — xohlasangiz o'z zonangizda yangilang. `zona.drawUnit/drawBuilding` endi ham ishlaydi, `false` qaytarsa yangi standart rasm chiziladi.
+**Keyingi qadam:** xarita yeri (o't, tuproq) ham shu uslubga moslashtirilsa yaxshi — bu xarita ko'rinishi (o'qituvchi qarori). Keyin Q2 interfeys (qonun 04).
+**Davom ettirish uchun:** model qo'shish — `art/models.js` ga funksiya, `UNIT_ART`/`BUILDING_ART` jadvaliga yozuv.
+**To'siq / savol:** —
+
 ## 2026-12-17 (2) · oqituvchi/test-vaqt · PR (yangi)
 **Holat:** ko'rib chiqishda
 **Qildim:** #44, #48–#55 main'ga merge bo'ldi (CI yashil, sayt joylandi). Lokal to'liq testda determinizm testi (3 × 1000 tik) 5 s chegaradan oshib, vaqti-vaqti bilan yiqilardi — unga 30 s berildi. Mantiq o'zgarmadi.

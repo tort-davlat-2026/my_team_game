@@ -5,6 +5,25 @@ import { COUNTRIES, colorToNumber, drawWithZona } from '../countries/index.js';
 import { UNIT_TUNING, TILE_SIZE } from '../sim/core/constants.js';
 import { EVENTS } from '../sim/core/Events.js';
 import { isVisibleTo, tileVisibleTo } from '../sim/core/Vision.js';
+import { dirIndex, ART_RES } from './art/ArtCache.js';
+import { ISO, rotZ } from './art/Iso.js';
+import * as M from './art/models.js';
+
+/**
+ * Soxta 3D rasmlar (art/models.js): tur → korpus va minora chizuvchisi, kadr o'lchami (dunyo px) va (0,0) nuqtasi.
+ * Minorasi bor turda minora alohida rasm — nishonga buriladi.
+ */
+const VEHICLE_FRAME = Object.freeze({ w: 64, h: 64, ox: 32, oy: 40 });
+const UNIT_ART = Object.freeze({
+  tank: { frame: VEHICLE_FRAME, hull: M.tankHull, turret: M.tankTurret },
+  artillery: { frame: VEHICLE_FRAME, hull: M.wheeledHull, turret: M.artilleryTurret },
+  special: { frame: VEHICLE_FRAME, hull: M.wheeledHull, turret: M.rocketTurret },
+  infantry: { frame: Object.freeze({ w: 32, h: 32, ox: 16, oy: 22 }), hull: M.infantry },
+  builder: { frame: Object.freeze({ w: 48, h: 48, ox: 24, oy: 30 }), hull: M.builder },
+  collector: { frame: Object.freeze({ w: 48, h: 48, ox: 24, oy: 30 }), hull: M.collector },
+});
+/** Korpusi harakat yo'nalishiga buriladigan turlar (minora/qurol esa unit.angle — nishonga). */
+const HULL_TYPES = new Set(['tank', 'artillery', 'special', 'builder', 'collector']);
 
 /** Chizish uslubi (faqat ko'rinish, o'yin qoidasiga ta'sir qilmaydi). Piksellar — dunyo koordinatasida. */
 const STYLE = Object.freeze({
@@ -66,12 +85,15 @@ export class UnitRenderer {
     this.ctx = ctx;
     this.g = scene.add.graphics();
     ctx.worldLayer.add(this.g);
+    this.artRes = ART_RES;
     /** Davlat ranglari keshi: id → {primary, secondary} (sonlar). */
     this.colors = new Map();
     /** Tank korpusi burchagi (harakat yo'nalishi): id → radian. Minora esa unit.angle (nishonga). */
     this.hull = new Map();
     /** O'lim tutunlari: {x, y, age} (age — ms). */
     this.smokes = [];
+    /** Birlik rasmlari: id → {hull: Image, turret: Image|null, key} (art/ArtCache). */
+    this.sprites = new Map();
     // Tuman (CONTRACTS §5.3): dushman o'limi tumanda bo'lsa, tutuni ham ko'rinmaydi
     this.offKilled = ctx.sim.events.on(EVENTS.UNIT_KILLED, (e) => {
       if (this.pointVisible(e.owner, e.x, e.y)) this.smokes.push({ x: e.x, y: e.y, age: 0 });
@@ -106,6 +128,7 @@ export class UnitRenderer {
       || (x >= view.x - m && x <= view.x + view.width + m && y >= view.y - m && y <= view.y + view.height + m);
     const selected = new Set(this.scene.selection?.selectedIds ?? []);
     const seen = new Set();
+    const shown = new Set(); // shu kadrda chizilganlar
 
     for (const e of world.entities.values()) {
       if (e.kind !== 'unit') continue;
@@ -119,17 +142,32 @@ export class UnitRenderer {
       const colors = this.colorsOf(e.owner);
       const r = UNIT_TUNING.RADIUS_PX[e.archetype] ?? UNIT_TUNING.RADIUS_PX.infantry;
       if (selected.has(e.id)) this.drawSelectRing(g, x, y, r);
-      if (e.type === 'special') this.drawSpecialUnit(g, x, y, e, colors);
-      else if (this.drawZonaUnit(g, x, y, e, colors)) { /* davlat o'z rasmini chizdi (zona.js) */ }
-      else if (e.type === 'infantry') this.drawInfantry(g, x, y, e.angle, colors);
-      else if (e.type === 'tank') this.drawTank(g, x, y, this.hull.get(e.id) ?? e.angle, e.angle, colors);
-      else if (e.type === 'builder' || e.type === 'collector') this.drawWorker(g, x, y, e, colors);
-      else this.drawArtillery(g, x, y, e.angle, colors);
-      if (e.lastShotTick !== null && e.lastShotTick !== undefined && world.tick - e.lastShotTick < STYLE.FLASH_TICKS) this.drawFlash(g, x, y, e, r);
-      if (e.hp < e.maxHp) this.drawHpBar(g, x, y, r, e.hp / e.maxHp);
+      let lift = 0; // model balandligi (ekranda px) — jon chizig'i undan yuqorida
+      let muzzle = null;
+      // Davlat o'z rasmini bersa — o'shasi (drawUnit false qaytarsa — standart rasm, CONTRACTS §9.4)
+      const own = this.usesOwnArt(e)
+        && (e.type === 'special' ? (this.drawSpecialUnit(g, x, y, e, colors), true) : this.drawZonaUnit(g, x, y, e, colors));
+      if (own) {
+        this.hideSprite(e.id);
+      } else {
+        const out = this.placeSprite(e, x, y);
+        lift = out.lift;
+        muzzle = out.muzzle;
+      }
+      shown.add(e.id);
+      if (e.lastShotTick !== null && e.lastShotTick !== undefined && world.tick - e.lastShotTick < STYLE.FLASH_TICKS) this.drawFlash(g, x, y, e, r, muzzle);
+      if (e.hp < e.maxHp) this.drawHpBar(g, x, y - lift, r, e.hp / e.maxHp);
     }
     // O'chirilgan birliklarning korpus burchagini unutamiz (xotira o'smasin)
     for (const id of this.hull.keys()) if (!seen.has(id)) this.hull.delete(id);
+    // Ko'rinmayotgan rasmlar yashiriladi, o'chirilgan birliklarniki yo'q qilinadi
+    for (const [id, s] of this.sprites) {
+      if (!seen.has(id)) {
+        s.hull.destroy();
+        s.turret?.destroy();
+        this.sprites.delete(id);
+      } else if (!shown.has(id)) this.hideSprite(id);
+    }
 
     for (const p of world.projectiles) {
       const x = p.prevX + (p.x - p.prevX) * alpha;
@@ -140,9 +178,72 @@ export class UnitRenderer {
     this.drawSmokes(g, deltaMs, visible);
   }
 
-  /** Tank va ishchi texnika korpusi harakat yo'nalishiga buriladi (turganda o'zgarmaydi). */
+  /** Davlat o'z rasmini beradimi: maxsus birlik — drawSpecial, qolganlari — zona.drawUnit (CONTRACTS §9.4). */
+  usesOwnArt(e) {
+    const c = COUNTRIES[e.owner];
+    if (e.type === 'special') return typeof c?.drawSpecial === 'function';
+    return typeof c?.zona?.drawUnit === 'function';
+  }
+
+  hideSprite(id) {
+    const s = this.sprites.get(id);
+    if (!s) return;
+    s.hull.setVisible(false);
+    s.turret?.setVisible(false);
+  }
+
+  /** Rasm kaliti: yig'uvchi yuk bilan va yuksiz — ikki xil rasm. */
+  artKey(e) {
+    const loaded = e.type === 'collector' && (e.carry ?? 0) > 0 ? '-yuk' : '';
+    return `u-${e.type}${loaded}-${e.owner}`;
+  }
+
+  /**
+   * Birlik rasmini joylash (soxta 3D, 16 yo'nalish). Qaytaradi: {lift, muzzle} — model balandligi (ekran px) va
+   * stvol uchi (chaqnash uchun, ekran koordinatasida).
+   */
+  placeSprite(e, x, y) {
+    const art = UNIT_ART[e.type] ?? UNIT_ART.tank;
+    const { camo, team } = this.ctx.art.colorsOf(e.owner);
+    const key = this.artKey(e);
+    const f = art.frame;
+    const loaded = key.endsWith(`-yuk-${e.owner}`);
+    const hullTex = this.ctx.art.strip(key, f.w, f.h, f.ox, f.oy, (p, a) => art.hull(p, a, camo, team, loaded));
+    let s = this.sprites.get(e.id);
+    if (!s || s.key !== key) {
+      s?.hull.destroy();
+      s?.turret?.destroy();
+      const hull = this.scene.add.image(0, 0, hullTex.key, '0').setOrigin(hullTex.originX, hullTex.originY).setScale(1 / this.artRes);
+      let turret = null;
+      if (art.turret) {
+        const t = this.ctx.art.strip(`u-${e.type}-t-${e.owner}`, f.w, f.h, f.ox, f.oy, (p, a) => art.turret(p, a, camo, team));
+        turret = this.scene.add.image(0, 0, t.key, '0').setOrigin(t.originX, t.originY).setScale(1 / this.artRes);
+      }
+      this.ctx.objectLayer.add(hull);
+      if (turret) this.ctx.objectLayer.add(turret);
+      s = { hull, turret, key };
+      this.sprites.set(e.id, s);
+    }
+    const hullAngle = HULL_TYPES.has(e.type) ? (this.hull.get(e.id) ?? e.angle) : e.angle;
+    s.hull.setVisible(true).setPosition(x, y).setFrame(String(dirIndex(hullAngle))).setDepth(y);
+    if (!s.turret) {
+      const b = M.BODY[e.type] ?? M.BODY.infantry;
+      const m = rotZ(e.angle, b.muzzle);
+      return { lift: b.height * ISO.HEIGHT, muzzle: { x: x + m[0], y: y + m[1] - b.muzzle[2] * ISO.HEIGHT } };
+    }
+    const tInfo = M.TURRET[e.type] ?? M.TURRET.tank;
+    const pv = rotZ(hullAngle, [tInfo.pivot, 0, 0]);
+    s.turret.setVisible(true).setPosition(x + pv[0], y + pv[1]).setFrame(String(dirIndex(e.angle))).setDepth(y + 0.5);
+    const m = rotZ(e.angle, tInfo.muzzle);
+    return {
+      lift: tInfo.height * ISO.HEIGHT,
+      muzzle: { x: x + pv[0] + m[0], y: y + pv[1] + m[1] - tInfo.muzzle[2] * ISO.HEIGHT },
+    };
+  }
+
+  /** Korpus harakat yo'nalishiga buriladi (turganda o'zgarmaydi); minora/qurol — nishonga. */
   trackHull(e) {
-    if (e.type !== 'tank' && e.type !== 'builder' && e.type !== 'collector') return;
+    if (!HULL_TYPES.has(e.type)) return;
     const dx = e.x - e.prevX;
     const dy = e.y - e.prevY;
     if (Math.hypot(dx, dy) > STYLE.MIN_MOVE_FOR_HULL) this.hull.set(e.id, Math.atan2(dy, dx));
@@ -156,21 +257,6 @@ export class UnitRenderer {
     g.rotateCanvas(angle);
     draw();
     g.restore();
-  }
-
-  drawInfantry(g, x, y, angle, c) {
-    const r = UNIT_TUNING.RADIUS_PX.infantry;
-    // Miltiq (qarash yo'nalishida)
-    this.withTransform(g, x, y, angle, () => {
-      g.fillStyle(PALETTE.OUTLINE, 1);
-      g.fillRect(0, -STYLE.GUN_WIDTH_INFANTRY / 2, STYLE.GUN_LEN_INFANTRY, STYLE.GUN_WIDTH_INFANTRY);
-    });
-    g.fillStyle(PALETTE.OUTLINE, 1);
-    g.fillCircle(x, y, r);
-    g.fillStyle(c.primary, 1);
-    g.fillCircle(x, y, r - STYLE.OUTLINE_PX);
-    g.fillStyle(c.secondary, 1);
-    g.fillCircle(x, y, (r - STYLE.OUTLINE_PX) / 2); // dubulg'a
   }
 
   drawTank(g, x, y, hullAngle, turretAngle, c) {
@@ -192,52 +278,6 @@ export class UnitRenderer {
       g.fillCircle(0, 0, STYLE.TANK_TURRET_R);
       g.fillStyle(c.primary, 1);
       g.fillCircle(0, 0, STYLE.TANK_TURRET_R - STYLE.OUTLINE_PX);
-    });
-  }
-
-  /** Ishchi texnika: quruvchi — kran, yig'uvchi — kuzov (yuk bo'lsa qutilar). Harakat yo'nalishiga qaragan. */
-  drawWorker(g, x, y, e, c) {
-    const { w, h } = STYLE.WORKER_BODY;
-    this.withTransform(g, x, y, this.hull.get(e.id) ?? 0, () => {
-      g.fillStyle(PALETTE.TRACK, 1);
-      for (const sx of [-w / 3, w / 3]) {
-        g.fillCircle(sx, -h / 2, STYLE.TANK_TRACK_H);
-        g.fillCircle(sx, h / 2, STYLE.TANK_TRACK_H);
-      }
-      g.fillStyle(c.secondary, 1);
-      g.fillRect(-w / 2, -h / 2, w, h);
-      g.fillStyle(c.primary, 1);
-      g.fillRect(w / 6, -h / 2 + STYLE.OUTLINE_PX, w / 3 - STYLE.OUTLINE_PX, h - 2 * STYLE.OUTLINE_PX); // kabina
-      g.fillStyle(PALETTE.WORKER_STRIPE, 1);
-      g.fillRect(-w / 2, -STYLE.OUTLINE_PX / 2, w / 6, STYLE.OUTLINE_PX);
-      if (e.type === 'builder') {
-        g.lineStyle(STYLE.OUTLINE_PX, PALETTE.WORKER_STRIPE, 1);
-        g.lineBetween(-w / 3, 0, -w / 3 - STYLE.CRANE_LEN / 2, -STYLE.CRANE_LEN);
-      } else {
-        g.fillStyle(PALETTE.CRATE, 1);
-        const n = Math.min(e.carry ?? 0, 4);
-        for (let i = 0; i < n; i++) g.fillRect(-w / 2 + 2 + (i % 2) * (STYLE.BOX + 1), -h / 2 + 2 + Math.floor(i / 2) * (STYLE.BOX + 1), STYLE.BOX, STYLE.BOX);
-      }
-    });
-  }
-
-  drawArtillery(g, x, y, angle, c) {
-    const { w, h } = STYLE.ART_BODY;
-    this.withTransform(g, x, y, angle, () => {
-      // Uzun stvol (korpus ostidan oldinga chiqadi)
-      g.fillStyle(PALETTE.OUTLINE, 1);
-      g.fillRect(0, -STYLE.ART_BARREL.w / 2, STYLE.ART_BARREL.len, STYLE.ART_BARREL.w);
-      // G'ildiraklar
-      g.fillStyle(PALETTE.TRACK, 1);
-      g.fillCircle(-w / 4, -h / 2, STYLE.TANK_TRACK_H);
-      g.fillCircle(-w / 4, h / 2, STYLE.TANK_TRACK_H);
-      g.fillCircle(w / 4, -h / 2, STYLE.TANK_TRACK_H);
-      g.fillCircle(w / 4, h / 2, STYLE.TANK_TRACK_H);
-      // Korpus
-      g.fillStyle(c.secondary, 1);
-      g.fillRect(-w / 2, -h / 2, w, h);
-      g.fillStyle(c.primary, 1);
-      g.fillRect(-w / 2 + STYLE.OUTLINE_PX, -h / 2 + STYLE.OUTLINE_PX, w - 2 * STYLE.OUTLINE_PX, h - 2 * STYLE.OUTLINE_PX);
     });
   }
 
@@ -269,8 +309,13 @@ export class UnitRenderer {
     g.strokeCircle(x, y, r + STYLE.SELECT_RING_GAP);
   }
 
-  /** Otishda stvol uchida sariq chaqnash. */
-  drawFlash(g, x, y, e, r) {
+  /** Otishda stvol uchida sariq chaqnash (rasmli birlikda — modelning stvol uchida). */
+  drawFlash(g, x, y, e, r, muzzle = null) {
+    if (muzzle) {
+      g.fillStyle(PALETTE.FLASH, 1);
+      g.fillCircle(muzzle.x, muzzle.y, STYLE.FLASH_R);
+      return;
+    }
     const len = e.type === 'artillery' ? STYLE.ART_BARREL.len
       : e.type === 'tank' ? STYLE.TANK_BARREL.len
         : e.type === 'infantry' ? STYLE.GUN_LEN_INFANTRY : r;
@@ -329,6 +374,11 @@ export class UnitRenderer {
 
   destroy() {
     this.offKilled?.();
+    for (const s of this.sprites.values()) {
+      s.hull.destroy();
+      s.turret?.destroy();
+    }
+    this.sprites.clear();
     this.g.destroy();
   }
 }

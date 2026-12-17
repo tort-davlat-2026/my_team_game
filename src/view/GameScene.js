@@ -8,6 +8,7 @@ import { COUNTRY_IDS, TICK_MS, VIEW, MAP_PX, TILE_SIZE, COLORS, BASE_SIZE } from
 import { createAI } from '../countries/createAI.js';
 import { MapRenderer } from './MapRenderer.js';
 import { CameraControl } from './CameraControl.js';
+import { ArtCache } from './art/ArtCache.js';
 import { BuildingRenderer } from './BuildingRenderer.js';
 import { UnitRenderer } from './UnitRenderer.js';
 import { CloudRenderer } from './CloudRenderer.js';
@@ -91,6 +92,11 @@ export class GameScene extends Phaser.Scene {
     this.mapRenderer = new MapRenderer(this, this.ctx);
     // Xarita qismi (o'qituvchi): tepalik qoyasi va xarobalar, binolar ostida
     this.relyefRenderer = new RelyefRenderer(this, this.ctx);
+    // Soxta 3D rasmlar (texnika va binolar): bitta umumiy qatlam, har kadr y bo'yicha tartiblanadi —
+    // pastroqdagi narsa oldinda. Rasmlar bir marta chiziladi (ArtCache).
+    this.ctx.art = new ArtCache(this);
+    this.ctx.objectLayer = this.add.container(0, 0);
+    this.worldLayer.add(this.ctx.objectLayer);
     this.buildingRenderer = new BuildingRenderer(this, this.ctx);
     this.unitRenderer = new UnitRenderer(this, this.ctx);
     // Xarita qismi (o'qituvchi): bulutlar birliklar ustida, tuman eng ustida
@@ -217,6 +223,7 @@ export class GameScene extends Phaser.Scene {
       this.fpsText.setText(`FPS ${Math.round(this.game.loop.actualFps)} · birlik ${units}`);
     }
     for (const m of this.worldModules) m.update(alpha, delta);
+    this.ctx.objectLayer.sort('depth');
     for (const m of this.uiModules) m.update(alpha, delta);
   }
 
@@ -225,6 +232,7 @@ export class GameScene extends Phaser.Scene {
     for (const m of [...this.worldModules, ...this.uiModules, this.cameraControl]) {
       if (m && typeof m.destroy === 'function') m.destroy();
     }
+    this.ctx.art.destroy();
     this.sim.destroy();
   }
 }
