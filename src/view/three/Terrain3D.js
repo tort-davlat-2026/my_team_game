@@ -11,6 +11,8 @@ import { STYLE3D } from './style3d.js';
 import { withFog, vertexMat, flatMat } from './materials.js';
 import * as M from './models.js';
 
+const DECOR_CHECK_MS = 500; // bezak ustidagi binoni tekshirish oralig'i
+
 const N = MAP_TILES;
 const SUPPLY_LEVELS = 4;
 
@@ -385,6 +387,15 @@ export class Terrain3D {
     }
   }
 
+  /** Bezak ustiga bino qurilsa — bezak ko'rinmaydi (bino tagidan chiqib turmasin). */
+  hideCoveredDecor() {
+    const blds = [];
+    for (const e of this.world.entities.values()) if (e.kind === 'building' && e.hp > 0) blds.push(e);
+    for (const { mesh, d } of this.decorMeshes) {
+      mesh.visible = !blds.some((b) => b.tx < d.tx + d.w && d.tx < b.tx + b.w && b.ty < d.ty + d.h && d.ty < b.ty + b.h);
+    }
+  }
+
   countryColor(id, which = 'primary') {
     const cfg = this.world.countries[id]?.config;
     return cfg ? colorToNumber(cfg.colors[which]) : COLORS.WELL_NEUTRAL;
@@ -392,6 +403,7 @@ export class Terrain3D {
 
   /** Baza bezaklari (base.js decor): bayroq ustuni, vertolyot maydonchasi, qum qoplari, qutilar, tosh. */
   buildDecor() {
+    this.decorMeshes = [];
     for (const [id, c] of Object.entries(this.world.countries)) {
       for (const d of c.decor ?? []) {
         const cx = d.tx + d.w / 2;
@@ -428,6 +440,7 @@ export class Terrain3D {
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         this.group.add(mesh);
+        if (d.kind !== 'emblemPole') this.decorMeshes.push({ mesh, d });
       }
     }
   }
@@ -505,6 +518,10 @@ export class Terrain3D {
     const t = this.scene.time.now;
     this.updateWells(t);
     this.updateSupplies();
+    if (t - (this.decorCheckAt ?? -1e9) > DECOR_CHECK_MS) {
+      this.decorCheckAt = t;
+      this.hideCoveredDecor();
+    }
     // Suv sekin oqadi
     this.waterNormal.offset.set((t / 60000) % 1, (t / 90000) % 1);
   }

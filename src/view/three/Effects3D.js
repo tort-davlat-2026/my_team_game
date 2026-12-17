@@ -14,7 +14,9 @@ import { planeModel } from './models.js';
 import { vertexMat } from './materials.js';
 
 const SMOKE_EVERY_MS = 450; // shikastlangan narsadan tutun oralig'i
-const STEAM_EVERY_MS = 900; // mo'ridan bug'
+const STEAM_EVERY_MS = 420; // mo'ridan bug'
+const STEAM_LIFE_MS = 2600;
+const STEAM_MAX = 60;
 const PLANE_SPEED = 26; // plitka/soniya
 const PLANE_ALT = 6;
 const PLANE_FROM = 45; // nishondan shuncha uzoqdan boshlaydi (plitka)
@@ -33,6 +35,7 @@ export class Effects3D {
     this.emitClock = new Map(); // kalit → oxirgi chiqarilgan vaqt
     this.projectiles = new Map(); // o'q id → {mesh, start, trail}
     this.planes = [];
+    this.steam = []; // bug' bulutchalari
     this.timers = [];
     // Portlash yorug'ligi (hovuz)
     this.lights = [];
@@ -208,14 +211,36 @@ export class Effects3D {
     this.play3('smoke', new THREE.Vector3(x, y, z), { scale: big ? 1.4 : 0.8, sound: false, rise: big ? 1.4 : 0.8 });
   }
 
-  /** Mo'ri bug'i (zavod, elektr stansiyasi) — oq, siyrak. */
+  /** Bug' uchun yumshoq oq dog' (bir marta chiziladi). */
+  steamTexture() {
+    if (this.steamTex) return this.steamTex;
+    const cv = document.createElement('canvas');
+    cv.width = 64;
+    cv.height = 64;
+    const c = cv.getContext('2d');
+    const g = c.createRadialGradient(32, 32, 2, 32, 32, 31);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)');
+    g.addColorStop(0.5, 'rgba(240,243,245,0.45)');
+    g.addColorStop(1, 'rgba(235,238,240,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 64, 64);
+    this.steamTex = new THREE.CanvasTexture(cv);
+    this.steamTex.colorSpace = THREE.SRGBColorSpace;
+    return this.steamTex;
+  }
+
+  /** Mo'ri bug'i (zavod, elektr stansiyasi) — oq, yumshoq: ko'tariladi, kengayadi, eriydi. */
   steamAt(key, x, y, z) {
     const now = this.scene.time.now;
     if (now - (this.emitClock.get(key) ?? -1e9) < STEAM_EVERY_MS) return;
     this.emitClock.set(key, now);
     if (this.ctx.countryId && !this.pointVisible(x / U, z / U)) return;
-    const e = this.play3('smoke', new THREE.Vector3(x, y, z), { scale: 1, sound: false, rise: 1.6 });
-    if (e) e.s.material.color.set(0xe8ecef);
+    if (this.steam.length >= STEAM_MAX) return;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.steamTexture(), transparent: true, depthWrite: false, opacity: 0.8 }));
+    s.position.set(x + (Math.random() - 0.5) * 0.1, y, z + (Math.random() - 0.5) * 0.1);
+    s.scale.setScalar(0.4);
+    this.group.add(s);
+    this.steam.push({ s, t: 0 });
   }
 
   /** O'qlar: 3D da uchadi (snaryad — yoy bo'ylab, raketa — iz bilan); yo'qolsa — tekkan joyda effekt. */
@@ -300,6 +325,21 @@ export class Effects3D {
       keep.push(e);
     }
     this.live = keep;
+    // Bug': ko'tariladi, kengayadi, eriydi
+    this.steam = this.steam.filter((p) => {
+      p.t += deltaMs;
+      const k = p.t / STEAM_LIFE_MS;
+      if (k >= 1) {
+        this.group.remove(p.s);
+        p.s.material.dispose();
+        return false;
+      }
+      p.s.position.y += (0.9 * deltaMs) / 1000;
+      p.s.position.x += (0.15 * deltaMs) / 1000; // shamol
+      p.s.scale.setScalar(0.4 + k * 1.3);
+      p.s.material.opacity = 0.75 * (1 - k);
+      return true;
+    });
     // Yorug'lik so'nadi
     for (const s of this.lights) {
       s.t = Math.max(0, s.t - deltaMs);
@@ -325,6 +365,8 @@ export class Effects3D {
       e.tex.dispose();
     }
     for (const t of this.textures.values()) t?.dispose();
+    for (const p of this.steam) p.s.material.dispose();
+    this.steamTex?.dispose();
     this.tracerGeo.dispose();
     this.shellGeo.dispose();
     this.rocketGeo.dispose();

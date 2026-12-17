@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-17 (6) · oqituvchi/3d · PR #59 (davomi)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "binolarda har bir mayda detalga e'tibor, yumshoq qirralar, ranglar aniq-tiniq". `models.js`: `rbox` (RoundedBoxGeometry — fask), `pipe`; detal yordamchilari (oyna, eshik, lavha, narvon, panjara, parapet, ventilyator, konditsioner, likopcha, antenna, chiroq, bochka, yashik, ogohlantirish chiziqlari, panel choklari, asfalt). Hamma bino qayta yozildi (shtab, bunker, uy, zavod, stansiya, ta'minot, 2 minora, devor). Yuz tonlari farqi 0.1 → 0.04, tone mapping ACES → Neutral (ranglar tiniq). Bug' — oq yumshoq sprite; bino ostidagi bezak yashiriladi. O'qituvchining Chrome'ida tekshirildi (GPU qayta ishga tushgach 3D ishladi).
+**Fayllar:** src/view/three/{models,style3d,Scene3D,Effects3D,Terrain3D}.js, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** —
+**Keyingi qadam:** texnika modellariga ham shu darajadagi detal.
+**Davom ettirish uchun:** detal yordamchilari `models.js` "Binolar" bo'limida.
+**To'siq / savol:** —
+
 ## 2026-12-17 (5) · oqituvchi/3d · PR (yangi, #58 ustiga)
 **Holat:** ko'rib chiqishda
 **Qildim:** O'qituvchi qarori: "to'liq 3D" — Three.js (paket `three` 0.187, o'qituvchi ruxsati). Dunyo pastki WebGL kanvasda, Phaser kanvasi (interfeys) shaffof va ustida; 3D da Phaser Canvas rejimida (bitta WebGL kontekst). `src/view/three/`: `Scene3D` (renderer, quyosh + soya, havo pardasi, tuman teksturasi), `Camera3D` (qiya kamera, surish/zoom/burish, `toWorld/toScreen/getViewRect`), `Terrain3D` (relyef, ko'l chuqurligi, kutubxona teksturalaridan yer, suv, daraxt/qoya instancing, xaroba, quduq, ta'minot uyumi), `models.js` (hamma ko'rinish va kamuflyaj uchun low-poly modellar), `Units3D`/`Buildings3D` (interpolyatsiya, minora nishonga, qurilish o'sishi, sotish, arvoh, qoldiq, xaroba), `Effects3D` (lentalar sprite, o'qlar yoyi, yorug'lik, samolyot), `Overlay3D` (jon chiziqlari, buyruq halqalari, bino arvohi). Selection/BuildMenu/Sound `ctx.camera.toWorld/getViewRect` orqali (2D da eskicha). Qonun 04-4: burish bor, qiyalik o'zgarmas. Sinov: 334 test (6 yangi), lint, validate, build; headless brauzerda baza, jang (240 birlik), butun xarita, burilgan kamera, bosib tanlash va buyruq.
