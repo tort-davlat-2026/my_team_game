@@ -153,7 +153,7 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   faqat o'zini ochadi; (5) xarita boshidan `EXPLORED` (o'qituvchi `xarita.js` da `startExplored`);
   (6) yengilgan davlatga hamma ochiq.
 - **Boshlang'ich qiymat:** `LINGER_SECONDS` 5; `CLEAR_FACTOR` 1,5 (xaritamiz Generals'dan kichik, 2 juda keng).
-- **Holat:** 🟡 3 holat va (5) ✅; (1), (2), (4), (6) ⏳ Q2; (3) ⏳ Q3.
+- **Holat:** ✅ 3 holat, (1) 5 s kechikish, (2) arvohlar, (4) qurilayotgan bino, (5), (6) yengilganga ochiq (Q2); (3) ⏳ Q3.
 
 ### 13-band. Radar (minimap)
 - **Generals'da:** radar o'z-o'zidan berilmaydi: bir fraksiyada shtab bilan bepul, boshqasida shtabda yaxshilash
@@ -161,7 +161,7 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   obyektlar chizilmaydi. [T]
 - **Bizda:** minimap faqat davlatda **qurilgan shtab** bo'lsa va energiya yetarli bo'lsa ishlaydi (shtab radarni
   bepul beradi — hamma davlatga bir xil). Aks holda minimap o'rnida "Radar yo'q" yozuvi. Kuzatuvchida doim bor.
-- **Holat:** ⏳ Q2 (energiya bilan).
+- **Holat:** ✅ Q2 (`hasRadar`: qurilgan shtab + energiya; minimap "Radar yo'q"; kuzatuvchida doim).
 
 ### 14-band. Harakat
 - **Generals'da:** harakat "lokomotor" yozuvi bilan: qaysi yerda yura oladi, tezlik, burilish tezligi, tezlanish,

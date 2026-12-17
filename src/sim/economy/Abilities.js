@@ -44,6 +44,10 @@ export function useAbility(world, owner, x, y) {
   const country = world.countries[owner];
   const ability = country?.config?.ability;
   if (!country || !ability || !ABILITY_TEMPLATES[ability.type]) return { ok: false, reason: REJECT.UNKNOWN_COMMAND };
+  // Shtab (qurib bo'lingan) yo'q — general kuchi yo'q (qonun 03, 10-band)
+  if (!world.buildingsOf(owner).some((b) => b.type === 'hq' && b.completed && b.hp > 0)) {
+    return { ok: false, reason: REJECT.NO_HQ };
+  }
   if (country.abilityCooldown > 0) return { ok: false, reason: REJECT.ABILITY_COOLDOWN };
 
   const tick = world.tick;

@@ -4,7 +4,7 @@
 import {
   TILE_SIZE, BUILDER_REACH, SUPPLY, WORKER_RETRIES,
 } from '../core/constants.js';
-import { secondsToTicks, supplyGridId } from '../core/World.js';
+import { secondsToTicks, supplyGridId, earn } from '../core/World.js';
 
 /** Qo'shni plitka qidirish halqalari (bino/ombor chetidan, plitka). */
 const APPROACH_RINGS = 3;
@@ -169,7 +169,7 @@ export function updateCollectors(world) {
       if (t.timer < unloadTicks) continue;
       // Pul bir harakatda, shu zahoti (qonun 01, 8-band)
       const country = world.countries[u.owner];
-      if (country) country.money += u.carry * SUPPLY.BOX_VALUE;
+      if (country) earn(country, u.carry * SUPPLY.BOX_VALUE);
       u.carry = 0;
       setState(t, 'toSupply');
     }

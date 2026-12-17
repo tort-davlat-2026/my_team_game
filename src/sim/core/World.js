@@ -15,6 +15,23 @@ export function supplyGridId(supply) {
   return -(supply.id + 1);
 }
 
+/** Natija jadvalidagi 7 raqam (qonun 03, 11-band). Devor binolar soniga kirmaydi. */
+export const STAT_KEYS = Object.freeze([
+  'unitsBuilt', 'unitsLost', 'unitsKilled', 'buildingsBuilt', 'buildingsLost', 'buildingsKilled', 'moneyCollected',
+]);
+
+function newStats() {
+  const s = {};
+  for (const k of STAT_KEYS) s[k] = 0;
+  return s;
+}
+
+/** Topilgan pul (ta'minot, quduq): pulga ham, statistikaga ham yoziladi. Qaytarilgan pul (sotish, bekor) bunga kirmaydi. */
+export function earn(country, amount) {
+  country.money += amount;
+  if (country.stats) country.stats.moneyCollected += amount;
+}
+
 export class World {
   /**
    * @param {{seed:number, map:{terrain:Uint8Array, wells:{id:number,tx:number,ty:number}[]}}} opts
@@ -64,6 +81,7 @@ export class World {
       killValue: 0, // yo'q qilingan dushman birlik va binolari qiymati
       abilityCooldown: 0, // qobiliyat qayta tiklanishigacha qolgan tiklar
       power: { produced: 0, used: 0 }, // energiya (qonun 01, 13-band), Yadro har tik hisoblaydi
+      stats: newStats(), // natija jadvali uchun 7 raqam (qonun 03, 11-band)
       decor: [], // bazadagi bezaklar, xarita koordinatasida
     };
     return this.countries[id];

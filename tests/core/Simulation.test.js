@@ -165,7 +165,7 @@ describe('Simulation: buyruqlar', () => {
     sim.issueCommand('usa', { type: COMMANDS.ATTACK, unitIds: [myUnit.id], targetId: myHq.id });
     sim.issueCommand('usa', { type: COMMANDS.ATTACK, unitIds: [myUnit.id], targetId: 99999 });
     sim.issueCommand('usa', { type: COMMANDS.BUILD, buildingType: 'castle', tx: 10, ty: 10 });
-    sim.issueCommand('usa', { type: COMMANDS.BUILD, buildingType: 'hq', tx: 10, ty: 10 });
+    sim.issueCommand('usa', { type: COMMANDS.BUILD, buildingType: 'hq', tx: 10, ty: 10 }); // shtab qurilishi mumkin, joy band
     sim.issueCommand('usa', { type: COMMANDS.BUILD, buildingType: 'tower', tx: 200, ty: 10 });
     sim.issueCommand('usa', { type: COMMANDS.PRODUCE, buildingId: hqOf(sim, 'russia').id, unitType: 'tank' });
     sim.issueCommand('usa', { type: COMMANDS.PRODUCE, buildingId: myHq.id, unitType: 'dragon' });
@@ -174,7 +174,7 @@ describe('Simulation: buyruqlar', () => {
 
     expect(rejected.map((r) => r.reason)).toEqual([
       REJECT.UNKNOWN_COMMAND, REJECT.UNKNOWN_COMMAND, REJECT.NO_UNITS, REJECT.OUT_OF_BOUNDS,
-      REJECT.BAD_TARGET, REJECT.BAD_TARGET, REJECT.BAD_BUILDING, REJECT.BAD_BUILDING,
+      REJECT.BAD_TARGET, REJECT.BAD_TARGET, REJECT.BAD_BUILDING, REJECT.BLOCKED,
       REJECT.OUT_OF_BOUNDS, REJECT.BAD_BUILDING, REJECT.BAD_UNIT_TYPE, REJECT.OUT_OF_BOUNDS,
     ]);
     expect(rejected[0]).toMatchObject({ countryId: 'usa', cmd: { type: 'FLY' }, tick: 0 });

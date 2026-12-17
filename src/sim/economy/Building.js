@@ -144,7 +144,7 @@ function reachableApproach(world, builder, area) {
 export function placeBuilding(world, owner, type, tx, ty, builderId = null) {
   const s = getBuildingStats(type);
   const country = world.countries[owner];
-  if (!s || type === 'hq' || !country) return { ok: false, reason: REJECT.BAD_BUILDING };
+  if (!s || !country) return { ok: false, reason: REJECT.BAD_BUILDING }; // shtab ham — faqat eskisi yo'q bo'lsa (limit)
   const problem = placementProblem(
     { grid: world.grid, fog: world.vision?.[owner] ?? null, supplies: world.supplies }, type, tx, ty,
   );
@@ -329,6 +329,16 @@ export function updatePower(world) {
 export function hasPower(country) {
   const p = country?.power;
   return !p || p.used <= p.produced;
+}
+
+/**
+ * Radar (minimap) bormi (qonun 02, 13-band): qurib bo'lingan shtab bor va energiya yetadi. Hamma davlatga bir xil.
+ */
+export function hasRadar(world, owner) {
+  const country = world.countries[owner];
+  if (!country?.alive) return false;
+  const hq = world.buildingsOf(owner).some((b) => b.type === 'hq' && b.completed && b.hp > 0);
+  return hq && hasPower(country);
 }
 
 /**

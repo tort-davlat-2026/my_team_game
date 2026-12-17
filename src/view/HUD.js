@@ -22,6 +22,7 @@ const REASON_TEXT = Object.freeze({
   [REJECT.QUEUE_EMPTY]: "Navbat bo'sh",
   [REJECT.NOT_COMPLETED]: "Bino hali qurilmagan",
   [REJECT.ABILITY_COOLDOWN]: "Qobiliyat hali tayyor emas",
+  [REJECT.NO_HQ]: "Shtab yo'q — general kuchi ishlamaydi. Quruvchi bilan shtabni qayta quring",
   [REJECT.OUT_OF_BOUNDS]: "Xaritadan tashqarida",
   [REJECT.BAD_TARGET]: "Nishonni ko'rmayapsiz",
   [REJECT.BAD_UNIT_TYPE]: "Bu bino bunday birlik chiqarmaydi",
@@ -123,11 +124,13 @@ export class HUD {
     const c = countryId ? sim.world.countries[countryId] : null;
     if (c) {
       if (!c.alive) {
-        lines.push("Davlatingiz o'yindan chiqdi");
+        lines.push("Davlatingiz yengildi — endi kuzatuvchisiz (butun xarita ochiq)");
       } else {
         let units = 0;
         for (const e of sim.world.entities.values()) if (e.kind === 'unit' && e.owner === countryId) units += 1;
-        const cd = c.abilityCooldown > 0 ? `${Math.ceil(c.abilityCooldown / TICKS_PER_SECOND)} s` : 'tayyor';
+        const hq = sim.world.buildingsOf(countryId).some((b) => b.type === 'hq' && b.completed && b.hp > 0);
+        let cd = c.abilityCooldown > 0 ? `${Math.ceil(c.abilityCooldown / TICKS_PER_SECOND)} s` : 'tayyor';
+        if (!hq) cd = "shtab yo'q";
         const p = c.power ?? { produced: 0, used: 0 };
         const low = p.used > p.produced ? ' ⚠' : '';
         lines.push(`Pul: ${Math.floor(c.money)}   Energiya: ${p.produced}/${p.used}${low}   Birlik: ${units}/${UNIT_CAP}   Quduq: ${c.wells}`);

@@ -6,7 +6,7 @@ import {
   TILE_SIZE, TICKS_PER_SECOND, HQ_INCOME_PER_SEC, WELL_CAPTURE_RADIUS, WELL_CAPTURE_SECONDS,
   WELL_CAPTURE_BONUS, WELL_PAYOUT, WELL_PAYOUT_SECONDS,
 } from '../core/constants.js';
-import { secondsToTicks } from '../core/World.js';
+import { secondsToTicks, earn } from '../core/World.js';
 import { updatePower } from './Building.js';
 import { updateCollectors } from './Workers.js';
 
@@ -28,7 +28,7 @@ export function updateEconomy(world) {
 function payWells(world) {
   for (const w of world.wells) {
     const c = w.owner ? world.countries[w.owner] : null;
-    if (c && c.alive) c.money += WELL_PAYOUT;
+    if (c && c.alive) earn(c, WELL_PAYOUT);
   }
 }
 
@@ -41,7 +41,7 @@ function payHqIncome(world) {
   }
   for (const [id, c] of Object.entries(world.countries)) {
     if (!c.alive) continue;
-    if (hasHq.has(id)) c.money += HQ_INCOME_PER_SEC;
+    if (hasHq.has(id)) earn(c, HQ_INCOME_PER_SEC);
   }
 }
 
@@ -82,7 +82,7 @@ function updateWellCapture(world) {
       w.captureProgress = 0;
       // Bir martalik pul (qonun 01, 10-band)
       const c = world.countries[candidate];
-      if (c && c.alive) c.money += WELL_CAPTURE_BONUS;
+      if (c && c.alive) earn(c, WELL_CAPTURE_BONUS);
       world.emit(EVENTS.WELL_CAPTURED, { wellId: w.id, owner: candidate, prevOwner });
     }
   }

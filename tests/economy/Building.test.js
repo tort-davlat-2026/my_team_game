@@ -43,11 +43,12 @@ describe('placeBuilding (BUILD)', () => {
     expect(w.countries.usa.money).toBe(BUILDING_STATS.barracks.cost - 1);
   });
 
-  it("xaritadan chiqib ketadigan bino — outOfBounds; shtab va noma'lum tur — badBuilding", () => {
+  it("xaritadan chiqib ketadigan bino — outOfBounds; noma'lum tur — badBuilding; ikkinchi shtab — limitReached", () => {
     const sim = makeSim();
     const w = sim.world;
     expect(placeBuilding(w, 'usa', 'factory', w.grid.width - 1, 0).reason).toBe(REJECT.OUT_OF_BOUNDS);
-    expect(placeBuilding(w, 'usa', 'hq', 0, 0).reason).toBe(REJECT.BAD_BUILDING);
+    const spot = freeSpotNear(w, 'usa', 'hq');
+    expect(placeBuilding(w, 'usa', 'hq', spot.tx, spot.ty).reason).toBe(REJECT.LIMIT_REACHED);
     expect(placeBuilding(w, 'usa', 'castle', 0, 0).reason).toBe(REJECT.BAD_BUILDING);
   });
 

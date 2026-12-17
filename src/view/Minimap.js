@@ -1,7 +1,8 @@
 // Minimap.js — o'ng-past minikarta: relyef, quduqlar, binolar, birliklar, kamera ramkasi; bosilsa kamera sakraydi
 // (yadro ko'rinishi; qonun 04-interfeys). Tuman: o'yinchi dushmanni faqat ko'rib turgan bo'lsa ko'radi.
 import { TILE_SIZE, MAP_TILES, MAP_PX, TERRAIN, COLORS } from '../sim/core/constants.js';
-import { isVisibleTo } from '../sim/core/Vision.js';
+import { isVisibleTo, ghostsOf } from '../sim/core/Vision.js';
+import { hasRadar } from '../sim/economy/Building.js';
 import { COUNTRIES, colorToNumber } from '../countries/index.js';
 
 const STYLE = Object.freeze({
@@ -20,6 +21,9 @@ const STYLE = Object.freeze({
   WELL_PX: 4,
   VIEW_RECT: 0xffffff,
   REDRAW_MS: 100, // dinamik qatlam shuncha ms da bir qayta chiziladi
+  GHOST_ALPHA: 0.45, // tumandagi bino arvohi
+  NO_RADAR_BG: 0x0b1220, // radar yo'q (qonun 02, 13-band)
+  NO_RADAR_TEXT: { fontFamily: 'sans-serif', fontSize: '13px', color: '#94a3b8', align: 'center' },
   SUPPLY: 0xd97706, // qutisi bor ombor
   SUPPLY_EMPTY: 0x57534e,
 });
@@ -35,6 +39,8 @@ export class Minimap {
     ctx.uiLayer.add(this.terrain);
     ctx.uiLayer.add(this.dynamic);
     this.drawTerrain();
+    this.noRadar = scene.add.text(0, 0, "Radar yo'q\nshtab va energiya kerak", STYLE.NO_RADAR_TEXT).setOrigin(0.5);
+    ctx.uiLayer.add(this.noRadar);
     this.sinceRedraw = Infinity;
     this.onDown = (p) => this.pointerDown(p);
     scene.input.on('pointerdown', this.onDown);
@@ -70,6 +76,11 @@ export class Minimap {
     const o = this.origin();
     this.terrain.setPosition(o.x, o.y);
     this.dynamic.setPosition(o.x, o.y);
+    this.noRadar.setPosition(o.x + STYLE.SIZE / 2, o.y + STYLE.SIZE / 2);
+    // Radar faqat qurilgan shtab va yetarli energiya bilan ishlaydi; kuzatuvchida doim bor (qonun 02, 13-band)
+    const radar = this.radarOn();
+    this.terrain.setVisible(radar);
+    this.noRadar.setVisible(!radar);
     this.sinceRedraw += delta ?? 0;
     if (this.sinceRedraw < STYLE.REDRAW_MS) return;
     this.sinceRedraw = 0;
@@ -78,6 +89,13 @@ export class Minimap {
     const g = this.dynamic;
     const k = this.scale;
     g.clear();
+    if (!radar) {
+      g.fillStyle(STYLE.NO_RADAR_BG, 1);
+      g.fillRect(-1, -1, STYLE.SIZE + 2, STYLE.SIZE + 2);
+      g.lineStyle(1, STYLE.BORDER, 1);
+      g.strokeRect(-1, -1, STYLE.SIZE + 2, STYLE.SIZE + 2);
+      return;
+    }
     const color = (id) => colorToNumber(COUNTRIES[id]?.config.colors.primary ?? '#ffffff');
     // Ta'minot omborlari (xarita obyekti — tumanda ham ko'rinadi)
     for (const s of world.supplies ?? []) {
@@ -100,6 +118,13 @@ export class Minimap {
         g.fillRect(e.x * k - 1, e.y * k - 1, STYLE.UNIT_PX, STYLE.UNIT_PX);
       }
     }
+    // Tumandagi dushman binolari arvohi
+    if (countryId) {
+      for (const b of ghostsOf(world, countryId)) {
+        g.fillStyle(color(b.owner), STYLE.GHOST_ALPHA);
+        g.fillRect(b.tx * TILE_SIZE * k, b.ty * TILE_SIZE * k, Math.max(1, b.w * TILE_SIZE * k), Math.max(1, b.h * TILE_SIZE * k));
+      }
+    }
     const v = this.ctx.camera?.getViewRect?.();
     if (v) {
       g.lineStyle(1, STYLE.VIEW_RECT, 1);
@@ -107,8 +132,15 @@ export class Minimap {
     }
   }
 
+  /** Radar bormi: kuzatuvchida doim; o'yinchida — shtab + energiya. Yengilgan o'yinchi kuzatuvchi bo'ladi. */
+  radarOn() {
+    const { world, countryId } = this.ctx;
+    if (!countryId || !world.countries[countryId]?.alive) return true;
+    return hasRadar(world, countryId);
+  }
+
   pointerDown(p) {
-    if (!this.containsPoint(p.x, p.y)) return;
+    if (!this.containsPoint(p.x, p.y) || !this.radarOn()) return;
     const o = this.origin();
     this.ctx.camera?.jumpTo((p.x - o.x) / this.scale, (p.y - o.y) / this.scale);
   }
@@ -122,5 +154,6 @@ export class Minimap {
     this.scene.input.off('pointerdown', this.onDown);
     this.terrain.destroy();
     this.dynamic.destroy();
+    this.noRadar.destroy();
   }
 }

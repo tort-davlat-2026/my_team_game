@@ -10,7 +10,7 @@ import { getUnitStats } from '../sim/units/unitTypes.js';
 export const BUILDING_NAMES = Object.freeze({
   hq: 'Shtab', powerPlant: 'Stansiya', barracks: 'Kazarma', supplyCenter: "Ta'minot", factory: 'Zavod', tower: 'Minora', wall: 'Devor',
 });
-const BUILD_ITEMS = Object.freeze(['powerPlant', 'barracks', 'supplyCenter', 'factory', 'tower', 'wall']);
+const BUILD_ITEMS = Object.freeze(['hq', 'powerPlant', 'barracks', 'supplyCenter', 'factory', 'tower', 'wall']);
 const UNIT_ITEMS = Object.freeze([
   { type: 'builder', label: 'Quruvchi' },
   { type: 'collector', label: "Yig'uvchi" },
@@ -113,6 +113,8 @@ export class BuildMenu {
   buildState(type, me, builder) {
     const s = BUILDING_STATS[type];
     const lock = unlockProblem(this.world.entities.values(), this.ctx.countryId, type);
+    // Shtab bitta: bor bo'lsa tugma yopiq; yo'q qilinsa quruvchi uni qayta quradi (qonun 03, 9-, 10-band)
+    if (lock === REJECT.LIMIT_REACHED) return { enabled: false, label: `${BUILDING_NAMES[type]}\nbor` };
     if (lock === REJECT.NOT_UNLOCKED) {
       const need = s.requires.map((r) => BUILDING_NAMES[r]).join(', ');
       return { enabled: false, label: `${BUILDING_NAMES[type]}\nkerak: ${need}` };
