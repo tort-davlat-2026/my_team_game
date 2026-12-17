@@ -154,6 +154,8 @@ export class GameScene extends Phaser.Scene {
     this.layoutUI(this.scale.width, this.scale.height);
 
     if (this.overlay3d) this.uiModules.push(this.overlay3d);
+    // 3D bo'lishi kerak edi, lekin brauzer WebGL bermadi — sababini ekranda aytamiz (aks holda "3D yo'q" deb o'ylanadi)
+    if (!this.view3d && new URLSearchParams(window.location.search).get('view') !== '2d') this.showNo3DNotice();
 
     // 6) Kamera boshlang'ich joyi
     if (this.countryId) {
@@ -181,6 +183,16 @@ export class GameScene extends Phaser.Scene {
     this.scale.on('resize', this.onResize);
     this.events.once('shutdown', () => this.cleanup());
     if (!this.view3d) this.cameras.main.setBackgroundColor(COLORS.BACKGROUND);
+  }
+
+  /** WebGL yo'q: 2D da ishlayapti, 3D uchun nima qilish kerakligi — 12 s ko'rinadi. */
+  showNo3DNotice() {
+    const text = this.add.text(this.scale.width / 2, 70,
+      "3D o'chirilgan: brauzerda grafik tezlatgich (WebGL) yo'q.\nChrome: Sozlamalar → Tizim → \"Grafik tezlatgichdan foydalanish\" ni yoqing va brauzerni qayta oching.",
+      { fontFamily: 'monospace', fontSize: '14px', color: '#fde68a', backgroundColor: '#111827cc', align: 'center', padding: { x: 12, y: 8 } })
+      .setOrigin(0.5, 0).setDepth(1000);
+    this.uiLayer.add(text);
+    this.time.delayedCall(12000, () => text.destroy());
   }
 
   /** 2D ko'rinish (Phaser rasmlari) — zaxira: ?view=2d yoki WebGL yo'q bo'lsa. */
