@@ -1,0 +1,19 @@
+{
+  "ruxsatlar": [
+    {
+      "login": "Savronbek12",
+      "branch": "oqituvchi/vertolyot",
+      "fayllar": [
+        "src/sim/",
+        "src/view/",
+        "tests/",
+        "CONTRACTS.md",
+        "PROGRESS.md",
+        "docs/qonun/02-jang.md",
+        "jurnal/oqituvchi.md"
+      ],
+      "muddat": "2026-12-20",
+      "sabab": "vertolyot — o'qituvchi topshirig'i"
+    }
+  ]
+}
