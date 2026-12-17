@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-17 | Sardor | Rossiya texnikasi boshqalardan farqli (`zona.skin`, dizayn kutubxonasidan): kulrang-ko'k "qishki" kamuflyaj `c` + sovuq tint, qo'sh stvolli tank, maxsus birlik `ogir-raketa`, quruvchi `kuzov`, yig'uvchi `sisterna`, minora `platforma` — hech kim ishlatmagan variantlar. `checkSkin`, validate, lint o'tadi | — |
 | 2026-12-17 | Sardor | `main` (45 commit: 3D, 256 xarita, daryo/ko'prik, Generals iqtisodi) birlashtirildi. Rossiya AI'si vaqtincha o'chirildi (`createAI: null`) — eski iqtisodga yozilgan, yangi zinapoyada `notUnlocked`; chiqish testi shtabdan boshlanishga moslandi. 369 test (2 tasi parallelda vaqtdan oshadi, alohida o'tadi) | AI'ni yangi iqtisodga (quruvchi, energiya, `requires`) qayta yozish |
 | 2026-12-17 | Sardor | Rossiyaning o'z AI'si (`russia/ai.js`, `zona.createAI`): shtabdan boshlab qal'ani quradi (kazarma → zavod → minoralar → 2-kazarma → devorlar), piyoda 50% / artilleriya 25% / raketa 15% / tank 10%, 4 piyodalik guruhlar quduq egallaydi, mudofaa, hujumda artilleriya orqada, yo'qotsa chekinadi, muzlatish to'daga. Deterministik. 16 test | Ishlab chiqarish va qurilish stub (Salohiddin, #27) — turnirda hali to'liq ishlamaydi |
 | 2026-12-17 | O'qituvchi | Qoya halqasi olib tashlandi; xoch shaklida 2 keng daryo (16 plitka) va ko'priklar; port (qirg'oqda) va kema (faqat suvda), AI port quradi va flot yuboradi; daryo bo'ylab tez yo'l topish (ko'priklar orqali). 341 test | — |

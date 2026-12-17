@@ -42,4 +42,21 @@ export default {
    * uni shu yerda chizasiz (masalan, 'snowTree', 'fountain').
    */
   drawDecor: null,
+
+  /**
+   * Rossiya ko'rinishi — dizayn kutubxonasidan (skill oyin-dizayni, 8-bo'lim; CONTRACTS §9.4). Hech kim ishlatmagan
+   * variantlar tanlandi, jangda Rossiya texnikasi bir qarashda ajralib tursin:
+   *  - camo 'c' — kulrang-ko'k "qishki" kamuflyaj (boshqalar: zaytun yoki qum) + sovuq yengil tint;
+   *  - tank 'orta-qosh' — qo'sh stvolli o'rta tank;
+   *  - special 'ogir-raketa' — og'ir korpusda raketa bloki (Raketa qurilmasi, 3 raketa — rasmi ham shunday);
+   *  - builder 'kuzov', collector 'sisterna' — boshqalarda aksincha;
+   *  - tower 'platforma' — ochiq platformali minora (boshqalarda bunker).
+   * Ko'rinish faqat ko'rinish: kuch config.js dan.
+   */
+  skin: {
+    camo: 'c',
+    tint: 0xdce3ea,
+    units: { tank: 'orta-qosh', artillery: 'raketa', special: 'ogir-raketa', builder: 'kuzov', collector: 'sisterna' },
+    buildings: { tower: 'platforma' },
+  },
 };

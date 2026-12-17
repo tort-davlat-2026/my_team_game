@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-17 (3) · sardor/rossiya · PR (hali ochilmagan)
+**Holat:** tayyor (ko'rinish)
+**Qildim:** Sardor: "Rossiya texnikasi boshqalardan farqli bo'lsin". Skill `oyin-dizayni` (8-bo'lim) bo'yicha o'zimiz rasm chizmadik — `zona.js` ga `skin` yozdik, kutubxonadan tanladik. Boshqa davlatlarning hech biri `skin` yozmagan (standart: AQSh zaytun, Britaniya/O'zbekiston qum). Rossiyaga hech kim ishlatmagan variantlar: kamuflyaj `c` (kulrang-ko'k, qishki) + tint 0xdce3ea, tank `orta-qosh`, maxsus `ogir-raketa` (Raketa qurilmasiga mos), quruvchi `kuzov` va yig'uvchi `sisterna` (boshqalarda aksincha), minora `platforma`. 3D da ham ishlaydi (`zona.skin`).
+**Fayllar:** src/countries/russia/zona.js, PROGRESS.md
+**Boshqalarga ta'siri:** yo'q (faqat ko'rinish, kuch config.js dan).
+**Keyingi qadam:** Rossiya AI'sini yangi iqtisodga qayta yozish.
+**Davom ettirish uchun:** variantlar ro'yxati — `src/view/media/library.js` (`UNIT_LOOKS`, `BUILDING_LOOKS`, `CAMO_VARIANTS`), tekshiruv `npx vitest run tests/view`.
+**To'siq / savol:** yo'q.
+**O'rgandim:** (Claude yozdi) Ajralib turish uchun yangi rasm shart emas: boshqalar tanlamagan variantni olish yetarli.
+
 ## 2026-12-17 (2) · sardor/rossiya · PR (hali ochilmagan)
 **Holat:** davom etyapti
 **Qildim:** `origin/main` (45 commit: 3D ko'rinish, 256 xarita, daryolar va ko'priklar, devorsiz baza, Generals iqtisodi — quruvchi, energiya, zinapoya `requires`) birlashtirildi; konflikt faqat `PROGRESS.md` da (ikkala tomon saqlandi, sana bo'yicha). `npm install` (o'qituvchi qo'shgan `three`). Rossiya AI'si yangi iqtisodda `notUnlocked` bilan rad etilardi (zavodni zinapoyasiz qurmoqchi bo'ladi) — standart AI testlari yiqildi, shuning uchun `zona.createAI = null` (o'qituvchining Q2 AI'si ishlaydi); `ai.js` va uning testlari qoldi. Chiqish testi: kazarma yo'q (faqat shtab) → piyoda shtab yonidan, chiqish vaqti zona eni / tezlik × 1.5, nishon zonadan markaz tomonga 10 plitka (daryolardan oldin).
