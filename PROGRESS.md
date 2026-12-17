@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-17 | Sardor | Rossiyani kuchaytirish o'lchovi (brauzersiz o'yinlar, 15 daqiqa): baza tartibi (hozirgi / tez zavod / zavod+minora, 12 o'yin) va 5 xil `aiPersonality` (8 o'yin) — farq shovqin darajasida (o'rtacha o'rin 1.75–2.1), hozirgi sozlama eng yaxshilar qatorida. Kod o'zgarmadi | Keyingi dastak: strategik qurol (PR #70/#71 merge bo'lgach) |
 | 2026-12-17 | Sardor | SO'ROV Issue #69: kutubxonaga `zamonaviy` tank va `raketa-tank` ko'rinishi — Rossiya `zona.skin` uchun | O'qituvchi (dizayn kutubxonasi) |
 | 2026-12-17 | Sardor | SO'ROV Issue #65: davlat tanlaydigan "Razvedka markazi" binosi (dushman bazalarini ko'rsatadi) — Rossiya uchun | O'qituvchi qarori (yadro: bino turlari, tuman) |
 | 2026-12-17 | Sardor | Rossiya texnikasi boshqalardan farqli (`zona.skin`, dizayn kutubxonasidan): kulrang-ko'k "qishki" kamuflyaj `c` + sovuq tint, qo'sh stvolli tank, maxsus birlik `ogir-raketa`, quruvchi `kuzov`, yig'uvchi `sisterna`, minora `platforma` — hech kim ishlatmagan variantlar. `checkSkin`, validate, lint o'tadi | — |

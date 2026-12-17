@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-17 (6) · sardor/rossiya · o'lchov
+**Holat:** tugadi (kod o'zgarmadi)
+**Qildim:** Sardor: "Rossiyani kuchaytirishni davom ettir". Taxmin bilan o'zgartirmaslik uchun avval o'lchadik: vaqtinchalik skript Rossiyani standart AI bilan, boshqa 3 davlatni odatdagidek o'ynatdi (15 daqiqa, har xil urug'). (1) Baza tartibi, 12 o'yindan: hozirgi — o'rtacha o'rin 1.75, ochko ~32 600; "tez zavod" (kazarma → zavod → 2-kazarma → 1 minora) — 1.75, ~32 800; "zavod + 2 minora" — 1.75, ~32 200. (2) `aiPersonality`, 8 o'yindan: hozirgi (piyoda/artilleriya, hujum 1000) — 1.88; tank ustun (1500) — 1.88; aralash (1200) — 2.00; og'ir texnika (1400) — 2.13; quduqqa ko'proq (0.9) — 2.00. Farqlar shovqin darajasida, hozirgi sozlama eng yaxshilar qatorida — shuning uchun hech narsa o'zgartirilmadi. Skriptlar o'chirildi (repoga kirmadi).
+**Fayllar:** PROGRESS.md, jurnal/sardor.md
+**Boshqalarga ta'siri:** yo'q.
+**Keyingi qadam:** PR #70/#71 (strategik qurol, `zalp`) merge bo'lgach — main'ni olish, Rossiya rejasiga texnika markazi va strategik qurol; Issue #65/#69 javobi.
+**Davom ettirish uchun:** o'lchov g'oyasi: `new AIController('russia', personality, 'normal', base)` + qolganlari `createAI`, `new Simulation({ seed, controllers })`, 15 daqiqa `sim.step()`, `world.countries[id].score` bo'yicha o'rin.
+**To'siq / savol:** —
+**O'rgandim:** (Claude yozdi) "Kuchaytirish" dan oldin o'lchash kerak: chiroyli ko'ringan o'zgarish (tez zavod) amalda hech narsa bermasligi mumkin.
+
 ## 2026-12-17 (5) · sardor/rossiya · Issue #69
 **Holat:** kutyapti (o'qituvchi javobi)
 **Qildim:** Sardor: "zamonaviyroq tank va uzoqdan otadigan raketa tankini ustozdan so'ra". Rasm va 3D model faqat o'qituvchi kutubxonasida (skill oyin-dizayni, 8/11-bo'lim), shuning uchun SO'ROV Issue #69: `zamonaviy` (tank) va `raketa-tank` (gusenitsali ko'p naychali raketa qurilmasi) ko'rinishlari. Haqiqiy texnika nomi yozilmadi.
