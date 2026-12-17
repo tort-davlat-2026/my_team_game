@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-17 | O'qituvchi | 3D ko'rinish (Three.js): yer relyefi, ko'llar, daraxt/qoya, hamma birlik va bino 3D modellari (kutubxona ko'rinishlari va `zona.skin` bilan), quyosh soyasi, 3D effektlar va o'qlar, shader tumani; kamera burish (Z/C, o'rta tugma, R). Interfeys Phaser'da ustida; 2D — `?view=2d`. 334 test | Hamma: ko'rinish `zona.skin` dan; `drawUnit/drawSpecial` faqat 2D da |
 | 2026-12-17 | O'qituvchi | Dizayn tizimi: o'qituvchi tanlagan uslub (chabull to'plami, CC-BY) va ovozlar (CC0) — yagona kutubxona (`assets-src` → `npm run media` → `public/media`), effektlar (portlash, qoldiq, xaroba, tutun, havo zarbasi samolyoti), ovoz rejissyori + e'lonchi (qonun 04-8, M tugmasi), yangi yer/ko'l/daraxt/qoya, skill `oyin-dizayni`. 328 test | Hamma: ko'rinishni `zona.js` → `skin` bilan tanlang (skill 8-bo'lim); o'zingiz rasm/ovoz qo'shmang |
 | 2026-12-17 | O'qituvchi | Ko'rinish: jiddiy harbiy uslub — texnika va hamma binolar soxta 3D (qiya balandlik, soya, kamuflyaj, davlat rangi chiziqda, kir, detal), 16 yo'nalish, bir marta chiziladi (`src/view/art/`). Qurilayotgan bino o'sadi. FPS o'zgarmadi | Hamma: maxsus birlik rasmi (`special.js`) hali yassi — o'z zonangizda yangilang (`art/models.js` dan namuna) |
 | 2026-12-17 | O'qituvchi | #44–#55 main'ga qo'shildi, sayt yangilandi. Determinizm testiga 30 s vaqt berildi (parallel yurganda 5 s yetmasdi). 314 test | — |

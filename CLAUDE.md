@@ -4,7 +4,7 @@ Bu fayl shu repoda ishlaydigan har bir Claude uchun. Uni to'liq o'qi va quyidagi
 
 ## 1. Loyiha nima
 
-"To'rt davlat" — brauzerda ishlaydigan 2D real vaqt strategiya (RTS) o'yini. Xaritada 4 davlat bor,
+"To'rt davlat" — brauzerda ishlaydigan 3D ko'rinishli (Three.js) real vaqt strategiya (RTS) o'yini. Xaritada 4 davlat bor,
 har birining o'z harbiy bazasi bor, ular resurs uchun va bir-biriga qarshi jang qiladi.
 Kodni to'liq Claude yozadi; o'quvchi ko'rsatma beradi, o'ynab tekshiradi va GitHub'ga yuklaydi.
 O'qituvchi (@mamarizayev-mashrab) tashkilot egasi va jarayonni nazorat qiladi.
@@ -55,7 +55,7 @@ O'yin qoidasi bo'yicha TZ bilan qonun zid kelsa, qonun to'g'ri hisoblanadi.
 
 ## 3. Umumiy qoidalar (QAT'IY)
 
-TEXNOLOGIYA: JavaScript (ES modullar), Phaser 3, Vite, Vitest, ESLint, Node 20.
+TEXNOLOGIYA: JavaScript (ES modullar), Phaser 3 (interfeys, kiritish, 2D zaxira), Three.js (3D dunyo), Vite, Vitest, ESLint, Node 20.
 Yangi npm paket qo'shish taqiqlanadi (zarur bo'lsa, Savronga so'rov yoz).
 RASM VA OVOZ: o'yinning yagona dizayn kutubxonasi bor (o'qituvchi qarori, 2026-12-17) — litsenziyasi tekshirilgan
 CC0/CC-BY rasm va ovozlar (`assets-src/`, `public/media/`, `src/view/media/`). Ko'rinish, rang, effekt, ovoz

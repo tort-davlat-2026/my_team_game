@@ -135,6 +135,7 @@ Javob kelguncha amaldagi qonun bo'yicha ishlanadi.
 
 | Versiya | Sana | Nima |
 | --- | --- | --- |
+| 1.3 | 2026-12-17 | 3D ko'rinish (Three.js): kamera burish (04-4), 2D — zaxira (`?view=2d`) |
 | 1.2 | 2026-12-17 | Dizayn kutubxonasi: rasm va ovoz — ochiq litsenziyali yagona kutubxonadan (skill `oyin-dizayni`); 04-8 ovozli e'lonchi |
 | 1.1 | 2026-12-16 | Mustaqillik: umumiy qoidalar yadroda (Claude markazda yozadi), o'quvchilar faqat o'z zonasida, hech kim kutmaydi (07) |
 | 1.0 | 2026-12-16 | Birinchi to'liq versiya: 8 bob, 5 bosqich (Q1–Q5), manbalar |

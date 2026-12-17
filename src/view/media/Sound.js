@@ -165,7 +165,7 @@ export class SoundDirector {
     if (now - (this.lastAt.get(name) ?? -1e9) < (def.gapMs ?? 0)) return false;
     const list = (this.voices.get(name) ?? []).filter((s) => s.isPlaying);
     if (list.length >= (def.maxVoices ?? 1)) return false;
-    const sp = spatialize(def, this.scene.cameras.main.worldView, x, y);
+    const sp = spatialize(def, this.ctx.camera?.getViewRect?.() ?? this.scene.cameras.main.worldView, x, y);
     if (!sp) return false;
     const file = def.files[Math.floor(Math.random() * def.files.length)];
     const key = soundKey(file);

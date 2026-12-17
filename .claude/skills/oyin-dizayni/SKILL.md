@@ -323,8 +323,25 @@ Nutq (diktor ovozi) yo'q: e'lon — signal + HUD matni.
 
 ---
 
-## 15. Yangilanishlar tarixi
+## 15. 3D ko'rinish (Three.js) — standart
+
+O'qituvchi qarori (2026-12-17): dunyo **haqiqiy 3D** da chiziladi (`src/view/three/`), interfeys (HUD, panel, minimap,
+jon chiziqlari) Phaser'da, ustida. Simulyatsiya o'zgarmaydi. `?view=2d` — eski 2D ko'rinish (zaxira, kuchsiz kompyuter).
+
+- **O'lcham:** 1 birlik = 1 plitka; x — xarita x, z — xarita y, y — yuqoriga. Raqamlar — `three/style3d.js` (`STYLE3D`).
+- **Yorug'lik:** quyosh chap-yuqorida (3-bo'lim bilan bir xil), soya o'ngga-pastga; yengil havo pardasi (uzoq — xira).
+- **Modellar:** `three/models.js` — protsedur low-poly, kutubxonadagi HAR ko'rinish nomi (`UNIT_LOOKS`, `BUILDING_LOOKS`)
+  va kamuflyaj variantiga 3D model bor (test `tests/view/Models3D.test.js`). Davlat rangi — chiziq, bayroqcha, tom qirrasi.
+- **Effektlar:** kutubxona lentalari (portlash, chaqnash, tutun) kameraga qaragan sprite; o'qlar 3D (snaryad yoyi, raketa izi),
+  portlash yorug'ligi, havo zarbasida 3D samolyot. Qon yo'q (12-bo'lim).
+- **Tuman:** yer va narsalar shaderda qoraytiriladi (1 texel = 1 plitka); kuzatuvchida tuman yo'q.
+- **Kamera:** WASD/chet — surish, g'ildirak — zoom, Z/C yoki o'rta tugma — burish, R — standart holat (qonun 04-4).
+- **O'quvchi:** ko'rinishni faqat `zona.skin` bilan tanlaydi (8-bo'lim) — 3D da ham ishlaydi. `drawUnit/drawBuilding/drawSpecial`
+  faqat 2D da. Yangi 3D model — o'qituvchi sessiyasida, `models.js` ga, test bilan.
+
+## 16. Yangilanishlar tarixi
 
 | Sana | Nima |
 | --- | --- |
+| 2026-12-17 | 15-bo'lim: 3D ko'rinish (Three.js) standart, 2D — zaxira |
 | 2026-12-17 | Birinchi versiya: o'qituvchi tanlagan uslub (chabull to'plami, Warzone 2100 / 0 A.D. kayfiyati), kutubxona, effektlar, ovoz rejissyori, `zona.skin` |
