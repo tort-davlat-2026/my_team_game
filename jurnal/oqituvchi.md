@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-17 (2) · oqituvchi/test-vaqt · PR (yangi)
+**Holat:** ko'rib chiqishda
+**Qildim:** #44, #48–#55 main'ga merge bo'ldi (CI yashil, sayt joylandi). Lokal to'liq testda determinizm testi (3 × 1000 tik) 5 s chegaradan oshib, vaqti-vaqti bilan yiqilardi — unga 30 s berildi. Mantiq o'zgarmadi.
+**Fayllar:** tests/core/Simulation.test.js, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** @Hamma - `git pull` (main'da Q1 va Q2 yadrosi). Lokal `npm test` da shu test yiqilgan bo'lsa — bu PR'dan keyin yo'qoladi.
+**Keyingi qadam:** Q2 interfeys (qonun 04).
+**Davom ettirish uchun:** —
+**To'siq / savol:** —
+
 ## 2026-12-17 · oqituvchi/q2-ai · PR (yangi, q2-golib ustiga)
 **Holat:** ko'rib chiqishda
 **Qildim:** Q2 AI qismi. (1) Yo'llar (qonun 05, 8-band): `MapGen` har baza uchun 3 kirishni beradi (`world.approaches`, `view.approaches`): `center` (diagonal), `side1`, `side2` — har biri `entry` (qoya ichidagi kirish) va `gather` (tashqaridagi to'planish nuqtasi), 4 davlatga aynan simmetrik. (2) To'lqinlar (06, 4-band): AI qo'shini chegaraga yetsa yo'l tanlaydi (markaz → qanot → orqa eshik navbat bilan), yo'l boshida to'planadi, hamma kelsa yoki 60 s o'tsa birga kiradi; har keyingi to'lqin 25% kattaroq (oson 3, o'rta 4, qiyin 5 to'lqingacha). Bazaga xavf bo'lsa to'planish bekor. (3) Hujum nishoni: shtab, bo'lmasa ko'rinib turgan eng yaqin bino, bo'lmasa arvohi — avval AI bo'sh baza markazida turib qolardi, pul 12 000 gacha yig'ilardi. (4) Ochilish (06, 9-band): talabi qurilayotgan bino uchun pul saqlanadi (ta'minot markazidan oldin kazarma qurilmaydi). (5) AI ishchi chiqarishda ham `UNIT_CAP` ni tekshiradi (70 ta `unitCap` rad etilishi yo'qoldi). 314 test (4 yangi, `tests/ai/Waves.test.js`); 6 ta 12 daqiqalik va 2 ta 25 daqiqalik AI o'yinida rad etilgan buyruq 0, uzoq o'yinlar g'alaba bilan tugadi.
