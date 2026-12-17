@@ -75,6 +75,7 @@ const sim = new Simulation({ seed, countries, controllers });
 | `entities` | `Map<id, entity>` | Barcha birlik va binolar. Aylanish tartibi = qo'shilish tartibi (determinizm uchun) |
 | `projectiles` | `object[]` | Uchayotgan o'qlar (Sardor) |
 | `wells` | `object[]` | `WELL_COUNT` ta quduq: `{id, tx, ty, home, owner, captureOwner, captureProgress}`; `home` — uy qudug'i bo'lsa davlat ID'si, aks holda null (§5.4) |
+| `supplies` | `object[]` | Ta'minot omborlari (Q2, §3.3): `{id, kind, tx, ty, w, h, boxes, home, loaderId}` |
 | `countries` | `{id: CountryState}` | Davlatlar holati |
 | `units` | `object` | **Sardorning** ichki joyi (masalan `world.units.pathQueue`, `world.units.spatialHash`). Boshqalar tegmaydi |
 | `economy` | `object` | **Salohiddinning** ichki joyi (masalan faol qobiliyatlar ro'yxati). Boshqalar tegmaydi |
@@ -95,12 +96,21 @@ Metodlar: `addEntity(fields) → entity` (id, prevX, prevY, effects, lastAttacke
 | `armyValue` | Yadro | Tirik birliklar `cost` yig'indisi |
 | `killValue` | Yadro | Yo'q qilingan dushman birlik/binolari qiymati |
 | `abilityCooldown` | Salohiddin | Qobiliyat qayta tiklanishigacha qolgan **tiklar** |
+| `power` | Yadro (`updatePower`) | `{produced, used}` — faqat **qurib bo'lingan** binolar `BUILDING_STATS[type].power` yig'indisi (+ — beradi, − — yeydi). O'zgarsa `powerChanged` |
 | `decor` | Yadro | Bezaklar xarita koordinatasida `{kind, tx, ty, w, h}` |
 
 ### 3.2. Quduq — `world.wells[i]`
 
 `{id: 0..7, tx, ty, owner: id|null, captureOwner: id|null, captureProgress: tiklar}`.
-Egallash: o'z **piyoda**ng quduqdan 2 plitka ichida 8 soniya (80 tik) tursa va yaqinda dushman bo'lmasa → `owner` o'zgaradi, `wellCaptured` chiqadi (Salohiddin, `updateEconomy`).
+Egallash: o'z **piyoda**ng quduqdan 2 plitka ichida 8 soniya (80 tik) tursa va yaqinda dushman bo'lmasa → `owner` o'zgaradi, `wellCaptured` chiqadi, egasiga bir martalik `WELL_CAPTURE_BONUS` (250) (`updateEconomy`).
+To'lov (qonun 01, 11-band): har `WELL_PAYOUT_SECONDS` (12 s) da har quduq egasiga `WELL_PAYOUT` (50).
+
+### 3.3. Ta'minot ombori — `world.supplies[i]` (Q2, qonun 01, 7–9-band)
+
+`{id, kind: 'big'|'pile'|'small', tx, ty, w, h, boxes, home: id|null, loaderId: unitId|null}`.
+- Joyini `MapGen` beradi (har chorakda: uy katta ombori, kengayish katta ombori, markaz tomonda kichik uyum; simmetrik). Ombor plitkalari `grid` da **manfiy** id bilan band: `supplyGridId(s) = -(s.id + 1)` (`World.js`).
+- 1 quti = `SUPPLY.BOX_VALUE` (20). Yig'uvchi `SUPPLY.COLLECTOR_BOXES` (4) quti oladi: har quti `BOX_LOAD_SECONDS`, markazda `UNLOAD_SECONDS` dan keyin pul.
+- Bir omborda bir vaqtda **bitta** yig'uvchi yuklaydi (`loaderId`). Kichik uyum/`pile` tugasa ro'yxatdan o'chadi va plitkasi bo'shaydi; katta ombor `boxes: 0` bilan qoladi.
 
 ---
 
@@ -112,7 +122,7 @@ Egallash: o'z **piyoda**ng quduqdan 2 plitka ichida 8 soniya (80 tik) tursa va y
 | --- | --- |
 | `id` | Butun son, 1 dan (Yadro beradi) |
 | `kind` | `'unit'` \| `'building'` |
-| `type` | birlik: `'infantry'\|'tank'\|'artillery'\|'special'`; bino: `'hq'\|'barracks'\|'factory'\|'tower'\|'wall'` |
+| `type` | birlik: `UNIT_TYPES` (`'infantry'\|'tank'\|'artillery'\|'special'\|'builder'\|'collector'`); bino: `BUILDING_TYPES` (`'hq'\|'powerPlant'\|'barracks'\|'supplyCenter'\|'factory'\|'tower'\|'wall'`) |
 | `owner` | Davlat ID |
 | `x`, `y` | Markaz, piksel |
 | `prevX`, `prevY` | Oldingi tikdagi joy (Yadro yozadi; view interpolyatsiya qiladi) |
@@ -131,6 +141,10 @@ Egallash: o'z **piyoda**ng quduqdan 2 plitka ichida 8 soniya (80 tik) tursa va y
 | `targetId` | Joriy nishon yoki `null` |
 | `cooldown` | Keyingi o'q/zarbagacha tiklar |
 | `angle` | Qarash burchagi, radian (chizish uchun) |
+| `task` | Ishchi vazifasi (`WORKER_TYPES`, Q2) yoki `null`. Quruvchi: `{type:'build'\|'repair', buildingId, tries}`; yig'uvchi: `{type:'collect', state:'toSupply'\|'loading'\|'toCenter'\|'unloading', supplyId, centerId, timer}`. `MOVE`/`ATTACK_MOVE`/`STOP` uni `null` qiladi |
+| `carry` | Yig'uvchidagi quti soni (0..`COLLECTOR_BOXES`) |
+
+Ishchilar (`builder`, `collector`) qurolsiz (`damage: 0`): jang qilmaydi, `ATTACK` ularni tashlab ketadi, `armyValue` va ochkoga kirmaydi, lekin `UNIT_CAP` ga kiradi.
 
 Sardor o'z ichki maydonlarini qo'shishi mumkin (masalan `pathIndex`, `stuckTicks`, `pushX/pushY`) — ularni boshqalar ishlatmaydi. Yuqoridagilar o'zgarmaydi.
 
@@ -145,7 +159,8 @@ Sardor o'z ichki maydonlarini qo'shishi mumkin (masalan `pathIndex`, `stuckTicks
 | `produceProgress` | Navbatdagi birinchi birlik uchun o'tgan tiklar |
 | `rallyX`, `rallyY` | Yangi birlik boradigan nuqta yoki `null` |
 | `armor` | Zirh ulushi 0..1 (fortify) |
-| `cooldown`, `targetId` | Minora uchun (Sardor) |
+| `cooldown`, `targetId` | Minora uchun (Sardor). Minora energiya kamomadida, sotilayotganda va chala bo'lsa otmaydi |
+| `selling` | `null` yoki `{untilTick, refund}` — sotilyapti (SELL), shu tikda o'chadi va `refund` qaytadi |
 
 Bino plitkalari `grid.occupiedBy` da bino `id` si bilan band. `removeEntity` ularni bo'shatadi.
 
@@ -252,9 +267,11 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | `ATTACK_MOVE` | `{type:'ATTACK_MOVE', unitIds, x, y}` | Yadro: `unit.order = {type:'attackMove',x,y}` — yo'lda dushman uchrasa hujum qiladi, keyin davom etadi (Sardor) |
 | `ATTACK` | `{type:'ATTACK', unitIds, targetId}` | Yadro: `unit.order = {type:'attack',targetId}`, `targetId`, `path=null` |
 | `STOP` | `{type:'STOP', unitIds}` | Yadro: `order=null`, `path=null`, `targetId=null` |
-| `BUILD` | `{type:'BUILD', buildingType, tx, ty}` | `placeBuilding` (Salohiddin) |
+| `BUILD` | `{type:'BUILD', buildingType, tx, ty, builderId?}` | `placeBuilding` — quruvchiga vazifa beradi; `builderId` bo'lmasa eng yaqin bo'sh quruvchi |
 | `PRODUCE` | `{type:'PRODUCE', buildingId, unitType}` | `queueUnit` (Salohiddin) |
-| `CANCEL` | `{type:'CANCEL', buildingId}` | `cancelUnit` (Salohiddin) — navbatdagi **oxirgi**sini bekor qiladi |
+| `CANCEL` | `{type:'CANCEL', buildingId, index?}` | `cancelUnit` — `index` (butun son) o'rnidagini, bo'lmasa **oxirgi**sini bekor qiladi, 100% qaytadi |
+| `SELL` | `{type:'SELL', buildingId}` | `sellBuilding` (qonun 01, 14–15-band) |
+| `REPAIR` | `{type:'REPAIR', buildingId, builderId?}` | `repairBuilding` — chala binoni davom ettirish yoki shikastlanganini bepul ta'mirlash (`REPAIR_RATE` = 2%/s) |
 | `ABILITY` | `{type:'ABILITY', x, y}` (piksel) | `useAbility` (Salohiddin) |
 
 > ⚠️ TZ'da `BUILD{type,tx,ty}` deb yozilgan, lekin `type` maydoni buyruq turi uchun band. Shuning uchun bino turi **`buildingType`** deb ataladi.
@@ -273,16 +290,23 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | `badBuilding` | Bino turi noma'lum/`hq`, yoki bino yo'q/sizniki emas |
 | `badUnitType` | Birlik turi noma'lum yoki bu bino uni chiqarmaydi |
 | `notEnoughMoney` | Pul yetmaydi |
-| `notInTerritory` | Shtab/o'z binolaringizdan 10 plitkadan uzoq |
+| `notExplored` | Joy hali ko'rilmagan (tuman `HIDDEN`) |
+| `noPath` | Quruvchi joyga yetib bora olmaydi |
+| `noBuilder` | Quruvchi yo'q (yoki `builderId` quruvchi emas) |
+| `nearSupply` | Ta'minot markazi omborga `SUPPLY_CENTER_GAP` (3) plitkadan yaqin |
+| `notUnlocked` | `BUILDING_STATS[type].requires` dagi bino qurib bo'linmagan |
+| `limitReached` | Turi bo'yicha chegara (`limit`, masalan shtab — 1) |
+| `nothingToRepair` | REPAIR: bino butun |
+| `alreadySelling` | SELL: bino allaqachon sotilyapti |
 | `blocked` | Joy band, suv yoki o'rmon |
 | `unitCap` | 60 birlik chegarasi (navbatdagilar ham hisoblanadi) |
-| `queueFull` | Navbat to'la (5) |
+| `queueFull` | Navbat to'la (`PRODUCTION_QUEUE_MAX` = 9) |
 | `queueEmpty` | Bekor qilishga narsa yo'q |
 | `notCompleted` | Bino hali qurilmagan |
 | `abilityCooldown` | Qobiliyat hali tiklanmagan |
 | `notImplemented` | Stub hali almashtirilmagan |
 
-Economy funksiyalari (`placeBuilding`, `queueUnit`, `cancelUnit`, `useAbility`) **`{ok: true}` yoki `{ok: false, reason}`** qaytaradi, `reason` — shu jadvaldan. `commandRejected` hodisasini ular emas, Yadro chiqaradi.
+Economy funksiyalari (`placeBuilding`, `queueUnit`, `cancelUnit`, `sellBuilding`, `repairBuilding`, `useAbility`) **`{ok: true}` yoki `{ok: false, reason}`** qaytaradi, `reason` — shu jadvaldan. `commandRejected` hodisasini ular emas, Yadro chiqaradi.
 
 ---
 
@@ -299,6 +323,8 @@ Har bir hodisada `tick` maydoni bor (Yadro qo'shadi). Hodisani chiqarish: `world
 | `buildingDestroyed` | `buildingId, owner, type, tx, ty, killerOwner, value` | Yadro (`removeDead`) |
 | `wellCaptured` | `wellId, owner, prevOwner` | `updateEconomy` (Salohiddin) |
 | `abilityUsed` | `owner, ability, x, y` | `useAbility` (Salohiddin) |
+| `buildingSold` | `buildingId, owner, type, refund` | `sellBuilding` / `updateProduction` (sotish tugaganda) |
+| `powerChanged` | `countryId, produced, used` | `updatePower` (`updateEconomy` boshida) |
 | `commandRejected` | `countryId, cmd, reason` | Yadro (`processCommand`) |
 | `countryEliminated` | `countryId, byCountryId` | Yadro |
 | `gameOver` | `winner, reason ('conquest'\|'timeout'), scores {id: score}` | Yadro |
@@ -339,12 +365,18 @@ Zarar ko'paytuvchilari: `DAMAGE_MULTIPLIERS` (tank→piyoda ×1.5, piyoda→texn
 | --- | --- | --- |
 | `buildingTypes.js` | `getBuildingStats(type)` | → `{cost, hp, w, h, produces[], damage?, range?}` |
 | `Building.js` | `createBuilding(world, owner, type, tx, ty, completed = false)` | Faqat joy bo'shligini tekshiradi, plitkalarni band qiladi, `buildingPlaced` (+ completed bo'lsa `buildingCompleted`) chiqaradi. → entity yoki `null`. Yadro bazani shu bilan yuklaydi |
-| `Building.js` | `placeBuilding(world, owner, type, tx, ty)` | BUILD: xarita ichida (`outOfBounds`), joy (`blocked`), hudud (`notInTerritory`), pul (`notEnoughMoney`) — shu tartibda. Narx **oldindan** olinadi → `{ok, reason?, building?}` |
-| `Building.js` | `isInTerritory(entities, owner, area)` | Hudud qoidasi (yagona): shtab yoki o'z **qurib bo'lingan** binosidan `BUILD_RADIUS` ichida; devor hudud bermaydi. Yadro ham, AI ham (`view.entities` bilan) shuni ishlatadi |
+| `Building.js` | `placeBuilding(world, owner, type, tx, ty, builderId = null)` | BUILD (radius yo'q, qonun 01, 3-band): tur (`badBuilding`), `outOfBounds`, `blocked`, `notExplored`, `nearSupply`, `notUnlocked`, `limitReached`, `noBuilder`, `noPath`, `notEnoughMoney` — shu tartibda. Narx **oldindan** olinadi, quruvchiga `task` beriladi → `{ok, reason?, building?}` |
+| `Building.js` | `placementProblem({grid, fog, supplies}, type, tx, ty)` | Joy qoidasi (yagona, `null` yoki REJECT): chegara, band, ko'rilmagan, omborga yaqin. Yadro, AI va BuildMenu shuni ishlatadi |
+| `Building.js` | `unlockProblem(entities, owner, type)` | Zinapoya (`requires`, qurib bo'lingan) va `limit` → `null` / `notUnlocked` / `limitReached` |
+| `Building.js` | `sellBuilding(world, owner, buildingId)` | SELL: shtab sotilmaydi (`badBuilding`), `alreadySelling`. Chala bino — darhol 100%; qurilgan — navbat 100% darhol, `SELL_SECONDS` dan keyin `SELL_REFUND_RATIO` (50%) |
+| `Building.js` | `repairBuilding(world, owner, buildingId, builderId = null)` | REPAIR: `nothingToRepair`, `noBuilder`; quruvchiga `task` |
+| `Building.js` | `updatePower(world)`, `hasPower(country)`, `powerRate(country)` | Energiya (qonun 01, 13-band): yetarli — 1; kamomad — `produced/used`, `POWER.MIN_RATE..MAX_RATE` (0,5..0,8) ichida. Qurilish va ishlab chiqarish shu tezlikda, minora kamomadda otmaydi |
+| `Workers.js` | `updateBuilders(world)` | Quruvchi bino yonida (`BUILDER_REACH`) bo'lsa — to'xtaydi, bino o'sadi; bo'sh bo'lib qolsa `WORKER_RETRIES` marta qayta yuboriladi. → `Map(buildingId → 'build'\|'repair')` |
+| `Workers.js` | `updateCollectors(world)` | Yig'uvchi sikli (§3.3): eng yaqin qutili ombor → yuklash → eng yaqin o'z markazi → tushirish (pul). Bo'sh yig'uvchi (`order = null`) o'zi boshlaydi |
 | `Building.js` | `queueUnit(world, owner, buildingId, unitType)` | PRODUCE: qurilgan (`notCompleted`), shu turni chiqaradi (`badUnitType`; maxsus — `config.special.producedAt` binosida), navbat (`queueFull`), 60 chegara navbatdagilar bilan (`unitCap`), pul — shu tartibda. Narx navbatga qo'yilganda olinadi → `{ok, reason?}` |
-| `Building.js` | `cancelUnit(world, owner, buildingId)` | CANCEL: navbatdagi **oxirgi** birlik, pul `CANCEL_REFUND_RATIO` (100%) qaytadi → `{ok, reason?}` |
-| `Building.js` | `updateProduction(world)` | Qurilish (narx ÷ 20 s) va navbat; tayyor birlik → `createUnit`. **Paydo bo'lish joyi:** binoning xarita markaziga qaragan tomonidagi qo'shni plitkadan `grid.nearestPassable` — o'sha plitka markazi. **Rally:** `rallyX/rallyY` bo'lsa, `createUnit` dan keyin `unit.order = {type:'move', x: rallyX, y: rallyY}` yozadi |
-| `Economy.js` | `updateEconomy(world)` | Har soniya boshida (`tick % 10 === 0`): qurib bo'lingan shtab +4, har quduq +2 (o'yindan chiqqan davlatga yo'q). Quduq egallash §3.2: doirada faqat bitta davlatning piyodasi va boshqa davlat birligi yo'q bo'lsa `captureProgress` o'sadi, aks holda 0 |
+| `Building.js` | `cancelUnit(world, owner, buildingId, index)` | CANCEL: `index` o'rnidagi (yo'q bo'lsa — oxirgi) birlik, pul `CANCEL_REFUND_RATIO` (100%) qaytadi → `{ok, reason?}` |
+| `Building.js` | `updateProduction(world)` | Qurilish (narx ÷ 20 s, faqat quruvchi yonida, × `powerRate`), ta'mir, sotish va navbat (× `powerRate`); ta'minot markazi qurilganda bepul yig'uvchi; tayyor birlik → `createUnit`. **Paydo bo'lish joyi:** binoning xarita markaziga qaragan tomonidagi qo'shni plitkadan `grid.nearestPassable` — o'sha plitka markazi. **Rally:** `rallyX/rallyY` bo'lsa, `createUnit` dan keyin `unit.order = {type:'move', x: rallyX, y: rallyY}` yozadi |
+| `Economy.js` | `updateEconomy(world)` | `updatePower` → `updateCollectors` → quduqlar. Shtab daromadi `HQ_INCOME_PER_SEC = 0` (Generals: pul ta'minotdan); quduq to'lovi §3.2 (o'yindan chiqqan davlatga yo'q). Quduq egallash §3.2: doirada faqat bitta davlatning piyodasi va boshqa davlat birligi yo'q bo'lsa `captureProgress` o'sadi, aks holda 0 |
 | `Abilities.js` | `useAbility(world, owner, x, y)` | ABILITY → `{ok, reason?}`, `abilityUsed`. `airStrike` — `delaySeconds` dan keyin radius ichidagi **dushman** birlik va binolariga zarar (zirh formulasi bilan); `freeze` — dushman birliklariga `effects.slow`; `camouflage` — nuqtaga eng yaqin `units` ta o'z birligiga `effects.hidden`; `mobilize` — shtab yonida bepul piyoda (60 chegarasigacha), `order = move (x,y)`; `fortify` — hamma o'z binolari `repair`% ta'mir va `effects.armor`. Qayta tiklanish `abilityCooldownSeconds` |
 | `Abilities.js` | `updateAbilities(world)` | Faol ta'sirlar, `abilityCooldown` kamayishi |
 
@@ -402,16 +434,19 @@ Standart `AIController` uslubi (qoida emas, zona AI'si o'zinikini tanlaydi): `co
 ```js
 {
   tick, countryId,
-  me,         // {id, money, alive, score, wells, armyValue, killValue, abilityCooldown} yoki null
+  me,         // {id, money, alive, score, wells, armyValue, killValue, abilityCooldown, power} yoki null
   config,     // o'z davlatining config.js
   countries,  // {id: me bilan bir xil shakl} — hamma davlatlar (tuman yo'q)
   entities,   // barcha entity'larning NUSXASI (path = null)
   wells,      // quduqlar nusxasi
+  supplies,   // ta'minot omborlari nusxasi (§3.3) — xarita obyekti, tumanda ham ko'rinadi
   grid,       // Grid (faqat o'qish: passable, worldToTile, ...)
   baseOrigin, // {tx, ty} — o'z bazasining chap-yuqori plitkasi
   fog,        // o'z tuman massivi (Uint8Array, §5.3) yoki null (tuman o'chiq). Faqat o'qish
 }
 ```
+
+Entity nusxasida `task` va `selling` ham bor.
 
 Tuman: `entities` da dushmanning faqat hozir ko'rinadigan birlik va binolari bor (§5.3). AI dushmanni topish uchun razvedka qiladi.
 
@@ -604,6 +639,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
 | yadro-balans (o'qituvchi, 2026-12-16) | §8.3 egasi — yadro; validator qoidalari ro'yxati, darvozalar algoritmi; kuch formulasiga splash/minRange; qobiliyat tiklanishi formulasi; `BALANCE` ga yangi raqamlar | `validateCountry` stub edi — validate hech narsani tekshirmasdi |
+| q2-iqtisod (o'qituvchi, 2026-12-16) | §3 `supplies`, `power`, quduq to'lovi; §3.3 ombor; §4 yangi turlar, `task`, `carry`, `selling`; §6 `SELL`, `REPAIR`, `BUILD.builderId`, `CANCEL.index`, 8 yangi REJECT, `notInTerritory` olib tashlandi, navbat 9; §7 `buildingSold`, `powerChanged`; §8.2 `placementProblem`, `unlockProblem`, `sellBuilding`, `repairBuilding`, energiya, `Workers.js`; `isInTerritory` va `BUILD_RADIUS` olib tashlandi; §8.5 `supplies`, `me.power` | Qonun 07, Q2 — Generals iqtisodi (qonun 01, 03) |
 | korinish-oynash (o'qituvchi, 2026-12-16) | §10: BuildingRenderer, BuildMenu, HUD, Minimap, StatsPanel egasi — yadro; BuildMenu va BuildingRenderer xatti-harakati yozildi; ResultScene ma'lumotiga `difficulty` qo'shildi | Odam o'ynashi uchun ko'rinish kerak edi; qonun 1.1 — umumiy qism markazda |
 | yadro-birliklar (o'qituvchi, 2026-12-16) | §8.1 egasi — yadro (kod — Sardorniki, o'zgarishsiz); `getUnitStats` endi modifierlarni qo'llaydi | Sardorning tayyor ishi PR'siz qolgan edi; AI qo'shini yurishi va jang qilishi uchun |
 | yadro-iqtisod (o'qituvchi, 2026-12-16) | §8.2 egasi — yadro; har funksiya tekshiruv tartibi aniq yozildi; yangi `isInTerritory`; §8.4 `AIController` 4-parametr `base`, egasi — yadro; `constants.js`: `DEFAULT_AI` | Qonun 1.1: umumiy qoidalar markazda yoziladi, o'quvchilar kutmaydi |

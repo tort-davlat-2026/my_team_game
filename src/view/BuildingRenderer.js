@@ -1,6 +1,8 @@
-// BuildingRenderer.js — binolarni chizish: har tur shakli, qurilish jarayoni, jon chizig'i, tuman (yadro ko'rinishi).
+// BuildingRenderer.js — binolar va ta'minot omborlari: har tur shakli, qurilish jarayoni, jon chizig'i, sotish,
+// energiya kamomadi, tuman (yadro ko'rinishi).
 // Faqat CHIZADI: sim.world ni o'qiydi (CONTRACTS §10). Davlat zona.drawBuilding bersa — uning rasmi (§9.4).
-import { TILE_SIZE } from '../sim/core/constants.js';
+import { TILE_SIZE, SUPPLY } from '../sim/core/constants.js';
+import { hasPower } from '../sim/economy/Building.js';
 import { isVisibleTo } from '../sim/core/Vision.js';
 import { COUNTRIES, colorToNumber, drawWithZona } from '../countries/index.js';
 
@@ -26,6 +28,13 @@ const STYLE = Object.freeze({
   TOWER_BARREL: 0.45, // minora stvoli uzunligi (bino o'lchamiga nisbatan)
   TOWER_BARREL_W: 4,
   CULL_MARGIN: TILE_SIZE * 4,
+  SELLING: 0xf97316, // sotilayotgan bino hoshiyasi
+  UNPOWERED_ALPHA: 0.55, // energiyasiz minora xira
+  BOLT: 0xfde047, // stansiya chaqmoq belgisi
+  CRATE: 0xb45309, // ombor qutisi
+  CRATE_DARK: 0x78350f,
+  CRATE_EMPTY: 0x57534e, // bo'sh katta ombor
+  CRATE_PX: 9, // bitta quti tomoni
 });
 
 export class BuildingRenderer {
@@ -43,6 +52,7 @@ export class BuildingRenderer {
     const world = this.ctx.world;
     const view = this.scene.cameras.main.worldView;
     g.clear();
+    this.drawSupplies(g, world.supplies ?? []);
     for (const e of world.entities.values()) {
       if (e.kind !== 'building' || e.hp <= 0) continue;
       const x = e.tx * TILE_SIZE;
@@ -58,10 +68,40 @@ export class BuildingRenderer {
     }
   }
 
+  /** Ta'minot omborlari: qutilar uyumi; quti kamaygan sari kamroq quti chiziladi, bo'sh katta ombor — kulrang. */
+  drawSupplies(g, supplies) {
+    const q = STYLE.CRATE_PX;
+    for (const s of supplies) {
+      const x = s.tx * TILE_SIZE;
+      const y = s.ty * TILE_SIZE;
+      const w = s.w * TILE_SIZE;
+      const h = s.h * TILE_SIZE;
+      g.fillStyle(STYLE.CRATE_DARK, 0.5);
+      g.fillRect(x + 2, y + 2, w - 4, h - 4);
+      if (s.boxes <= 0) {
+        g.fillStyle(STYLE.CRATE_EMPTY, 1);
+        g.fillRect(x + w / 4, y + h / 4, w / 2, h / 2);
+        continue;
+      }
+      const cols = Math.floor((w - 4) / (q + 1));
+      const rows = Math.floor((h - 4) / (q + 1));
+      const shown = Math.ceil((cols * rows * s.boxes) / SUPPLY.BOXES[s.kind]);
+      for (let i = 0; i < shown; i++) {
+        const cx = x + 3 + (i % cols) * (q + 1);
+        const cy = y + 3 + Math.floor(i / cols) * (q + 1);
+        g.fillStyle(STYLE.CRATE, 1);
+        g.fillRect(cx, cy, q, q);
+        g.lineStyle(1, STYLE.CRATE_DARK, 1);
+        g.strokeRect(cx, cy, q, q);
+      }
+    }
+  }
+
   drawBuilding(g, e, x, y, w, h) {
     const cfg = COUNTRIES[e.owner]?.config ?? this.ctx.world.countries[e.owner]?.config;
     const colors = { primary: colorToNumber(cfg.colors.primary), secondary: colorToNumber(cfg.colors.secondary) };
-    const alpha = e.completed ? 1 : STYLE.UNFINISHED_ALPHA;
+    let alpha = e.completed ? 1 : STYLE.UNFINISHED_ALPHA;
+    if (e.type === 'tower' && !hasPower(this.ctx.world.countries[e.owner])) alpha = STYLE.UNPOWERED_ALPHA;
 
     // Davlatning o'z rasmi (zona.js): (0,0) — bino markazi
     g.save();
@@ -73,6 +113,11 @@ export class BuildingRenderer {
     if (e.effects?.armor) {
       g.lineStyle(STYLE.OUTLINE_PX, STYLE.ARMOR_GLOW, 1);
       g.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    }
+    if (e.selling) {
+      g.lineStyle(STYLE.OUTLINE_PX, STYLE.SELLING, 1);
+      g.strokeRect(x + 2, y + 2, w - 4, h - 4);
+      g.lineBetween(x + 2, y + 2, x + w - 2, y + h - 2);
     }
     if (!e.completed) this.drawProgress(g, e, x, y, w, h);
     else if (e.hp < e.maxHp && e.type !== 'wall') this.drawHp(g, e, x, y, w);
@@ -132,6 +177,24 @@ export class BuildingRenderer {
         const len = Math.max(w, h) * STYLE.TOWER_BARREL;
         g.lineStyle(STYLE.TOWER_BARREL_W, STYLE.OUTLINE, alpha);
         g.lineBetween(cx, cy, cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
+        break;
+      }
+      case 'powerPlant': {
+        // Energiya stansiyasi: ikki sovutish minorasi va chaqmoq
+        const r = Math.min(w, h) / 5;
+        g.fillCircle(cx, y + h / 4 + 2, r);
+        g.fillCircle(cx, y + (3 * h) / 4 - 2, r);
+        g.fillStyle(STYLE.BOLT, alpha);
+        g.fillTriangle(cx - 3, cy - 6, cx + 4, cy - 1, cx - 1, cy);
+        g.fillTriangle(cx + 3, cy + 6, cx - 4, cy + 1, cx + 1, cy);
+        break;
+      }
+      case 'supplyCenter': {
+        // Ta'minot markazi: ombor tomi va qutilar tushiriladigan maydoncha
+        g.fillRect(x + inset, y + inset, w - 2 * inset, h / 2 - inset);
+        g.fillStyle(STYLE.CRATE, alpha);
+        g.fillRect(x + inset, cy + 2, STYLE.CRATE_PX, STYLE.CRATE_PX);
+        g.fillRect(x + inset + STYLE.CRATE_PX + 2, cy + 2, STYLE.CRATE_PX, STYLE.CRATE_PX);
         break;
       }
       default:

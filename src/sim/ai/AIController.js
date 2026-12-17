@@ -1,14 +1,15 @@
-// AIController.js — umumiy (standart) AI raqib (yadro; qonun 06-ai-taktika, Q1; kontrakt §8.4).
+// AIController.js — umumiy (standart) AI raqib (yadro; qonun 06-ai-taktika, Q1–Q2; kontrakt §8.4).
+// Q2: bino quruvchi bilan, zinapoya (requires) va energiya hisobga olinadi, pul yig'uvchilar tashiydi.
 // Davlat zona.js da o'z createAI sini bermasa — shu ishlaydi. Faqat view ni o'qiydi va buyruq qaytaradi,
 // odam bilan bir xil buyruqlar. AI ALDAMAYDI: qiyinlik pul, jon, zarar yoki tezlik qo'shmaydi — faqat nishon usuli.
 import {
   AI, AI_DIFFICULTIES, DEFAULT_AI, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS,
-  PRODUCTION_QUEUE_MAX, UNIT_CAP, COUNTRY_IDS,
+  PRODUCTION_QUEUE_MAX, UNIT_CAP, COUNTRY_IDS, WORKER_TYPES, SUPPLY_CENTER_GAP,
 } from '../core/constants.js';
 import { Rng } from '../core/Rng.js';
 import { COMMANDS } from '../core/Commands.js';
 import { distanceTo } from '../core/geometry.js';
-import { isInTerritory } from '../economy/Building.js';
+import { placementProblem, unlockProblem } from '../economy/Building.js';
 import { getUnitStats } from '../units/unitTypes.js';
 
 /** Soniya → tik. */
@@ -95,50 +96,86 @@ export class AIController {
     const ownUnits = [];
     const ownBuildings = [];
     const enemies = [];
+    const builders = [];
+    const collectors = [];
     for (const e of view.entities) {
-      if (e.owner === me) (e.kind === 'unit' ? ownUnits : ownBuildings).push(e);
-      else if (e.hp > 0) enemies.push(e);
+      if (e.owner === me) {
+        if (e.kind === 'building') ownBuildings.push(e);
+        else if (e.type === 'builder') builders.push(e);
+        else if (e.type === 'collector') collectors.push(e);
+        else ownUnits.push(e); // jangchilar (qo'shin)
+      } else if (e.hp > 0) enemies.push(e);
     }
     const hq = ownBuildings.find((b) => b.type === 'hq') ?? null;
     const enemyFighters = enemies.filter((e) => e.kind === 'unit' && e.damage > 0);
     // Xavf: o'z binolarimizdan SAFE_RADIUS ichidagi ko'rinib turgan dushman jangchilari
     const threats = enemyFighters.filter((e) => ownBuildings.some((b) => tilesToRect(e.x, e.y, b) <= AI.SAFE_RADIUS));
-    return { ownUnits, ownBuildings, enemies, enemyFighters, threats, hq, money: view.me.money };
+    return { ownUnits, ownBuildings, builders, collectors, enemies, enemyFighters, threats, hq, money: view.me.money };
   }
 
   // -------------------------------------------------------------------------
   // 06, 1–2-band: baza shabloni va qurish sikli
   // -------------------------------------------------------------------------
 
-  /** base.js → xarita koordinatasidagi qurish ro'yxati; kazarma/zavod yo'q bo'lsa — avtomatik joy bilan qo'shiladi. */
+  /**
+   * base.js → xarita koordinatasidagi qurish ro'yxati. Ochilish (qonun 01, 13-band; 03, 1-band): energiya stansiyasi →
+   * ta'minot markazi (ombor yonida). Keyin base.js tartibi; har binodan oldin uning talabi (requires) va energiyasi
+   * yetmasa yangi stansiya avtomatik qo'shiladi. Kazarma/zavod shablonda bo'lmasa — oxirida avtomatik joyga.
+   * Avtomatik joy (auto) — shu turdagi nechanchi bino ekani (nth) bilan.
+   */
   plan(view) {
     if (this.buildPlan) return this.buildPlan;
     const grid = view.grid;
     const me = this.countryId;
     const out = [];
+    const power = { produced: 0, used: 0 };
+    const nth = (type) => out.filter((s) => s.type === type).length + 1;
+    const push = (slot) => {
+      const s = BUILDING_STATS[slot.type];
+      // Talablar oldinroq bo'lsin
+      for (const req of s.requires ?? []) if (!out.some((x) => x.type === req)) push({ type: req, auto: true });
+      // Energiya yetmasa — oldin stansiya
+      if (s.power < 0 && power.used - s.power > power.produced) push({ type: 'powerPlant', auto: true });
+      if (s.power > 0) power.produced += s.power;
+      else power.used -= s.power;
+      out.push({ ...slot, w: s.w, h: s.h, ...(slot.auto ? { nth: nth(slot.type) } : {}) });
+    };
     const at = (type, lx, ly) => {
       const s = BUILDING_STATS[type];
-      if (!s) return;
-      out.push({ type, ...grid.localToMap(me, lx, ly, s.w, s.h), w: s.w, h: s.h });
+      if (s) push({ type, ...grid.localToMap(me, lx, ly, s.w, s.h) });
     };
+    push({ type: 'powerPlant', auto: true });
+    push({ type: 'supplyCenter', auto: true });
     for (const b of this.base?.buildings ?? []) if (b.type !== 'hq') at(b.type, b.tx, b.ty);
-    // Qonun 06, 9-band (Q1): kazarma → minora → zavod. Shablonda yo'g'i — avtomatik joyga
-    for (const type of ['barracks', 'factory']) {
-      if (!out.some((s) => s.type === type)) out.push({ type, auto: true, w: BUILDING_STATS[type].w, h: BUILDING_STATS[type].h });
-    }
+    for (const type of ['barracks', 'factory']) if (!out.some((s) => s.type === type)) push({ type, auto: true });
     for (const [lx, ly] of this.base?.walls ?? []) at('wall', lx, ly);
     this.buildPlan = out;
     return out;
+  }
+
+  /** Joy qoidaga mosmi (quruvchi va puldan tashqari) — Yadro bilan bir xil funksiya. */
+  canPlace(view, type, tx, ty) {
+    return placementProblem({ grid: view.grid, fog: view.fog, supplies: view.supplies ?? [] }, type, tx, ty) === null;
   }
 
   /** Ro'yxatdagi birinchi qurilmagan va xavfsiz joydagi bino: pul yetsa quriladi, yetmasa — bu safar hech narsa. */
   buildPass(view, ctx, cmds) {
     const tick = view.tick;
     this.reserve = 0;
+    // Vazifasiz quruvchilar. Avval chala qolgan (quruvchisi o'lgan) binolarni tugatamiz (qonun 01, 5-band)
+    const idle = ctx.builders.filter((u) => !u.task);
+    for (const b of ctx.ownBuildings) {
+      if (b.completed || idle.length === 0) continue;
+      if (ctx.builders.some((u) => u.task?.buildingId === b.id)) continue;
+      cmds.push({ type: COMMANDS.REPAIR, buildingId: b.id, builderId: idle.shift().id });
+    }
+    if (idle.length === 0) return;
+    const builder = idle[0];
     for (const slot of this.plan(view)) {
       let place = slot;
       if (slot.auto) {
-        if (ctx.ownBuildings.some((b) => b.type === slot.type)) continue;
+        if (ctx.ownBuildings.filter((b) => b.type === slot.type).length >= slot.nth) continue;
+        if (unlockProblem(view.entities, this.countryId, slot.type)) continue; // talab hali qurilyapti
         place = this.findSpot(view, ctx, slot.type);
         if (!place) continue;
       } else {
@@ -154,8 +191,8 @@ export class AIController {
           if (!this.slotGoneAt.has(key)) this.slotGoneAt.set(key, tick);
           if (tick - this.slotGoneAt.get(key) < ticks(AI.REBUILD_DELAY_SECONDS)) continue;
         }
-        if (!view.grid.isAreaFree(slot.tx, slot.ty, slot.w, slot.h)) continue;
-        if (!isInTerritory(view.entities, this.countryId, slot)) continue;
+        if (!this.canPlace(view, slot.type, slot.tx, slot.ty)) continue;
+        if (unlockProblem(view.entities, this.countryId, slot.type)) continue;
       }
       if (!this.isSafe(ctx, place)) continue;
       const cost = BUILDING_STATS[slot.type].cost;
@@ -163,10 +200,123 @@ export class AIController {
         this.reserve = cost;
         return;
       }
-      cmds.push({ type: COMMANDS.BUILD, buildingType: slot.type, tx: place.tx, ty: place.ty });
+      cmds.push({ type: COMMANDS.BUILD, buildingType: slot.type, tx: place.tx, ty: place.ty, builderId: builder.id });
       ctx.money -= cost;
       return;
     }
+    if (ctx.money > AI.MONEY_FLOAT && this.buildExtra(view, ctx, cmds, builder)) return;
+    this.expand(view, ctx, cmds, builder);
+  }
+
+  /**
+   * Pul MONEY_FLOAT dan ko'p, ro'yxat tugagan (yoki joylari xavfli) — qo'shimcha ishlab chiqaruvchi bino xavfsiz joyga
+   * (qonun 06, 10-band: pul to'plab o'tirmaslik). Kami bor turdan: kazarma yoki zavod.
+   */
+  buildExtra(view, ctx, cmds, builder) {
+    const count = (type) => ctx.ownBuildings.filter((b) => b.type === type).length;
+    const types = ['barracks', 'factory'].filter((t) => !unlockProblem(view.entities, this.countryId, t))
+      .sort((a, b) => count(a) - count(b));
+    // Energiya yetmay qolsa — avval stansiya (qonun 01, 13-band)
+    const { produced, used } = view.me.power ?? { produced: 0, used: 0 };
+    const need = Math.max(0, ...types.map((t) => -BUILDING_STATS[t].power));
+    if (used + need > produced) types.unshift('powerPlant');
+    for (const type of types) {
+      const place = this.findSpot(view, ctx, type, true);
+      if (!place) continue;
+      cmds.push({ type: COMMANDS.BUILD, buildingType: type, tx: place.tx, ty: place.ty, builderId: builder.id });
+      ctx.money -= BUILDING_STATS[type].cost;
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Kengayish (qonun 06, 3-band; 01, 7-band): qutisi bor eng yaqin ombor hamma markazlardan EXPAND_SUPPLY_TILES dan
+   * uzoq bo'lsa (uy ombori tugagan) — o'sha ombor yoniga yangi ta'minot markazi.
+   */
+  expand(view, ctx, cmds, builder) {
+    const centers = ctx.ownBuildings.filter((b) => b.type === 'supplyCenter');
+    if (centers.length === 0 || centers.some((b) => !b.completed)) return;
+    const supply = this.nearestSupply(view, ctx.hq.x, ctx.hq.y);
+    if (!supply) return;
+    const near = centers.some((b) => tilesToRect(b.x, b.y, supply) <= DEFAULT_AI.EXPAND_SUPPLY_TILES);
+    if (near || this.tooRisky(view, supply)) return;
+    // Yangi markaz energiya yeydi: yetmasa — avval stansiya (qonun 01, 13-band)
+    const { produced, used } = view.me.power ?? { produced: 0, used: 0 };
+    if (used - BUILDING_STATS.supplyCenter.power > produced) {
+      this.buildExtraPower(view, ctx, cmds, builder);
+      return;
+    }
+    const cost = BUILDING_STATS.supplyCenter.cost;
+    if (ctx.money < cost) {
+      this.reserve = cost;
+      return;
+    }
+    const place = this.spotNearSupply(view, supply);
+    if (!place) return;
+    cmds.push({ type: COMMANDS.BUILD, buildingType: 'supplyCenter', tx: place.tx, ty: place.ty, builderId: builder.id });
+    ctx.money -= cost;
+  }
+
+  /** Qo'shimcha energiya stansiyasi xavfsiz joyga (pul yetmasa — zaxira). */
+  buildExtraPower(view, ctx, cmds, builder) {
+    const cost = BUILDING_STATS.powerPlant.cost;
+    if (ctx.money < cost) {
+      this.reserve = cost;
+      return;
+    }
+    const place = this.findSpot(view, ctx, 'powerPlant', true);
+    if (!place) return;
+    cmds.push({ type: COMMANDS.BUILD, buildingType: 'powerPlant', tx: place.tx, ty: place.ty, builderId: builder.id });
+    ctx.money -= cost;
+  }
+
+  /** Qutisi bor, (x, y) ga eng yaqin ombor. */
+  nearestSupply(view, x, y) {
+    let best = null;
+    let bestD = Infinity;
+    for (const s of view.supplies ?? []) {
+      if (s.boxes <= 0) continue;
+      const d = tilesToRect(x, y, s);
+      if (d < bestD) {
+        best = s;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  /** Ombor dushman bazasiga o'z bazamizdan yaqinroqmi (kengayish formulasi, qonun 06, 3-band). */
+  tooRisky(view, supply) {
+    const cx = (supply.tx + supply.w / 2) * TILE_SIZE;
+    const cy = (supply.ty + supply.h / 2) * TILE_SIZE;
+    const o = view.grid.baseOrigin(this.countryId);
+    const dOwn = tilesBetween(cx, cy, (o.tx + BASE_SIZE / 2) * TILE_SIZE, (o.ty + BASE_SIZE / 2) * TILE_SIZE);
+    let dEnemy = Infinity;
+    for (const c of this.enemyBaseCenters(view)) dEnemy = Math.min(dEnemy, tilesBetween(cx, cy, c.x, c.y));
+    return AI.EXPAND_OWN_WEIGHT * dOwn * dOwn > AI.EXPAND_ENEMY_WEIGHT * dEnemy * dEnemy;
+  }
+
+  /** Ombor atrofida halqalab: SUPPLY_CENTER_GAP dan uzoq, qoidaga mos, atrofida bo'sh joyli birinchi joy. */
+  spotNearSupply(view, supply) {
+    const grid = view.grid;
+    const { w, h } = BUILDING_STATS.supplyCenter;
+    const m = DEFAULT_AI.PLACE_MARGIN;
+    const cx = supply.tx + Math.floor(supply.w / 2) - Math.floor(w / 2);
+    const cy = supply.ty + Math.floor(supply.h / 2) - Math.floor(h / 2);
+    for (let r = SUPPLY_CENTER_GAP; r <= BASE_SIZE; r++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const tx = cx + dx;
+          const ty = cy + dy;
+          if (!grid.inBounds(tx - m, ty - m) || !grid.inBounds(tx + w - 1 + m, ty + h - 1 + m)) continue;
+          if (!grid.isAreaFree(tx - m, ty - m, w + 2 * m, h + 2 * m)) continue;
+          if (this.canPlace(view, 'supplyCenter', tx, ty)) return { tx, ty, w, h };
+        }
+      }
+    }
+    return null;
   }
 
   /** Joy xavfsizmi: SAFE_RADIUS ichida ko'rinib turgan dushman jangchisi yo'q. */
@@ -175,7 +325,12 @@ export class AIController {
   }
 
   /** Shtab atrofida halqalab: o'z zonasi ichida, atrofida PLACE_MARGIN bo'sh joy bilan, hududdagi birinchi joy. */
-  findSpot(view, ctx, type) {
+  findSpot(view, ctx, type, safeOnly = false) {
+    // Ta'minot markazi — uy omboriga (shtabga eng yaqin qutili ombor) yaqin
+    if (type === 'supplyCenter') {
+      const supply = this.nearestSupply(view, ctx.hq.x, ctx.hq.y);
+      return supply ? this.spotNearSupply(view, supply) : null;
+    }
     const grid = view.grid;
     const { w, h } = BUILDING_STATS[type];
     const m = DEFAULT_AI.PLACE_MARGIN;
@@ -193,7 +348,8 @@ export class AIController {
           if (!grid.isAreaFree(tx - m, ty - m, w + 2 * m, h + 2 * m)) continue;
           const area = { tx, ty, w, h };
           if (planned.some((s) => overlaps(s, { tx: tx - m, ty: ty - m, w: w + 2 * m, h: h + 2 * m }))) continue;
-          if (isInTerritory(view.entities, this.countryId, area)) return area;
+          if (safeOnly && !this.isSafe(ctx, area)) continue;
+          if (this.canPlace(view, type, tx, ty)) return area;
         }
       }
     }
@@ -214,7 +370,8 @@ export class AIController {
 
   /** Bino chiqaradigan turlar: avval personality.preferredUnits tartibida, keyin qolganlari. */
   producible(view, b) {
-    const list = [...(BUILDING_STATS[b.type]?.produces ?? [])];
+    // Ishchilar (quruvchi, yig'uvchi) qo'shin aylanmasiga kirmaydi — ular produceWorkers da
+    const list = (BUILDING_STATS[b.type]?.produces ?? []).filter((t) => !WORKER_TYPES.includes(t));
     if (view.config?.special?.producedAt === b.type) list.push('special');
     const pref = this.personality.preferredUnits ?? [];
     return [...pref.filter((t) => list.includes(t)), ...list.filter((t) => !pref.includes(t))];
@@ -226,15 +383,42 @@ export class AIController {
     return types[(this.typeCursor.get(b.id) ?? 0) % types.length];
   }
 
+  /** Ishchilar: DEFAULT_AI.BUILDERS quruvchi (shtabda), har markazga COLLECTORS_PER_CENTER yig'uvchi. Qo'shindan oldin. */
+  produceWorkers(view, ctx, cmds) {
+    const queuedOf = (type) => ctx.ownBuildings.reduce((n, b) => n + (b.queue ?? []).filter((q) => q === type).length, 0);
+    const order = (building, type) => {
+      const cost = this.unitCost(view, type);
+      if (ctx.money < cost) {
+        this.reserve = Math.max(this.reserve, cost);
+        return false;
+      }
+      cmds.push({ type: COMMANDS.PRODUCE, buildingId: building.id, unitType: type });
+      ctx.money -= cost;
+      return true;
+    };
+    if (ctx.builders.length + queuedOf('builder') < DEFAULT_AI.BUILDERS && ctx.hq.completed && !ctx.hq.selling) {
+      if (!order(ctx.hq, 'builder')) return;
+    }
+    const centers = ctx.ownBuildings.filter((b) => b.type === 'supplyCenter' && b.completed && !b.selling);
+    const want = centers.length * DEFAULT_AI.COLLECTORS_PER_CENTER;
+    let have = ctx.collectors.length + queuedOf('collector');
+    for (const c of centers.sort((a, b) => a.queue.length - b.queue.length || a.id - b.id)) {
+      if (have >= want) break;
+      if (!order(c, 'collector')) return;
+      have += 1;
+    }
+  }
+
   produce(view, ctx, cmds) {
-    let units = ctx.ownUnits.length;
+    this.produceWorkers(view, ctx, cmds);
+    let units = ctx.ownUnits.length + ctx.builders.length + ctx.collectors.length;
     for (const b of ctx.ownBuildings) units += b.queue?.length ?? 0;
     // Pul MONEY_FLOAT dan oshsa — navbat to'liq to'ldiriladi (qonun 06, 10-band)
     const target = ctx.money > AI.MONEY_FLOAT ? PRODUCTION_QUEUE_MAX : DEFAULT_AI.QUEUE_TARGET;
     // Navbati bo'shroq bino birinchi. Navbatdagi birlikka pul yetmasa — bu safar hech kim sotib olmaydi:
     // aks holda arzon piyoda tank uchun pul to'planishiga hech qachon yo'l qo'ymaydi (aralash qo'shin, 06, 10-band).
     const producers = ctx.ownBuildings
-      .filter((b) => b.completed && this.producible(view, b).length > 0)
+      .filter((b) => b.completed && !b.selling && this.producible(view, b).length > 0)
       .sort((a, b) => a.queue.length - b.queue.length
         || this.unitCost(view, this.nextType(view, b)) - this.unitCost(view, this.nextType(view, a)) || a.id - b.id);
     for (const b of producers) {

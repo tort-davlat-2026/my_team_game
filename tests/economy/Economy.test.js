@@ -1,28 +1,40 @@
-// Daromad va quduq egallash (qonun 01, 10–11-band; kontrakt §3.2, §8.2).
+// Daromad va quduq egallash (qonun 01, 10–11-band, Q2; kontrakt §3.2, §8.2).
 import { describe, it, expect } from 'vitest';
 import { EVENTS } from '../../src/sim/core/Events.js';
 import { createUnit } from '../../src/sim/units/Unit.js';
 import { updateEconomy } from '../../src/sim/economy/Economy.js';
 import {
-  HQ_INCOME_PER_SEC, WELL_INCOME_PER_SEC, WELL_CAPTURE_SECONDS, WELL_CAPTURE_RADIUS, TILE_SIZE, TICKS_PER_SECOND,
+  HQ_INCOME_PER_SEC, WELL_CAPTURE_SECONDS, WELL_CAPTURE_RADIUS, TILE_SIZE, TICKS_PER_SECOND,
+  WELL_CAPTURE_BONUS, WELL_PAYOUT, WELL_PAYOUT_SECONDS,
 } from '../../src/sim/core/constants.js';
 import { makeSim, collect, run } from './helpers.js';
 
 const wellCenter = (w) => ({ x: (w.tx + 0.5) * TILE_SIZE, y: (w.ty + 0.5) * TILE_SIZE });
 
 describe('Daromad', () => {
-  it('har soniyada: shtab +4, har egallangan quduq +2', () => {
+  it("shtab pul bermaydi; quduq har 12 s da +50 (qonun 01, 10–11-band)", () => {
+    expect(HQ_INCOME_PER_SEC).toBe(0);
     const sim = makeSim();
     const w = sim.world;
-    const wells = w.wells.filter((x) => x.owner === 'usa').length;
+    const wells = w.wells.filter((x) => x.owner === 'usa').length; // uy qudug'i
     const m0 = w.countries.usa.money;
-    sim.step(); // tik 0 — soniya boshi, to'lov
-    const perSec = HQ_INCOME_PER_SEC + wells * WELL_INCOME_PER_SEC;
-    expect(w.countries.usa.money).toBe(m0 + perSec);
-    run(sim, TICKS_PER_SECOND - 1); // shu soniyaning qolgan tiklari — to'lov yo'q
-    expect(w.countries.usa.money).toBe(m0 + perSec);
-    sim.step();
-    expect(w.countries.usa.money).toBe(m0 + 2 * perSec);
+    const period = WELL_PAYOUT_SECONDS * 10;
+    run(sim, period); // tik 0..period−1 — to'lov yo'q
+    expect(w.countries.usa.money).toBe(m0);
+    sim.step(); // tik = period — to'lov
+    expect(w.countries.usa.money).toBe(m0 + wells * WELL_PAYOUT);
+  });
+
+  it('quduq egallanganda bir martalik +250', () => {
+    const sim = makeSim();
+    const w = sim.world;
+    const well = w.wells.find((x) => !x.owner);
+    const c = wellCenter(well);
+    createUnit(w, 'usa', 'infantry', c.x, c.y);
+    const m0 = w.countries.usa.money;
+    run(sim, WELL_CAPTURE_SECONDS * 10 + 1);
+    expect(well.owner).toBe('usa');
+    expect(w.countries.usa.money).toBe(m0 + WELL_CAPTURE_BONUS);
   });
 
   it("o'yindan chiqqan davlat pul olmaydi", () => {

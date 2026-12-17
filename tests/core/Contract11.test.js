@@ -53,7 +53,8 @@ describe('spawnStressArmy (?test=stress)', () => {
     const n = spawnStressArmy(sim.world);
     expect(n).toBe(STRESS_TEST.UNITS_PER_COUNTRY * COUNTRY_IDS.length);
     for (const id of COUNTRY_IDS) {
-      const units = sim.world.unitsOf(id);
+      // Boshlang'ich quruvchi (qonun 01, 1-band) sinov qo'shiniga kirmaydi
+      const units = sim.world.unitsOf(id).filter((u) => u.type !== 'builder');
       expect(units).toHaveLength(STRESS_TEST.UNITS_PER_COUNTRY);
       for (const u of units) {
         const { tx, ty } = sim.world.grid.worldToTile(u.x, u.y);

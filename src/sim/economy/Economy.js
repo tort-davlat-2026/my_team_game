@@ -1,11 +1,14 @@
-// Economy.js — daromad va quduqlarni egallash (yadro; qonun 01-iqtisod, 10–11-band, Q1 qiymatlari).
-// Q1: shtab +4/s, egallangan quduq +2/s (CONTRACTS §3.2, §8.2). Q2 da shtab daromadi 0 bo'ladi va
-// quduq bir martalik + har 12 s to'lov beradi (qonun 01, 10–11-band) — o'shanda shu fayl o'zgaradi.
+// Economy.js — energiya, yig'uvchilar, daromad va quduqlarni egallash (yadro; qonun 01-iqtisod, Q2).
+// Pul: yig'uvchi ombordan tashiydi (01, 7–9-band); quduq egallanganda bir martalik WELL_CAPTURE_BONUS va har
+// WELL_PAYOUT_SECONDS da WELL_PAYOUT (01, 10-band); shtab pul bermaydi — HQ_INCOME_PER_SEC = 0 (01, 11-band).
 import { EVENTS } from '../core/Events.js';
 import {
-  TILE_SIZE, TICKS_PER_SECOND, HQ_INCOME_PER_SEC, WELL_INCOME_PER_SEC, WELL_CAPTURE_RADIUS, WELL_CAPTURE_SECONDS,
+  TILE_SIZE, TICKS_PER_SECOND, HQ_INCOME_PER_SEC, WELL_CAPTURE_RADIUS, WELL_CAPTURE_SECONDS,
+  WELL_CAPTURE_BONUS, WELL_PAYOUT, WELL_PAYOUT_SECONDS,
 } from '../core/constants.js';
 import { secondsToTicks } from '../core/World.js';
+import { updatePower } from './Building.js';
+import { updateCollectors } from './Workers.js';
 
 /**
  * Har tik: shtab va quduqlardan daromad, quduq egallash jarayoni
@@ -13,13 +16,25 @@ import { secondsToTicks } from '../core/World.js';
  * country.wells sonini Yadro o'zi hisoblaydi — bu yerda faqat well.owner o'zgartiriladi.
  */
 export function updateEconomy(world) {
+  updatePower(world);
+  updateCollectors(world);
   updateWellCapture(world);
-  // Pul har soniyada bir marta butun son bilan qo'shiladi (kasr to'planib qolmasin)
-  if (world.tick % TICKS_PER_SECOND === 0) payIncome(world);
+  // Shtab puli (Q2 dan 0) har soniyada, quduq to'lovi har WELL_PAYOUT_SECONDS da (butun son, kasr to'planmaydi)
+  if (world.tick % TICKS_PER_SECOND === 0) payHqIncome(world);
+  if (world.tick > 0 && world.tick % secondsToTicks(WELL_PAYOUT_SECONDS) === 0) payWells(world);
 }
 
-/** Har soniya: shtabi (qurib bo'lingan) bor davlatga HQ_INCOME_PER_SEC, har egallangan quduq uchun WELL_INCOME_PER_SEC. */
-function payIncome(world) {
+/** Har egallangan quduq egasiga WELL_PAYOUT. */
+function payWells(world) {
+  for (const w of world.wells) {
+    const c = w.owner ? world.countries[w.owner] : null;
+    if (c && c.alive) c.money += WELL_PAYOUT;
+  }
+}
+
+/** Har soniya: shtabi (qurib bo'lingan) bor davlatga HQ_INCOME_PER_SEC (Q2 dan 0 — qonun 01, 11-band). */
+function payHqIncome(world) {
+  if (HQ_INCOME_PER_SEC === 0) return;
   const hasHq = new Set();
   for (const e of world.entities.values()) {
     if (e.kind === 'building' && e.type === 'hq' && e.completed && e.hp > 0) hasHq.add(e.owner);
@@ -27,10 +42,6 @@ function payIncome(world) {
   for (const [id, c] of Object.entries(world.countries)) {
     if (!c.alive) continue;
     if (hasHq.has(id)) c.money += HQ_INCOME_PER_SEC;
-  }
-  for (const w of world.wells) {
-    const c = w.owner ? world.countries[w.owner] : null;
-    if (c && c.alive) c.money += WELL_INCOME_PER_SEC;
   }
 }
 
@@ -69,6 +80,9 @@ function updateWellCapture(world) {
       w.owner = candidate;
       w.captureOwner = null;
       w.captureProgress = 0;
+      // Bir martalik pul (qonun 01, 10-band)
+      const c = world.countries[candidate];
+      if (c && c.alive) c.money += WELL_CAPTURE_BONUS;
       world.emit(EVENTS.WELL_CAPTURED, { wellId: w.id, owner: candidate, prevOwner });
     }
   }

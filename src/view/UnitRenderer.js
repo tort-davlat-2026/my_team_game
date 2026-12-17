@@ -32,6 +32,9 @@ const STYLE = Object.freeze({
   SMOKE_ALPHA: 0.6,
   CULL_MARGIN: TILE_SIZE * 2, // kamera chetidan tashqarida ham shuncha joygacha chiziladi
   MIN_MOVE_FOR_HULL: 0.05, // tank korpusi burilishi uchun eng kam siljish (px/tik)
+  WORKER_BODY: Object.freeze({ w: 22, h: 16 }), // quruvchi va yig'uvchi korpusi
+  CRANE_LEN: 12, // quruvchi krani
+  BOX: 5, // yig'uvchi kuzovidagi quti tomoni
 });
 
 /** Ranglar (davlat ranglaridan tashqari). */
@@ -44,6 +47,8 @@ const PALETTE = Object.freeze({
   HP_LOW: 0xef4444,
   SELECT: 0xf8fafc,
   FLASH: 0xfde047,
+  WORKER_STRIPE: 0xfbbf24, // ishchi texnikasi sariq belgisi
+  CRATE: 0xb45309, // quti
   BULLET: 0xfef08a,
   SHELL: 0x292524,
   ROCKET: 0xf97316,
@@ -118,6 +123,7 @@ export class UnitRenderer {
       else if (this.drawZonaUnit(g, x, y, e, colors)) { /* davlat o'z rasmini chizdi (zona.js) */ }
       else if (e.type === 'infantry') this.drawInfantry(g, x, y, e.angle, colors);
       else if (e.type === 'tank') this.drawTank(g, x, y, this.hull.get(e.id) ?? e.angle, e.angle, colors);
+      else if (e.type === 'builder' || e.type === 'collector') this.drawWorker(g, x, y, e, colors);
       else this.drawArtillery(g, x, y, e.angle, colors);
       if (e.lastShotTick !== null && e.lastShotTick !== undefined && world.tick - e.lastShotTick < STYLE.FLASH_TICKS) this.drawFlash(g, x, y, e, r);
       if (e.hp < e.maxHp) this.drawHpBar(g, x, y, r, e.hp / e.maxHp);
@@ -134,9 +140,9 @@ export class UnitRenderer {
     this.drawSmokes(g, deltaMs, visible);
   }
 
-  /** Tank korpusi harakat yo'nalishiga buriladi (turganda o'zgarmaydi). */
+  /** Tank va ishchi texnika korpusi harakat yo'nalishiga buriladi (turganda o'zgarmaydi). */
   trackHull(e) {
-    if (e.type !== 'tank') return;
+    if (e.type !== 'tank' && e.type !== 'builder' && e.type !== 'collector') return;
     const dx = e.x - e.prevX;
     const dy = e.y - e.prevY;
     if (Math.hypot(dx, dy) > STYLE.MIN_MOVE_FOR_HULL) this.hull.set(e.id, Math.atan2(dy, dx));
@@ -186,6 +192,32 @@ export class UnitRenderer {
       g.fillCircle(0, 0, STYLE.TANK_TURRET_R);
       g.fillStyle(c.primary, 1);
       g.fillCircle(0, 0, STYLE.TANK_TURRET_R - STYLE.OUTLINE_PX);
+    });
+  }
+
+  /** Ishchi texnika: quruvchi — kran, yig'uvchi — kuzov (yuk bo'lsa qutilar). Harakat yo'nalishiga qaragan. */
+  drawWorker(g, x, y, e, c) {
+    const { w, h } = STYLE.WORKER_BODY;
+    this.withTransform(g, x, y, this.hull.get(e.id) ?? 0, () => {
+      g.fillStyle(PALETTE.TRACK, 1);
+      for (const sx of [-w / 3, w / 3]) {
+        g.fillCircle(sx, -h / 2, STYLE.TANK_TRACK_H);
+        g.fillCircle(sx, h / 2, STYLE.TANK_TRACK_H);
+      }
+      g.fillStyle(c.secondary, 1);
+      g.fillRect(-w / 2, -h / 2, w, h);
+      g.fillStyle(c.primary, 1);
+      g.fillRect(w / 6, -h / 2 + STYLE.OUTLINE_PX, w / 3 - STYLE.OUTLINE_PX, h - 2 * STYLE.OUTLINE_PX); // kabina
+      g.fillStyle(PALETTE.WORKER_STRIPE, 1);
+      g.fillRect(-w / 2, -STYLE.OUTLINE_PX / 2, w / 6, STYLE.OUTLINE_PX);
+      if (e.type === 'builder') {
+        g.lineStyle(STYLE.OUTLINE_PX, PALETTE.WORKER_STRIPE, 1);
+        g.lineBetween(-w / 3, 0, -w / 3 - STYLE.CRANE_LEN / 2, -STYLE.CRANE_LEN);
+      } else {
+        g.fillStyle(PALETTE.CRATE, 1);
+        const n = Math.min(e.carry ?? 0, 4);
+        for (let i = 0; i < n; i++) g.fillRect(-w / 2 + 2 + (i % 2) * (STYLE.BOX + 1), -h / 2 + 2 + Math.floor(i / 2) * (STYLE.BOX + 1), STYLE.BOX, STYLE.BOX);
+      }
     });
   }
 

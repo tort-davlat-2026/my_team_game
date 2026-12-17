@@ -14,7 +14,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
   Boshlang'ich pul standart 10 000 (Zero Hour lobbida 5 000 / 10 000 / 20 000 / 50 000 tanlanadi). [T]
 - **Bizda:** shtab + 1 quruvchi; pul `START_MONEY`. Shtab joyi `base.js` dan, qolganini o'yinchi (yoki AI) quradi.
 - **Boshlang'ich qiymat:** pul 1090 (300 + 790). Quruvchi Q2 da qo'shiladi; unga qadar BUILD quruvchisiz ishlaydi.
-- **Holat:** 🟡 shtab bilan boshlanish ✅ (CONTRACTS §5.4); boshlang'ich quruvchi ⏳ Q2.
+- **Holat:** ✅ shtab + 1 quruvchi (CONTRACTS §5.4, `loadBase`).
 
 ### 2-band. Quruvchi birlik
 - **Generals'da:** binoni **quruvchi birlik** quradi (navbatli "qurilish menyusi" emas). Quruvchi shtabda
@@ -23,7 +23,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
 - **Bizda:** bitta quruvchi turi — `builder`, texnika (`vehicle`), **shtabda** chiqariladi, qurolsiz, tajriba olmaydi
   (02, 5-band), ta'minot yig'maydi. Hamma davlatda bir xil (balans modifierlari unga tegmaydi).
 - **Boshlang'ich qiymat:** narx 250, jon 250, tezlik 1.4 plitka/s, tayyorlanish 10 s (Generals ÷ 4; jon va tezlik — bizning tanlov).
-- **Holat:** ⏳ Q2 (yadro).
+- **Holat:** ✅ Q2 (`UNIT_STATS.builder`, `BUILD.builderId`, `Workers.js`).
 
 ### 3-band. Bino qayerga qo'yiladi
 - **Generals'da:** **qurilish radiusi yo'q.** Quruvchi binoni xaritaning istalgan joyiga qo'yadi, agar: joy
@@ -35,7 +35,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
   ombor chetidan kamida `SUPPLY_CENTER_GAP` plitka uzoqda. Burish yo'q (2D, binolar to'rtburchak).
 - **Farq:** burish yo'q — top-down 2D'da shart emas.
 - **Boshlang'ich qiymat:** `SUPPLY_CENTER_GAP` = 3 plitka.
-- **Holat:** hozir `BUILD_RADIUS` (10 plitka) amal qiladi ✅; radiussiz qoida ⏳ Q2 (quruvchi bilan birga).
+- **Holat:** ✅ Q2: radius yo'q; `notExplored`, `noPath`, `nearSupply` (`placementProblem`).
   Rad sabablari kontraktga: `notExplored`, `noPath`.
 
 ### 4-band. Narx qachon olinadi
@@ -54,13 +54,13 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
   (`BUILD_TIME_DIVISOR`), energiya yetmasa sekinlashadi (11-band).
 - **Farq:** Generals'da har binoning vaqti alohida yozilgan; bizda formula (davlatlar narxni o'zgartirmaydi, adolatli).
 - **Boshlang'ich qiymat:** `BUILDER_REACH` = 2 plitka.
-- **Holat:** 🟡 `buildProgress` bor (kontrakt §4.3); quruvchiga bog'lash ⏳ Q2.
+- **Holat:** ✅ Q2: bino faqat quruvchi yonida o'sadi; quruvchi ketsa to'xtaydi, REPAIR bilan istalgan quruvchi davom ettiradi.
 
 ### 6-band. Qurilishni bekor qilish
 - **Generals'da:** tugallanmagan binoni bekor qilsa pul **100%** qaytadi (ma'lumot faylida 50% yozilgan, lekin kod
   uni o'qimaydi — amalda 100%). [T]
 - **Bizda:** qurilayotgan bino uchun SELL/CANCEL → 100% qaytadi, bino o'chadi.
-- **Holat:** ⏳ Q2 (yadro).
+- **Holat:** ✅ Q2 (SELL chala binoda — darhol 100%).
 
 ### 7-band. Ta'minot ombori (asosiy pul manbai)
 - **Generals'da:** pul xaritadagi omborlarda "quti" ko'rinishida turadi, **1 quti = 75**. Katta ombor 400 quti
@@ -70,7 +70,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
   o'tib bo'lmaydi). Bir vaqtda bitta yig'uvchi yuklaydi, qolganlari navbat kutadi. `boxes = 0` — tugagan (uyum
   yo'qoladi, katta ombor qoladi).
 - **Boshlang'ich qiymat:** quti 20; katta ombor 400 quti (8 000), uyum 150 (3 000), kichik uyum 50 (1 000).
-- **Holat:** ⏳ Q2 (xarita — 05-xarita 3-band; yadro).
+- **Holat:** ✅ Q2: `world.supplies`, joyini hozircha `MapGen` beradi (keyin `xarita.js` ga ko'chirish mumkin).
 
 ### 8-band. Yig'uvchi
 - **Generals'da:** yig'uvchi omborga boradi, qutilarni **bittadan** (har biriga vaqt) yuklaydi, eng yaqin o'z
@@ -83,13 +83,13 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
   Markaz qurilganda 1 ta bepul yig'uvchi.
 - **Boshlang'ich qiymat:** narx 150, jon 300, tezlik 1.3; `COLLECTOR_BOXES` 4 (80 pul), `BOX_LOAD_SECONDS` 0.5,
   `UNLOAD_SECONDS` 2 (yuk hajmi Generals'dagi o'rta fraksiyadek; vaqtlar — bizning tanlov, turnirda sozlanadi).
-- **Holat:** ⏳ Q2.
+- **Holat:** ✅ Q2 (`UNIT_STATS.collector`, `updateCollectors`; yaratish vaqti 8 s — o'qituvchi tasdiqlagan, 2026-12-16).
 
 ### 9-band. Ta'minot markazi
 - **Generals'da:** yig'uvchilar pul tushiradigan bino; 1 energiya yeydi; narxi zavodga yaqin (1 500–2 000). [T]
 - **Bizda:** `supplyCenter` binosi, yig'uvchi chiqaradi, 1 energiya yeydi, ombordan `SUPPLY_CENTER_GAP` uzoqda.
 - **Boshlang'ich qiymat:** narx 400, jon 1000, o'lcham 3×3.
-- **Holat:** ⏳ Q2.
+- **Holat:** ✅ Q2 (`BUILDING_STATS.supplyCenter`, qurilganda bepul yig'uvchi).
 
 ### 10-band. Neft qudug'i (egallanadigan daromad)
 - **Generals'da:** neytral quduq binosi. Uni piyoda **egallaydi**: bu bir martalik o'yinchi yaxshilashi (kazarmada,
@@ -99,12 +99,12 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
 - **Farq (Q1 da):** hozir egallash — o'z piyodang 2 plitka ichida 8 s turadi, yaqinda dushman yo'q
   (CONTRACTS §3.2). Generals usuli (yaxshilash + 25 s "egallash" harakati) — Q3.
 - **Boshlang'ich qiymat:** bir martalik 250; har 12 s +50 (≈ 4,2/s). Hozirgi qiymat: +2/s, bir martalik yo'q.
-- **Holat:** 🟡 egallash ✅; bir martalik pul va 12 s'lik to'lov ⏳ Q2; egallash yaxshilashi ⏳ Q3.
+- **Holat:** ✅ egallash, bir martalik +250 va 12 s'lik +50 (Q2); egallash yaxshilashi ⏳ Q3.
 
 ### 11-band. Shtab pul bermaydi
 - **Generals'da:** shtab daromad bermaydi. Pul faqat ombor, quduq va ikkilamchi daromaddan (12-band). [T]
 - **Bizda:** Q2 dan boshlab `HQ_INCOME_PER_SEC` = 0. Q1 da (yig'uvchi yo'q paytda) shtab +4/s beradi.
-- **Holat:** 🟡 hozir +4/s (vaqtinchalik); ⏳ Q2 da 0.
+- **Holat:** ✅ Q2: `HQ_INCOME_PER_SEC = 0`.
 
 ### 12-band. Ikkilamchi (cheksiz) daromad
 - **Generals'da:** har fraksiyada xaritaga bog'liq bo'lmagan "tomchi" daromad bor: masalan bino har 2 daqiqada
@@ -131,7 +131,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
 - **Boshlang'ich qiymat:** stansiya narx 200, jon 750, o'lcham 2×3, +5 energiya; "kuchaytirish" yaxshilashi
   (stansiya ustida, 125, 30 s) +5. Iste'mol: shtab 0, kazarma 0, ta'minot markazi 1, zavod 1, minora 3,
   texnologiya markazi 2, daromad binosi 2, strategik qurol 10, devor 0.
-- **Holat:** ⏳ Q2. HUD'da energiya chizig'i — 04-interfeys, 3-band.
+- **Holat:** ✅ Q2 (`country.power`, `powerRate`, minora kamomadda o'chadi, HUD'da energiya qatori).
 
 ### 14-band. Birlik ishlab chiqarish
 - **Generals'da:** har bino **bir vaqtda bittadan** chiqaradi; navbat **9** tagacha; narx navbatga qo'yilganda
@@ -141,7 +141,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
 - **Bizda:** xuddi shunday; birlik chiqish joyi va rally — kontrakt §8.2. Energiya kamomadi sekinlashtiradi (13-band).
 - **Farq:** hozir navbat 5 va CANCEL oxirgisini bekor qiladi.
 - **Boshlang'ich qiymat:** `PRODUCTION_QUEUE_MAX` 9.
-- **Holat:** ✅ navbat, oldindan to'lov, 100% qaytarish, rally; ⏳ Q2: navbat 9, CANCEL istalgan o'rindan (`index`).
+- **Holat:** ✅ navbat 9, oldindan to'lov, 100% qaytarish, CANCEL `index`, rally.
 
 ### 15-band. Binoni sotish
 - **Generals'da:** istalgan o'z binosini sotish mumkin: **50%** narx, ~6 s "sotish" animatsiyasi tugaganda
@@ -149,7 +149,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
 - **Bizda:** `SELL {buildingId}` — `SELL_SECONDS` dan keyin 50% pul (`SELL_REFUND_RATIO`), bino yo'qoladi
   (hodisa `buildingSold`). Qurilayotgan bino — 100% (6-band).
 - **Boshlang'ich qiymat:** `SELL_REFUND_RATIO` 0,5; `SELL_SECONDS` 6.
-- **Holat:** ⏳ Q2.
+- **Holat:** ✅ Q2 (`SELL`, `buildingSold`). AI sotishi ⏳.
 
 ### 16-band. Ta'mir va davolash
 - **Generals'da:** hech narsa o'zi tuzalmaydi (istisno: saralangan/qahramon birliklar, 02, 5-band; bitta
@@ -158,7 +158,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
 - **Bizda:** REPAIR buyrug'i: quruvchi binoni 2%/s bepul ta'mirlaydi. Texnika zavod yoniga (`REPAIR_REACH`)
   kelsa, piyoda kazarma yoniga kelsa — soniyasiga 2% tuzaladi (bino ichiga kirish yo'q — 2D soddalashtirish).
 - **Boshlang'ich qiymat:** `REPAIR_RATE` 0,02/s; `REPAIR_REACH` 2 plitka.
-- **Holat:** ⏳ Q2 (quruvchi ta'miri), ⏳ Q3 (zavod/kazarma ta'miri).
+- **Holat:** ✅ Q2 (quruvchi ta'miri, 2%/s, bepul), ⏳ Q3 (zavod/kazarma ta'miri).
 
 ### 17-band. Birlik chegarasi
 - **Generals'da:** **umumiy birlik chegarasi yo'q.** Faqat ba'zi turlarga: qahramon 1 ta, ba'zi binolar 1 ta,

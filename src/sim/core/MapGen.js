@@ -5,7 +5,7 @@
 // yonida uy qudug'i (Generals'dagidek).
 // O'lcham va miqdorlar o'qituvchining src/xarita/xarita.js rejasidan (constants.js orqali).
 import { Rng } from './Rng.js';
-import { MAP_TILES, BASE_SIZE, ZONE_OFFSET, TERRAIN, MAPGEN, COUNTRY_IDS, CORNERS } from './constants.js';
+import { MAP_TILES, BASE_SIZE, ZONE_OFFSET, TERRAIN, MAPGEN, COUNTRY_IDS, CORNERS, SUPPLY } from './constants.js';
 
 const HALF = MAP_TILES / 2; // bitta chorak o'lchami (standart 48)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -187,6 +187,16 @@ function buildQuarter(rng, withNature) {
     }
   }
 
+  // 6.5) Ta'minot omborlari (qonun 05, 3-band): uy ombori (tepalik ichida), kengayish ombori, markaz tomonda uyum.
+  // Ombor maydoni va atrofidagi 1 plitka o'tga aylantiriladi (o'rmon, suv, xaroba olinadi).
+  const supplies = [];
+  for (const s of supplySpots()) {
+    if (s.tx < 1 || s.ty < 1 || s.tx + s.size + 1 > HALF || s.ty + s.size + 1 > HALF) continue; // kichik xaritada sig'madi
+    for (let y = s.ty - 1; y <= s.ty + s.size; y++) for (let x = s.tx - 1; x <= s.tx + s.size; x++) t[idx(x, y)] = TERRAIN.GRASS;
+    supplies.push(s);
+  }
+  const nearSupply = (x, y) => supplies.some((s) => Math.hypot(s.tx + s.size / 2 - x, s.ty + s.size / 2 - y) < MAPGEN.SUPPLY_WELL_GAP);
+
   // 7) Quduqlar (atrofida suv bo'lmasin). Uy qudug'i birinchi — tepalik ichida, zona yonida
   const wells = [];
   if (MAPGEN.HOME_WELL) {
@@ -212,6 +222,7 @@ function buildQuarter(rng, withNature) {
       if (t[idx(x, y)] !== TERRAIN.GRASS && t[idx(x, y)] !== TERRAIN.FOREST) continue;
       if (lakeDistance(x, y) - MAPGEN.LAKE_RADIUS < MAPGEN.WELL_MIN_DIST_FROM_LAKE) continue;
       if (waterNear(x, y)) continue;
+      if (nearSupply(x, y)) continue;
       if (wells.some((o) => !o.home && Math.hypot(o.tx - x, o.ty - y) < MAPGEN.WELL_MIN_DIST_BETWEEN)) continue;
       wells.push({ tx: x, ty: y });
       placed = true;
@@ -227,7 +238,17 @@ function buildQuarter(rng, withNature) {
       }
     }
   }
-  return { terrain: t, wells };
+  return { terrain: t, wells, supplies };
+}
+
+/** Chorakdagi ombor joylari (chap-yuqori burchak, plitka): uy, kengayish, markaz uyumi. */
+function supplySpots() {
+  const big = SUPPLY.SIZE.big;
+  return [
+    { kind: 'big', size: big, tx: ZONE_MIN + MAPGEN.HOME_SUPPLY_ALONG, ty: ZONE_MAX + MAPGEN.HOME_SUPPLY_OUT, home: true },
+    { kind: 'big', size: big, tx: ZONE_MAX + MAPGEN.EXPANSION_SUPPLY_OUT, ty: ZONE_MAX + MAPGEN.EXPANSION_SUPPLY_OUT },
+    { kind: 'small', size: SUPPLY.SIZE.small, tx: ZONE_MAX + MAPGEN.CENTER_PILE_OUT, ty: ZONE_MAX + MAPGEN.CENTER_PILE_OUT },
+  ];
 }
 
 /** Chorakni 4 tomonga aks ettirib, to'liq xarita yasaydi. */
@@ -256,7 +277,24 @@ function mirror(seed, quarter) {
       });
     }
   }
-  return { seed, terrain, wells };
+  // Omborlar: aks ettirilganda to'rtburchak burchagi ham suriladi (o'lcham − 1). home — shu davlatniki yonidagi
+  const supplies = [];
+  for (const country of COUNTRY_IDS) {
+    const c = CORNERS[country];
+    for (const s of quarter.supplies ?? []) {
+      supplies.push({
+        id: supplies.length,
+        kind: s.kind,
+        tx: c.flipX ? last - s.tx - (s.size - 1) : s.tx,
+        ty: c.flipY ? last - s.ty - (s.size - 1) : s.ty,
+        w: s.size,
+        h: s.size,
+        boxes: SUPPLY.BOXES[s.kind],
+        home: s.home ? country : null,
+      });
+    }
+  }
+  return { seed, terrain, wells, supplies };
 }
 
 /** Har bazadan har quduqqa va boshqa bazalarga yo'l bormi (BFS, relyef bo'yicha). */
