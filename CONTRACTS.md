@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.5** · 2026-12-17 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.6** · 2026-12-17 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -624,7 +624,11 @@ Interpolyatsiya: `x = prevX + (x − prevX) × alpha`.
 **Dizayn kutubxonasi:** `GameScene.preload()` `preloadMedia(scene)` bilan atlaslar, effekt lentalari va ovozlarni yuklaydi
 (`public/media/`). Yuklanmasa — o'yin eski rasmlar bilan ishlaydi. Qoidalar va katalog: skill `.claude/skills/oyin-dizayni`.
 
-**Sinov rejimi:** `?test=stress` — o'yin boshida har davlatga 60 birlik (`spawnStressArmy`, `src/sim/core/debug.js`), hammasi markazga ATTACK_MOVE; o'ng-yuqorida FPS va birliklar soni. Unumdorlikni (240 birlik, ≥ 30 FPS) shu bilan tekshiring.
+**Interfeys mavzusi:** `src/view/ui/military.js` (yadro) — `MIL` ranglar/shriftlar, `MIL_TEXT`, `stencil`, `plate`, `headerStrip`,
+`hazard`, `buttonPlate(g, x, y, w, h, state, accent)`, `gauge`, `MilButton` (`setSelected`), `tacticalBackdrop`, `radarSweep`.
+Har UI modul (HUD, BuildMenu, Minimap, StatsPanel, MenuScene, ResultScene) shu bilan chiziladi (skill 17-bo'lim).
+
+**Sinov rejimi:** `?test=stress` — o'yin boshida har davlatga 60 birlik (`spawnStressArmy`, `src/sim/core/debug.js`), hammasi markazga ATTACK_MOVE; chap-pastda FPS va birliklar soni. Unumdorlikni (240 birlik, ≥ 30 FPS) shu bilan tekshiring.
 
 GameScene ochiq API: `scene.speed`, `scene.paused`, `setSpeed(1|2|5|10)`, `changeSpeed(±1)`, `togglePause()`, `setPaused(bool)`, `scene.seed`.
 **Klaviatura — kim qaysi tugmani band qiladi (boshqa modul tegmaydi):**
@@ -691,6 +695,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 | generals-zona (o'qituvchi, 2026-12-15) | §5.2 `startWith`, `plateau`, `cliffDistance`, `cliffThickness`, `ramps`, `rampWidth`, `homeWell`, `ruins`, `zoneBorders`; §5.4 yangi: tepalik va kirish yo'llari, uy qudug'i (`well.home`), xarobalar, faqat shtab bilan boshlanish (`START_MONEY` 1090); `TERRAIN.CLIFF`, `TERRAIN.RUIN`; §5.3 o'z hududi boshidan ma'lum, o'z qudug'i ko'radi (`FOG.WELL_SIGHT`); §9.2 base.js dan faqat shtab; §10 `RelyefRenderer` | O'qituvchi: zona haqiqiy Generals'dagidek bo'lsin |
 | tuman (o'qituvchi, 2026-12-15) | Xarita 128×128; §5.2 `zoneOffset` (zona joyi), mayda ko'llar, yakka daraxtlar, bulutlar, `fogOfWar`; §5.3 tuman (`Vision.js`, `world.vision`, `isVisibleTo`), §2.1 8-bosqichda `updateVision`, §8.5 `view.fog` va dushman faqat ko'rinsa, ATTACK tumandagiga — `badTarget`; §10 `CloudRenderer`, `FogRenderer` | O'qituvchi: Generals'dagidek — davlatlar bir-birining zonasini ko'rmasin |
 | zona (o'qituvchi, 2026-12-15) | §5.2 xarita rejasi `src/xarita/xarita.js` (o'qituvchi): kattalik, zona, ko'l, o'rmon, quduqlar; `MAP_CONFIG`, `mapConfig.js`, `npm run xarita`. §9 davlat papkasi — erkin zona, §9.4 `zona.js` (o'z AI, bino/birlik/bezak rasmlari), `createAI`, `drawWithZona`. §9.2 baza: bino soni erkin, `START_BUILDINGS_BUDGET` 790; `BARRACKS_COUNT`, `TOWER_COUNT`, `MAX_WALLS` olib tashlandi. ESLint sim qoidalari `src/countries` va `src/xarita` ga ham | O'qituvchi: har kim o'z zonasida mustaqil ishlasin, xaritani o'qituvchi boshqaradi |
+| 1.6 | §10: interfeys mavzusi `src/view/ui/military.js`; FPS yozuvi chap-pastda | O'qituvchi qarori (2026-12-17): butun UI harbiy uslubda |
 | 1.5 | `TERRAIN.BRIDGE`, `grid.navalView()/layerFor(unit)`, `unit.naval`; `port` bino va `ship` birlik; `notShore`; `riverWidth`, `bridges` (§5.2); kema port yonidagi suvda paydo bo'ladi; `plateau: false` | O'qituvchi qarori (2026-12-17): qoya halqasi yo'q, katta daryolar, port va kemalar |
 | 1.4 | Xarita 256×256 (§5.2 `mapTiles` 64..256), `baseWalls` / `BASE_WALLS`; o'ng tugma bilan sudrash — kamera, o'ng tugma buyrug'i qo'yib yuborilganda (§10) | O'qituvchi qarori (2026-12-17): katta xarita, devorsiz baza, sichqoncha bilan surish |
 | 1.3 | 3D ko'rinish (Three.js): §10 `ctx.camera.toWorld/toScreen`, 3D modullar, Z/C/R tugmalari; §12 `src/view/three/*`; 2D — zaxira | O'qituvchi qarori (2026-12-17) |

@@ -6,6 +6,7 @@ import { BUILDING_STATS, TILE_SIZE } from '../sim/core/constants.js';
 import { COMMANDS, REJECT } from '../sim/core/Commands.js';
 import { placementProblem, unlockProblem, producesOf } from '../sim/economy/Building.js';
 import { getUnitStats } from '../sim/units/unitTypes.js';
+import { MIL, MIL_TEXT, plate, headerStrip, buttonPlate, stencil } from './ui/military.js';
 
 export const BUILDING_NAMES = Object.freeze({
   hq: 'Shtab', powerPlant: 'Stansiya', barracks: 'Kazarma', supplyCenter: "Ta'minot", factory: 'Zavod', tower: 'Minora', wall: 'Devor', port: 'Port',
@@ -26,24 +27,20 @@ const TOOLS = Object.freeze([
   { mode: 'sell', label: 'Sotish', row: 1 },
 ]);
 
-/** Panel uslubi (ekran pikseli). */
+/** Panel uslubi (ekran pikseli; ranglar — ui/military.js). */
 const STYLE = Object.freeze({
   BTN_W: 96,
-  BTN_H: 40,
+  BTN_H: 42,
   GAP: 6,
+  HEAD_H: 22, // panel sarlavhasi tasmasi
+  LABEL_W: 26, // chapda qator nomi (tik yozuv)
   MARGIN_BOTTOM: 10,
-  PANEL_BG: 0x0b1220,
-  PANEL_ALPHA: 0.85,
-  BTN_BG: 0x1f2937,
-  BTN_ACTIVE: 0x2563eb,
-  BTN_TOOL: 0x374151,
-  BTN_DISABLED_ALPHA: 0.4,
-  BTN_BORDER: 0x374151,
-  GHOST_OK: 0x22c55e,
-  GHOST_BAD: 0xef4444,
+  GHOST_OK: MIL.GREEN,
+  GHOST_BAD: MIL.RED,
   GHOST_ALPHA: 0.35,
-  TARGET: 0xfacc15, // sotish/ta'mir uchun tanlanadigan bino
-  FONT: { fontFamily: 'sans-serif', fontSize: '12px', color: '#e5e7eb', align: 'center' },
+  TARGET: MIL.AMBER, // sotish/ta'mir uchun tanlanadigan bino
+  FONT: { ...MIL_TEXT.SMALL_BTN, fontSize: '12px', lineSpacing: 1 },
+  ROW_LABELS: ['BINO', 'ASKAR'],
 });
 
 export class BuildMenu {
@@ -56,6 +53,16 @@ export class BuildMenu {
 
     this.panel = scene.add.graphics();
     ctx.uiLayer.add(this.panel);
+    this.title = scene.add.text(0, 0, stencil('Qurilish va ishlab chiqarish'), { ...MIL_TEXT.HEAD, fontSize: '14px' }).setOrigin(0, 0.5);
+    ctx.uiLayer.add(this.title);
+    this.hint = scene.add.text(0, 0, '', { ...MIL_TEXT.LABEL, fontFamily: MIL.FONT_MONO, fontSize: '11px' }).setOrigin(1, 0.5);
+    ctx.uiLayer.add(this.hint);
+    this.rowLabels = STYLE.ROW_LABELS.map((label) => {
+      const t = scene.add.text(0, 0, label, { ...MIL_TEXT.LABEL, fontFamily: MIL.FONT_TEXT, fontSize: '10px', fontStyle: 'bold', color: MIL.TEXT_DIM })
+        .setOrigin(0.5).setAngle(-90);
+      ctx.uiLayer.add(t);
+      return t;
+    });
     this.ghost = scene.add.graphics();
     ctx.worldLayer.add(this.ghost);
     const addButton = (fields) => {
@@ -85,14 +92,14 @@ export class BuildMenu {
   /** Panel joyi (ekran pastida, o'rtada). */
   layout() {
     const cols = BUILD_ITEMS.length + 1;
-    const width = cols * STYLE.BTN_W + (cols + 1) * STYLE.GAP;
-    const height = 2 * STYLE.BTN_H + 3 * STYLE.GAP;
+    const width = STYLE.LABEL_W + cols * STYLE.BTN_W + (cols + 1) * STYLE.GAP;
+    const height = STYLE.HEAD_H + 2 * STYLE.BTN_H + 3 * STYLE.GAP;
     const left = Math.round((this.scene.scale.width - width) / 2);
     const top = this.scene.scale.height - height - STYLE.MARGIN_BOTTOM;
     this.rect = { x: left, y: top, w: width, h: height };
     for (const b of this.buttons) {
-      b.x = left + STYLE.GAP + b.col * (STYLE.BTN_W + STYLE.GAP);
-      b.y = top + STYLE.GAP + b.row * (STYLE.BTN_H + STYLE.GAP);
+      b.x = left + STYLE.LABEL_W + STYLE.GAP + b.col * (STYLE.BTN_W + STYLE.GAP);
+      b.y = top + STYLE.HEAD_H + STYLE.GAP + b.row * (STYLE.BTN_H + STYLE.GAP);
     }
   }
 
@@ -134,11 +141,28 @@ export class BuildMenu {
     g.clear();
     if (!me.alive) {
       for (const b of this.buttons) b.text.setVisible(false);
+      for (const t of [this.title, this.hint, ...this.rowLabels]) t.setVisible(false);
       this.ghost.clear();
       return;
     }
-    g.fillStyle(STYLE.PANEL_BG, STYLE.PANEL_ALPHA);
-    g.fillRect(this.rect.x, this.rect.y, this.rect.w, this.rect.h);
+    const r = this.rect;
+    plate(g, r.x, r.y, r.w, r.h, { texture: true, rivets: false });
+    headerStrip(g, r.x + 1, r.y + 1, r.w - 2, STYLE.HEAD_H - 2);
+    this.title.setVisible(true).setPosition(r.x + 16, r.y + STYLE.HEAD_H / 2);
+    const hint = this.mode?.kind === 'place' ? 'CHAP — QO\'YISH · ESC — BEKOR · SHIFT — YANA'
+      : this.mode ? 'BINONI TANLANG · ESC — BEKOR' : 'TUGMANI BOSING';
+    if (this.hint.text !== hint) this.hint.setText(hint);
+    this.hint.setVisible(true).setPosition(r.x + r.w - 10, r.y + STYLE.HEAD_H / 2);
+    // Chapdagi qator nomlari (tik), ostida ajratuvchi
+    this.rowLabels.forEach((t, i) => {
+      const ry = r.y + STYLE.HEAD_H + STYLE.GAP + i * (STYLE.BTN_H + STYLE.GAP);
+      g.fillStyle(MIL.STEEL_DARK, 0.85);
+      g.fillRect(r.x + 4, ry, STYLE.LABEL_W - 2, STYLE.BTN_H);
+      g.fillStyle(MIL.AMBER, 0.8);
+      g.fillRect(r.x + 4, ry, 2, STYLE.BTN_H);
+      t.setVisible(true).setPosition(r.x + 4 + STYLE.LABEL_W / 2, ry + STYLE.BTN_H / 2);
+    });
+    const pointer = this.scene.input.activePointer;
 
     const builder = this.hasBuilder();
     for (const b of this.buttons) {
@@ -160,13 +184,16 @@ export class BuildMenu {
         label = b.label;
         active = this.mode?.kind === b.mode;
       }
-      const bg = active ? STYLE.BTN_ACTIVE : b.kind === 'tool' ? STYLE.BTN_TOOL : STYLE.BTN_BG;
-      g.fillStyle(bg, b.enabled ? 1 : STYLE.BTN_DISABLED_ALPHA);
-      g.fillRect(b.x, b.y, b.w, b.h);
-      g.lineStyle(1, STYLE.BTN_BORDER, 1);
-      g.strokeRect(b.x, b.y, b.w, b.h);
+      const hover = b.enabled && pointer.x >= b.x && pointer.x < b.x + b.w && pointer.y >= b.y && pointer.y < b.y + b.h;
+      let state = b.kind === 'tool' ? 'tool' : 'normal';
+      if (hover) state = 'hover';
+      if (!b.enabled) state = 'disabled';
+      if (active) state = 'active';
+      // Asbob tugmalari (ta'mir, sotish) — pastda sariq chiziq; qolganlari oddiy plita
+      buttonPlate(g, b.x, b.y, b.w, b.h, state, b.kind === 'tool' ? MIL.AMBER : null);
       if (b.text.text !== label) b.text.setText(label);
-      b.text.setPosition(b.x + b.w / 2, b.y + b.h / 2).setAlpha(b.enabled ? 1 : STYLE.BTN_DISABLED_ALPHA).setVisible(true);
+      b.text.setPosition(b.x + b.w / 2, b.y + b.h / 2).setVisible(true)
+        .setColor(!b.enabled ? MIL.TEXT_DIM : active ? '#fff3cf' : MIL.TEXT).setAlpha(b.enabled ? 1 : 0.75);
     }
     this.drawGhost();
   }
@@ -295,6 +322,7 @@ export class BuildMenu {
     this.scene.input.off('pointerdown', this.onDown);
     this.scene.input.keyboard.off('keydown-ESC', this.onEsc);
     for (const b of this.buttons) b.text.destroy();
+    for (const t of [this.title, this.hint, ...this.rowLabels]) t.destroy();
     this.panel.destroy();
     this.ghost.destroy();
   }
