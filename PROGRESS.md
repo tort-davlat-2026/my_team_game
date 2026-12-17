@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-17 | Sardor | SO'ROV Issue #69: kutubxonaga `zamonaviy` tank va `raketa-tank` ko'rinishi — Rossiya `zona.skin` uchun | O'qituvchi (dizayn kutubxonasi) |
 | 2026-12-17 | Sardor | SO'ROV Issue #65: davlat tanlaydigan "Razvedka markazi" binosi (dushman bazalarini ko'rsatadi) — Rossiya uchun | O'qituvchi qarori (yadro: bino turlari, tuman) |
 | 2026-12-17 | Sardor | Rossiya texnikasi boshqalardan farqli (`zona.skin`, dizayn kutubxonasidan): kulrang-ko'k "qishki" kamuflyaj `c` + sovuq tint, qo'sh stvolli tank, maxsus birlik `ogir-raketa`, quruvchi `kuzov`, yig'uvchi `sisterna`, minora `platforma` — hech kim ishlatmagan variantlar. `checkSkin`, validate, lint o'tadi | — |
 | 2026-12-17 | Sardor | `main` (45 commit: 3D, 256 xarita, daryo/ko'prik, Generals iqtisodi) birlashtirildi. Rossiya AI'si vaqtincha o'chirildi (`createAI: null`) — eski iqtisodga yozilgan, yangi zinapoyada `notUnlocked`; chiqish testi shtabdan boshlanishga moslandi. 369 test (2 tasi parallelda vaqtdan oshadi, alohida o'tadi) | AI'ni yangi iqtisodga (quruvchi, energiya, `requires`) qayta yozish |

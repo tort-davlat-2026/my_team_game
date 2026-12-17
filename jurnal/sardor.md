@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-17 (5) · sardor/rossiya · Issue #69
+**Holat:** kutyapti (o'qituvchi javobi)
+**Qildim:** Sardor: "zamonaviyroq tank va uzoqdan otadigan raketa tankini ustozdan so'ra". Rasm va 3D model faqat o'qituvchi kutubxonasida (skill oyin-dizayni, 8/11-bo'lim), shuning uchun SO'ROV Issue #69: `zamonaviy` (tank) va `raketa-tank` (gusenitsali ko'p naychali raketa qurilmasi) ko'rinishlari. Haqiqiy texnika nomi yozilmadi.
+**Fayllar:** (kod yo'q)
+**Boshqalarga ta'siri:** o'qituvchi - Issue #69.
+**Keyingi qadam:** ko'rinishlar qo'shilsa — `zona.skin`: `tank: 'zamonaviy'`, `special: 'raketa-tank'`, `npx vitest run tests/view`.
+**Davom ettirish uchun:** https://github.com/tort-davlat-2026/my_team_game/issues/69
+**To'siq / savol:** o'qituvchi qarori.
+**O'rgandim:** (Claude yozdi) So'rovda "nima" va "nega" bilan birga "o'zimiz nima qilamiz"ni ham yozsak, ustoz qaror qilishi osonlashadi.
+
 ## 2026-12-17 (4) · sardor/rossiya · Issue #65
 **Holat:** kutyapti (o'qituvchi javobi)
 **Qildim:** Sardor: "Rossiyada boshqalarning bazasini ko'rsatadigan bino bo'lsin, faqat Rossiyada". Bino turlari va tuman yadroda (o'qituvchi), shuning uchun o'zimiz yozmadik — Sardor roziligi bilan SO'ROV Issue #65: `intelCenter` ("Razvedka markazi"), davlat `config.js` da tanlaydi, qimmat, kech ochiladi, 1 ta limit; dushman bazasini vaqti-vaqti bilan ochadi.
