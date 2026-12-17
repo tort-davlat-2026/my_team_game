@@ -136,6 +136,8 @@ export const WELL_COUNT = (MAPGEN.WELLS_PER_QUADRANT + (MAPGEN.HOME_WELL ? 1 : 0
 
 /** Boshlanish: 'shtab' — faqat shtab bilan (Generals'dagidek), 'baza' — base.js dagi tayyor baza bilan. */
 export const START_WITH = MAP_CONFIG.startWith;
+/** Bazalar base.js dagi devorlar bilan o'raladimi (xarita.js → baseWalls). false — baza ochiq. */
+export const BASE_WALLS = MAP_CONFIG.baseWalls;
 /** Boshlang'ich binolar byudjeti (BASE_RULES.START_BUILDINGS_BUDGET): 'shtab' rejimida pul bo'lib beriladi. */
 const START_BUILDINGS_BUDGET = 790;
 /** Boshlang'ich pul ('shtab' rejimida tayyor baza o'rniga uning byudjeti ham qo'shiladi). */
@@ -407,6 +409,7 @@ export const VIEW = Object.freeze({
   ZOOM_STEP: 0.1, // g'ildirak bir marta aylanganda
   PAN_SPEED: 900, // kamera tezligi, px/soniya (zoom 1 da)
   EDGE_SCROLL_MARGIN: 12, // ekran chetidan necha px ichida kamera suriladi
+  RIGHT_DRAG_MIN_PX: 6, // o'ng tugma shundan ko'p sudralsa — kamera suriladi (buyruq berilmaydi), qonun 04-2
   RESULT_DELAY_MS: 1500, // o'yin tugagach natija sahnasigacha kutish
 });
 

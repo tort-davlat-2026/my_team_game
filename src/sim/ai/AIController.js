@@ -5,6 +5,7 @@
 import {
   AI, AI_DIFFICULTIES, DEFAULT_AI, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS,
   PRODUCTION_QUEUE_MAX, UNIT_CAP, COUNTRY_IDS, WORKER_TYPES, SUPPLY_CENTER_GAP,
+  BASE_WALLS,
 } from '../core/constants.js';
 import { Rng } from '../core/Rng.js';
 import { COMMANDS } from '../core/Commands.js';
@@ -157,7 +158,8 @@ export class AIController {
     push({ type: 'supplyCenter', auto: true });
     for (const b of this.base?.buildings ?? []) if (b.type !== 'hq') at(b.type, b.tx, b.ty);
     for (const type of ['barracks', 'factory']) if (!out.some((s) => s.type === type)) push({ type, auto: true });
-    for (const [lx, ly] of this.base?.walls ?? []) at('wall', lx, ly);
+    // Devor rejasi faqat xarita ruxsat bersa (xarita.js → baseWalls); aks holda baza ochiq qoladi
+    if (BASE_WALLS) for (const [lx, ly] of this.base?.walls ?? []) at('wall', lx, ly);
     this.buildPlan = out;
     return out;
   }

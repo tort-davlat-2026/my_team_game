@@ -32,7 +32,9 @@ export const STYLE3D = Object.freeze({
   HAZE_COLOR: 0xa9bccb,
   HAZE_NEAR: 70,
   HAZE_FAR: 260,
-  OUTSIDE_GROUND: 0x39432b,
+  OUTSIDE_GROUND: 0x4a6332, // xarita tashqarisidagi yer — o't rangida (chegara ko'rinmasin)
+  OUTSIDE_FOREST_TILES: 14, // xarita atrofidagi o'rmon kengligi (plitka)
+  OUTSIDE_FOREST_DENSITY: 0.55, // chetdagi o'rmon zichligi (plitkada daraxt ehtimoli)
   // Relyef
   TEX_PX_PER_TILE: 16, // yer teksturasi zichligi
   WATER_LEVEL: -0.14,

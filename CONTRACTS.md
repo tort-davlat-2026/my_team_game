@@ -17,7 +17,7 @@ O'zgarish kerak bo'lsa: `SO'ROV: Savron - <nima kerak> - <nega>` deb GitHub Issu
 - Vaqt faqat tiklarda: soniyasiga **10 tik** (`TICKS_PER_SECOND`). Soniyani tikka: `secondsToTicks(s)` (`src/sim/core/World.js`).
 - Barcha raqamlar `src/sim/core/constants.js` da. Yangi raqam kerak bo'lsa — Savronga SO'ROV.
 - Davlat ID'lari faqat: `'usa'`, `'russia'`, `'britain'`, `'uzbekistan'` (`COUNTRY_IDS`).
-- Koordinatalar: entity `x, y` — **piksel** (birlik/bino markazi). Plitka `tx, ty` — butun son. 1 plitka = 32 px. Xarita hozir 128×128 plitka = 4096×4096 px — o'lchamni **o'qituvchi** `src/xarita/xarita.js` da belgilaydi (§5.2). Kodda 96/24 yozilmaydi: faqat `MAP_TILES`, `MAP_PX`, `BASE_SIZE`.
+- Koordinatalar: entity `x, y` — **piksel** (birlik/bino markazi). Plitka `tx, ty` — butun son. 1 plitka = 32 px. Xarita hozir 256×256 plitka = 8192×8192 px — o'lchamni **o'qituvchi** `src/xarita/xarita.js` da belgilaydi (§5.2). Kodda 96/24 yozilmaydi: faqat `MAP_TILES`, `MAP_PX`, `BASE_SIZE`.
 - Simulyatsiyani o'zgartirish faqat `sim.issueCommand(countryId, cmd)` orqali. Natijalar `sim.events.on(name, fn)` orqali.
 - `src/view/**` faqat chizadi va kiritishni o'qiydi. `sim.world` ni **faqat o'qiydi**, hech qachon o'zgartirmaydi.
 
@@ -213,7 +213,7 @@ Xaritani **faqat o'qituvchi** boshqaradi: kattalik, zona (baza) o'lchami, ko'l, 
 
 | Sozlama | Ma'nosi | Chegara |
 | --- | --- | --- |
-| `mapTiles` | Xarita tomoni (plitka) | 64..160, juft |
+| `mapTiles` | Xarita tomoni (plitka) | 64..256, juft |
 | `zoneSize` | Davlat zonasi tomoni (= `BASE_SIZE`) | 16..xarita yarmi − 16 |
 | `zoneOffset` | Zona burchakdan qancha ichkarida (= `ZONE_OFFSET`) | 0..yarmi − zona − 12 |
 | `zoneClearMargin` | Zona atrofida o'rmonsiz chiziq | 0..8 |
@@ -232,6 +232,7 @@ Xaritani **faqat o'qituvchi** boshqaradi: kattalik, zona (baza) o'lchami, ko'l, 
 | `homeWell` | Uy qudug'i: tepalik ichida, zona yonida, boshidan shu davlatniki (`well.home`) | true / false |
 | `ruins` | Markaz atrofida egasiz xaroba binolar (`TERRAIN.RUIN`, o'tib bo'lmaydi) | 0..12 |
 | `zoneBorders` | Zona atrofida rangli to'rtburchak chizilsinmi (`MapRenderer`) | true / false |
+| `baseWalls` | `base.js` dagi devorlar quriladimi (boshida ham, AI rejasida ham). `false` — baza ochiq (`BASE_WALLS`) | true / false |
 
 Xarita doim 4 tomonga simmetrik (adolat). O'quvchilar bu faylga tegmaydi; kod `MAP_TILES`/`BASE_SIZE`/`ZONE_OFFSET` qiymatiga tayanmasligi kerak (xarita o'zgarishi mumkin). Zona joyi faqat `grid.baseOrigin(id)` va `grid.localToMap(...)` dan olinadi — `0` yoki burchak qotirib yozilmaydi.
 Tekshirish: `npm run xarita [-- urug']` (`tools/xarita.js`) — xaritani terminalda chizadi, bazalar zonaga sig'ishini tekshiradi.
@@ -627,6 +628,7 @@ GameScene ochiq API: `scene.speed`, `scene.paused`, `setSpeed(1|2|5|10)`, `chang
 | --- | --- | --- |
 | W A S D, ekran chetlari, g'ildirak | CameraControl / Camera3D | Kamera, zoom 0.5–2 |
 | Z, C, o'rta tugma bilan sudrash, R / Home | Camera3D | Kamerani burish, standart holat (qonun 04-4) |
+| O'ng tugmani bosib sudrash | Camera3D, CameraControl | Xaritani surish; qisqa bosish (`VIEW.RIGHT_DRAG_MIN_PX` dan kam) — buyruq, Selection (qonun 04-2) |
 | Space, `,` `.` | GameScene | Pauza, tezlik −/+ |
 | F + chap, X, 1..9, Shift+1..9, Q | Selection | ATTACK_MOVE, STOP, guruhlar, qobiliyat |
 | Esc | BuildMenu | Bino joylashni bekor qilish |
@@ -684,6 +686,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 | generals-zona (o'qituvchi, 2026-12-15) | §5.2 `startWith`, `plateau`, `cliffDistance`, `cliffThickness`, `ramps`, `rampWidth`, `homeWell`, `ruins`, `zoneBorders`; §5.4 yangi: tepalik va kirish yo'llari, uy qudug'i (`well.home`), xarobalar, faqat shtab bilan boshlanish (`START_MONEY` 1090); `TERRAIN.CLIFF`, `TERRAIN.RUIN`; §5.3 o'z hududi boshidan ma'lum, o'z qudug'i ko'radi (`FOG.WELL_SIGHT`); §9.2 base.js dan faqat shtab; §10 `RelyefRenderer` | O'qituvchi: zona haqiqiy Generals'dagidek bo'lsin |
 | tuman (o'qituvchi, 2026-12-15) | Xarita 128×128; §5.2 `zoneOffset` (zona joyi), mayda ko'llar, yakka daraxtlar, bulutlar, `fogOfWar`; §5.3 tuman (`Vision.js`, `world.vision`, `isVisibleTo`), §2.1 8-bosqichda `updateVision`, §8.5 `view.fog` va dushman faqat ko'rinsa, ATTACK tumandagiga — `badTarget`; §10 `CloudRenderer`, `FogRenderer` | O'qituvchi: Generals'dagidek — davlatlar bir-birining zonasini ko'rmasin |
 | zona (o'qituvchi, 2026-12-15) | §5.2 xarita rejasi `src/xarita/xarita.js` (o'qituvchi): kattalik, zona, ko'l, o'rmon, quduqlar; `MAP_CONFIG`, `mapConfig.js`, `npm run xarita`. §9 davlat papkasi — erkin zona, §9.4 `zona.js` (o'z AI, bino/birlik/bezak rasmlari), `createAI`, `drawWithZona`. §9.2 baza: bino soni erkin, `START_BUILDINGS_BUDGET` 790; `BARRACKS_COUNT`, `TOWER_COUNT`, `MAX_WALLS` olib tashlandi. ESLint sim qoidalari `src/countries` va `src/xarita` ga ham | O'qituvchi: har kim o'z zonasida mustaqil ishlasin, xaritani o'qituvchi boshqaradi |
+| 1.4 | Xarita 256×256 (§5.2 `mapTiles` 64..256), `baseWalls` / `BASE_WALLS`; o'ng tugma bilan sudrash — kamera, o'ng tugma buyrug'i qo'yib yuborilganda (§10) | O'qituvchi qarori (2026-12-17): katta xarita, devorsiz baza, sichqoncha bilan surish |
 | 1.3 | 3D ko'rinish (Three.js): §10 `ctx.camera.toWorld/toScreen`, 3D modullar, Z/C/R tugmalari; §12 `src/view/three/*`; 2D — zaxira | O'qituvchi qarori (2026-12-17) |
 | 1.2 | Tugmalar jadvali (F/X/1..9/Shift+1..9, A va S kamerada); bino ostidagi birlikni chiqarish; paydo bo'lish joyi va rally; `findPath` → `null`/`[]`; o'qda `sourceType`, o'q `prevX/prevY` ni Sardor yozadi; yagona zirh formulasi (`ARMOR_MAX`); `distanceTo`, `isHidden`, `grid.nearestPassable`; ko'rinmas birlik qoidalari; `UNIT_CAP` chaqiruvchilari; kuch formulasi eslatmasi | Sardorning PR #6 dagi 8 bandi |
 | 1.1 | `ATTACK_MOVE` buyrug'i va `order.type = 'attackMove'`; `world.units` / `world.economy` ichki joylari; `effects` ma'nosi aniqlashtirildi; `UNIT_TUNING` va `STRESS_TEST` raqamlari; `special.projectiles/splash/minRange` tavsifi; Selection buyruqni to'g'ridan-to'g'ri yuboradi; `?test=stress` | Sardorning savollari (Issue #2) |

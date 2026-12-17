@@ -103,7 +103,7 @@ describe("findPath: nishon o'tib bo'lmaydigan joyda", () => {
 
   it("nishon xaritadan tashqarida — chetdagi eng yaqin plitkagacha", () => {
     const g = new Grid();
-    const path = findPath(g, { tx: 90, ty: 10 }, { tx: 200, ty: 10 });
+    const path = findPath(g, { tx: g.width - 30, ty: 10 }, { tx: g.width + 60, ty: 10 });
     expect(path.at(-1)).toEqual({ tx: g.width - 1, ty: 10 });
   });
 

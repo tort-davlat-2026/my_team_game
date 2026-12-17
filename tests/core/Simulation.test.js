@@ -166,7 +166,7 @@ describe('Simulation: buyruqlar', () => {
     sim.issueCommand('usa', { type: COMMANDS.ATTACK, unitIds: [myUnit.id], targetId: 99999 });
     sim.issueCommand('usa', { type: COMMANDS.BUILD, buildingType: 'castle', tx: 10, ty: 10 });
     sim.issueCommand('usa', { type: COMMANDS.BUILD, buildingType: 'hq', tx: 10, ty: 10 }); // shtab qurilishi mumkin, joy band
-    sim.issueCommand('usa', { type: COMMANDS.BUILD, buildingType: 'tower', tx: 200, ty: 10 });
+    sim.issueCommand('usa', { type: COMMANDS.BUILD, buildingType: 'tower', tx: MAP_TILES + 10, ty: 10 });
     sim.issueCommand('usa', { type: COMMANDS.PRODUCE, buildingId: hqOf(sim, 'russia').id, unitType: 'tank' });
     sim.issueCommand('usa', { type: COMMANDS.PRODUCE, buildingId: myHq.id, unitType: 'dragon' });
     sim.issueCommand('usa', { type: COMMANDS.ABILITY, x: 99999, y: 0 });

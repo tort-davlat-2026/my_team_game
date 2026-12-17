@@ -15,8 +15,11 @@ hammaga bir xil masofada. Bizda soddalik uchun xarita 4 tomonga aks ettiriladi (
 ### 1-band. Xarita anatomiyasi
 - **Generals'da:** xarita — to'rtburchak balandlik to'ri. Tavsiya: 2 o'yinchiga ~250×250 katak, 8 ga ~450×450.
   Har o'yinchi nomlangan boshlanish nuqtasida **bitta shtab + bitta quruvchi** bilan paydo bo'ladi. [T]
-- **Bizda:** 128×128 plitka (≈ 384 katak — 4 o'yinchiga mos), 4 zona, har birida shtab joyi `base.js` dan.
-- **Holat:** ✅ (`mapTiles: 128`).
+- **Bizda:** 256×256 plitka (≈ 768 katak — Generals'ning 8 o'yinchilik xaritasidan ham katta; o'qituvchi qarori
+  2026-12-17: davlatlar bir-birini tez topmasin, razvedka muhim). 4 zona, har birida shtab joyi `base.js` dan.
+  Xarita chekkasi ko'rinmaydi: tashqarisi o'rmonli yer (faqat bezak, u yerga borilmaydi).
+  Bazalar **devorsiz** boshlanadi (`baseWalls: false`): Generals'da tayyor devor yo'q, devorni o'yinchi o'zi quradi.
+- **Holat:** ✅ (`mapTiles: 256`, `baseWalls: false`).
 
 ### 2-band. Baza maydoni
 - **Generals'da:** boshlanish joyida **tekislangan, quriladigan maydon ≈ 5×5 shtab** (taxminan 60×70 katak); qurilish

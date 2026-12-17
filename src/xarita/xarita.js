@@ -13,8 +13,9 @@
 // qolishi mumkin — `npm run xarita` buni ko'rsatadi.
 
 export default {
-  // Xarita tomoni, plitkada (1 plitka = 32 px). Juft son, 64..160.
-  mapTiles: 128,
+  // Xarita tomoni, plitkada (1 plitka = 32 px). Juft son, 64..256.
+  // 256 — katta xarita: davlatlar bir-birini tez topmaydi, razvedka kerak (o'qituvchi qarori, 2026-12-17).
+  mapTiles: 256,
 
   // Har davlat zonasi (boshlang'ich baza hududi) tomoni, plitkada. 16..xarita yarmi−16.
   zoneSize: 24,
@@ -31,6 +32,10 @@ export default {
   // 'baza' — base.js dagi tayyor baza (binolar, devorlar) bilan boshlanadi.
   startWith: 'shtab',
 
+  // Bazalar devor bilan o'raladimi (base.js dagi walls). false — devor qurilmaydi, baza ochiq
+  // (Generals'da tayyor devor yo'q; o'qituvchi qarori, 2026-12-17). Devorni o'yinchi o'zi qurishi mumkin.
+  baseWalls: false,
+
   // Zona tepalikda (Generals'dagidek): atrofida o'tib bo'lmaydigan qoya, ichiga faqat kirish yo'llaridan kiriladi.
   plateau: true,
   // Qoya zonadan qancha plitka uzoqda (orasida baza kengayadi). 3..10.
@@ -46,39 +51,39 @@ export default {
   homeWell: true,
 
   // Markaz atrofidagi egasiz xaroba binolar (o'tib bo'lmaydi, to'siq va pana): har chorakda nechta. 0 = yo'q.
-  ruins: 5,
+  ruins: 10,
 
   // Zona atrofida rangli to'rtburchak chizilsinmi. Generals'da chiziq yo'q: false.
   zoneBorders: false,
 
   // Markazdagi katta ko'l radiusi (plitka). 0 = ko'l yo'q.
-  lakeRadius: 9,
+  lakeRadius: 14,
 
   // Mayda ko'llar: har chorakda nechta va radiusi (plitka). 0 = yo'q.
-  ponds: 3,
+  ponds: 8,
   pondRadiusMin: 2,
   pondRadiusMax: 4,
 
   // O'rmon: har chorakda nechta bo'lak va bir bo'lakdagi plitkalar soni. 0 bo'lak = o'rmon yo'q.
-  forestClusters: 14,
-  forestClusterMin: 10,
-  forestClusterMax: 30,
+  forestClusters: 40,
+  forestClusterMin: 15,
+  forestClusterMax: 50,
 
   // Yakka daraxtlar: har chorakda nechta (o'tib bo'lmaydi). 0 = yo'q.
-  trees: 40,
+  trees: 150,
 
   // Xarita o'rta chiziqlari bo'ylab o'rmonsiz yo'lak kengligi (plitka).
   centerCorridor: 2,
 
   // Neft quduqlari: har chorakda nechta (jami ×4). 1..4.
-  wellsPerQuadrant: 3,
+  wellsPerQuadrant: 4,
   // Quduq zonadan kamida shuncha plitka uzoqda.
   wellMinDistFromZone: 8,
   // Bir chorakdagi quduqlar orasidagi eng kam masofa (plitka).
   wellMinDistBetween: 8,
 
   // Bulutlar: xarita ustida suzib yuradigan bezak (o'yinga ta'sir qilmaydi). 0 = yo'q.
-  clouds: 16,
+  clouds: 40,
 
   // Tuman (Generals'dagidek): true — har davlat faqat o'z askarlari va binolari ko'rgan joyni ko'radi,
   // hali borilmagan joy qora. false — hamma hamma narsani ko'radi.

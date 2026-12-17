@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-17 (8) · oqituvchi/3d · PR #59 (davomi)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "xarita cheksiz bo'lsin, davlatlar bir-birini tez topmasin, devorlar bo'lmasin, sichqoncha bilan surish". Xarita 128 → 256 (`mapConfig` chegarasi 64..256), ko'l/o'rmon/daraxt/xaroba/quduq/bulut soni katta xaritaga moslandi. Yangi sozlama `baseWalls: false` (`BASE_WALLS`): base.js devorlari na boshida, na AI rejasida quriladi. Xarita chekkasi: tashqarisi o't teksturali yer + qalin o'rmon (14 plitka), suv faqat xarita ichida, tuman shaderi chekkani qora qilmaydi. O'ng tugmani bosib sudrash — kamera (3D va 2D); o'ng tugma buyrug'i endi qo'yib yuborilganda (6 px dan kam sudralsa). Testlar xarita o'lchamiga bog'liq bo'lmadi; MONEY_FLOAT testi birlik chegarasiga yetgan davlatni hisobga oladi (katta xaritada jang kechroq). Turnir: 10 o'yinning hammasi 15000 tikkacha (ochko bilan g'olib).
+**Fayllar:** src/xarita/xarita.js, src/sim/core/{mapConfig,constants,Simulation}.js, src/sim/ai/AIController.js, src/view/{Selection,CameraControl,MenuScene}.js, src/view/three/{Camera3D,Terrain3D,materials,style3d}.js, tests (4 ta), CONTRACTS.md (1.4), docs/qonun/{04,05}, docs/TZ.md
+**Boshqalarga ta'siri:** Hamma: base.js dagi `walls` endi qurilmaydi (o'qituvchi qarori). Xarita o'lchamini kodda qotirmang.
+**Keyingi qadam:** o'qituvchi o'ynab ko'radi; kerak bo'lsa tepalik qoyasini (`plateau`) ham o'chirish.
+**Davom ettirish uchun:** xarita raqamlari `src/xarita/xarita.js`; chekka o'rmon `STYLE3D.OUTSIDE_FOREST_*`.
+**To'siq / savol:** turnirda O'zbekiston 10 dan 7 marta yutdi — keyin balansni ko'rish kerak.
+
 ## 2026-12-17 (7) · oqituvchi/3d · PR #59 (davomi)
 **Holat:** ko'rib chiqishda
 **Qildim:** O'qituvchi: "harbiy texnika, piyoda askar va boshqa jismlarni ham shunday yaxshila". `models.js`: gusenitsali korpus (yetaklovchi/yo'l g'ildiraklari, gupchak, trak, ekran, faralar, zaxira trak, panjara, bochkalar), tank minorasi (yonoqlar, niqob, komandir minorachasi + periskop + pulemyot, tutun otgichlar, antenna, savat, termo-g'ilof, ejektor, dulo tormozi), raketa bloki (ramka, gidravlika, naycha og'izlari, usti qopqoq va tasmalar), yuk mashinasi (rama, 6 g'ildirak, qanot, kabina, oyna ramkasi, ko'zgu, fara, panjara, bamper, bak), askar (etik, jilet, xaltacha, qo'llar miltiqda, kaska soyaboni, ryukzak), SPG (qalqon, qaytaruvchi silindr, soshnik), sisterna/kuzov, kran (ogohlantirish chiziqlari, ilmoq, tayanch). Tabiat: daraxtlar notekis, tosh yo'sinli, kachalka, ta'minot uyumi (paddon, brezent), xaroba (deraza o'rni, armatura, kuyik), bayroq (hilpiragan), maydoncha chiroqlari, samolyot (strela qanot, raketa). Unumdorlik: LOD (zoom < 1.25 — sodda model: mayda detal yo'q, fask yo'q), daraxt/tosh 16×16 bo'laklarga (ko'rinmagan bo'lak chizilmaydi). Intel UHD 730 da 240 birlik: 17 → 28 FPS.

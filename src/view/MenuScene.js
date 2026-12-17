@@ -62,7 +62,7 @@ export class MenuScene extends Phaser.Scene {
     y += STYLE.ROW_GAP;
     this.add.text(cx, y, [
       'Sichqoncha: chap — tanlash, o\'ng — yurish/hujum · F + chap — yo\'lda hujum · X — to\'xta · Q — qobiliyat',
-      'W A S D — kamera · g\'ildirak — zoom · Space — pauza · , . — tezlik · Shift — bir necha bino ketma-ket',
+      'W A S D yoki o\'ng tugmani sudrash — kamera · g\'ildirak — zoom · Space — pauza · , . — tezlik · Shift — bir necha bino ketma-ket',
     ].join('\n'), STYLE.HINT).setOrigin(0.5, 0);
   }
 

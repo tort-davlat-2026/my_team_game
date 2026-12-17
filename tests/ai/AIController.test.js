@@ -6,7 +6,7 @@ import { COMMANDS } from '../../src/sim/core/Commands.js';
 import { AIController } from '../../src/sim/ai/AIController.js';
 import { createAI } from '../../src/countries/createAI.js';
 import { COUNTRIES } from '../../src/countries/index.js';
-import { COUNTRY_IDS, AI, TILE_SIZE } from '../../src/sim/core/constants.js';
+import { COUNTRY_IDS, AI, TILE_SIZE, UNIT_CAP } from '../../src/sim/core/constants.js';
 
 function aiGame(difficulty = 'normal', seed = 3, ticks = 2400) {
   const controllers = {};
@@ -67,7 +67,9 @@ describe('Standart AI o\'yini (4 davlat, 4 daqiqa)', () => {
 
   it('pulni to\'plab o\'tirmaydi (MONEY_FLOAT)', () => {
     for (const id of COUNTRY_IDS) {
-      if (sim.world.countries[id].alive) expect(sim.world.countries[id].money).toBeLessThan(AI.MONEY_FLOAT * 2);
+      // Birlik chegarasiga (UNIT_CAP) yetgan davlat sotib ololmaydi — u pul yig'ishi to'g'ri (katta xaritada jang kech boshlanadi)
+      const units = [...sim.world.entities.values()].filter((e) => e.kind === 'unit' && e.owner === id).length;
+      if (sim.world.countries[id].alive && units < UNIT_CAP) expect(sim.world.countries[id].money).toBeLessThan(AI.MONEY_FLOAT * 2);
     }
   });
 });

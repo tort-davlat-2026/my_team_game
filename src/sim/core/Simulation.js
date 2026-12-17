@@ -1,7 +1,7 @@
 // Simulation.js — simulyatsiya sikli (egasi: Savron).
 // Har step() = 1 tik (100 ms o'yin vaqti). Tizimlar CONTRACTS.md dagi qat'iy tartibda chaqiriladi.
 import {
-  COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE, START_WITH, WORKER_TYPES,
+  COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE, START_WITH, BASE_WALLS, WORKER_TYPES,
 } from './constants.js';
 import { World } from './World.js';
 import { generateMap } from './MapGen.js';
@@ -125,7 +125,7 @@ export class Simulation {
       const built = place(b.type, b.tx, b.ty);
       if (b.type === 'hq') hq = built;
     }
-    if (!onlyHq) for (const [lx, ly] of base.walls ?? []) place('wall', lx, ly);
+    if (!onlyHq && BASE_WALLS) for (const [lx, ly] of base.walls ?? []) place('wall', lx, ly);
     // Shtab + 1 quruvchi bilan boshlanadi (qonun 01, 1-band)
     const p = hq ? spawnPoint(this.world, hq) : null;
     if (p) createUnit(this.world, owner, 'builder', p.x, p.y);

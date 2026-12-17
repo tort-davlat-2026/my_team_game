@@ -2,7 +2,8 @@
 // destroy + toWorld (ekran → xarita px) va toScreen (xarita px → ekran). Selection, BuildMenu, Minimap, ovoz shu orqali.
 //
 // Boshqaruv: WASD va ekran chetlari — surish (kamera burilishiga nisbatan); g'ildirak — yaqinlashish;
-// o'rta tugma bilan sudrash yoki Z / C — burish; R (yoki Home) — standart holatga (shimol yuqorida).
+// o'ng tugmani bosib sudrash — surish (qisqa bosish esa buyruq, Selection); o'rta tugma bilan sudrash yoki Z / C — burish;
+// R (yoki Home) — standart holatga (shimol yuqorida).
 // Qonun 04, 4-band: Generals'dagidek burish bor, qiyalik o'zgarmaydi.
 import * as THREE from 'three';
 import { MAP_PX, VIEW, MAP_TILES } from '../../sim/core/constants.js';
@@ -34,16 +35,34 @@ export class Camera3D {
     };
     // O'rta tugma bilan sudrash: burish (qiyalik o'zgarmaydi — qonun 04, 4-band)
     this.drag = null;
+    // O'ng tugma bilan sudrash: bosilgan joydagi yer sichqoncha ostida qoladi (xaritani "qo'l bilan" surish)
+    this.pan = null;
     this.onDown = (p) => {
       if (p.middleButtonDown()) this.drag = { x: p.x, y: p.y };
+      else if (p.rightButtonDown() && !(ctx.isPointerOverUI && ctx.isPointerOverUI(p))) {
+        this.pan = { sx: p.x, sy: p.y, grab: this.groundAt(p.x, p.y), active: false };
+      }
     };
     this.onMove = (p) => {
+      if (this.pan) {
+        const pan = this.pan;
+        const m = VIEW.RIGHT_DRAG_MIN_PX;
+        if (!pan.active && (Math.abs(p.x - pan.sx) >= m || Math.abs(p.y - pan.sy) >= m)) pan.active = true;
+        if (pan.active) {
+          const cur = this.groundAt(p.x, p.y);
+          this.target.x += pan.grab.x - cur.x;
+          this.target.z += pan.grab.z - cur.z;
+          this.clamp();
+          this.apply();
+        }
+      }
       if (!this.drag) return;
       this.yaw -= (p.x - this.drag.x) * STYLE3D.DRAG_ROTATE;
       this.drag = { x: p.x, y: p.y };
     };
     this.onUp = () => {
       this.drag = null;
+      this.pan = null;
     };
     scene.input.on('wheel', this.onWheel);
     scene.input.on('pointerdown', this.onDown);
@@ -162,7 +181,7 @@ export class Camera3D {
     if (k.W.isDown) fy += 1;
     if (k.S.isDown) fy -= 1;
     const p = this.scene.input.activePointer;
-    if (this.edgeScroll && !this.drag && this.scene.game.input.isOver && p) {
+    if (this.edgeScroll && !this.drag && !this.pan?.active && this.scene.game.input.isOver && p) {
       const m = VIEW.EDGE_SCROLL_MARGIN;
       if (p.x <= m) fx -= 1;
       else if (p.x >= this.scene.scale.width - m) fx += 1;

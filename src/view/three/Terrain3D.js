@@ -217,7 +217,7 @@ export class Terrain3D {
 
   /** Suv sathi: shaffof, yaltiroq, sekin to'lqin (normal xarita siljiydi). */
   buildWater() {
-    const geo = new THREE.PlaneGeometry(N + 40, N + 40);
+    const geo = new THREE.PlaneGeometry(N, N); // faqat xarita ichida (tashqarisi — o'rmonli yer)
     geo.rotateX(-Math.PI / 2);
     geo.translate(N / 2, STYLE3D.WATER_LEVEL, N / 2);
     this.waterNormal = this.waveTexture();
@@ -257,11 +257,28 @@ export class Terrain3D {
 
   /** Xarita tashqarisi: to'q yer (dunyo havoda osilib turmasin). */
   buildOutside() {
-    const geo = new THREE.RingGeometry(N * 0.72, N * 2.6, 4, 1);
+    // Ichki kvadrat yarmi = r·cos45° ≈ 0.495·N — xarita chetidan biroz ichkarida (yer ostida), tirqish qolmaydi
+    const geo = new THREE.RingGeometry(N * 0.7, N * 2.6, 4, 1);
     geo.rotateX(-Math.PI / 2);
     geo.rotateY(Math.PI / 4);
     geo.translate(N / 2, -0.02, N / 2);
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: STYLE3D.OUTSIDE_GROUND, roughness: 1 }));
+    // Xarita ichidagi o't teksturasi (bir xil zichlikda) — chegara bilinmasin
+    const mat = new THREE.MeshStandardMaterial({ color: STYLE3D.OUTSIDE_GROUND, roughness: 1 });
+    if (this.ctx.media?.ready) {
+      const grass = this.frameCanvas('yer/grass', STYLE3D.TEX_PX_PER_TILE / TILE_SIZE);
+      const tex = new THREE.CanvasTexture(grass);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 8;
+      const tilesPerRepeat = grass.width / STYLE3D.TEX_PX_PER_TILE;
+      const pos = geo.attributes.position;
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / tilesPerRepeat, -pos.getZ(i) / tilesPerRepeat);
+      mat.map = tex;
+      mat.color.set(0xffffff);
+    }
+    const m = new THREE.Mesh(geo, withFog(mat));
     m.receiveShadow = true;
     this.group.add(m);
   }
@@ -285,6 +302,25 @@ export class Terrain3D {
             tint: 0.8 + ((hh >>> 25) % 40) / 100,
           });
         }
+      }
+    }
+    // Xarita tashqarisi: qalin o'rmon (chekka ko'rinmaydi — dunyo davom etayotgandek). Chetga yaqin — zichroq
+    const B = STYLE3D.OUTSIDE_FOREST_TILES;
+    for (let ty = -B; ty < N + B; ty++) {
+      for (let tx = -B; tx < N + B; tx++) {
+        if (tx >= 0 && ty >= 0 && tx < N && ty < N) continue;
+        const d = Math.max(-tx, -ty, tx - N + 1, ty - N + 1); // chetdan masofa (1..B)
+        const hh = hash(tx, ty, 7);
+        const density = STYLE3D.OUTSIDE_FOREST_DENSITY * (1 - (d - 1) / (B * 1.6));
+        if ((hh % 1000) / 1000 > density) continue;
+        spots.push({
+          x: tx + 0.5 + (((hh >>> 4) % 100) / 100 - 0.5) * 0.8,
+          z: ty + 0.5 + (((hh >>> 11) % 100) / 100 - 0.5) * 0.8,
+          s: (0.9 + ((hh >>> 18) % 60) / 100) * STYLE3D.TREE_SCALE,
+          r: ((hh >>> 3) % 628) / 100,
+          pine: (hh >>> 22) % 4 !== 0,
+          tint: 0.72 + ((hh >>> 25) % 40) / 100,
+        });
       }
     }
     // Baza bezaklaridagi yakka daraxtlar ham

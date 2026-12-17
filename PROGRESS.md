@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-17 | O'qituvchi | Katta xarita 256×256 (chekkasi ko'rinmaydi — tashqarisi o'rmon), bazalar devorsiz (`baseWalls: false`), o'ng tugmani sudrab kamerani surish (qisqa bosish — buyruq). Kontrakt 1.4. 334 test | Hamma: kodda xarita o'lchamini qotirmang (`MAP_TILES`); base.js dagi walls endi qurilmaydi |
 | 2026-12-17 | O'qituvchi | 3D texnika va hamma narsa detali: gusenitsa (g'ildirak, gupchak, trak), minora (niqob, komandir minorachasi, periskop, pulemyot, tutun otgichlar, savat), raketa bloki, yuk mashinasi (kabina, oyna, fara, qanot), askar (jilet, xaltacha, kaska, ryukzak, miltiq), kran; daraxt, tosh (yo'sin), kachalka, ta'minot uyumi, xaroba, bayroq, maydoncha, samolyot. LOD: uzoqda sodda model, daraxt/tosh bo'laklarga — 240 birlikda FPS 17 → 28 | — |
 | 2026-12-17 | O'qituvchi | 3D binolar detali: yumshoq qirralar, ramkali oyna/eshik, chiroq, narvon, panjara, ventilyator, konditsioner, antenna, quvur, ogohlantirish chiziqlari, bochka/yashik; tiniq ranglar (Neutral tone mapping); oq bug'; bino ostidagi bezak yashiriladi | — |
 | 2026-12-17 | O'qituvchi | 3D ko'rinish (Three.js): yer relyefi, ko'llar, daraxt/qoya, hamma birlik va bino 3D modellari (kutubxona ko'rinishlari va `zona.skin` bilan), quyosh soyasi, 3D effektlar va o'qlar, shader tumani; kamera burish (Z/C, o'rta tugma, R). Interfeys Phaser'da ustida; 2D — `?view=2d`. 334 test | Hamma: ko'rinish `zona.skin` dan; `drawUnit/drawSpecial` faqat 2D da |

@@ -3,7 +3,7 @@
 
 /** Tekshiruv chegaralari: [eng kami, eng ko'pi]. */
 export const MAP_CONFIG_LIMITS = Object.freeze({
-  mapTiles: [64, 160],
+  mapTiles: [64, 256],
   zoneSize: [16, null], // eng ko'pi: xarita yarmi − 16 (zona va markaz orasida joy qolsin)
   zoneOffset: [0, null], // eng ko'pi: xarita yarmi − zona − 12
   zoneClearMargin: [0, 8],
@@ -28,7 +28,7 @@ export const MAP_CONFIG_LIMITS = Object.freeze({
 });
 
 /** Ha/yo'q sozlamalar (true/false). */
-export const MAP_CONFIG_FLAGS = Object.freeze(['fogOfWar', 'startExplored', 'plateau', 'homeWell', 'zoneBorders']);
+export const MAP_CONFIG_FLAGS = Object.freeze(['fogOfWar', 'startExplored', 'plateau', 'homeWell', 'zoneBorders', 'baseWalls']);
 
 /** Tanlov sozlamalari: kalit → ruxsat etilgan qiymatlar. */
 export const MAP_CONFIG_CHOICES = Object.freeze({ startWith: Object.freeze(['shtab', 'baza']) });
