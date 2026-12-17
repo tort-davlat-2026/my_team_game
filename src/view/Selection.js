@@ -72,6 +72,7 @@ export class Selection {
     };
     onKey('X', () => this.stop());
     onKey('Q', () => this.ability());
+    onKey('R', () => this.ability(COMMANDS.USE_POWER));
     DIGIT_KEYS.forEach((name, i) => onKey(name, (ev) => this.groupKey(i + 1, ev.shiftKey)));
   }
 
@@ -307,11 +308,11 @@ export class Selection {
     this.issue({ type: COMMANDS.STOP, unitIds: [...this.selectedIds] });
   }
 
-  ability() {
+  ability(type = COMMANDS.ABILITY) {
     const p = this.scene.input.activePointer;
     if (!p || this.ctx.isPointerOverUI(p)) return;
     const w = this.toWorld(p.x, p.y);
-    this.issue({ type: COMMANDS.ABILITY, x: w.x, y: w.y });
+    this.issue({ type, x: w.x, y: w.y });
     this.addMarker(w.x, w.y, STYLE.MARKER_ABILITY);
   }
 

@@ -798,6 +798,26 @@ export function buildingModel(type, look, w, h, c, lod = 'hi') {
     parapet(b, W, H, 0, G, 0, PAL.CONCRETE, 0.018, 0.04);
   }
   switch (type) {
+    case 'techCenter':
+      buildBunker(b, W, H, G, team, out);
+      b.box(1.7, 0.64, 1.3, PAL.STEEL, 0, 0.55, 0);
+      b.box(1.73, 0.2, 1.33, 0x75aabd, 0, 0.84, 0);
+      b.box(1.8, 0.08, 1.38, team, 0, 1.18, 0);
+      dish(b, 0, 1.26, 0, 0.42);
+      out.height = 2.2;
+      break;
+    case 'superweapon':
+      b.cyl(1.65, 1.8, 0.48, PAL.STEEL, 0, G, 0, 24);
+      b.cyl(1.46, 1.47, 0.11, team, 0, G + 0.48, 0, 24);
+      b.cyl(1.31, 1.4, 0.16, PAL.FRAME, 0, G + 0.59, 0, 24);
+      for (const x of [-1.48, 1.48]) for (const z of [-1.48, 1.48]) {
+        b.box(0.48, 1.28, 0.48, PAL.CONCRETE, x, G, z);
+        b.box(0.51, 0.12, 0.51, team, x, G + 1.24, z);
+        antenna(b, x, G + 1.36, z, 0.54);
+      }
+      for (let i = -3; i <= 3; i++) b.box(0.31, 0.06, 2.3 - 0.14 * i * i, PAL.STEEL_LIGHT, i * 0.34, G + 0.75, 0);
+      out.height = 2.1;
+      break;
     case 'hq': buildHq(b, W, H, G, team, out); break;
     case 'barracks': if (look === 'uy') buildHouse(b, W, H, G, team, out); else buildBunker(b, W, H, G, team, out); break;
     case 'factory': buildFactory(b, W, H, G, team, out); break;

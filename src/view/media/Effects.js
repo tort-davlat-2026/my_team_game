@@ -2,6 +2,7 @@
 // Otishda chaqnash, o'q tekkan joyda uchqun, portlashlar, kuygan texnika qoldig'i, bino xarobasi, shikastlangan
 // texnikadan tutun, havo zarbasida samolyot. Faqat CHIZADI va OVOZ chiqaradi: sim.world ni o'qiydi, o'zgartirmaydi.
 // Hurmat qoidasi: qon yo'q — piyoda halok bo'lsa faqat chang/tutun.
+import { beamEffect, strategicEffect } from '../media/StrategicEffects.js';
 import { TILE_SIZE, BUILDING_STATS } from '../../sim/core/constants.js';
 import { EVENTS } from '../../sim/core/Events.js';
 import { tileVisibleTo } from '../../sim/core/Vision.js';
@@ -34,6 +35,7 @@ export class Effects {
     const ev = ctx.sim.events;
     this.offs = [
       ev.on(EVENTS.BUILDING_DESTROYED, (e) => this.onBuildingDestroyed(e)),
+      ev.on(EVENTS.SUPERWEAPON_FIRED, e => strategicEffect(this, e, false)),
       ev.on(EVENTS.ABILITY_USED, (e) => this.onAbility(e)),
     ];
   }
@@ -202,6 +204,7 @@ export class Effects {
   }
 
   update(_alpha, deltaMs = 16) {
+    beamEffect(this, false);
     this.live = this.live.filter((s) => s.active);
     this.trackProjectiles();
     this.emitSmoke(deltaMs);

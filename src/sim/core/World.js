@@ -39,6 +39,8 @@ export class World {
   constructor({ seed, map }) {
     this.seed = seed;
     this.tick = 0;
+    this.superweapons = [];
+    this.beams = [];
     this.rng = new Rng(seed);
     this.grid = new Grid(map.terrain);
     /** Quduqlar: owner — egasi (null — hech kimniki), capture* — egallash jarayoni (economy yuritadi). */
@@ -132,6 +134,7 @@ export class World {
     const e = this.entities.get(id);
     if (!e) return;
     if (e.kind === 'building') this.grid.release(e.tx, e.ty, e.w, e.h, e.id);
+    if (e.type === 'superweapon') this.superweapons = this.superweapons.filter(s => s.buildingId !== id);
     this.entities.delete(id);
   }
 

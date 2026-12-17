@@ -12,6 +12,7 @@ import * as M from './art/models.js';
 
 /** Bino turi → soxta 3D modeli (art/models.js). */
 const BUILDING_ART = Object.freeze({
+  techCenter: M.techCenter, superweapon: M.superweapon,
   hq: M.hq, powerPlant: M.powerPlant, barracks: M.barracks, factory: M.factory,
   supplyCenter: M.supplyCenter, tower: M.towerBase, wall: M.wall,
 });

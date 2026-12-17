@@ -9,9 +9,9 @@ import { getUnitStats } from '../sim/units/unitTypes.js';
 import { MIL, MIL_TEXT, plate, headerStrip, buttonPlate, stencil } from './ui/military.js';
 
 export const BUILDING_NAMES = Object.freeze({
-  hq: 'Shtab', powerPlant: 'Stansiya', barracks: 'Kazarma', supplyCenter: "Ta'minot", factory: 'Zavod', tower: 'Minora', wall: 'Devor', port: 'Port',
+  hq: 'Shtab', powerPlant: 'Stansiya', barracks: 'Kazarma', supplyCenter: "Ta'minot", factory: 'Zavod', tower: 'Minora', wall: 'Devor', port: 'Port', techCenter: 'Tex. markaz', superweapon: 'Strategik',
 });
-const BUILD_ITEMS = Object.freeze(['hq', 'powerPlant', 'barracks', 'supplyCenter', 'factory', 'tower', 'wall', 'port']);
+const BUILD_ITEMS = Object.freeze(['hq', 'powerPlant', 'barracks', 'supplyCenter', 'factory', 'tower', 'wall', 'port', 'techCenter', 'superweapon']);
 const UNIT_ITEMS = Object.freeze([
   { type: 'builder', label: 'Quruvchi' },
   { type: 'collector', label: "Yig'uvchi" },
@@ -29,7 +29,7 @@ const TOOLS = Object.freeze([
 
 /** Panel uslubi (ekran pikseli; ranglar — ui/military.js). */
 const STYLE = Object.freeze({
-  BTN_W: 96,
+  BTN_W: 80,
   BTN_H: 42,
   GAP: 6,
   HEAD_H: 22, // panel sarlavhasi tasmasi
@@ -150,7 +150,7 @@ export class BuildMenu {
     headerStrip(g, r.x + 1, r.y + 1, r.w - 2, STYLE.HEAD_H - 2);
     this.title.setVisible(true).setPosition(r.x + 16, r.y + STYLE.HEAD_H / 2);
     const hint = this.mode?.kind === 'place' ? 'CHAP — QO\'YISH · ESC — BEKOR · SHIFT — YANA'
-      : this.mode ? 'BINONI TANLANG · ESC — BEKOR' : 'TUGMANI BOSING';
+      : this.mode ? 'BINONI TANLANG · ESC — BEKOR' : 'STRATEGIK QUROL · NISHONGA KURSORNI OLIB BORING VA R BOSING';
     if (this.hint.text !== hint) this.hint.setText(hint);
     this.hint.setVisible(true).setPosition(r.x + r.w - 10, r.y + STYLE.HEAD_H / 2);
     // Chapdagi qator nomlari (tik), ostida ajratuvchi
@@ -191,7 +191,10 @@ export class BuildMenu {
       if (active) state = 'active';
       // Asbob tugmalari (ta'mir, sotish) — pastda sariq chiziq; qolganlari oddiy plita
       buttonPlate(g, b.x, b.y, b.w, b.h, state, b.kind === 'tool' ? MIL.AMBER : null);
-      if (b.text.text !== label) b.text.setText(label);
+      if (b.text.text !== label) {
+        b.text.setText(label);
+        b.text.setScale(Math.min(1, (b.w - 6) / Math.max(1, b.text.width)));
+      }
       b.text.setPosition(b.x + b.w / 2, b.y + b.h / 2).setVisible(true)
         .setColor(!b.enabled ? MIL.TEXT_DIM : active ? '#fff3cf' : MIL.TEXT).setAlpha(b.enabled ? 1 : 0.75);
     }

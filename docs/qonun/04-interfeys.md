@@ -130,7 +130,7 @@ yo'q), qoidalari — skill `.claude/skills/oyin-dizayni`.
 - **Generals'da:** o'ng-yuqorida matnli taymer: egasining rangida, tayyor bo'lganda yarim soniyada miltillaydi va
   qalin bo'ladi. Hamma o'yinchiga ko'rinadi. [T]
 - **Bizda:** xuddi shunday (HUD, `view.superweapons`).
-- **Holat:** ⏳ Q4.
+- **Holat:** ✅ Q4.
 
 ### 12-band. Tuman ko'rinishi
 - **Generals'da:** ko'rilmagan — qora; tuman — taxminan **yarim yorug'lik**; ochiq — to'liq. Radarda ham xuddi shu

@@ -127,7 +127,7 @@ export const FOG = Object.freeze({
   START_EXPLORED: MAP_CONFIG.startExplored, // true — butun xarita boshidan EXPLORED (qonun 05, 9-band)
   UNIT_SIGHT_BONUS: 2,
   UNIT_SIGHT_MIN: 6,
-  BUILDING_SIGHT: Object.freeze({ hq: 9, barracks: 5, factory: 5, tower: 8, wall: 2, powerPlant: 5, supplyCenter: 5, port: 6 }),
+  BUILDING_SIGHT: Object.freeze({ hq: 9, barracks: 5, factory: 5, tower: 8, wall: 2, powerPlant: 5, supplyCenter: 5, port: 6, techCenter: 5, superweapon: 5 }),
   WELL_SIGHT: 4, // o'z qudug'i atrofini ko'rsatadi (plitka)
   HIDDEN: 0, // hali ko'rilmagan
   EXPLORED: 1, // ilgari ko'rilgan, hozir ko'rinmaydi (relyef va quduqlar ko'rinadi, dushman yo'q)
@@ -205,12 +205,21 @@ export const POWER = Object.freeze({
 // Binolar (asosiy qiymatlar). w,h — plitkalarda.
 // ---------------------------------------------------------------------------
 
-export const BUILDING_TYPES = Object.freeze(['hq', 'powerPlant', 'barracks', 'supplyCenter', 'factory', 'tower', 'wall', 'port']);
+export const BUILDING_TYPES = Object.freeze(['hq', 'powerPlant', 'barracks', 'supplyCenter', 'factory', 'tower', 'wall', 'port', 'techCenter', 'superweapon']);
 
 // power — energiya: musbat — beradi, manfiy — yeydi (qonun 01, 13-band). requires — qurish uchun kerakli
 // (qurib bo'lingan) binolar, limit — turga chegara (qonun 03, 1- va 9-band).
 const NONE = Object.freeze([]);
+export const SUPERWEAPON_REVEAL = 3;
+export const SUPERWEAPONS = Object.freeze({
+  nur: Object.freeze({ seconds: 240, duration: 10, dps: 200, radius: 1.5 }),
+  zalp: Object.freeze({ seconds: 300, count: 9, spread: 6, inner: 1, damage: 250, radius: 5, splash: 75 }),
+  bomba: Object.freeze({ seconds: 360, damage: 1750, edge: 150, radius: 6 }),
+});
+
 export const BUILDING_STATS = Object.freeze({
+  techCenter: Object.freeze({ cost: 600, hp: 1200, w: 3, h: 3, produces: NONE, power: -2, requires: Object.freeze(['factory']), limit: 1 }),
+  superweapon: Object.freeze({ cost: 1250, hp: 2000, w: 4, h: 4, produces: NONE, power: -10, requires: Object.freeze(['techCenter']), limit: 1 }),
   // Shtab narxi — faqat qayta qurish uchun (boshlang'ich shtab bepul). Generals 2000 ÷ 4 (qonun 03, 10-band)
   hq: Object.freeze({ cost: 500, hp: 2000, w: 4, h: 4, produces: Object.freeze(['builder']), power: 0, requires: NONE, limit: 1 }),
   powerPlant: Object.freeze({ cost: 200, hp: 750, w: 2, h: 3, produces: NONE, power: 5, requires: NONE }),

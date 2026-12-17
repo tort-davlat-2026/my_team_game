@@ -2,6 +2,7 @@
 // Qoidalar: docs/TZ.md "Balans tizimi" va CONTRACTS.md "Davlat sxemasi".
 
 export default {
+  superweapon: 'zalp',
   id: 'russia',
   name: "Rossiya",
   colors: { primary: '#ef4444', secondary: '#7f1d1d' },

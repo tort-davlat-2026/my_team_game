@@ -2,6 +2,7 @@
 // Qoidalar: docs/TZ.md "Balans tizimi" va CONTRACTS.md "Davlat sxemasi".
 
 export default {
+  superweapon: 'nur',
   id: 'template', // davlat papkasida: 'usa' | 'russia' | 'britain' | 'uzbekistan'
   name: 'Namuna',
   colors: { primary: '#9ca3af', secondary: '#4b5563' }, // '#rrggbb'

@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.6** · 2026-12-17 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.8** · 2026-12-17 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -115,6 +115,21 @@ To'lov (qonun 01, 11-band): har `WELL_PAYOUT_SECONDS` (12 s) da har quduq egasig
 
 ---
 
+### Strategik qurol (03, 7–9-bandlar)
+
+Zavod → techCenter (600, 1 200 HP, −2, 3×3) → superweapon (1 250, 2 000 HP, −10, 4×4).
+Ikkala yangi bino ham davlatga bittadan. Tanlov config.superweapon orqali qilinadi.
+world.superweapons va har bir getView(id).superweapons elementi
+`{ownerId, buildingId, weapon, readyTick, ready, paused}`. View nusxa oladi. Qolgan vaqt
+`max(0, readyTick - tick)` tik. Energiya kamaysa hisob to‘xtaydi, tayyor qurol ham otilmaydi.
+Bino sotib yuborilsa yoki yo‘q qilinsa yozuv o‘chadi. Qurilish boshlanganidan bino atrofi
+SUPERWEAPON_REVEAL (3 plitka) hammaga ko‘rinadi. Ishlatilgach taymer qayta boshlanadi.
+
+SUPERWEAPONS qiymatlari: nur 240 s, 10 s davomida 200/s (r 1,5), zalp 300 s,
+9 zarba (r 6 ichida, har biri r 5 da 75 va r 1 da qo‘shimcha 250), bomba 360 s,
+r 0 dan 6 gacha 1 750 dan 150 gacha chiziqli kamayadi. Masofa bino chetigacha o‘lchanadi.
+O‘z birliklariga zarar tegmaydi. Zirh umumiy jang qoidasi bilan hisoblanadi.
+
 ## 4. Entity shakli
 
 ### 4.1. Umumiy maydonlar (har bir entity)
@@ -123,7 +138,7 @@ To'lov (qonun 01, 11-band): har `WELL_PAYOUT_SECONDS` (12 s) da har quduq egasig
 | --- | --- |
 | `id` | Butun son, 1 dan (Yadro beradi) |
 | `kind` | `'unit'` \| `'building'` |
-| `type` | birlik: `UNIT_TYPES` (`'infantry'\|'tank'\|'artillery'\|'special'\|'builder'\|'collector'\|'ship'`); bino: `BUILDING_TYPES` (`'hq'\|'powerPlant'\|'barracks'\|'supplyCenter'\|'factory'\|'tower'\|'wall'\|'port'`). Birlikda `naval` (true — kema, faqat suvda) |
+| `type` | birlik: `UNIT_TYPES` (`'infantry'\|'tank'\|'artillery'\|'special'\|'builder'\|'collector'\|'ship'`); bino: `BUILDING_TYPES` (`'hq'\|'powerPlant'\|'barracks'\|'supplyCenter'\|'factory'\|'tower'\|'wall'\|'port'\|'techCenter'\|'superweapon'`). Birlikda `naval` (true — kema, faqat suvda) |
 | `owner` | Davlat ID |
 | `x`, `y` | Markaz, piksel |
 | `prevX`, `prevY` | Oldingi tikdagi joy (Yadro yozadi; view interpolyatsiya qiladi) |
@@ -280,6 +295,7 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | `CANCEL` | `{type:'CANCEL', buildingId, index?}` | `cancelUnit` — `index` (butun son) o'rnidagini, bo'lmasa **oxirgi**sini bekor qiladi, 100% qaytadi |
 | `SELL` | `{type:'SELL', buildingId}` | `sellBuilding` (qonun 01, 14–15-band) |
 | `REPAIR` | `{type:'REPAIR', buildingId, builderId?}` | `repairBuilding` — chala binoni davom ettirish yoki shikastlanganini bepul ta'mirlash (`REPAIR_RATE` = 2%/s) |
+| `USE_POWER` | `{type:'USE_POWER', x, y}` (piksel) | `usePower` — strategik qurol, kursor ustida R |
 | `ABILITY` | `{type:'ABILITY', x, y}` (piksel) | `useAbility` (Salohiddin) |
 
 > ⚠️ TZ'da `BUILD{type,tx,ty}` deb yozilgan, lekin `type` maydoni buyruq turi uchun band. Shuning uchun bino turi **`buildingType`** deb ataladi.
@@ -313,6 +329,7 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | `queueEmpty` | Bekor qilishga narsa yo'q |
 | `notCompleted` | Bino hali qurilmagan |
 | `abilityCooldown` | Qobiliyat hali tiklanmagan |
+| `noPower` | USE_POWER uchun energiya yetmaydi. Bino yo‘q yoki sotilmoqda — `badBuilding`, taymer tugamagan — `abilityCooldown` |
 | `noHq` | ABILITY: qurib bo'lingan shtab yo'q |
 | `notImplemented` | Stub hali almashtirilmagan |
 
@@ -334,6 +351,9 @@ Har bir hodisada `tick` maydoni bor (Yadro qo'shadi). Hodisani chiqarish: `world
 | `wellCaptured` | `wellId, owner, prevOwner` | `updateEconomy` (Salohiddin) |
 | `abilityUsed` | `owner, ability, x, y` | `useAbility` (Salohiddin) |
 | `buildingSold` | `buildingId, owner, type, refund` | `sellBuilding` / `updateProduction` (sotish tugaganda) |
+| `superweaponBuilt` | `owner, buildingId, weapon` | Bino bitdi, hisob boshlandi |
+| `superweaponReady` | `owner, buildingId, weapon` | Har zaryadga bir marta |
+| `superweaponFired` | `owner, buildingId, weapon, x, y, impacts?` | Zalpda `impacts` 9 ta piksel nuqtasi |
 | `powerChanged` | `countryId, produced, used` | `updatePower` (`updateEconomy` boshida) |
 | `commandRejected` | `countryId, cmd, reason` | Yadro (`processCommand`) |
 | `countryEliminated` | `countryId, byCountryId` | Yadro |
@@ -494,6 +514,7 @@ Papkadagi kod faqat o'z papkasidan va `src/sim/core/constants.js`, `src/sim/core
     splash?,       // plitka radiusi, standart 0 (bitta nishon)
     projectiles?,  // bir zarbadagi snaryadlar soni, standart 1 (Rossiya: 3)
   },
+  superweapon: 'bomba', // 'nur' | 'zalp' | 'bomba', 8 ballik byudjetdan tashqari
   ability: { type: 'airStrike', radius: 3, damage: 180 },   // shablon parametrlari (pastda)
   aiPersonality: { aggression, expandPriority, preferredUnits: [...], attackWhenArmyValue },
 }
@@ -702,3 +723,4 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 | 1.2 | Tugmalar jadvali (F/X/1..9/Shift+1..9, A va S kamerada); bino ostidagi birlikni chiqarish; paydo bo'lish joyi va rally; `findPath` → `null`/`[]`; o'qda `sourceType`, o'q `prevX/prevY` ni Sardor yozadi; yagona zirh formulasi (`ARMOR_MAX`); `distanceTo`, `isHidden`, `grid.nearestPassable`; ko'rinmas birlik qoidalari; `UNIT_CAP` chaqiruvchilari; kuch formulasi eslatmasi | Sardorning PR #6 dagi 8 bandi |
 | 1.1 | `ATTACK_MOVE` buyrug'i va `order.type = 'attackMove'`; `world.units` / `world.economy` ichki joylari; `effects` ma'nosi aniqlashtirildi; `UNIT_TUNING` va `STRESS_TEST` raqamlari; `special.projectiles/splash/minRange` tavsifi; Selection buyruqni to'g'ridan-to'g'ri yuboradi; `?test=stress` | Sardorning savollari (Issue #2) |
 | 1.0 | Birinchi versiya | 0-bosqich |
+| 1.8 | Strategik qurol, texnologiya markazi, USE_POWER, taymerlar va uchta hodisa | O‘qituvchi qarori (2026-12-17), 03 §7–8. 1.7 vertolyot uchun ajratilgan |
