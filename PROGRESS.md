@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-17 | O'qituvchi | Chala binoni qayta qurdirish: quruvchini tanlab chala (yoki shikastlangan) binoga o'ng tugma — eng yaqin quruvchi borib davom ettiradi (qonun 01, 5-band). Test: quruvchi o'zi yurib borib bitiradi | — |
 | 2026-12-17 | O'qituvchi | Qoya halqasi olib tashlandi; xoch shaklida 2 keng daryo (16 plitka) va ko'priklar; port (qirg'oqda) va kema (faqat suvda), AI port quradi va flot yuboradi; daryo bo'ylab tez yo'l topish (ko'priklar orqali). 341 test | — |
 | 2026-12-17 | O'qituvchi | Katta xarita 256×256 (chekkasi ko'rinmaydi — tashqarisi o'rmon), bazalar devorsiz (`baseWalls: false`), o'ng tugmani sudrab kamerani surish (qisqa bosish — buyruq). Kontrakt 1.4. 334 test | Hamma: kodda xarita o'lchamini qotirmang (`MAP_TILES`); base.js dagi walls endi qurilmaydi |
 | 2026-12-17 | O'qituvchi | 3D texnika va hamma narsa detali: gusenitsa (g'ildirak, gupchak, trak), minora (niqob, komandir minorachasi, periskop, pulemyot, tutun otgichlar, savat), raketa bloki, yuk mashinasi (kabina, oyna, fara, qanot), askar (jilet, xaltacha, kaska, ryukzak, miltiq), kran; daraxt, tosh (yo'sin), kachalka, ta'minot uyumi, xaroba, bayroq, maydoncha, samolyot. LOD: uzoqda sodda model, daraxt/tosh bo'laklarga — 240 birlikda FPS 17 → 28 | — |
