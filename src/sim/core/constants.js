@@ -233,6 +233,14 @@ export const BALANCE = Object.freeze({
   SPECIAL_POWER_MAX_RATIO: 1.6, // maxsus birlik kuchi ≤ tank × 1.6
   SPECIAL_ARCHETYPES: Object.freeze(['infantry', 'vehicle']),
   SPECIAL_PRODUCED_AT: Object.freeze(['barracks', 'factory']),
+  // Kuch formulasi (powerRatio, CONTRACTS §8.3): tank = 1. Splash — ustunlik, minRange — kamchilik.
+  // damage — soniyasiga JAMI zarar (projectiles uni bo'ladi, ko'paytirmaydi), shuning uchun projectiles kuchga kirmaydi.
+  SPLASH_POWER_PER_TILE: 0.15, // har 1 plitka splash kuchni +15%
+  MIN_RANGE_POWER_PER_TILE: 0.05, // har 1 plitka minRange kuchni −5%
+  COST_ROUND: 5, // maxsus birlik narxi shu songa yaxlitlanadi
+  // Qobiliyat qayta tiklanishi = ABILITY_MIN_COOLDOWN_SECONDS × (1 + o'rtacha kuch ulushi × shu). Kuch ulushi —
+  // har parametrning ruxsat etilgan oralig'idagi o'rni (min = 0, max = 1). Natija: 60..120 s.
+  ABILITY_COOLDOWN_SPREAD: 1,
 });
 
 /** Davlat emblemi uchun ruxsat etilgan shakllar (MapRenderer/HUD chizadi). */

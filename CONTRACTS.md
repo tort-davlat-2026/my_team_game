@@ -348,22 +348,27 @@ Zarar ko'paytuvchilari: `DAMAGE_MULTIPLIERS` (tank→piyoda ×1.5, piyoda→texn
 | `Abilities.js` | `useAbility(world, owner, x, y)` | ABILITY → `{ok, reason?}`, `abilityUsed`. `airStrike` — `delaySeconds` dan keyin radius ichidagi **dushman** birlik va binolariga zarar (zirh formulasi bilan); `freeze` — dushman birliklariga `effects.slow`; `camouflage` — nuqtaga eng yaqin `units` ta o'z birligiga `effects.hidden`; `mobilize` — shtab yonida bepul piyoda (60 chegarasigacha), `order = move (x,y)`; `fortify` — hamma o'z binolari `repair`% ta'mir va `effects.armor`. Qayta tiklanish `abilityCooldownSeconds` |
 | `Abilities.js` | `updateAbilities(world)` | Faol ta'sirlar, `abilityCooldown` kamayishi |
 
-### 8.3. balance/ — Salohiddin
+### 8.3. balance/ — yadro (o'qituvchi sessiyasida Claude)
 
 | Fayl | Funksiya | Shartnoma |
 | --- | --- | --- |
-| `validateCountry.js` | `validateCountry(config, base)` | → `{ok, errors: string[]}`. Har xato aniq, o'zbekcha |
+| `validateCountry.js` | `validateCountry(config, base)` | → `{ok, errors: string[]}`. Har xato aniq, o'zbekcha. Tekshiradi: id, nom, rang, emblem; modifierlar (birlik/ko'rsatkich, −20..+20, 5 ga karrali, ball ≤ 8); maxsus birlik (archetype, producedAt, musbat sonlar, `minRange < range`, kuch ≤ 1.6); qobiliyat (shablon, har parametr oraliqda, ortiqcha parametr yo'q); `aiPersonality`; base: shtab 1 ta, bino zonada va ustma-ust emas, byudjet ≤ 790, darvozalar (pastda) |
+| `validateCountry.js` | `modifierPoints(stat, percent)` | Bitta modifier ballari: foydali +5% (narxda −5%) = +1, zararli = −1 |
 | `costFormula.js` | `powerRatio(stats)` | Kuch tankka nisbatan (tank = 1) |
 | `costFormula.js` | `specialUnitCost(special)` | Narx; tank ko'rsatkichlarida ≈ 200 |
-| `costFormula.js` | `abilityCooldownSeconds(ability)` | ≥ 60 |
+| `costFormula.js` | `abilityCooldownSeconds(ability)` | `60 × (1 + o'rtacha ulush × BALANCE.ABILITY_COOLDOWN_SPREAD)`: har parametrning oraliqdagi o'rni (min = 0, max = 1) — 60..120 s |
 
-**Tavsiya etilgan kuch formulasi** (Salohiddin aniqlashtirib PR qilishi mumkin; davlatlar shunga qarab loyihalanadi):
+**Darvozalar (validator):** shtabdan zonaning markazga qaragan chetiga (o'ng yoki past, mahalliy koordinatada) `GATE_WIDTH`×`GATE_WIDTH` kvadrat sig'adigan yo'l bo'lishi va bitta shunday to'siq bilan hamma yo'lni yopib bo'lmasligi kerak (= kamida `MIN_GATES` 2 ta mustaqil chiqish). Devorsiz ochiq baza ham mos.
+
+**Kuch formulasi** (`powerRatio`, yadroda yozilgan):
 
 ```
 powerRatio = sqrt((hp / 450) × (damage / 35)) × (0.5 + 0.25 × speed / 1.2 + 0.25 × range / 5) × avg(vsInfantry, vsVehicle, vsBuilding)
+             × (1 + 0.15 × splash) × (1 − 0.05 × minRange)
+specialUnitCost = round5(200 × powerRatio)
 ```
 
-> ⚠️ Bu formula `projectiles` va `splash` ni hisobga olmaydi (Sardorning izohi): 3 snaryadli splash'li birlik qog'ozda kuchsizroq ko'rinadi. Salohiddin `costFormula` ni yozganda ularni ham hisobga olsin va shu bo'limni PR orqali yangilasin.
+> Sardorning izohi hisobga olindi: `splash` — ustunlik (`BALANCE.SPLASH_POWER_PER_TILE` 0,15), `minRange` — kamchilik (`BALANCE.MIN_RANGE_POWER_PER_TILE` 0,05). `projectiles` kuchga kirmaydi: `damage` — soniyasiga **jami** zarar, snaryadlar uni bo'ladi (Combat.js). Natija: tank 1,00, artilleriya ≈ 0,97, Rossiya raketasi ≈ 1,46.
 
 ### 8.4. ai/ — umumiy AI: yadro (o'qituvchi sessiyasida Claude); davlatning o'z AI'si — zonada (§9.4)
 
@@ -598,6 +603,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| yadro-balans (o'qituvchi, 2026-12-16) | §8.3 egasi — yadro; validator qoidalari ro'yxati, darvozalar algoritmi; kuch formulasiga splash/minRange; qobiliyat tiklanishi formulasi; `BALANCE` ga yangi raqamlar | `validateCountry` stub edi — validate hech narsani tekshirmasdi |
 | yadro-birliklar (o'qituvchi, 2026-12-16) | §8.1 egasi — yadro (kod — Sardorniki, o'zgarishsiz); `getUnitStats` endi modifierlarni qo'llaydi | Sardorning tayyor ishi PR'siz qolgan edi; AI qo'shini yurishi va jang qilishi uchun |
 | yadro-iqtisod (o'qituvchi, 2026-12-16) | §8.2 egasi — yadro; har funksiya tekshiruv tartibi aniq yozildi; yangi `isInTerritory`; §8.4 `AIController` 4-parametr `base`, egasi — yadro; `constants.js`: `DEFAULT_AI` | Qonun 1.1: umumiy qoidalar markazda yoziladi, o'quvchilar kutmaydi |
 | q1-ai (o'qituvchi, 2026-12-16) | §8.4 AI qoidalari jadvali; `constants.js`: `AI`, `AI_DIFFICULTIES` | O'yin qonuni 06-ai-taktika (Q1): AI raqamlari faqat constants.js da bo'lsin |
