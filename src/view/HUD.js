@@ -89,7 +89,7 @@ export class HUD {
     // Tezlik tugmalari: pauza + VIEW.SPEED_OPTIONS
     this.buttons = [{ label: 'II', action: () => scene.togglePause(), active: () => scene.paused }];
     for (const sp of VIEW.SPEED_OPTIONS) {
-      this.buttons.push({ label: `x${sp}`, action: () => scene.setSpeed(sp), active: () => !scene.paused && scene.speed === sp });
+      this.buttons.push({ label: `x${sp}`, action: () => scene.setSpeed(sp), active: () => scene.speed === sp });
     }
     for (const b of this.buttons) {
       b.text = scene.add.text(0, 0, b.label, { fontFamily: MIL.FONT_HEAD, fontSize: '14px', color: MIL.TEXT }).setOrigin(0.5);
@@ -231,6 +231,8 @@ export class HUD {
     // Tezlik tugmalari
     this.speedLabel.setPosition(x0 + P, y + STYLE.BTN_H / 2);
     const bx0 = x0 + P + 52;
+    const pauseLabel = this.scene.paused ? '▶' : 'II';
+    if (this.buttons[0].text.text !== pauseLabel) this.buttons[0].text.setText(pauseLabel);
     this.buttons.forEach((b, i) => {
       b.x = bx0 + i * (STYLE.BTN_W + STYLE.BTN_GAP);
       b.y = y;

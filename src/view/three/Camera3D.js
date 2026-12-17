@@ -28,16 +28,21 @@ export class Camera3D {
     this.tmp = new THREE.Vector3();
     this.ndc = new THREE.Vector2();
 
+    this.zoomGoal = null;
     this.onWheel = (pointer, _over, _dx, dy) => {
       if (ctx.isPointerOverUI && ctx.isPointerOverUI(pointer)) return;
       const step = dy > 0 ? -VIEW.ZOOM_STEP : VIEW.ZOOM_STEP;
-      this.zoomAt(this.zoom + step, pointer.x, pointer.y);
+      if (!dy || this.pan || this.drag) return;
+      const next = (this.zoomGoal?.value ?? this.zoom) + step;
+      const value = THREE.MathUtils.clamp(Math.round(next * 100) / 100, VIEW.ZOOM_MIN, VIEW.ZOOM_MAX);
+      this.zoomGoal = { value, x: pointer.x, y: pointer.y };
     };
     // O'rta tugma bilan sudrash: burish (qiyalik o'zgarmaydi — qonun 04, 4-band)
     this.drag = null;
     // O'ng tugma bilan sudrash: bosilgan joydagi yer sichqoncha ostida qoladi (xaritani "qo'l bilan" surish)
     this.pan = null;
     this.onDown = (p) => {
+      if (p.middleButtonDown() || p.rightButtonDown()) this.zoomGoal = null;
       if (p.middleButtonDown()) this.drag = { x: p.x, y: p.y };
       else if (p.rightButtonDown() && !(ctx.isPointerOverUI && ctx.isPointerOverUI(p))) {
         this.pan = { sx: p.x, sy: p.y, grab: this.groundAt(p.x, p.y), active: false };
@@ -79,6 +84,13 @@ export class Camera3D {
   apply() {
     const d = this.distance;
     const t = this.target;
+    if (this.lastX === t.x && this.lastZ === t.z && this.lastDistance === d &&
+        this.lastYaw === this.yaw && this.lastPitch === this.pitch) return;
+    this.lastX = t.x;
+    this.lastZ = t.z;
+    this.lastDistance = d;
+    this.lastYaw = this.yaw;
+    this.lastPitch = this.pitch;
     const h = Math.cos(this.pitch) * d;
     this.cam.position.set(t.x + Math.sin(this.yaw) * h, Math.sin(this.pitch) * d, t.z + Math.cos(this.yaw) * h);
     this.cam.lookAt(t);
@@ -122,20 +134,19 @@ export class Camera3D {
 
   /** Zoom: (sx, sy) ostidagi joy o'z o'rnida qoladi. */
   zoomAt(zoom, sx, sy) {
-    const z1 = Math.min(VIEW.ZOOM_MAX, Math.max(VIEW.ZOOM_MIN, Math.round(zoom * 100) / 100));
+    const z1 = Math.min(VIEW.ZOOM_MAX, Math.max(VIEW.ZOOM_MIN, zoom));
     if (z1 === this.zoom) return;
     const before = this.groundAt(sx, sy);
+    // Perspective projection: scale the ground offset by the change in distance.
+    this.target.lerp(before, 1 - this.zoom / z1);
     this.zoom = z1;
-    this.apply();
-    const after = this.groundAt(sx, sy);
-    this.target.x += before.x - after.x;
-    this.target.z += before.z - after.z;
     this.clamp();
     this.apply();
   }
 
   /** Kamerani (x,y) px nuqtaga markazlaydi. */
   jumpTo(x, y) {
+    this.zoomGoal = null;
     this.target.set(x * U, 0, y * U);
     this.clamp();
     this.apply();
@@ -169,6 +180,13 @@ export class Camera3D {
   }
 
   update(deltaMs) {
+    const goal = this.zoomGoal;
+    if (goal) {
+      const next = THREE.MathUtils.damp(this.zoom, goal.value, 20, deltaMs / 1000);
+      const done = Math.abs(next - goal.value) < 0.001;
+      this.zoomAt(done ? goal.value : next, goal.x, goal.y);
+      if (done) this.zoomGoal = null;
+    }
     const k = this.keys;
     const sec = deltaMs / 1000;
     if (k.Z.isDown) this.yaw += STYLE3D.ROTATE_SPEED * sec;
@@ -189,7 +207,7 @@ export class Camera3D {
       else if (p.y >= this.scene.scale.height - m) fy -= 1;
     }
     if (fx !== 0 || fy !== 0) {
-      const dist = (VIEW.PAN_SPEED * U * sec) / this.zoom;
+      const dist = (VIEW.PAN_SPEED * U * sec) / (this.zoom * (fx && fy ? Math.SQRT2 : 1));
       const sx = Math.sign(fx);
       const sy = Math.sign(fy);
       // Ekran "yuqori" yerda: kameradan nishonga yo'nalish (gorizontal)

@@ -1,6 +1,6 @@
 # To'rt davlat
 
-4 o'quvchining brauzerda ishlaydigan 2D harbiy strategiya o'yini (Phaser 3).
+4 o'quvchining brauzerda ishlaydigan harbiy strategiya o'yini (Phaser 3 va Three.js).
 
 - **Claude uchun ko'rsatma:** [CLAUDE.md](CLAUDE.md) — har bir Claude sessiyasi shu fayldan boshlanadi.
 - **Kontrakt (modullar API):** [CONTRACTS.md](CONTRACTS.md) — kod yozishdan oldin o'qing.
@@ -23,7 +23,9 @@ npm run tournament -- --games 10   # brauzersiz AI turniri
 npm run build          # sayt uchun yig'ish (dist/)
 ```
 
-**Boshqaruv:** WASD yoki ekran chetlari — kamera, g'ildirak — zoom, Space — pauza, `,` / `.` — tezlik (x1, x2, x5, x10).
+O'yin 3D rejimida ochiladi. Mahalliy serverda [2D rejimini](http://localhost:5173/?view=2d) ham sinab ko'ring. Bir xil xaritada solishtirish uchun `?seed=12345` va `?seed=12345&view=2d` dan foydalaning.
+
+**Boshqaruv** — WASD yoki ekran chetlari bilan kamerani suring, g'ildirak bilan masshtabni, `,` / `.` bilan tezlikni o'zgartiring (x1, x2, x5, x10). Space o'yinni pauzaga qo'yadi. Pauzada ham tezlikni tanlash mumkin. Space yoki ▶ bilan davom eting.
 
 > Windows'da `npm test` "Application Control policy has blocked this file" xatosini bersa — bu Windows Smart App Control
 > Rollup'ning native faylini bloklayapti. Yechim: *Windows Security → App & browser control → Smart App Control* ni o'chirish.

@@ -6,16 +6,6 @@ import { MAP_TILES, FOG, SKY } from '../../sim/core/constants.js';
 import { STYLE3D } from './style3d.js';
 import { FOW, disposeMaterials } from './materials.js';
 
-/** Brauzer WebGL beradimi (bermasa — 2D ko'rinish). */
-export function webglAvailable() {
-  try {
-    const c = document.createElement('canvas');
-    return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
-
 export class Scene3D {
   /** @param {Phaser.Scene} scene  @param {object} ctx */
   constructor(scene, ctx) {

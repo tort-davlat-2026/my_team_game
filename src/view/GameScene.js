@@ -1,5 +1,6 @@
 // GameScene.js — asosiy o'yin sahnasi (egasi: Savron).
 // Simulyatsiyani accumulator bilan yurgizadi (x1/x2/x5/x10, pauza), ko'rinish modullarini yaratadi va yangilaydi.
+import { advanceFrame } from './advanceFrame.js';
 import Phaser from 'phaser';
 import { Simulation } from '../sim/core/Simulation.js';
 import { EVENTS } from '../sim/core/Events.js';
@@ -22,13 +23,6 @@ import { StatsPanel } from './StatsPanel.js';
 import { Media, preloadMedia } from './media/Media.js';
 import { Effects } from './media/Effects.js';
 import { SoundDirector } from './media/Sound.js';
-import { Scene3D, webglAvailable } from './three/Scene3D.js';
-import { Camera3D } from './three/Camera3D.js';
-import { Terrain3D } from './three/Terrain3D.js';
-import { Buildings3D } from './three/Buildings3D.js';
-import { Units3D } from './three/Units3D.js';
-import { Effects3D } from './three/Effects3D.js';
-import { Overlay3D } from './three/Overlay3D.js';
 import { MIL, MIL_TEXT, gauge, tacticalBackdrop, stencil } from './ui/military.js';
 
 const SEED_MAX = 999999;
@@ -36,12 +30,6 @@ const SEED_MAX = 999999;
 /** URL dagi ?test= qiymati (masalan 'stress') yoki null. */
 export function resolveTestMode() {
   return new URLSearchParams(window.location.search).get('test');
-}
-
-/** Ko'rinish: '3d' (standart, Three.js) yoki '2d' (?view=2d yoki WebGL yo'q bo'lsa — eski Phaser rasmlari). */
-export function resolveViewMode() {
-  if (new URLSearchParams(window.location.search).get('view') === '2d') return '2d';
-  return webglAvailable() ? '3d' : '2d';
 }
 
 /** Urug': sahna ma'lumoti → URL dagi ?seed= → tasodifiy (view'da Math.random ruxsat). */
@@ -53,8 +41,9 @@ export function resolveSeed(dataSeed) {
 }
 
 export class GameScene extends Phaser.Scene {
-  constructor() {
+  constructor(renderers) {
     super('GameScene');
+    this.renderers = renderers;
   }
 
   /**
@@ -135,7 +124,7 @@ export class GameScene extends Phaser.Scene {
     // Dizayn kutubxonasi (skill: oyin-dizayni): davlat terisi, tayyor rasmlar. Ovoz va effektlar — hodisalardan
     this.ctx.media = new Media(this, this.sim.world);
     this.ctx.sound = new SoundDirector(this, this.ctx);
-    this.view3d = resolveViewMode() === '3d';
+    this.view3d = Boolean(this.renderers);
     if (this.view3d) this.create3D();
     else this.create2D();
 
@@ -183,9 +172,9 @@ export class GameScene extends Phaser.Scene {
     }
 
     // 7) Klaviatura: Space — pauza, vergul/nuqta — tezlikni pasaytirish/oshirish
-    this.input.keyboard.on('keydown-SPACE', () => this.togglePause());
-    this.input.keyboard.on('keydown-COMMA', () => this.changeSpeed(-1));
-    this.input.keyboard.on('keydown-PERIOD', () => this.changeSpeed(1));
+    this.input.keyboard.on('keydown-SPACE', (event) => !event.repeat && this.togglePause());
+    this.input.keyboard.on('keydown-COMMA', (event) => !event.repeat && this.changeSpeed(-1));
+    this.input.keyboard.on('keydown-PERIOD', (event) => !event.repeat && this.changeSpeed(1));
 
     // 8) O'yin tugashi → natija sahnasi
     this.sim.events.on(EVENTS.GAME_OVER, (e) => {
@@ -203,7 +192,7 @@ export class GameScene extends Phaser.Scene {
   /** WebGL yo'q: 2D da ishlayapti, 3D uchun nima qilish kerakligi — 12 s ko'rinadi. */
   showNo3DNotice() {
     const text = this.add.text(this.scale.width / 2, 70,
-      "3D o'chirilgan: brauzerda grafik tezlatgich (WebGL) yo'q.\nChrome: Sozlamalar → Tizim → \"Grafik tezlatgichdan foydalanish\" ni yoqing va brauzerni qayta oching.",
+      "3D yuklanmadi. O'yin 2D rejimida davom etadi.\nWebGL 2 va internet aloqasini tekshiring.",
       { fontFamily: MIL.FONT_TEXT, fontSize: '14px', color: MIL.TEXT_AMBER, backgroundColor: '#12150fee', align: 'center', padding: { x: 14, y: 9 } })
       .setOrigin(0.5, 0).setDepth(1000);
     this.uiLayer.add(text);
@@ -241,6 +230,7 @@ export class GameScene extends Phaser.Scene {
    * Phaser asosiy kamerasi yashiriladi — dunyo qatlamini 3D chizadi; interfeys kamerasi ishlayveradi.
    */
   create3D() {
+    const { Scene3D, Camera3D, Terrain3D, Buildings3D, Units3D, Effects3D, Overlay3D } = this.renderers;
     const ctx = this.ctx;
     this.cameras.main.setVisible(false);
     ctx.art = new ArtCache(this);
@@ -300,16 +290,8 @@ export class GameScene extends Phaser.Scene {
     // Accumulator: HAQIQIY vaqt × tezlik → qat'iy 100 ms li tiklar.
     // Phaser'ning delta'si sekin kadrlarda kesiladi, shuning uchun rawDelta (kesilmagan) olinadi.
     if (!this.paused && !this.sim.isOver) {
-      const realDelta = this.game.loop.rawDelta || delta;
-      this.accumulator += realDelta * this.speed;
-      let steps = 0;
-      while (this.accumulator >= TICK_MS && steps < VIEW.MAX_STEPS_PER_FRAME) {
-        this.sim.step();
-        this.accumulator -= TICK_MS;
-        steps += 1;
-      }
-      // Kompyuter ulgurmasa — orqada qolgan vaqtni tashlaymiz (qotib qolmaslik uchun)
-      if (steps >= VIEW.MAX_STEPS_PER_FRAME) this.accumulator = 0;
+      const realDelta = this.game.loop.rawDelta ?? delta;
+      this.accumulator = advanceFrame(this.sim, this.accumulator + realDelta * this.speed);
     }
     // Interpolyatsiya koeffitsienti: 0 — oldingi tik, 1 — joriy tik
     const alpha = this.sim.isOver ? 1 : Math.min(1, this.accumulator / TICK_MS);

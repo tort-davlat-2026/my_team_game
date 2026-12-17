@@ -17,6 +17,7 @@ const SMOKE_EVERY_MS = 450; // shikastlangan narsadan tutun oralig'i
 const STEAM_EVERY_MS = 420; // mo'ridan bug'
 const STEAM_LIFE_MS = 2600;
 const STEAM_MAX = 60;
+const TRAIL_SPACING = 0.45; // tiles
 const PLANE_SPEED = 26; // plitka/soniya
 const PLANE_ALT = 6;
 const PLANE_FROM = 45; // nishondan shuncha uzoqdan boshlaydi (plitka)
@@ -245,6 +246,7 @@ export class Effects3D {
 
   /** O'qlar: 3D da uchadi (snaryad — yoy bo'ylab, raketa — iz bilan); yo'qolsa — tekkan joyda effekt. */
   updateProjectiles(alpha) {
+    if (!this.world.projectiles.length && !this.projectiles.size) return;
     const now = new Set();
     for (const p of this.world.projectiles) {
       now.add(p.id);
@@ -257,30 +259,43 @@ export class Effects3D {
         const mesh = new THREE.Mesh(kind === 'rocket' ? this.rocketGeo : kind === 'shell' ? this.shellGeo : this.tracerGeo,
           kind === 'rocket' ? this.rocketMat : kind === 'shell' ? this.shellMat : this.tracerMat);
         this.group.add(mesh);
-        v = { mesh, kind, sx: p.x, sy: p.y, last: { x: p.x, y: p.y, tx: p.tx, ty: p.ty, splash: p.splash, type: p.sourceType, owner: p.owner }, trail: 0 };
+        v = { mesh, kind, sx: p.prevX, sy: p.prevY, last: { x: p.x, y: p.y, tx: p.tx, ty: p.ty, splash: p.splash, type: p.sourceType, owner: p.owner }, trail: null };
         this.projectiles.set(p.id, v);
       }
       v.last.x = p.x;
       v.last.y = p.y;
       const visible = this.pointVisible(x, y, p.owner);
       v.mesh.visible = visible;
-      if (!visible) continue;
+      if (!visible) {
+        v.trail = null;
+        continue;
+      }
+      let pitch = 0;
       // Balandlik: o'q — stvol balandligida; snaryad — yoy (boshlanishdan nishongacha)
       let h = 0.3;
       if (v.kind !== 'tracer') {
         const total = Math.hypot(p.tx - v.sx, p.ty - v.sy) || 1;
         const t = Math.min(1, Math.hypot(x - v.sx, y - v.sy) / total);
-        h = 0.35 + Math.sin(t * Math.PI) * STYLE3D.SHELL_ARC * Math.min(1, total * U / 8);
+        const height = STYLE3D.SHELL_ARC * Math.min(1, total * U / 8);
+        h = 0.35 + Math.sin(t * Math.PI) * height;
+        pitch = Math.atan2(Math.PI * height * Math.cos(t * Math.PI), total * U);
       }
-      const ang = Math.atan2(p.ty - p.y, p.tx - p.x);
+      const ang = Math.atan2(p.ty - v.sy, p.tx - v.sx);
       v.mesh.position.set(x * U, h, y * U);
-      v.mesh.rotation.set(0, -ang, 0);
+      v.mesh.rotation.set(0, -ang, pitch, 'YXZ');
       if (v.kind === 'rocket') {
-        v.trail += 1;
-        if (v.trail % 3 === 0 && this.live.length < DESIGN.FX_MAX * 0.8) {
-          const e = this.play3('smoke', v.mesh.position.clone(), { scale: 0.35, sound: false, rise: 0.3 });
+        const pos = v.mesh.position;
+        if (!v.trail) v.trail = pos.clone();
+        const distance = v.trail.distanceTo(pos);
+        const count = Math.min(4, Math.floor(distance / TRAIL_SPACING));
+        for (let i = count; i > 0; i--) {
+          const point = pos.clone().lerp(v.trail, i * TRAIL_SPACING / distance);
+          if (this.live.length >= DESIGN.FX_MAX * 0.8) break;
+          if (!this.pointVisible(point.x / U, point.z / U, p.owner)) continue;
+          const e = this.play3('smoke', point, { scale: 0.35, sound: false, rise: 0.3 });
           if (e) e.s.material.opacity = 0.45;
         }
+        if (count) v.trail.lerp(pos, 1 - (distance % TRAIL_SPACING) / distance);
       }
     }
     for (const [id, v] of this.projectiles) {
