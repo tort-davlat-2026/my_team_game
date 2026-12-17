@@ -146,7 +146,7 @@ export class GameScene extends Phaser.Scene {
     // 8) O'yin tugashi → natija sahnasi
     this.sim.events.on(EVENTS.GAME_OVER, (e) => {
       this.resultTimer = this.time.delayedCall(VIEW.RESULT_DELAY_MS, () => {
-        this.scene.start('ResultScene', { ...e, seed: this.seed, mode: this.mode, countryId: this.countryId });
+        this.scene.start('ResultScene', { ...e, seed: this.seed, mode: this.mode, countryId: this.countryId, difficulty: this.difficulty });
       });
     });
 

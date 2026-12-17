@@ -1,23 +1,119 @@
-// Minimap.js — pastki-o'ng minimap: plitkalar, nuqtalar, kamera ramkasi, bosilsa sakrash (egasi: Fozil).
-// Kamerani surish: ctx.camera.jumpTo(x, y); ramka: ctx.camera.getViewRect().
+// Minimap.js — o'ng-past minikarta: relyef, quduqlar, binolar, birliklar, kamera ramkasi; bosilsa kamera sakraydi
+// (yadro ko'rinishi; qonun 04-interfeys). Tuman: o'yinchi dushmanni faqat ko'rib turgan bo'lsa ko'radi.
+import { TILE_SIZE, MAP_TILES, MAP_PX, TERRAIN, COLORS } from '../sim/core/constants.js';
+import { isVisibleTo } from '../sim/core/Vision.js';
+import { COUNTRIES, colorToNumber } from '../countries/index.js';
+
+const STYLE = Object.freeze({
+  SIZE: 192, // minikarta tomoni, ekran pikseli
+  MARGIN: 10,
+  BORDER: 0x9ca3af,
+  BG: 0x000000,
+  TERRAIN: Object.freeze({
+    [TERRAIN.GRASS]: COLORS.GRASS,
+    [TERRAIN.WATER]: COLORS.WATER,
+    [TERRAIN.FOREST]: COLORS.FOREST,
+    [TERRAIN.CLIFF]: 0x6b7280,
+    [TERRAIN.RUIN]: 0x78716c,
+  }),
+  UNIT_PX: 2,
+  WELL_PX: 4,
+  VIEW_RECT: 0xffffff,
+  REDRAW_MS: 100, // dinamik qatlam shuncha ms da bir qayta chiziladi
+});
 
 export class Minimap {
   /** @param {Phaser.Scene} scene  @param {object} ctx — GameScene.ctx */
   constructor(scene, ctx) {
     this.scene = scene;
     this.ctx = ctx;
+    this.scale = STYLE.SIZE / MAP_PX; // dunyo px → minikarta px
+    this.terrain = scene.add.graphics();
+    this.dynamic = scene.add.graphics();
+    ctx.uiLayer.add(this.terrain);
+    ctx.uiLayer.add(this.dynamic);
+    this.drawTerrain();
+    this.sinceRedraw = Infinity;
+    this.onDown = (p) => this.pointerDown(p);
+    scene.input.on('pointerdown', this.onDown);
   }
 
-  /** Har kadr. */
-  update() {
-    // STUB: Fozil almashtiradi
+  /** Relyef bir marta chiziladi (bir xil plitkalar qatori bitta to'rtburchak bo'lib). */
+  drawTerrain() {
+    const g = this.terrain;
+    const grid = this.ctx.world.grid;
+    const t = STYLE.SIZE / MAP_TILES;
+    g.fillStyle(STYLE.BG, 1);
+    g.fillRect(-1, -1, STYLE.SIZE + 2, STYLE.SIZE + 2);
+    for (let ty = 0; ty < MAP_TILES; ty++) {
+      let start = 0;
+      for (let tx = 1; tx <= MAP_TILES; tx++) {
+        const cur = grid.terrainAt(start, ty);
+        if (tx < MAP_TILES && grid.terrainAt(tx, ty) === cur) continue;
+        g.fillStyle(STYLE.TERRAIN[cur] ?? COLORS.GRASS, 1);
+        g.fillRect(start * t, ty * t, (tx - start) * t + 0.5, t + 0.5);
+        start = tx;
+      }
+    }
+    g.lineStyle(1, STYLE.BORDER, 1);
+    g.strokeRect(-1, -1, STYLE.SIZE + 2, STYLE.SIZE + 2);
+  }
+
+  /** Ekran o'ng-past burchagidagi joy. */
+  origin() {
+    return { x: this.scene.scale.width - STYLE.SIZE - STYLE.MARGIN, y: this.scene.scale.height - STYLE.SIZE - STYLE.MARGIN };
+  }
+
+  update(_alpha, delta) {
+    const o = this.origin();
+    this.terrain.setPosition(o.x, o.y);
+    this.dynamic.setPosition(o.x, o.y);
+    this.sinceRedraw += delta ?? 0;
+    if (this.sinceRedraw < STYLE.REDRAW_MS) return;
+    this.sinceRedraw = 0;
+
+    const { world, countryId } = this.ctx;
+    const g = this.dynamic;
+    const k = this.scale;
+    g.clear();
+    const color = (id) => colorToNumber(COUNTRIES[id]?.config.colors.primary ?? '#ffffff');
+    for (const w of world.wells) {
+      g.fillStyle(w.owner ? color(w.owner) : COLORS.WELL_NEUTRAL, 1);
+      const x = (w.tx + 0.5) * TILE_SIZE * k;
+      const y = (w.ty + 0.5) * TILE_SIZE * k;
+      g.fillRect(x - STYLE.WELL_PX / 2, y - STYLE.WELL_PX / 2, STYLE.WELL_PX, STYLE.WELL_PX);
+    }
+    for (const e of world.entities.values()) {
+      if (e.hp <= 0) continue;
+      if (countryId && e.owner !== countryId && !isVisibleTo(world, countryId, e)) continue;
+      g.fillStyle(color(e.owner), 1);
+      if (e.kind === 'building') {
+        g.fillRect(e.tx * TILE_SIZE * k, e.ty * TILE_SIZE * k, Math.max(1, e.w * TILE_SIZE * k), Math.max(1, e.h * TILE_SIZE * k));
+      } else {
+        g.fillRect(e.x * k - 1, e.y * k - 1, STYLE.UNIT_PX, STYLE.UNIT_PX);
+      }
+    }
+    const v = this.ctx.camera?.getViewRect?.();
+    if (v) {
+      g.lineStyle(1, STYLE.VIEW_RECT, 1);
+      g.strokeRect(v.x * k, v.y * k, v.width * k, v.height * k);
+    }
+  }
+
+  pointerDown(p) {
+    if (!this.containsPoint(p.x, p.y)) return;
+    const o = this.origin();
+    this.ctx.camera?.jumpTo((p.x - o.x) / this.scale, (p.y - o.y) / this.scale);
   }
 
   containsPoint(x, y) {
-    void x;
-    void y;
-    return false;
+    const o = this.origin();
+    return x >= o.x && x < o.x + STYLE.SIZE && y >= o.y && y < o.y + STYLE.SIZE;
   }
 
-  destroy() {}
+  destroy() {
+    this.scene.input.off('pointerdown', this.onDown);
+    this.terrain.destroy();
+    this.dynamic.destroy();
+  }
 }

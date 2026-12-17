@@ -545,13 +545,13 @@ Interpolyatsiya: `x = prevX + (x − prevX) × alpha`.
 | Modul | Egasi | Qatlam | Qachon yaratiladi |
 | --- | --- | --- | --- |
 | `MapRenderer` | Savron | world | doim. `drawEmblem(g, emblem, x, y, size, color)` eksport qiladi |
-| `BuildingRenderer` | Salohiddin | world | doim |
+| `BuildingRenderer` | yadro | world | doim. Tuman, qurilish jarayoni, jon chizig'i; davlat `zona.drawBuilding(g, type, colors, w, h)` bersa — uning rasmi ((0,0) — bino markazi) |
 | `UnitRenderer` | Sardor | world | doim (`COUNTRIES[id].drawSpecial` ni ishlatadi) |
 | `Selection` | Sardor | world/ui | faqat `play`. `selectedIds` maydoni. Chap tugma — tanlash/ramka, o'ng — MOVE/ATTACK, **F** + chap — ATTACK_MOVE, **X** — STOP, **Shift+1..9** — guruhni saqlash, **1..9** — guruhni tanlash, **Q** — ABILITY. Buyruqni **to'g'ridan-to'g'ri** `ctx.sim.issueCommand(ctx.countryId, cmd)` bilan yuboradi (bufer yo'q; simulyatsiyada o'yinchi davlatining boshqaruvchisi `null`) |
-| `BuildMenu` | Salohiddin | ui | faqat `play`. Pastki panel |
-| `HUD` | Fozil | ui | doim. Tezlik tugmalari `scene.setSpeed(n)`, `scene.togglePause()` |
-| `Minimap` | Fozil | ui | doim. `ctx.camera.jumpTo`, `ctx.camera.getViewRect()` |
-| `StatsPanel` | Fozil | ui | faqat `observe` |
+| `BuildMenu` | yadro | ui | faqat `play`. Pastki panel: bino tugmasi → soya (yashil/qizil) → chap BUILD, o'ng/Esc bekor, Shift ketma-ket; birlik tugmasi → PRODUCE (navbati eng qisqa bino), o'ng → CANCEL. Joylashda `containsPoint` butun ekran uchun `true` |
+| `HUD` | yadro | ui | doim. Tezlik tugmalari `scene.setSpeed(n)`, `scene.togglePause()` |
+| `Minimap` | yadro | ui | doim. `ctx.camera.jumpTo`, `ctx.camera.getViewRect()` |
+| `StatsPanel` | yadro | ui | faqat `observe` |
 | `RelyefRenderer` | O'qituvchi | world | doim. Tepalik qoyasi va xarobalar, xarita ustida, binolar ostida |
 | `CloudRenderer` | O'qituvchi | world | doim. Bulutlar (bezak), birliklar ustida |
 | `FogRenderer` | O'qituvchi | world | doim (faqat `play` da chizadi). Tuman, eng ustida |
@@ -570,7 +570,7 @@ GameScene ochiq API: `scene.speed`, `scene.paused`, `setSpeed(1|2|5|10)`, `chang
 
 Ctrl+raqam ishlatilmaydi (brauzer tab almashtiradi).
 
-Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, difficulty?, seed?})`. O'yin tugagach GameScene → `ResultScene` ga `{winner, reason, scores, tick, seed, mode, countryId}` beradi. Urug' bo'lmasa `?seed=` URL dan, u ham bo'lmasa tasodifiy.
+Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, difficulty?, seed?})`. O'yin tugagach GameScene → `ResultScene` ga `{winner, reason, scores, tick, seed, mode, countryId, difficulty}` beradi. Urug' bo'lmasa `?seed=` URL dan, u ham bo'lmasa tasodifiy.
 
 ---
 
@@ -604,6 +604,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
 | yadro-balans (o'qituvchi, 2026-12-16) | §8.3 egasi — yadro; validator qoidalari ro'yxati, darvozalar algoritmi; kuch formulasiga splash/minRange; qobiliyat tiklanishi formulasi; `BALANCE` ga yangi raqamlar | `validateCountry` stub edi — validate hech narsani tekshirmasdi |
+| korinish-oynash (o'qituvchi, 2026-12-16) | §10: BuildingRenderer, BuildMenu, HUD, Minimap, StatsPanel egasi — yadro; BuildMenu va BuildingRenderer xatti-harakati yozildi; ResultScene ma'lumotiga `difficulty` qo'shildi | Odam o'ynashi uchun ko'rinish kerak edi; qonun 1.1 — umumiy qism markazda |
 | yadro-birliklar (o'qituvchi, 2026-12-16) | §8.1 egasi — yadro (kod — Sardorniki, o'zgarishsiz); `getUnitStats` endi modifierlarni qo'llaydi | Sardorning tayyor ishi PR'siz qolgan edi; AI qo'shini yurishi va jang qilishi uchun |
 | yadro-iqtisod (o'qituvchi, 2026-12-16) | §8.2 egasi — yadro; har funksiya tekshiruv tartibi aniq yozildi; yangi `isInTerritory`; §8.4 `AIController` 4-parametr `base`, egasi — yadro; `constants.js`: `DEFAULT_AI` | Qonun 1.1: umumiy qoidalar markazda yoziladi, o'quvchilar kutmaydi |
 | q1-ai (o'qituvchi, 2026-12-16) | §8.4 AI qoidalari jadvali; `constants.js`: `AI`, `AI_DIFFICULTIES` | O'yin qonuni 06-ai-taktika (Q1): AI raqamlari faqat constants.js da bo'lsin |

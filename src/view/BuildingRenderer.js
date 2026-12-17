@@ -1,10 +1,37 @@
-// BuildingRenderer.js — binolarni chizish (egasi: Salohiddin).
+// BuildingRenderer.js — binolarni chizish: har tur shakli, qurilish jarayoni, jon chizig'i, tuman (yadro ko'rinishi).
+// Faqat CHIZADI: sim.world ni o'qiydi (CONTRACTS §10). Davlat zona.drawBuilding bersa — uning rasmi (§9.4).
 import { TILE_SIZE } from '../sim/core/constants.js';
-import { colorToNumber } from '../countries/index.js';
+import { isVisibleTo } from '../sim/core/Vision.js';
+import { COUNTRIES, colorToNumber, drawWithZona } from '../countries/index.js';
+
+/** Chizish uslubi (faqat ko'rinish). Piksellar — dunyo koordinatasida. */
+const STYLE = Object.freeze({
+  PAD: 3, // bino plitkalar chetidan ichkariga
+  WALL_PAD: 1,
+  ROOF_INSET: 8, // ichki "tom" to'rtburchagi
+  OUTLINE: 0x111827,
+  OUTLINE_PX: 2,
+  UNFINISHED_ALPHA: 0.45, // qurilayotgan bino shaffof
+  SCAFFOLD: 0xfbbf24, // qurilish iskala chiziqlari
+  HP_BAR_H: 4,
+  HP_BAR_GAP: 6,
+  HP_BACK: 0x111827,
+  HP_GOOD: 0x22c55e,
+  HP_MID: 0xfacc15,
+  HP_LOW: 0xef4444,
+  HP_MID_RATIO: 0.6,
+  HP_LOW_RATIO: 0.3,
+  PROGRESS: 0x60a5fa,
+  ARMOR_GLOW: 0x93c5fd, // mustahkam mudofaa (fortify) yoqilganda hoshiya
+  TOWER_BARREL: 0.45, // minora stvoli uzunligi (bino o'lchamiga nisbatan)
+  TOWER_BARREL_W: 4,
+  CULL_MARGIN: TILE_SIZE * 4,
+});
 
 export class BuildingRenderer {
   /** @param {Phaser.Scene} scene  @param {object} ctx — GameScene.ctx */
   constructor(scene, ctx) {
+    this.scene = scene;
     this.ctx = ctx;
     this.g = scene.add.graphics();
     ctx.worldLayer.add(this.g);
@@ -12,21 +39,131 @@ export class BuildingRenderer {
 
   /** Har kadr. */
   update() {
-    // STUB: Salohiddin almashtiradi (har bino turining shakli, qurilish jarayoni, hp chizig'i)
     const g = this.g;
     const world = this.ctx.world;
+    const view = this.scene.cameras.main.worldView;
     g.clear();
     for (const e of world.entities.values()) {
-      if (e.kind !== 'building') continue;
-      const cfg = world.countries[e.owner].config;
-      const pad = e.type === 'wall' ? 1 : 3;
-      g.fillStyle(colorToNumber(cfg.colors.secondary), 1);
-      g.fillRect(e.tx * TILE_SIZE + pad, e.ty * TILE_SIZE + pad, e.w * TILE_SIZE - pad * 2, e.h * TILE_SIZE - pad * 2);
-      if (e.type !== 'wall') {
-        g.fillStyle(colorToNumber(cfg.colors.primary), 1);
-        g.fillRect(e.tx * TILE_SIZE + 8, e.ty * TILE_SIZE + 8, e.w * TILE_SIZE - 16, e.h * TILE_SIZE - 16);
-      }
+      if (e.kind !== 'building' || e.hp <= 0) continue;
+      const x = e.tx * TILE_SIZE;
+      const y = e.ty * TILE_SIZE;
+      const w = e.w * TILE_SIZE;
+      const h = e.h * TILE_SIZE;
+      // Kamera ko'rmaydigan joy — chizilmaydi
+      if (x + w < view.x - STYLE.CULL_MARGIN || y + h < view.y - STYLE.CULL_MARGIN
+        || x > view.right + STYLE.CULL_MARGIN || y > view.bottom + STYLE.CULL_MARGIN) continue;
+      // Tuman: o'yinchi dushman binosini faqat ko'rib turgan bo'lsa (kuzatuvchi hammasini ko'radi)
+      if (this.ctx.countryId && e.owner !== this.ctx.countryId && !isVisibleTo(world, this.ctx.countryId, e)) continue;
+      this.drawBuilding(g, e, x, y, w, h);
     }
+  }
+
+  drawBuilding(g, e, x, y, w, h) {
+    const cfg = COUNTRIES[e.owner]?.config ?? this.ctx.world.countries[e.owner]?.config;
+    const colors = { primary: colorToNumber(cfg.colors.primary), secondary: colorToNumber(cfg.colors.secondary) };
+    const alpha = e.completed ? 1 : STYLE.UNFINISHED_ALPHA;
+
+    // Davlatning o'z rasmi (zona.js): (0,0) — bino markazi
+    g.save();
+    g.translateCanvas(x + w / 2, y + h / 2);
+    const drawn = drawWithZona(e.owner, 'drawBuilding', g, e.type, colors, w, h);
+    g.restore();
+    if (!drawn) this.drawDefault(g, e, x, y, w, h, colors, alpha);
+
+    if (e.effects?.armor) {
+      g.lineStyle(STYLE.OUTLINE_PX, STYLE.ARMOR_GLOW, 1);
+      g.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    }
+    if (!e.completed) this.drawProgress(g, e, x, y, w, h);
+    else if (e.hp < e.maxHp && e.type !== 'wall') this.drawHp(g, e, x, y, w);
+  }
+
+  /** Standart rasm: har tur o'z shakli bilan, davlat ranglarida. */
+  drawDefault(g, e, x, y, w, h, colors, alpha) {
+    const pad = e.type === 'wall' ? STYLE.WALL_PAD : STYLE.PAD;
+    g.fillStyle(STYLE.OUTLINE, alpha);
+    g.fillRect(x + pad - 1, y + pad - 1, w - 2 * pad + 2, h - 2 * pad + 2);
+    g.fillStyle(colors.secondary, alpha);
+    g.fillRect(x + pad, y + pad, w - 2 * pad, h - 2 * pad);
+    if (e.type === 'wall') return;
+
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    const inset = STYLE.ROOF_INSET;
+    g.fillStyle(colors.primary, alpha);
+    switch (e.type) {
+      case 'hq': {
+        // Shtab: katta tom va markazda yulduzsimon belgi (bayroq emas — oddiy shakl)
+        g.fillRect(x + inset, y + inset, w - 2 * inset, h - 2 * inset);
+        g.fillStyle(colors.secondary, alpha);
+        g.fillCircle(cx, cy, Math.min(w, h) / 6);
+        g.fillStyle(0xffffff, alpha);
+        g.fillCircle(cx, cy, Math.min(w, h) / 12);
+        break;
+      }
+      case 'barracks': {
+        // Kazarma: uchburchak tom va eshik
+        g.fillTriangle(x + inset / 2, cy, x + w - inset / 2, cy, cx, y + inset / 2);
+        g.fillRect(x + inset, cy, w - 2 * inset, h / 2 - inset);
+        g.fillStyle(STYLE.OUTLINE, alpha);
+        g.fillRect(cx - w / 10, y + h - inset - h / 4, w / 5, h / 4);
+        break;
+      }
+      case 'factory': {
+        // Zavod: arra tishli tom va ikkita mo'ri
+        const teeth = 3;
+        const tw = (w - 2 * inset) / teeth;
+        for (let i = 0; i < teeth; i++) {
+          const tx = x + inset + i * tw;
+          g.fillTriangle(tx, cy, tx + tw, cy, tx + tw, y + inset);
+        }
+        g.fillRect(x + inset, cy, w - 2 * inset, h / 2 - inset);
+        g.fillStyle(STYLE.OUTLINE, alpha);
+        g.fillRect(x + w - inset - 6, y + inset / 2, 5, h / 3);
+        g.fillRect(x + w - inset - 14, y + inset / 2, 5, h / 3);
+        break;
+      }
+      case 'tower': {
+        // Minora: dumaloq minora va nishon tomon stvol
+        const r = Math.min(w, h) / 2 - inset / 2;
+        g.fillCircle(cx, cy, r);
+        const target = e.targetId ? this.ctx.world.entities.get(e.targetId) : null;
+        const ang = target ? Math.atan2(target.y - cy, target.x - cx) : -Math.PI / 4;
+        const len = Math.max(w, h) * STYLE.TOWER_BARREL;
+        g.lineStyle(STYLE.TOWER_BARREL_W, STYLE.OUTLINE, alpha);
+        g.lineBetween(cx, cy, cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
+        break;
+      }
+      default:
+        g.fillRect(x + inset, y + inset, w - 2 * inset, h - 2 * inset);
+    }
+  }
+
+  /** Qurilayotgan bino: iskala chiziqlari va ko'k jarayon chizig'i. */
+  drawProgress(g, e, x, y, w, h) {
+    g.lineStyle(1, STYLE.SCAFFOLD, 0.9);
+    for (let d = 0; d < w + h; d += TILE_SIZE / 2) {
+      const x1 = x + Math.min(d, w);
+      const y1 = y + Math.max(0, d - w);
+      const x2 = x + Math.max(0, d - h);
+      const y2 = y + Math.min(d, h);
+      g.lineBetween(x1, y1, x2, y2);
+    }
+    this.bar(g, x, y - STYLE.HP_BAR_GAP, w, e.buildProgress, STYLE.PROGRESS);
+  }
+
+  /** Jon chizig'i (faqat zarar olgan bo'lsa). */
+  drawHp(g, e, x, y, w) {
+    const r = e.hp / e.maxHp;
+    const color = r > STYLE.HP_MID_RATIO ? STYLE.HP_GOOD : r > STYLE.HP_LOW_RATIO ? STYLE.HP_MID : STYLE.HP_LOW;
+    this.bar(g, x, y - STYLE.HP_BAR_GAP, w, r, color);
+  }
+
+  bar(g, x, y, w, ratio, color) {
+    g.fillStyle(STYLE.HP_BACK, 0.85);
+    g.fillRect(x, y, w, STYLE.HP_BAR_H);
+    g.fillStyle(color, 1);
+    g.fillRect(x, y, w * Math.max(0, Math.min(1, ratio)), STYLE.HP_BAR_H);
   }
 
   destroy() {
