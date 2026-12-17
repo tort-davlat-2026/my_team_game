@@ -1,3 +1,4 @@
+import { drawStatusBar } from '../statusBar.js';
 // Overlay3D.js — 3D dunyo ustidagi yordamchilar (egasi: o'qituvchi, yadro ko'rinishi):
 // (1) jon va qurilish chiziqlari — interfeys qatlamida (2D, aniq), 3D modelning ustki nuqtasi ekranga proyeksiya qilinadi;
 // (2) buyruq belgilari (Selection.markers) — yerda kichrayadigan halqa;
@@ -39,12 +40,8 @@ export class Overlay3D {
 
   /** Jon chizig'i (ekran px). */
   bar(x, y, w, h, ratio, color = null) {
-    const g = this.g;
-    g.fillStyle(COLORS.BG, 0.9);
-    g.fillRect(x - w / 2 - 1, y - 1, w + 2, h + 2);
     const c = color ?? (ratio > HP_MID ? COLORS.HIGH : ratio > HP_LOW ? COLORS.MID : COLORS.LOW);
-    g.fillStyle(c, 1);
-    g.fillRect(x - w / 2, y, w * Math.max(0, Math.min(1, ratio)), h);
+    drawStatusBar(this.g, x, y, w, h, ratio, c, COLORS.BG);
   }
 
   drawBars() {
@@ -67,8 +64,8 @@ export class Overlay3D {
       const p = cam.toScreen(top.x, top.y, top.h);
       if (!p || p.x < -60 || p.y < -30 || p.x > W + 60 || p.y > H + 30) continue;
       const size = isB ? STYLE3D.HP_BAR_BUILDING : STYLE3D.HP_BAR;
-      if (showHp) this.bar(p.x, p.y, size.w * k, size.h, e.hp / e.maxHp);
-      if (building) this.bar(p.x, p.y + size.h + 3, size.w * k, 3, e.buildProgress ?? 0, COLORS.BUILD);
+      if (showHp) this.bar(p.x, p.y - (building ? 20 : 0), size.w * k, size.h, e.hp / e.maxHp);
+      if (building) this.bar(p.x, p.y, size.w * k, 3, e.buildProgress ?? 0, COLORS.BUILD);
     }
   }
 

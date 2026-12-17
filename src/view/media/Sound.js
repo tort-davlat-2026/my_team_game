@@ -78,6 +78,9 @@ export class SoundDirector {
         else this.play('ui-xato');
       }),
       ev.on(EVENTS.POWER_CHANGED, (e) => mine(e.countryId) && e.used > e.produced && this.announce('ogoh-energiya-kam')),
+      ev.on(EVENTS.SUPERWEAPON_BUILT, e => !mine(e.owner) && this.announce('ogoh-strategik')),
+      ev.on(EVENTS.SUPERWEAPON_READY, e => mine(e.owner) ? this.play('ui-tayyor') : this.announce('ogoh-strategik')),
+      ev.on(EVENTS.SUPERWEAPON_FIRED, e => mine(e.owner) ? this.play('ui-buyruq') : this.announce('ogoh-strategik')),
       ev.on(EVENTS.ABILITY_USED, (e) => {
         if (this.player === e.owner) return;
         if (e.ability === 'airStrike') this.announce('ogoh-havo');

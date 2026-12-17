@@ -1,4 +1,25 @@
-# To'rt davlat
+# Besh davlat
+
+## Besh jamoa bilan onlayn o‘yin
+
+Node.js 22 da `npm ci`, `npm run build`, so‘ng `npm start`. Brauzerda http://localhost:3000 ni oching.
+Render uchun `render.yaml` bitta Node Web Service ishga tushiradi. Server PORT ni o‘qiydi,
+`/healthz` sog‘liq tekshiruvi, `/match` WebSocket uchun. Vite preview va GitHub Pages faqat oflayn o‘yin uchun.
+
+1. **Onlayn · 5 jamoa** tugmasini bosing. Davlatni tanlab, kodni bo‘sh qoldiring.
+2. Taklif havolasi yoki 8 belgili kodni to‘rt sherigingizga bering. Har kim boshqa davlatni tanlaydi.
+3. Beshinchi o‘yinchi qo‘shilganda jang avtomatik boshlanadi. Tezlik 1×. R strategik qurolni otadi, Home kamerani tiklaydi.
+4. Aloqa uzilsa shu oynada avtomatik qayta ulanishni kuting. Sahifa yangilansa ayni xona va davlatni tanlang.
+
+Xonalar server xotirasida. Kutish 15 daqiqa, hammadan uzilgan jang 2 daqiqa saqlanadi.
+Servis qayta ishga tushsa faol janglar tugaydi. Faqat bitta server nusxasini ishlating.
+Server har bir buyruqni sessiyadagi davlat nomidan bajaradi. Mijozlar bir xil buyruqlarni takrorlaydi,
+shuning uchun o‘yin ishonchli jamoalar uchun mo‘ljallangan. O‘zgartirilgan mijozlar tumandagi ma’lumotlarni ko‘ra oladi.
+
+
+Germaniya shimolda boshlaydi. Blitz-7 zirhli texnikaga qarshi kuchli. Q tugmasidagi
+mustahkam mudofaa binolarning maksimal jonidan 35% tiklaydi va 10 soniyaga 30% zirh beradi.
+[Zona yaratish qoidalari](docs/qonun/07-bosqichlar.md#zona-erkinligi).
 
 4 o'quvchining brauzerda ishlaydigan harbiy strategiya o'yini (Phaser 3 va Three.js).
 
@@ -18,7 +39,7 @@ npm ci                 # paketlarni o'rnatish (package-lock.json bo'yicha)
 npm run dev            # o'yin: http://localhost:5173  (?seed=12345 — aynan bir xil o'yin)
 npm test               # testlar
 npm run lint           # kod tekshiruvi (src/sim ichida Phaser/Math.random taqiqlangan)
-npm run validate       # 4 davlat qoidalarga mosmi
+npm run validate       # 5 davlat qoidalarga mosmi
 npm run tournament -- --games 10   # brauzersiz AI turniri
 npm run build          # sayt uchun yig'ish (dist/)
 ```

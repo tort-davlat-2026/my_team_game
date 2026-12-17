@@ -1,3 +1,4 @@
+import { drawStatusBar } from './statusBar.js';
 // UnitRenderer.js — birliklar, o'qlar, jon chizig'i, chaqnash va o'lim tutunini chizish (egasi: Sardor).
 // Faqat CHIZADI: sim.world ni o'qiydi, hech narsani o'zgartirmaydi (CONTRACTS.md §10).
 // Hurmat qoidasi: qon yo'q — halok bo'lganda kulrang tutun.
@@ -416,13 +417,8 @@ export class UnitRenderer {
 
   drawHpBar(g, x, y, r, ratio) {
     const { w, h, gap } = STYLE.HP_BAR;
-    const left = x - w / 2;
-    const top = y - r - gap - h;
-    g.fillStyle(PALETTE.HP_BG, 1);
-    g.fillRect(left - 1, top - 1, w + 2, h + 2);
     const color = ratio > HP_MID_RATIO ? PALETTE.HP_HIGH : ratio > HP_LOW_RATIO ? PALETTE.HP_MID : PALETTE.HP_LOW;
-    g.fillStyle(color, 1);
-    g.fillRect(left, top, w * Math.max(0, ratio), h);
+    drawStatusBar(g, x, y - r - gap, w, h, ratio, color, PALETTE.HP_BG);
   }
 
   /** O'q turi sourceType bo'yicha: tank/minora — o'q, artilleriya — snaryad, maxsus — raketa. */

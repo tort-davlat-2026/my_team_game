@@ -1,3 +1,4 @@
+import { facade } from '../architecture.js';
 // Media.js — dizayn kutubxonasini Phaser'ga ulash (egasi: o'qituvchi, yadro ko'rinishi).
 // 1) preloadMedia(scene): atlaslar, effekt lentalari va ovozlarni yuklaydi (GameScene.preload).
 // 2) Media: davlat terisi, texnika/bino ko'rinishi va TAYYOR rasmlar (bo'yoq, davlat belgisi, soya — bir marta
@@ -246,6 +247,18 @@ export class Media {
             b2d.drawImage(lc, -r.w / 2, -r.h / 2, r.w, r.h);
             b2d.restore();
           } else b2d.drawImage(lc, r.x, r.y, r.w, r.h);
+        }
+        for (const [x, z, width, depth] of facade(owner, COUNTRIES[owner]?.zona, type)) {
+          const left = pad + (0.5 + x - width / 2) * wPx;
+          const top = pad + (0.5 + z - depth / 2) * hPx;
+          const w = width * wPx;
+          const h = depth * hPx;
+          b2d.fillStyle = '#354151';
+          b2d.fillRect(left, top, w, h);
+          b2d.fillStyle = '#8999a5';
+          b2d.fillRect(left + 1, top + 1, w - 2, h * 0.55);
+          b2d.fillStyle = ghost ? '#606977' : '#' + this.teamColor(owner).toString(16).padStart(6, '0');
+          b2d.fillRect(left, top + h * 0.7, w, Math.max(1, h * 0.18));
         }
       });
     });

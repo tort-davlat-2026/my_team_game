@@ -128,10 +128,10 @@ describe('Statistika (qonun 03, 11-band)', () => {
   it('gameOver hodisasida stats bor', () => {
     const sim = makeSim();
     const over = collect(sim, EVENTS.GAME_OVER);
-    for (const id of ['russia', 'britain', 'uzbekistan']) kill(hqOf(sim.world, id), 'usa');
+    for (const id of Object.keys(sim.world.countries).filter(id => id !== 'usa')) kill(hqOf(sim.world, id), 'usa');
     sim.step();
     expect(over[0].winner).toBe('usa');
-    expect(over[0].stats.usa.buildingsKilled).toBe(3);
+    expect(over[0].stats.usa.buildingsKilled).toBe(Object.keys(sim.world.countries).length - 1);
   });
 });
 

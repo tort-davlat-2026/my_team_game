@@ -1,5 +1,6 @@
 // Simulation.js — simulyatsiya sikli (egasi: Savron).
 // Har step() = 1 tik (100 ms o'yin vaqti). Tizimlar CONTRACTS.md dagi qat'iy tartibda chaqiriladi.
+import { updateSuperweapons } from '../economy/Superweapon.js';
 import {
   COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE, START_WITH, BASE_WALLS, WORKER_TYPES,
 } from './constants.js';
@@ -173,6 +174,7 @@ export class Simulation {
     updateEconomy(world);
     updateProduction(world);
     updateAbilities(world);
+    updateSuperweapons(world);
     // 5) Harakat → 6) jang → 7) o'qlar
     updateMovement(world);
     updateCombat(world);
@@ -345,6 +347,7 @@ export class Simulation {
       config: world.countries[countryId]?.config ?? null,
       countries,
       entities,
+      superweapons: world.superweapons.map(s => ({ ...s })),
       wells: world.wells.map((w) => ({ ...w })),
       supplies: world.supplies.map((s) => ({ ...s })),
       approaches: this.approachesView(), // AI yo'llari (qonun 05, 8-band): id → {center, side1, side2} // ta'minot omborlari (xarita obyekti, tumanda ham ko'rinadi)

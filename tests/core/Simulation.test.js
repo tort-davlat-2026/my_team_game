@@ -244,7 +244,7 @@ describe("Simulation: o'lim, ochko, g'alaba", () => {
   it("oxirgi qolgan davlat g'olib, gameOver bir marta chiqadi", () => {
     const sim = new Simulation({ seed: 1 });
     const over = collect(sim, EVENTS.GAME_OVER);
-    for (const id of ['usa', 'russia', 'uzbekistan']) hqOf(sim, id).hp = 0;
+    for (const id of COUNTRY_IDS.filter(id => id !== 'britain')) hqOf(sim, id).hp = 0;
     sim.step();
     expect(sim.isOver).toBe(true);
     expect(sim.winner).toBe('britain');

@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: besh-davlat
+    runtime: node
+    plan: free
+    branch: oqituvchi/besh-online
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22.22.0"

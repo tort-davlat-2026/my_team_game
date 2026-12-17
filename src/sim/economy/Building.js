@@ -229,7 +229,9 @@ function refundQueue(world, b) {
 /** Bu bino shu davlat uchun qaysi birliklarni chiqaradi (maxsus birlik — config.special.producedAt). */
 export function producesOf(world, building) {
   const list = [...(getBuildingStats(building.type)?.produces ?? [])];
-  const special = world.countries[building.owner]?.config?.special;
+  const config = world.countries[building.owner]?.config;
+  const special = config?.special;
+  list.push(...(config?.extraProduction?.[building.type] ?? []));
   if (special && special.producedAt === building.type) list.push('special');
   return list;
 }

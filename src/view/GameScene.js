@@ -50,6 +50,7 @@ export class GameScene extends Phaser.Scene {
    * @param {{mode?:'observe'|'play', countryId?:string, difficulty?:'easy'|'normal'|'hard', seed?:number}} data
    */
   init(data = {}) {
+    this.match = data.match ?? null;
     this.mode = data.mode === 'play' ? 'play' : 'observe';
     this.countryId = this.mode === 'play' ? (COUNTRY_IDS.includes(data.countryId) ? data.countryId : COUNTRY_IDS[0]) : null;
     this.difficulty = data.difficulty ?? 'normal';
@@ -91,14 +92,15 @@ export class GameScene extends Phaser.Scene {
     // 1) Simulyatsiya: o'yinchi davlatini odam boshqaradi (null), qolganlarini AI
     const controllers = {};
     for (const id of COUNTRY_IDS) {
-      controllers[id] = id === this.countryId
+      controllers[id] = this.match || id === this.countryId
         ? null
         : createAI(id, this.difficulty); // zona.js da o'z AI'si bo'lsa — o'shani, bo'lmasa umumiy AI
     }
     this.sim = new Simulation({ seed: this.seed, controllers });
     this.sim.speed = this.speed;
     // ?test=stress — 240 birlik bilan unumdorlik sinovi (Sardor, Fozil uchun)
-    this.testMode = resolveTestMode();
+    this.match?.attach(this.sim);
+    this.testMode = this.match ? null : resolveTestMode();
     if (this.testMode === 'stress') spawnStressArmy(this.sim.world);
 
     // 2) Qatlamlar: dunyo (asosiy kamera, zoom bilan) va interfeys (alohida kamera, zoomsiz)
@@ -179,7 +181,7 @@ export class GameScene extends Phaser.Scene {
     // 8) O'yin tugashi → natija sahnasi
     this.sim.events.on(EVENTS.GAME_OVER, (e) => {
       this.resultTimer = this.time.delayedCall(VIEW.RESULT_DELAY_MS, () => {
-        this.scene.start('ResultScene', { ...e, seed: this.seed, mode: this.mode, countryId: this.countryId, difficulty: this.difficulty });
+        this.scene.start('ResultScene', { ...e, online: Boolean(this.match), seed: this.seed, mode: this.mode, countryId: this.countryId, difficulty: this.difficulty });
       });
     });
 
@@ -263,6 +265,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Tezlikni o'rnatish: faqat VIEW.SPEED_OPTIONS dagi qiymatlar (1, 2, 5, 10). */
   setSpeed(speed) {
+    if (this.match) return;
     if (!VIEW.SPEED_OPTIONS.includes(speed)) return;
     this.speed = speed;
     this.sim.speed = speed;
@@ -281,6 +284,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   setPaused(paused) {
+    if (this.match) return;
     this.paused = paused;
   }
 
@@ -289,7 +293,10 @@ export class GameScene extends Phaser.Scene {
 
     // Accumulator: HAQIQIY vaqt × tezlik → qat'iy 100 ms li tiklar.
     // Phaser'ning delta'si sekin kadrlarda kesiladi, shuning uchun rawDelta (kesilmagan) olinadi.
-    if (!this.paused && !this.sim.isOver) {
+    if (this.match) {
+      this.seedText.setText(this.match.status);
+      this.accumulator = this.match.update(this.accumulator, delta);
+    } else if (!this.paused && !this.sim.isOver) {
       const realDelta = this.game.loop.rawDelta ?? delta;
       this.accumulator = advanceFrame(this.sim, this.accumulator + realDelta * this.speed);
     }
@@ -308,6 +315,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   cleanup() {
+    this.match?.close();
     this.scale.off('resize', this.onResize);
     for (const m of [...this.worldModules, ...this.uiModules, this.cameraControl]) {
       if (m && typeof m.destroy === 'function') m.destroy();

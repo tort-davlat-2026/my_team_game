@@ -8,6 +8,7 @@ import { isVisibleTo } from './Vision.js';
 import {
   placeBuilding, queueUnit, cancelUnit, sellBuilding, repairBuilding,
 } from '../economy/Building.js';
+import { usePower } from '../economy/Superweapon.js';
 import { useAbility } from '../economy/Abilities.js';
 
 /** Buyruq turlari. */
@@ -21,6 +22,7 @@ export const COMMANDS = Object.freeze({
   CANCEL: 'CANCEL', // {type, buildingId, index?} — index bo'lmasa navbatdagi oxirgisi
   SELL: 'SELL', // {type, buildingId} — 50% narx SELL_SECONDS dan keyin; qurilayotgan bino — darhol 100%
   REPAIR: 'REPAIR', // {type, buildingId, builderId?} — quruvchi ta'mirlaydi yoki chala binoni quradi
+  USE_POWER: 'USE_POWER', // {type, x, y}
   ABILITY: 'ABILITY', // {type, x, y}
 });
 
@@ -39,6 +41,7 @@ export const REJECT = Object.freeze({
   QUEUE_FULL: 'queueFull',
   QUEUE_EMPTY: 'queueEmpty',
   NOT_COMPLETED: 'notCompleted', // bino hali qurilmagan
+  NO_POWER: 'noPower',
   ABILITY_COOLDOWN: 'abilityCooldown',
   NO_HQ: 'noHq', // shtab yo'q — general kuchi ishlatilmaydi (qonun 03, 10-band)
   NOT_EXPLORED: 'notExplored', // joy hali ko'rilmagan (tumanda) — avval razvedka (qonun 01, 3-band)
@@ -167,6 +170,9 @@ function execute(world, countryId, cmd) {
       const r = repairBuilding(world, countryId, cmd.buildingId, cmd.builderId ?? null);
       return r.ok ? { ok: true } : { ok: false, reason: r.reason };
     }
+    case COMMANDS.USE_POWER:
+      if (!inMapPx(cmd.x, cmd.y)) return { ok: false, reason: REJECT.OUT_OF_BOUNDS };
+      return usePower(world, countryId, cmd.x, cmd.y);
     case COMMANDS.ABILITY: {
       if (!inMapPx(cmd.x, cmd.y)) return { ok: false, reason: REJECT.OUT_OF_BOUNDS };
       const r = useAbility(world, countryId, cmd.x, cmd.y);

@@ -1,3 +1,4 @@
+import { drawStatusBar } from './statusBar.js';
 // BuildingRenderer.js — binolar va ta'minot omborlari: har tur shakli, qurilish jarayoni, jon chizig'i, sotish,
 // energiya kamomadi, tuman (yadro ko'rinishi).
 // Faqat CHIZADI: sim.world ni o'qiydi (CONTRACTS §10). Davlat zona.drawBuilding bersa — uning rasmi (§9.4).
@@ -12,6 +13,7 @@ import * as M from './art/models.js';
 
 /** Bino turi → soxta 3D modeli (art/models.js). */
 const BUILDING_ART = Object.freeze({
+  techCenter: M.techCenter, superweapon: M.superweapon,
   hq: M.hq, powerPlant: M.powerPlant, barracks: M.barracks, factory: M.factory,
   supplyCenter: M.supplyCenter, tower: M.towerBase, wall: M.wall,
 });
@@ -448,10 +450,7 @@ export class BuildingRenderer {
   }
 
   bar(g, x, y, w, ratio, color) {
-    g.fillStyle(STYLE.HP_BACK, 0.85);
-    g.fillRect(x, y, w, STYLE.HP_BAR_H);
-    g.fillStyle(color, 1);
-    g.fillRect(x, y, w * Math.max(0, Math.min(1, ratio)), STYLE.HP_BAR_H);
+    drawStatusBar(g, x + w / 2, y + STYLE.HP_BAR_H, w, STYLE.HP_BAR_H, ratio, color, STYLE.HP_BACK);
   }
 
   destroy() {

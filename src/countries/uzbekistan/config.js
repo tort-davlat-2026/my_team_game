@@ -2,6 +2,7 @@
 // Qoidalar: docs/TZ.md "Balans tizimi" va CONTRACTS.md "Davlat sxemasi".
 
 export default {
+  superweapon: 'nur',
   id: 'uzbekistan',
   name: "O'zbekiston",
   colors: { primary: '#22c55e', secondary: '#0e7490' },

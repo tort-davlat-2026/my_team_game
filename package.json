@@ -2,13 +2,14 @@
   "name": "tort-davlat",
   "version": "0.1.0",
   "private": true,
-  "description": "To'rt davlat - brauzerda ishlaydigan 2D RTS o'yini (Phaser 3)",
+  "description": "Besh davlat - onlayn 3D RTS (Phaser, Three.js, WebSocket)",
   "type": "module",
   "engines": {
     "node": ">=20.19.0"
   },
   "scripts": {
     "dev": "vite",
+    "start": "node server.js",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -21,7 +22,8 @@
   },
   "dependencies": {
     "phaser": "3.90.0",
-    "three": "0.187.0"
+    "three": "0.187.0",
+    "ws": "^8.23.3"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

@@ -3,6 +3,7 @@
 // portlash yorug'ligi; havo zarbasida 3D samolyot. Ovozlar SoundDirector orqali (FX[name].sound).
 // Faqat CHIZADI va OVOZ chiqaradi. Qon yo'q — piyoda halok bo'lsa chang.
 import * as THREE from 'three';
+import { beamEffect, strategicEffect } from '../media/StrategicEffects.js';
 import { TILE_SIZE, BUILDING_STATS } from '../../sim/core/constants.js';
 import { EVENTS } from '../../sim/core/Events.js';
 import { tileVisibleTo } from '../../sim/core/Vision.js';
@@ -57,6 +58,7 @@ export class Effects3D {
     const ev = ctx.sim.events;
     this.offs = [
       ev.on(EVENTS.BUILDING_DESTROYED, (e) => this.onBuildingDestroyed(e)),
+      ev.on(EVENTS.SUPERWEAPON_FIRED, e => strategicEffect(this, e, true)),
       ev.on(EVENTS.ABILITY_USED, (e) => this.onAbility(e)),
     ];
   }
@@ -314,6 +316,7 @@ export class Effects3D {
   }
 
   update(alpha, deltaMs = 16) {
+    beamEffect(this, true);
     // Kechiktirilgan effektlar
     const due = [];
     this.timers = this.timers.filter((t) => {

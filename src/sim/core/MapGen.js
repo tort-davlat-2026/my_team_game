@@ -257,6 +257,18 @@ function buildQuarter(rng, withNature) {
   }
   const nearSupply = (x, y) => supplies.some((s) => Math.hypot(s.tx + s.size / 2 - x, s.ty + s.size / 2 - y) < MAPGEN.SUPPLY_WELL_GAP);
 
+  // Shimoliy zona va uning uchta ombori uchun ochiq maydon.
+  const shift = COUNTRY_IDS.includes('germany') ? CORNERS.germany.shift : 0;
+  if (shift) {
+    for (let y = 0; y <= ZONE_MAX + 6; y++) {
+      t.fill(TERRAIN.GRASS, idx(shift, y), idx(shift + ZONE_MAX + 7, y));
+    }
+    for (const s of supplies) {
+      for (let y = s.ty - 2; y < s.ty + s.size + 2; y++) {
+        t.fill(TERRAIN.GRASS, idx(shift + s.tx - 2, y), idx(shift + s.tx + s.size + 2, y));
+      }
+    }
+  }
   // 7) Quduqlar (atrofida suv bo'lmasin). Uy qudug'i birinchi — tepalik ichida, zona yonida
   const wells = [];
   if (MAPGEN.HOME_WELL) {
@@ -283,6 +295,7 @@ function buildQuarter(rng, withNature) {
       if (lakeDistance(x, y) - MAPGEN.LAKE_RADIUS < MAPGEN.WELL_MIN_DIST_FROM_LAKE) continue;
       if (waterNear(x, y)) continue;
       if (nearSupply(x, y)) continue;
+      if (shift && (zoneDistance(x - shift, y) < MAPGEN.WELL_MIN_DIST_FROM_BASE + 3 || nearSupply(x - shift, y))) continue;
       if (wells.some((o) => !o.home && Math.hypot(o.tx - x, o.ty - y) < MAPGEN.WELL_MIN_DIST_BETWEEN)) continue;
       wells.push({ tx: x, ty: y });
       placed = true;
@@ -329,9 +342,10 @@ function mirror(seed, quarter) {
   for (const country of COUNTRY_IDS) {
     const c = CORNERS[country];
     for (const w of quarter.wells) {
+      if (c.shift && !w.home) continue;
       wells.push({
         id: wells.length,
-        tx: c.flipX ? last - w.tx : w.tx,
+        tx: c.flipX ? last - w.tx : w.tx + (c.shift ?? 0),
         ty: c.flipY ? last - w.ty : w.ty,
         ...(w.home ? { home: country } : {}),
       });
@@ -345,7 +359,7 @@ function mirror(seed, quarter) {
       supplies.push({
         id: supplies.length,
         kind: s.kind,
-        tx: c.flipX ? last - s.tx - (s.size - 1) : s.tx,
+        tx: c.flipX ? last - s.tx - (s.size - 1) : s.tx + (c.shift ?? 0),
         ty: c.flipY ? last - s.ty - (s.size - 1) : s.ty,
         w: s.size,
         h: s.size,
@@ -357,7 +371,7 @@ function mirror(seed, quarter) {
   // AI yo'llari: har davlat burchagiga aks ettiriladi (o'tiladigan plitkaga World suradi)
   const approaches = {};
   const q = quarterApproaches();
-  const flip = (c, p) => ({ tx: c.flipX ? last - p.tx : p.tx, ty: c.flipY ? last - p.ty : p.ty });
+  const flip = (c, p) => ({ tx: c.flipX ? last - p.tx : p.tx + (c.shift ?? 0), ty: c.flipY ? last - p.ty : p.ty });
   for (const country of COUNTRY_IDS) {
     const c = CORNERS[country];
     approaches[country] = {};
@@ -374,6 +388,7 @@ export function isConnected(map) {
   const last = MAP_TILES - 1;
   // Simmetriya tufayli bitta bazadan tekshirish yetarli, lekin 4 bazani ham tekshiramiz
   const baseCenters = [[mid, mid], [last - mid, mid], [mid, last - mid], [last - mid, last - mid]];
+  if (COUNTRY_IDS.includes('germany')) baseCenters.push([mid + CORNERS.germany.shift, mid]);
   if (!baseCenters.every(([x, y]) => at(x, y))) return false;
   return map.wells.every((w) => at(w.tx, w.ty));
 }

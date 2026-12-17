@@ -93,6 +93,10 @@ export class AIController {
       this.commandArmy(view, ctx, cmds);
       this.commandFleet(view, ctx, cmds);
       this.useAbility(view, ctx, cmds);
+      if (view.superweapons?.some(s => s.ownerId === this.countryId && s.ready && !s.paused)) {
+        const target = ctx.enemies.find(e => e.type === 'superweapon') ?? ctx.enemies.find(e => e.type === 'hq') ?? ctx.enemies[0];
+        if (target) cmds.push({ type: COMMANDS.USE_POWER, x: target.x, y: target.y });
+      }
     }
     return cmds;
   }
@@ -149,7 +153,7 @@ export class AIController {
       // Talablar oldinroq bo'lsin
       for (const req of s.requires ?? []) if (!out.some((x) => x.type === req)) push({ type: req, auto: true });
       // Energiya yetmasa — oldin stansiya
-      if (s.power < 0 && power.used - s.power > power.produced) push({ type: 'powerPlant', auto: true });
+      while (s.power < 0 && power.used - s.power > power.produced) push({ type: 'powerPlant', auto: true });
       if (s.power > 0) power.produced += s.power;
       else power.used -= s.power;
       out.push({ ...slot, w: s.w, h: s.h, ...(slot.auto ? { nth: nth(slot.type) } : {}) });
@@ -161,7 +165,7 @@ export class AIController {
     push({ type: 'powerPlant', auto: true });
     push({ type: 'supplyCenter', auto: true });
     for (const b of this.base?.buildings ?? []) if (b.type !== 'hq') at(b.type, b.tx, b.ty);
-    for (const type of ['barracks', 'factory']) if (!out.some((s) => s.type === type)) push({ type, auto: true });
+    for (const type of ['barracks', 'factory', 'techCenter', 'superweapon']) if (!out.some((s) => s.type === type)) push({ type, auto: true });
     // Devor rejasi faqat xarita ruxsat bersa (xarita.js → baseWalls); aks holda baza ochiq qoladi
     if (BASE_WALLS) for (const [lx, ly] of this.base?.walls ?? []) at('wall', lx, ly);
     this.buildPlan = out;

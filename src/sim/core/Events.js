@@ -4,6 +4,9 @@
 
 /** Barcha hodisa nomlari. Boshqa nom ishlatilmaydi. */
 export const EVENTS = Object.freeze({
+  SUPERWEAPON_BUILT: 'superweaponBuilt',
+  SUPERWEAPON_READY: 'superweaponReady',
+  SUPERWEAPON_FIRED: 'superweaponFired',
   UNIT_CREATED: 'unitCreated',
   UNIT_KILLED: 'unitKilled',
   BUILDING_PLACED: 'buildingPlaced',

@@ -60,7 +60,8 @@ export class Units3D {
     const key = `${e.type}|${look}|${e.owner}|${loaded ? 1 : 0}|${this.lod}`;
     let m = this.models.get(key);
     if (!m) {
-      m = unitModel(e.type, look, { camo: p.camo, team: p.team }, loaded, this.lod);
+      const detail = COUNTRIES[e.owner]?.zona?.vehicleDetail3D;
+      m = unitModel(e.type, look, { camo: p.camo, team: p.team, detail }, loaded, this.lod);
       m.key = key;
       this.models.set(key, m);
     }

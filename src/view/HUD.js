@@ -26,6 +26,7 @@ const REASON_TEXT = Object.freeze({
   [REJECT.QUEUE_FULL]: "Navbat to'la",
   [REJECT.QUEUE_EMPTY]: "Navbat bo'sh",
   [REJECT.NOT_COMPLETED]: "Bino hali qurilmagan",
+  [REJECT.NO_POWER]: 'Strategik qurolga energiya yetmaydi',
   [REJECT.ABILITY_COOLDOWN]: "Qobiliyat hali tayyor emas",
   [REJECT.NO_HQ]: "Shtab yo'q — general kuchi ishlamaydi. Quruvchi bilan shtabni qayta quring",
   [REJECT.OUT_OF_BOUNDS]: "Xaritadan tashqarida",
@@ -85,18 +86,22 @@ export class HUD {
     };
     for (const k of ['money', 'power', 'units', 'wells', 'score', 'ability']) cell(k);
     this.status = text({ ...MIL_TEXT.BODY, fontSize: '12px', color: MIL.TEXT_RED, wordWrap: { width: STYLE.W - 2 * STYLE.PAD } });
+    this.weaponClocks = Object.keys(ctx.sim.world.countries).map(() =>
+      text({ fontFamily: MIL.FONT_MONO, fontSize: '14px', backgroundColor: '#14202a', padding: { x: 7, y: 4 } })
+        .setOrigin(1, 0).setVisible(false));
     this.abilityMax = 1;
     // Tezlik tugmalari: pauza + VIEW.SPEED_OPTIONS
     this.buttons = [{ label: 'II', action: () => scene.togglePause(), active: () => scene.paused }];
     for (const sp of VIEW.SPEED_OPTIONS) {
       this.buttons.push({ label: `x${sp}`, action: () => scene.setSpeed(sp), active: () => scene.speed === sp });
     }
+    if (scene.match) this.buttons = [];
     for (const b of this.buttons) {
       b.text = scene.add.text(0, 0, b.label, { fontFamily: MIL.FONT_HEAD, fontSize: '14px', color: MIL.TEXT }).setOrigin(0.5);
       ctx.uiLayer.add(b.text);
     }
     this.speedLabel = text(MIL_TEXT.LABEL).setOrigin(0, 0.5);
-    this.speedLabel.setText('TEZLIK');
+    this.speedLabel.setText(scene.match ? 'ONLAYN · 1× · UMUMIY VAQT' : 'TEZLIK');
     this.feedG = scene.add.graphics();
     ctx.uiLayer.add(this.feedG);
     this.feed = []; // {text: Phaser.Text, born: ms, bar: rang}
@@ -112,6 +117,9 @@ export class HUD {
     const name = (id) => sim.world.countries[id]?.config?.name ?? id;
     const offs = [];
     const on = (ev, fn) => offs.push(sim.events.on(ev, fn));
+    for (const [event, label] of [[EVENTS.SUPERWEAPON_BUILT, 'qurildi'], [EVENTS.SUPERWEAPON_READY, 'tayyor'], [EVENTS.SUPERWEAPON_FIRED, 'otildi']]) {
+      on(event, e => this.push(name(e.owner) + ' · ' + e.weapon + ' ' + label, e.owner === countryId ? STYLE.GOOD : STYLE.WARN));
+    }
     on(EVENTS.COMMAND_REJECTED, (e) => {
       if (countryId && e.countryId === countryId) this.push(REASON_TEXT[e.reason] ?? e.reason, STYLE.WARN);
     });
@@ -171,6 +179,22 @@ export class HUD {
     const { sim, countryId } = this.ctx;
     const g = this.g;
     g.clear();
+    this.weaponClocks.forEach((clock, i) => {
+      const slot = sim.world.superweapons[i];
+      clock.setVisible(Boolean(slot));
+      if (!slot) return;
+      const cfg = sim.world.countries[slot.ownerId].config;
+      const left = Math.max(0, Math.ceil((slot.readyTick - sim.tick) / TICKS_PER_SECOND));
+      const time = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+      const active = slot.ready && !slot.paused;
+      const hint = slot.ownerId === countryId && active ? ' · R' : '';
+      const label = slot.paused ? '⚡ II ' + time : active ? 'TAYYOR' : time;
+      clock.setPosition(this.scene.scale.width - 12, 12 + i * 26).setColor(cfg.colors.primary)
+        .setAlpha(active && Math.floor(this.scene.time.now / 500) % 2 ? 0.6 : 1)
+        .setText(cfg.name + ' · ' + slot.weapon.toUpperCase() + ' ' + label + hint);
+      const style = active ? 'bold' : 'normal';
+      if (clock.style.fontStyle !== style) clock.setFontStyle(style);
+    });
     const secs = Math.floor(sim.tick / TICKS_PER_SECOND);
     const time = `T+${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
     const x0 = STYLE.MARGIN;
@@ -232,7 +256,7 @@ export class HUD {
     this.speedLabel.setPosition(x0 + P, y + STYLE.BTN_H / 2);
     const bx0 = x0 + P + 52;
     const pauseLabel = this.scene.paused ? '▶' : 'II';
-    if (this.buttons[0].text.text !== pauseLabel) this.buttons[0].text.setText(pauseLabel);
+    if (this.buttons.length && this.buttons[0].text.text !== pauseLabel) this.buttons[0].text.setText(pauseLabel);
     this.buttons.forEach((b, i) => {
       b.x = bx0 + i * (STYLE.BTN_W + STYLE.BTN_GAP);
       b.y = y;
@@ -292,6 +316,7 @@ export class HUD {
     this.feedG.destroy();
     this.title.destroy();
     this.clock.destroy();
+    for (const clock of this.weaponClocks) clock.destroy();
     this.status.destroy();
     this.speedLabel.destroy();
   }

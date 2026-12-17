@@ -3,7 +3,7 @@
 //
 // Boshqaruv: WASD va ekran chetlari — surish (kamera burilishiga nisbatan); g'ildirak — yaqinlashish;
 // o'ng tugmani bosib sudrash — surish (qisqa bosish esa buyruq, Selection); o'rta tugma bilan sudrash yoki Z / C — burish;
-// R (yoki Home) — standart holatga (shimol yuqorida).
+// Home — standart holatga (shimol yuqorida).
 // Qonun 04, 4-band: Generals'dagidek burish bor, qiyalik o'zgarmaydi.
 import * as THREE from 'three';
 import { MAP_PX, VIEW, MAP_TILES } from '../../sim/core/constants.js';
@@ -22,7 +22,7 @@ export class Camera3D {
     this.zoom = 1;
     this.yaw = 0;
     this.pitch = STYLE3D.PITCH;
-    this.keys = scene.input.keyboard.addKeys('W,A,S,D,Z,C,R,HOME');
+    this.keys = scene.input.keyboard.addKeys('W,A,S,D,Z,C,HOME');
     this.edgeScroll = true;
     this.ray = new THREE.Raycaster();
     this.tmp = new THREE.Vector3();
@@ -191,7 +191,7 @@ export class Camera3D {
     const sec = deltaMs / 1000;
     if (k.Z.isDown) this.yaw += STYLE3D.ROTATE_SPEED * sec;
     if (k.C.isDown) this.yaw -= STYLE3D.ROTATE_SPEED * sec;
-    if (k.R.isDown || k.HOME.isDown) this.yaw = 0;
+    if (k.HOME.isDown) this.yaw = 0;
     let fx = 0; // ekran bo'yicha: o'ng (+) / chap (−)
     let fy = 0; // ekran bo'yicha: yuqori (+) / past (−)
     if (k.A.isDown) fx -= 1;
