@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-17 (4) · sardor/rossiya · Issue #65
+**Holat:** kutyapti (o'qituvchi javobi)
+**Qildim:** Sardor: "Rossiyada boshqalarning bazasini ko'rsatadigan bino bo'lsin, faqat Rossiyada". Bino turlari va tuman yadroda (o'qituvchi), shuning uchun o'zimiz yozmadik — Sardor roziligi bilan SO'ROV Issue #65: `intelCenter` ("Razvedka markazi"), davlat `config.js` da tanlaydi, qimmat, kech ochiladi, 1 ta limit; dushman bazasini vaqti-vaqti bilan ochadi.
+**Fayllar:** (kod yo'q)
+**Boshqalarga ta'siri:** o'qituvchi - Issue #65.
+**Keyingi qadam:** javob kelsa — `config.js` da tanlash, AI'da qurish, `zona.skin`.
+**Davom ettirish uchun:** https://github.com/tort-davlat-2026/my_team_game/issues/65
+**To'siq / savol:** o'qituvchi qarori.
+**O'rgandim:** (Claude yozdi) Yangi qoida kerak bo'lsa, uni hamma uchun adolatli qilib taklif qilish kerak: shunda qabul qilish osonroq.
+
 ## 2026-12-17 (3) · sardor/rossiya · PR (hali ochilmagan)
 **Holat:** tayyor (ko'rinish)
 **Qildim:** Sardor: "Rossiya texnikasi boshqalardan farqli bo'lsin". Skill `oyin-dizayni` (8-bo'lim) bo'yicha o'zimiz rasm chizmadik — `zona.js` ga `skin` yozdik, kutubxonadan tanladik. Boshqa davlatlarning hech biri `skin` yozmagan (standart: AQSh zaytun, Britaniya/O'zbekiston qum). Rossiyaga hech kim ishlatmagan variantlar: kamuflyaj `c` (kulrang-ko'k, qishki) + tint 0xdce3ea, tank `orta-qosh`, maxsus `ogir-raketa` (Raketa qurilmasiga mos), quruvchi `kuzov` va yig'uvchi `sisterna` (boshqalarda aksincha), minora `platforma`. 3D da ham ishlaydi (`zona.skin`).
