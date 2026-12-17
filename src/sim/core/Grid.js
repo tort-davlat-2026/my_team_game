@@ -28,9 +28,32 @@ export class Grid {
     return this.inBounds(tx, ty) ? this.terrain[this.index(tx, ty)] : -1;
   }
 
-  /** Relyef bo'yicha o'tsa bo'ladimi (binolarni hisobga olmaydi). */
+  /** Relyef bo'yicha o'tsa bo'ladimi (binolarni hisobga olmaydi). Ko'prik — o'tiladi. */
   isWalkableTerrain(tx, ty) {
-    return this.terrainAt(tx, ty) === TERRAIN.GRASS;
+    const t = this.terrainAt(tx, ty);
+    return t === TERRAIN.GRASS || t === TERRAIN.BRIDGE;
+  }
+
+  /**
+   * Kemalar uchun ko'rinish: o'sha grid (relyef va bandlik umumiy), lekin "o'tiladigan" — suv va ko'prik osti.
+   * Yo'l topish, harakat va joylashuv kemada shu ko'rinish orqali ishlaydi (kod bir xil, qatlam boshqa).
+   */
+  navalView() {
+    if (!this.naval) {
+      const view = Object.create(this);
+      view.isWalkableTerrain = (tx, ty) => {
+        const t = this.terrainAt(tx, ty);
+        return t === TERRAIN.WATER || t === TERRAIN.BRIDGE;
+      };
+      view.naval = view;
+      this.naval = view;
+    }
+    return this.naval;
+  }
+
+  /** Birlik yuradigan qatlam: kema — suv, qolganlari — quruqlik. */
+  layerFor(unit) {
+    return unit?.naval ? this.navalView() : this;
   }
 
   /** Birlik shu plitkadan o'ta oladimi: xarita ichida, o't, bino yo'q. */

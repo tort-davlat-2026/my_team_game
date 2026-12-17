@@ -184,3 +184,13 @@ Generals'dagi tipik narxlar va bizning taklif (÷ 4). Haqiqiy raqam — `constan
 | Piyoda / tank / artilleriya | 150–300 / 600–900 / 900–1 600 | 50 / 200 / 250 ✅ |
 
 Qurilish vaqti bizda formula bilan (5-band), shuning uchun jadvalda faqat narx.
+
+### 19-band. Port va kema (o'qituvchi qarori 2026-12-17)
+- **Generals'da:** dengiz floti yo'q. Bu — **o'qituvchi qarori** bilan qo'shilgan mexanika (daryolar, 05-xarita 1a-band).
+- **Bizda:** **Port** (3×3, 350, energiya −1, talab: zavod) faqat **qirg'oqda** quriladi: bino chetiga kamida
+  `PORT_SHORE_MIN_WATER` (3) suv plitkasi tegib turadi, aks holda `notShore`. Port **kema** chiqaradi
+  (300, jon 600, zarar 30, masofa 7, tezlik 1,5). Kema faqat suvda (va ko'prik ostida) suzadi, quruqlikka chiqmaydi;
+  qirg'oqdagi nishonlarni masofadan otadi. Kema ham birlik chegarasiga (17-band) kiradi.
+- **AI:** zavoddan keyin eng yaqin asosiy daryo qirg'og'iga port quradi, ko'pi bilan `DEFAULT_AI.MAX_SHIPS` (4) kema;
+  `FLEET_MIN` (2) yig'ilsa — dushman bazasi yonidagi suvga hujum yurishi.
+- **Holat:** ✅

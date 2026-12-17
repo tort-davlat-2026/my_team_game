@@ -5,7 +5,7 @@ import { COMMANDS, REJECT, processCommand } from '../../src/sim/core/Commands.js
 import { EVENTS } from '../../src/sim/core/Events.js';
 import { createUnit } from '../../src/sim/units/Unit.js';
 import { spawnStressArmy } from '../../src/sim/core/debug.js';
-import { STRESS_TEST, COUNTRY_IDS, UNIT_TUNING } from '../../src/sim/core/constants.js';
+import { STRESS_TEST, COUNTRY_IDS, UNIT_TUNING, MAP_PX } from '../../src/sim/core/constants.js';
 
 describe('ATTACK_MOVE buyrug\'i', () => {
   it("order = {type:'attackMove', x, y}, path va targetId tozalanadi", () => {
@@ -26,7 +26,7 @@ describe('ATTACK_MOVE buyrug\'i', () => {
     sim.events.on(EVENTS.COMMAND_REJECTED, (e) => rejected.push(e.reason));
     const mine = createUnit(sim.world, 'usa', 'infantry', 400, 900);
     const enemy = createUnit(sim.world, 'russia', 'infantry', 2600, 900);
-    sim.issueCommand('usa', { type: COMMANDS.ATTACK_MOVE, unitIds: [mine.id], x: 5000, y: 10 });
+    sim.issueCommand('usa', { type: COMMANDS.ATTACK_MOVE, unitIds: [mine.id], x: MAP_PX + 1000, y: 10 });
     sim.issueCommand('usa', { type: COMMANDS.ATTACK_MOVE, unitIds: [enemy.id], x: 10, y: 10 });
     sim.step();
     expect(rejected).toEqual([REJECT.OUT_OF_BOUNDS, REJECT.NO_UNITS]);

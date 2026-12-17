@@ -2,6 +2,42 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-17 (9) · oqituvchi/3d · PR #59 (davomi)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "davlatlarda devor (qoya halqasi) bo'lmasin, juda katta daryolar, ularda bazalar va kemalar bo'lsin". `plateau: false`. MapGen: xarita o'rtasidan xoch shaklida ikki egri-bugri daryo (`riverWidth` 16), har yarmida `bridges` (2) ko'prik — `TERRAIN.BRIDGE` (quruqlik ham, kema ham o'tadi). Kema qatlami: `grid.navalView()` / `layerFor(unit)`, `unit.naval`; yo'l, harakat, itarilish qatlamga qarab. Port (qirg'oqda, `notShore`) kema chiqaradi, kema port yonidagi suvda paydo bo'ladi. AI: asosiy daryo qirg'og'iga port, ≤4 kema, 2 tasi yig'ilsa dushman tomonga suv bo'ylab. Daryo bilan A* sekinlashdi (240 birlikda tik ~0,9 s) — endi boshqa qirg'oqqa yo'l ko'priklar ketma-ketligi orqali bo'lakma-bo'lak (55 ms → 3,6 ms). 3D: ko'prik modeli (asfalt, panjara, chiroq, tayanchlar), port (pristan, ombor, kran, mayoq; suv tomonga buriladi), kema (korpus, ko'prik, radar, mo'ri, aylanadigan to'p); daryo xarita chetidan tashqariga davom etadi. Testlar: `tests/core/Daryo.test.js` (7 ta), simmetriya testi tezlashtirildi, MONEY_FLOAT testi navbatdagilarni ham hisoblaydi. 341 test, lint, build, validate o'tadi.
+**Fayllar:** src/xarita/xarita.js, src/sim/core/{constants,mapConfig,MapGen,Grid,Commands}.js, src/sim/units/{Unit,Pathfinding}.js, src/sim/economy/Building.js, src/sim/ai/AIController.js, src/view/{BuildMenu,HUD,Minimap}.js, src/view/three/{models,Terrain3D,Units3D,Buildings3D,style3d}.js, tools/xarita.js, tests (4 ta), CONTRACTS.md (1.5), docs/qonun/{01,05}, docs/TZ.md
+**Boshqalarga ta'siri:** Hamma: yangi bino `port` va birlik `ship` (zona AI'si xohlasa ishlatadi). Kodda "suv = o'tib bo'lmaydi" deb qotirmang — `grid.layerFor(unit)` ishlating. Ko'prik — `TERRAIN.BRIDGE`.
+**Keyingi qadam:** o'qituvchi o'ynab ko'radi; kema balansini turnirda ko'rish.
+**Davom ettirish uchun:** daryo raqamlari `src/xarita/xarita.js` (`riverWidth`, `bridges`) va `MAPGEN.RIVER_*`; port/kema `constants.js`.
+**To'siq / savol:** —
+
+## 2026-12-17 (8) · oqituvchi/3d · PR #59 (davomi)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "xarita cheksiz bo'lsin, davlatlar bir-birini tez topmasin, devorlar bo'lmasin, sichqoncha bilan surish". Xarita 128 → 256 (`mapConfig` chegarasi 64..256), ko'l/o'rmon/daraxt/xaroba/quduq/bulut soni katta xaritaga moslandi. Yangi sozlama `baseWalls: false` (`BASE_WALLS`): base.js devorlari na boshida, na AI rejasida quriladi. Xarita chekkasi: tashqarisi o't teksturali yer + qalin o'rmon (14 plitka), suv faqat xarita ichida, tuman shaderi chekkani qora qilmaydi. O'ng tugmani bosib sudrash — kamera (3D va 2D); o'ng tugma buyrug'i endi qo'yib yuborilganda (6 px dan kam sudralsa). Testlar xarita o'lchamiga bog'liq bo'lmadi; MONEY_FLOAT testi birlik chegarasiga yetgan davlatni hisobga oladi (katta xaritada jang kechroq). Turnir: 10 o'yinning hammasi 15000 tikkacha (ochko bilan g'olib).
+**Fayllar:** src/xarita/xarita.js, src/sim/core/{mapConfig,constants,Simulation}.js, src/sim/ai/AIController.js, src/view/{Selection,CameraControl,MenuScene}.js, src/view/three/{Camera3D,Terrain3D,materials,style3d}.js, tests (4 ta), CONTRACTS.md (1.4), docs/qonun/{04,05}, docs/TZ.md
+**Boshqalarga ta'siri:** Hamma: base.js dagi `walls` endi qurilmaydi (o'qituvchi qarori). Xarita o'lchamini kodda qotirmang.
+**Keyingi qadam:** o'qituvchi o'ynab ko'radi; kerak bo'lsa tepalik qoyasini (`plateau`) ham o'chirish.
+**Davom ettirish uchun:** xarita raqamlari `src/xarita/xarita.js`; chekka o'rmon `STYLE3D.OUTSIDE_FOREST_*`.
+**To'siq / savol:** turnirda O'zbekiston 10 dan 7 marta yutdi — keyin balansni ko'rish kerak.
+
+## 2026-12-17 (7) · oqituvchi/3d · PR #59 (davomi)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "harbiy texnika, piyoda askar va boshqa jismlarni ham shunday yaxshila". `models.js`: gusenitsali korpus (yetaklovchi/yo'l g'ildiraklari, gupchak, trak, ekran, faralar, zaxira trak, panjara, bochkalar), tank minorasi (yonoqlar, niqob, komandir minorachasi + periskop + pulemyot, tutun otgichlar, antenna, savat, termo-g'ilof, ejektor, dulo tormozi), raketa bloki (ramka, gidravlika, naycha og'izlari, usti qopqoq va tasmalar), yuk mashinasi (rama, 6 g'ildirak, qanot, kabina, oyna ramkasi, ko'zgu, fara, panjara, bamper, bak), askar (etik, jilet, xaltacha, qo'llar miltiqda, kaska soyaboni, ryukzak), SPG (qalqon, qaytaruvchi silindr, soshnik), sisterna/kuzov, kran (ogohlantirish chiziqlari, ilmoq, tayanch). Tabiat: daraxtlar notekis, tosh yo'sinli, kachalka, ta'minot uyumi (paddon, brezent), xaroba (deraza o'rni, armatura, kuyik), bayroq (hilpiragan), maydoncha chiroqlari, samolyot (strela qanot, raketa). Unumdorlik: LOD (zoom < 1.25 — sodda model: mayda detal yo'q, fask yo'q), daraxt/tosh 16×16 bo'laklarga (ko'rinmagan bo'lak chizilmaydi). Intel UHD 730 da 240 birlik: 17 → 28 FPS.
+**Fayllar:** src/view/three/{models,style3d,Units3D,Buildings3D,Terrain3D}.js, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** —
+**Keyingi qadam:** o'qituvchi o'ynab ko'radi; PR #57 → #58 → #59 merge.
+**Davom ettirish uchun:** LOD chegaralari `STYLE3D.LOD_*` da; `Builder(seed, 'lo')` mayda detalni o'zi tashlaydi.
+**To'siq / savol:** —
+
+## 2026-12-17 (6) · oqituvchi/3d · PR #59 (davomi)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "binolarda har bir mayda detalga e'tibor, yumshoq qirralar, ranglar aniq-tiniq". `models.js`: `rbox` (RoundedBoxGeometry — fask), `pipe`; detal yordamchilari (oyna, eshik, lavha, narvon, panjara, parapet, ventilyator, konditsioner, likopcha, antenna, chiroq, bochka, yashik, ogohlantirish chiziqlari, panel choklari, asfalt). Hamma bino qayta yozildi (shtab, bunker, uy, zavod, stansiya, ta'minot, 2 minora, devor). Yuz tonlari farqi 0.1 → 0.04, tone mapping ACES → Neutral (ranglar tiniq). Bug' — oq yumshoq sprite; bino ostidagi bezak yashiriladi. O'qituvchining Chrome'ida tekshirildi (GPU qayta ishga tushgach 3D ishladi).
+**Fayllar:** src/view/three/{models,style3d,Scene3D,Effects3D,Terrain3D}.js, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** —
+**Keyingi qadam:** texnika modellariga ham shu darajadagi detal.
+**Davom ettirish uchun:** detal yordamchilari `models.js` "Binolar" bo'limida.
+**To'siq / savol:** —
+
 ## 2026-12-17 (5) · oqituvchi/3d · PR (yangi, #58 ustiga)
 **Holat:** ko'rib chiqishda
 **Qildim:** O'qituvchi qarori: "to'liq 3D" — Three.js (paket `three` 0.187, o'qituvchi ruxsati). Dunyo pastki WebGL kanvasda, Phaser kanvasi (interfeys) shaffof va ustida; 3D da Phaser Canvas rejimida (bitta WebGL kontekst). `src/view/three/`: `Scene3D` (renderer, quyosh + soya, havo pardasi, tuman teksturasi), `Camera3D` (qiya kamera, surish/zoom/burish, `toWorld/toScreen/getViewRect`), `Terrain3D` (relyef, ko'l chuqurligi, kutubxona teksturalaridan yer, suv, daraxt/qoya instancing, xaroba, quduq, ta'minot uyumi), `models.js` (hamma ko'rinish va kamuflyaj uchun low-poly modellar), `Units3D`/`Buildings3D` (interpolyatsiya, minora nishonga, qurilish o'sishi, sotish, arvoh, qoldiq, xaroba), `Effects3D` (lentalar sprite, o'qlar yoyi, yorug'lik, samolyot), `Overlay3D` (jon chiziqlari, buyruq halqalari, bino arvohi). Selection/BuildMenu/Sound `ctx.camera.toWorld/getViewRect` orqali (2D da eskicha). Qonun 04-4: burish bor, qiyalik o'zgarmas. Sinov: 334 test (6 yangi), lint, validate, build; headless brauzerda baza, jang (240 birlik), butun xarita, burilgan kamera, bosib tanlash va buyruq.

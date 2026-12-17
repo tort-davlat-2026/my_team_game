@@ -11,6 +11,9 @@ import { STYLE3D } from './style3d.js';
 import { withFog, vertexMat, flatMat } from './materials.js';
 import * as M from './models.js';
 
+const DECOR_CHECK_MS = 500;
+const CHUNK_TILES = 16; // daraxt/tosh bo'lagi (plitka) — ko'rinmagan bo'lak chizilmaydi // bezak ustidagi binoni tekshirish oralig'i
+
 const N = MAP_TILES;
 const SUPPLY_LEVELS = 4;
 
@@ -39,13 +42,16 @@ export class Terrain3D {
     this.buildRuins();
     this.buildDecor();
     this.buildWells();
+    this.buildBridges();
     this.supplies = new Map(); // id → {mesh, level}
     this.updateSupplies();
   }
 
+  /** Chizish uchun relyef: ko'prik osti — suv (ko'prikning o'zi alohida model). */
   at(tx, ty) {
-    if (tx < 0 || ty < 0 || tx >= N || ty >= N) return TERRAIN.GRASS;
-    return this.grid.terrainAt(tx, ty);
+    // Xarita tashqarisi — eng yaqin chekka plitka kabi (daryo chetda uzilmaydi)
+    const t = this.grid.terrainAt(Math.min(N - 1, Math.max(0, tx)), Math.min(N - 1, Math.max(0, ty)));
+    return t === TERRAIN.BRIDGE ? TERRAIN.WATER : t;
   }
 
   /** Har suv plitkasi qirg'oqdan qancha ichkarida (0 — chetda, 3 — chuqur). */
@@ -80,7 +86,12 @@ export class Terrain3D {
   /** Plitka markazi balandligi. */
   tileHeight(tx, ty) {
     const t = this.at(tx, ty);
-    if (t === TERRAIN.WATER) return STYLE3D.WATER_DEPTH[Math.max(0, this.depth[ty * N + tx])];
+    if (t === TERRAIN.WATER) {
+      // Xarita tashqarisi — eng yaqin chekka plitkaning chuqurligi
+      const cx = Math.min(N - 1, Math.max(0, tx));
+      const cy = Math.min(N - 1, Math.max(0, ty));
+      return STYLE3D.WATER_DEPTH[Math.max(0, this.depth[cy * N + cx])];
+    }
     if (t === TERRAIN.CLIFF) return STYLE3D.CLIFF_HEIGHT * (0.8 + (hash(tx, ty, 5) % 40) / 100);
     return 0;
   }
@@ -214,7 +225,7 @@ export class Terrain3D {
 
   /** Suv sathi: shaffof, yaltiroq, sekin to'lqin (normal xarita siljiydi). */
   buildWater() {
-    const geo = new THREE.PlaneGeometry(N + 40, N + 40);
+    const geo = new THREE.PlaneGeometry(N, N); // faqat xarita ichida (tashqarisi — o'rmonli yer)
     geo.rotateX(-Math.PI / 2);
     geo.translate(N / 2, STYLE3D.WATER_LEVEL, N / 2);
     this.waterNormal = this.waveTexture();
@@ -254,13 +265,152 @@ export class Terrain3D {
 
   /** Xarita tashqarisi: to'q yer (dunyo havoda osilib turmasin). */
   buildOutside() {
-    const geo = new THREE.RingGeometry(N * 0.72, N * 2.6, 4, 1);
+    // Ichki kvadrat yarmi = r·cos45° ≈ 0.495·N — xarita chetidan biroz ichkarida (yer ostida), tirqish qolmaydi
+    const geo = new THREE.RingGeometry(N * 0.7, N * 2.6, 4, 1);
     geo.rotateX(-Math.PI / 2);
     geo.rotateY(Math.PI / 4);
     geo.translate(N / 2, -0.02, N / 2);
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: STYLE3D.OUTSIDE_GROUND, roughness: 1 }));
+    // Xarita ichidagi o't teksturasi (bir xil zichlikda) — chegara bilinmasin
+    const mat = new THREE.MeshStandardMaterial({ color: STYLE3D.OUTSIDE_GROUND, roughness: 1 });
+    if (this.ctx.media?.ready) {
+      const grass = this.frameCanvas('yer/grass', STYLE3D.TEX_PX_PER_TILE / TILE_SIZE);
+      const tex = new THREE.CanvasTexture(grass);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 8;
+      const tilesPerRepeat = grass.width / STYLE3D.TEX_PX_PER_TILE;
+      const pos = geo.attributes.position;
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / tilesPerRepeat, -pos.getZ(i) / tilesPerRepeat);
+      mat.map = tex;
+      mat.color.set(0xffffff);
+    }
+    const m = new THREE.Mesh(geo, withFog(mat));
     m.receiveShadow = true;
     this.group.add(m);
+    this.buildOutsideRivers();
+  }
+
+  /**
+   * Daryo xarita chetiga yetgan joyda tashqariga davom etadi: suv tasmasi (to'lqinli) va ikki yonida qum qirg'oq.
+   * Tashqi yer (halqa) ustida yupqa qatlam — faqat ko'rinish, o'yinga ta'siri yo'q.
+   */
+  buildOutsideRivers() {
+    const L = STYLE3D.OUTSIDE_RIVER_TILES;
+    const runs = [];
+    // Har chetda ketma-ket suv plitkalari (ko'prik ham suv sifatida)
+    const scan = (side) => {
+      let start = -1;
+      for (let i = 0; i <= N; i++) {
+        let wet = false;
+        if (i < N) {
+          const [tx, ty] = side === 'n' ? [i, 0] : side === 's' ? [i, N - 1] : side === 'w' ? [0, i] : [N - 1, i];
+          wet = this.at(tx, ty) === TERRAIN.WATER;
+        }
+        if (wet && start < 0) start = i;
+        if (!wet && start >= 0) {
+          runs.push({ side, a: start, b: i });
+          start = -1;
+        }
+      }
+    };
+    for (const side of ['n', 's', 'w', 'e']) scan(side);
+    if (!runs.length) return;
+    const waterGeos = [];
+    const bankGeos = [];
+    const quad = (list, x0, z0, x1, z1, y) => {
+      const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
+      g.rotateX(-Math.PI / 2);
+      g.translate((x0 + x1) / 2, y, (z0 + z1) / 2);
+      list.push(g);
+    };
+    for (const r of runs) {
+      const bank = 1.2;
+      const lap = 2; // tashqi yer halqasi xarita chetidan biroz ichkariga kiradi — tasma uni ham yopadi
+      if (r.side === 'n' || r.side === 's') {
+        const z0 = r.side === 'n' ? -L : N - lap;
+        const z1 = r.side === 'n' ? lap : N + L;
+        quad(waterGeos, r.a, z0, r.b, z1, -0.008);
+        quad(bankGeos, r.a - bank, z0, r.a, z1, -0.012);
+        quad(bankGeos, r.b, z0, r.b + bank, z1, -0.012);
+      } else {
+        const x0 = r.side === 'w' ? -L : N - lap;
+        const x1 = r.side === 'w' ? lap : N + L;
+        quad(waterGeos, x0, r.a, x1, r.b, -0.008);
+        quad(bankGeos, x0, r.a - bank, x1, r.a, -0.012);
+        quad(bankGeos, x0, r.b, x1, r.b + bank, -0.012);
+      }
+    }
+    const merge = (geos) => {
+      // Oddiy birlashtirish: hamma to'rtburchaklar bitta geometriyada (kam draw-call)
+      const pos = [];
+      const uv = [];
+      const idx = [];
+      for (const g of geos) {
+        const base = pos.length / 3;
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          pos.push(p.getX(i), p.getY(i), p.getZ(i));
+          uv.push(p.getX(i) / 8, -p.getZ(i) / 8);
+        }
+        for (const i of g.index.array) idx.push(base + i);
+      }
+      const out = new THREE.BufferGeometry();
+      out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      out.setIndex(idx);
+      out.computeVertexNormals();
+      return out;
+    };
+    const waterMat = withFog(new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0.05, normalMap: this.waterNormal, normalScale: new THREE.Vector2(0.12, 0.12) }));
+    waterMat.color.set(0x2a6584);
+    this.group.add(new THREE.Mesh(merge(waterGeos), waterMat));
+    const bankMesh = new THREE.Mesh(merge(bankGeos), withFog(new THREE.MeshStandardMaterial({ color: STYLE3D.OUTSIDE_RIVER_BANK, roughness: 1 })));
+    bankMesh.receiveShadow = true;
+    this.group.add(bankMesh);
+  }
+
+  /** Ko'priklar: har bog'langan BRIDGE bo'lagi — bitta ko'prik (uzun tomoni — daryo kesimi). */
+  buildBridges() {
+    const seen = new Uint8Array(N * N);
+    const mat = vertexMat('building');
+    for (let ty = 0; ty < N; ty++) {
+      for (let tx = 0; tx < N; tx++) {
+        if (seen[ty * N + tx] || this.grid.terrainAt(tx, ty) !== TERRAIN.BRIDGE) continue;
+        let x0 = tx;
+        let x1 = tx;
+        let y0 = ty;
+        let y1 = ty;
+        const q = [[tx, ty]];
+        seen[ty * N + tx] = 1;
+        while (q.length) {
+          const [cx, cy] = q.pop();
+          x0 = Math.min(x0, cx);
+          x1 = Math.max(x1, cx);
+          y0 = Math.min(y0, cy);
+          y1 = Math.max(y1, cy);
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = cx + dx;
+            const ny = cy + dy;
+            if (nx < 0 || ny < 0 || nx >= N || ny >= N || seen[ny * N + nx] || this.grid.terrainAt(nx, ny) !== TERRAIN.BRIDGE) continue;
+            seen[ny * N + nx] = 1;
+            q.push([nx, ny]);
+          }
+        }
+        const w = x1 - x0 + 1;
+        const h = y1 - y0 + 1;
+        const alongX = w >= h; // ko'prik qaysi yo'nalishda daryoni kesadi
+        const span = (alongX ? w : h) + 1.2; // qirg'oqqa biroz chiqadi
+        const width = alongX ? h : w;
+        const mesh = new THREE.Mesh(M.bridgeModel(span, width), mat);
+        mesh.position.set(x0 + w / 2, 0, y0 + h / 2);
+        if (!alongX) mesh.rotation.y = Math.PI / 2;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        this.group.add(mesh);
+      }
+    }
   }
 
   /** O'rmon: har plitkaga 1–2 daraxt (qarag'ay va bargli), joyi va kattaligi plitka xeshidan. */
@@ -284,29 +434,70 @@ export class Terrain3D {
         }
       }
     }
+    // Xarita tashqarisi: qalin o'rmon (chekka ko'rinmaydi — dunyo davom etayotgandek). Chetga yaqin — zichroq
+    const B = STYLE3D.OUTSIDE_FOREST_TILES;
+    for (let ty = -B; ty < N + B; ty++) {
+      for (let tx = -B; tx < N + B; tx++) {
+        if (tx >= 0 && ty >= 0 && tx < N && ty < N) continue;
+        // Daryo xarita chetidan chiqadigan joyda daraxt yo'q (daryo davom etayotgandek ochiq)
+        const ex = Math.min(N - 1, Math.max(0, tx));
+        const ey = Math.min(N - 1, Math.max(0, ty));
+        if (this.at(ex, ey) === TERRAIN.WATER) continue;
+        const d = Math.max(-tx, -ty, tx - N + 1, ty - N + 1); // chetdan masofa (1..B)
+        const hh = hash(tx, ty, 7);
+        const density = STYLE3D.OUTSIDE_FOREST_DENSITY * (1 - (d - 1) / (B * 1.6));
+        if ((hh % 1000) / 1000 > density) continue;
+        spots.push({
+          x: tx + 0.5 + (((hh >>> 4) % 100) / 100 - 0.5) * 0.8,
+          z: ty + 0.5 + (((hh >>> 11) % 100) / 100 - 0.5) * 0.8,
+          s: (0.9 + ((hh >>> 18) % 60) / 100) * STYLE3D.TREE_SCALE,
+          r: ((hh >>> 3) % 628) / 100,
+          pine: (hh >>> 22) % 4 !== 0,
+          tint: 0.72 + ((hh >>> 25) % 40) / 100,
+        });
+      }
+    }
     // Baza bezaklaridagi yakka daraxtlar ham
     for (const c of Object.values(this.world.countries)) {
       for (const d of c.decor ?? []) {
         if (d.kind === 'tree') spots.push({ x: d.tx + d.w / 2, z: d.ty + d.h / 2, s: 0.9, r: d.tx, pine: false, tint: 1 });
       }
     }
-    const make = (geo, list) => {
-      const im = new THREE.InstancedMesh(geo, vertexMat('tree', { roughness: 0.9, metalness: 0 }), Math.max(1, list.length));
-      const m = new THREE.Matrix4();
-      const col = new THREE.Color();
-      list.forEach((p, i) => {
-        m.compose(new THREE.Vector3(p.x, 0, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.r),
-          new THREE.Vector3(p.s, p.s * (0.9 + p.tint * 0.15), p.s));
+    const mat = vertexMat('tree', { roughness: 0.9, metalness: 0 });
+    const make = (geo, list) => this.instanced(geo, mat, list, (p, m, col) => {
+      m.compose(new THREE.Vector3(p.x, 0, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.r),
+        new THREE.Vector3(p.s, p.s * (0.9 + p.tint * 0.15), p.s));
+      col.setScalar(p.tint);
+    });
+    make(M.pineModel(), spots.filter((p) => p.pine));
+    make(M.broadleafModel(), spots.filter((p) => !p.pine));
+  }
+
+  /**
+   * Instanced bo'laklar: xarita CHUNK_TILES × CHUNK_TILES bo'laklarga bo'linadi — kamera ko'rmagan bo'lak chizilmaydi
+   * (bitta katta InstancedMesh butun xaritani har kadr chizardi). fill(p, matrix, color) — har nusxa uchun.
+   */
+  instanced(geo, mat, list, fill) {
+    const chunks = new Map();
+    for (const p of list) {
+      const k = Math.floor(p.x / CHUNK_TILES) * 1000 + Math.floor(p.z / CHUNK_TILES);
+      if (!chunks.has(k)) chunks.set(k, []);
+      chunks.get(k).push(p);
+    }
+    const m = new THREE.Matrix4();
+    const col = new THREE.Color();
+    for (const part of chunks.values()) {
+      const im = new THREE.InstancedMesh(geo, mat, part.length);
+      part.forEach((p, i) => {
+        fill(p, m, col);
         im.setMatrixAt(i, m);
-        im.setColorAt(i, col.setScalar(p.tint));
+        im.setColorAt(i, col);
       });
-      im.count = list.length;
+      im.computeBoundingSphere();
       im.castShadow = true;
       im.receiveShadow = true;
       this.group.add(im);
-    };
-    make(M.pineModel(), spots.filter((p) => p.pine));
-    make(M.broadleafModel(), spots.filter((p) => !p.pine));
+    }
   }
 
   /** Qoya: toshlar uyumi (o'tib bo'lmasligi darhol bilinsin). */
@@ -330,21 +521,13 @@ export class Terrain3D {
         }
       }
     }
+    const mat = vertexMat('rock', { roughness: 0.95, metalness: 0 });
     for (let v = 0; v < 3; v++) {
-      const sel = list.filter((p) => p.v === v);
-      const im = new THREE.InstancedMesh(M.rockModel(40 + v), vertexMat('rock', { roughness: 0.95, metalness: 0 }), Math.max(1, sel.length));
-      const m = new THREE.Matrix4();
-      const col = new THREE.Color();
-      sel.forEach((p, i) => {
+      this.instanced(M.rockModel(40 + v), mat, list.filter((p) => p.v === v), (p, m, col) => {
         m.compose(new THREE.Vector3(p.x, p.y, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(p.r * 0.2, p.r, 0)),
           new THREE.Vector3(p.s, p.s * 0.85, p.s));
-        im.setMatrixAt(i, m);
-        im.setColorAt(i, col.setRGB(p.tint, p.tint * 0.97, p.tint * 0.92));
+        col.setRGB(p.tint, p.tint * 0.97, p.tint * 0.92);
       });
-      im.count = sel.length;
-      im.castShadow = true;
-      im.receiveShadow = true;
-      this.group.add(im);
     }
   }
 
@@ -385,6 +568,15 @@ export class Terrain3D {
     }
   }
 
+  /** Bezak ustiga bino qurilsa — bezak ko'rinmaydi (bino tagidan chiqib turmasin). */
+  hideCoveredDecor() {
+    const blds = [];
+    for (const e of this.world.entities.values()) if (e.kind === 'building' && e.hp > 0) blds.push(e);
+    for (const { mesh, d } of this.decorMeshes) {
+      mesh.visible = !blds.some((b) => b.tx < d.tx + d.w && d.tx < b.tx + b.w && b.ty < d.ty + d.h && d.ty < b.ty + b.h);
+    }
+  }
+
   countryColor(id, which = 'primary') {
     const cfg = this.world.countries[id]?.config;
     return cfg ? colorToNumber(cfg.colors[which]) : COLORS.WELL_NEUTRAL;
@@ -392,6 +584,7 @@ export class Terrain3D {
 
   /** Baza bezaklari (base.js decor): bayroq ustuni, vertolyot maydonchasi, qum qoplari, qutilar, tosh. */
   buildDecor() {
+    this.decorMeshes = [];
     for (const [id, c] of Object.entries(this.world.countries)) {
       for (const d of c.decor ?? []) {
         const cx = d.tx + d.w / 2;
@@ -428,6 +621,7 @@ export class Terrain3D {
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         this.group.add(mesh);
+        if (d.kind !== 'emblemPole') this.decorMeshes.push({ mesh, d });
       }
     }
   }
@@ -505,6 +699,10 @@ export class Terrain3D {
     const t = this.scene.time.now;
     this.updateWells(t);
     this.updateSupplies();
+    if (t - (this.decorCheckAt ?? -1e9) > DECOR_CHECK_MS) {
+      this.decorCheckAt = t;
+      this.hideCoveredDecor();
+    }
     // Suv sekin oqadi
     this.waterNormal.offset.set((t / 60000) % 1, (t / 90000) % 1);
   }

@@ -3,7 +3,7 @@
 
 /** Tekshiruv chegaralari: [eng kami, eng ko'pi]. */
 export const MAP_CONFIG_LIMITS = Object.freeze({
-  mapTiles: [64, 160],
+  mapTiles: [64, 256],
   zoneSize: [16, null], // eng ko'pi: xarita yarmi − 16 (zona va markaz orasida joy qolsin)
   zoneOffset: [0, null], // eng ko'pi: xarita yarmi − zona − 12
   zoneClearMargin: [0, 8],
@@ -25,10 +25,12 @@ export const MAP_CONFIG_LIMITS = Object.freeze({
   ramps: [1, 3],
   rampWidth: [3, 8],
   ruins: [0, 12],
+  riverWidth: [0, 24],
+  bridges: [1, 4],
 });
 
 /** Ha/yo'q sozlamalar (true/false). */
-export const MAP_CONFIG_FLAGS = Object.freeze(['fogOfWar', 'startExplored', 'plateau', 'homeWell', 'zoneBorders']);
+export const MAP_CONFIG_FLAGS = Object.freeze(['fogOfWar', 'startExplored', 'plateau', 'homeWell', 'zoneBorders', 'baseWalls']);
 
 /** Tanlov sozlamalari: kalit → ruxsat etilgan qiymatlar. */
 export const MAP_CONFIG_CHOICES = Object.freeze({ startWith: Object.freeze(['shtab', 'baza']) });
@@ -80,6 +82,9 @@ export function validateMapConfig(cfg) {
     if (edge > half - PLATEAU_TO_CENTER_MIN) {
       errors.push(`xarita.js: tepalik markazga juda yaqin — zoneOffset + zoneSize + cliffDistance + cliffThickness ≤ ${half - PLATEAU_TO_CENTER_MIN} bo'lsin (hozir: ${edge})`);
     }
+  }
+  if (Number.isInteger(cfg.riverWidth) && cfg.riverWidth % 2 !== 0) {
+    errors.push(`xarita.js: 'riverWidth' juft son bo'lishi kerak (hozir: ${cfg.riverWidth}) — daryo o'rta chiziqqa simmetrik`);
   }
   if (cfg.pondRadiusMax < cfg.pondRadiusMin) {
     errors.push("xarita.js: 'pondRadiusMax' 'pondRadiusMin' dan kichik bo'lmasin");

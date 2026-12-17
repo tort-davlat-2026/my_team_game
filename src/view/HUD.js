@@ -12,6 +12,7 @@ const REASON_TEXT = Object.freeze({
   [REJECT.NO_PATH]: "Quruvchi u yerga yetib bora olmaydi",
   [REJECT.NO_BUILDER]: "Quruvchi yo'q — shtabda quruvchi tayyorlang",
   [REJECT.NEAR_SUPPLY]: "Ta'minot markazi omborga juda yaqin (kamida 3 plitka)",
+  [REJECT.NOT_SHORE]: "Port qirg'oqda quriladi: bir tomoni daryo yoki ko'lga tegib tursin",
   [REJECT.NOT_UNLOCKED]: "Avval kerakli binoni quring",
   [REJECT.LIMIT_REACHED]: "Bu turdagi binolar chegarasi",
   [REJECT.NOTHING_TO_REPAIR]: "Bino butun — ta'mir kerak emas",

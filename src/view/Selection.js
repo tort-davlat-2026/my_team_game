@@ -10,7 +10,7 @@
 //   Shift+1..9 / 1..9    — guruhni saqlash / tanlash (ikki marta bossangiz kamera guruhga boradi)
 //   Q                    — davlat qobiliyati (ABILITY) sichqoncha turgan joyga
 import { COMMANDS } from '../sim/core/Commands.js';
-import { TILE_SIZE, UNIT_TUNING } from '../sim/core/constants.js';
+import { TILE_SIZE, UNIT_TUNING, VIEW } from '../sim/core/constants.js';
 import { isHidden } from '../sim/core/geometry.js';
 import { isVisibleTo } from '../sim/core/Vision.js';
 
@@ -151,7 +151,8 @@ export class Selection {
   pointerDown(p) {
     if (this.ctx.isPointerOverUI(p)) return;
     if (p.rightButtonDown()) {
-      this.rightClick(p);
+      // Buyruq tugma qo'yib yuborilganda beriladi: sudralsa — bu kamerani surish (qonun 04, 2-band)
+      this.rightDown = { x: p.x, y: p.y };
       return;
     }
     if (!p.leftButtonDown()) return;
@@ -169,6 +170,13 @@ export class Selection {
   }
 
   pointerUp(p) {
+    if (this.rightDown && p.rightButtonReleased()) {
+      const r = this.rightDown;
+      this.rightDown = null;
+      const m = VIEW.RIGHT_DRAG_MIN_PX;
+      if (Math.abs(p.x - r.x) < m && Math.abs(p.y - r.y) < m) this.rightClick(p);
+      return;
+    }
     const drag = this.drag;
     if (!drag) return;
     this.drag = null;

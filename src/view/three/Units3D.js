@@ -11,7 +11,7 @@ import { STYLE3D, CAMO_COLORS, U } from './style3d.js';
 import { vertexMat, flatMat, withFog } from './materials.js';
 import { unitModel } from './models.js';
 
-const HULL_TYPES = new Set(['tank', 'artillery', 'special', 'builder', 'collector']);
+const HULL_TYPES = new Set(['tank', 'artillery', 'special', 'builder', 'collector', 'ship']);
 const MIN_MOVE = 0.05; // korpus burilishi uchun eng kam siljish (px/tik)
 const TURN_RATE = 9; // korpus burilish silliqligi (1/soniya)
 
@@ -31,6 +31,7 @@ export class Units3D {
     this.models = new Map(); // kalit → model (geometriya keshi)
     this.views = new Map(); // id → view
     this.palettes = new Map();
+    this.lod = 'lo'; // kamera zoomiga qarab (updateLod)
     this.ringGeo = new THREE.RingGeometry(1, 1.14, 32);
     this.ringGeo.rotateX(-Math.PI / 2);
     this.ringMat = flatMat(STYLE3D.SELECT_RING, { transparent: true, opacity: 0.95, depthWrite: false });
@@ -56,10 +57,10 @@ export class Units3D {
     const p = this.palette(e.owner);
     const look = p.skin.units[e.type] ?? 'standart';
     const loaded = e.type === 'collector' && (e.carry ?? 0) > 0;
-    const key = `${e.type}|${look}|${e.owner}|${loaded ? 1 : 0}`;
+    const key = `${e.type}|${look}|${e.owner}|${loaded ? 1 : 0}|${this.lod}`;
     let m = this.models.get(key);
     if (!m) {
-      m = unitModel(e.type, look, { camo: p.camo, team: p.team }, loaded);
+      m = unitModel(e.type, look, { camo: p.camo, team: p.team }, loaded, this.lod);
       m.key = key;
       this.models.set(key, m);
     }
@@ -133,7 +134,17 @@ export class Units3D {
     this.wrecks.push({ obj: wreck, age: 0 });
   }
 
+  /** LOD: kamera yaqinlashsa to'liq detal, uzoqlashsa soddalashgan (chegarada titramasligi uchun ikki chegara). */
+  updateLod() {
+    const z = this.ctx.camera?.zoom ?? 1;
+    const lod = this.lod === 'hi' ? (z < STYLE3D.LOD_ZOOM_OUT ? 'lo' : 'hi') : (z > STYLE3D.LOD_ZOOM_IN ? 'hi' : 'lo');
+    if (lod === this.lod) return false;
+    this.lod = lod;
+    return true;
+  }
+
   update(alpha, deltaMs) {
+    this.updateLod();
     const world = this.world;
     const viewer = this.ctx.countryId;
     const selected = new Set(this.scene.selection?.selectedIds ?? []);
@@ -159,8 +170,11 @@ export class Units3D {
         v.heading += wrap(e.angle - v.heading) * k;
       }
       // Piyoda yurganda biroz silkinadi
-      const bob = e.type === 'infantry' && moving ? Math.abs(Math.sin(this.scene.time.now / 110 + v.bob)) * 0.03 : 0;
+      let bob = e.type === 'infantry' && moving ? Math.abs(Math.sin(this.scene.time.now / 110 + v.bob)) * 0.03 : 0;
+      // Kema suv sathida, to'lqinda sekin chayqaladi
+      if (e.naval) bob = STYLE3D.WATER_LEVEL + Math.sin(this.scene.time.now / 700 + v.bob) * 0.012;
       v.root.position.set(x, bob, z);
+      if (e.naval) v.root.rotation.x = Math.sin(this.scene.time.now / 900 + v.bob) * 0.03;
       v.root.rotation.y = -v.heading;
       if (v.turret) v.turret.rotation.y = -wrap(e.angle - v.heading);
       v.ring.position.x = x;

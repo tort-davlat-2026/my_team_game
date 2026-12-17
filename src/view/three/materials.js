@@ -40,7 +40,8 @@ export function withFog(mat) {
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
         if (uFowOn > 0.5) {
           vec2 fuv = vFowXZ / uFowSize;
-          float fa = (fuv.x < 0.0 || fuv.y < 0.0 || fuv.x > 1.0 || fuv.y > 1.0) ? 1.0 : texture2D(uFowTex, fuv).a;
+          // Xarita tashqarisi chetdagi holatni oladi (o'rmon qop-qora bo'lib qolmasin)
+          float fa = texture2D(uFowTex, clamp(fuv, vec2(0.0), vec2(1.0))).a;
           gl_FragColor.rgb = mix(gl_FragColor.rgb, uFowColor, fa);
         }`);
   };

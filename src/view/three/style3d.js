@@ -13,6 +13,10 @@ export const STYLE3D = Object.freeze({
   PITCH: 0.98, // qiyalik (radian, ~56°): 0 — gorizont, π/2 — tik tepadan. O'zgarmaydi (qonun 04, 4-band)
   ROTATE_SPEED: 1.6, // Z/C tugmasi bilan aylanish (radian/soniya)
   DRAG_ROTATE: 0.006, // o'rta tugma bilan sudrash (radian/px)
+  // LOD: kamera shu zoomdan yaqin bo'lsa — to'liq detal, uzoqroq bo'lsa — soddalashgan model (ikki chegara: titramasin)
+  LOD_ZOOM_IN: 1.35,
+  LOD_ZOOM_OUT: 1.25,
+  LOD_MIN_SIZE: 0.07, // soddalashgan modelda bundan kichik detal (plitka) chizilmaydi
   NEAR: 0.5,
   FAR: 420,
   // Yorug'lik: quyosh chap-yuqorida (skill 3-bo'lim) — soya o'ngga-pastga
@@ -28,7 +32,11 @@ export const STYLE3D = Object.freeze({
   HAZE_COLOR: 0xa9bccb,
   HAZE_NEAR: 70,
   HAZE_FAR: 260,
-  OUTSIDE_GROUND: 0x39432b,
+  OUTSIDE_GROUND: 0x4a6332, // xarita tashqarisidagi yer — o't rangida (chegara ko'rinmasin)
+  OUTSIDE_FOREST_TILES: 14, // xarita atrofidagi o'rmon kengligi (plitka)
+  OUTSIDE_FOREST_DENSITY: 0.55, // chetdagi o'rmon zichligi (plitkada daraxt ehtimoli)
+  OUTSIDE_RIVER_TILES: 120, // daryo xarita chetidan tashqariga shuncha davom etadi (cheksiz ko'rinsin)
+  OUTSIDE_RIVER_BANK: 0xcdb27e, // tashqi daryo qirg'og'i (qum)
   // Relyef
   TEX_PX_PER_TILE: 16, // yer teksturasi zichligi
   WATER_LEVEL: -0.14,
@@ -75,4 +83,30 @@ export const PAL = Object.freeze({
   TIRE: 0x1f2022,
   WRECK: 0x2b2826,
   GHOST: 0x9aa3ad,
+  // Bino detallari (tiniq, toza ranglar)
+  STEEL: 0x5d656d,
+  STEEL_LIGHT: 0x9aa3ab,
+  FRAME: 0x25282b,
+  DOOR: 0x3e4f5a,
+  DOOR_LIGHT: 0x8a949b,
+  LAMP: 0xffe39a,
+  LAMP_RED: 0xd9372b,
+  WHITE: 0xe9e7e0,
+  STRIPE: 0x1d1d1f,
+  ASPHALT: 0x3b3e41,
+  PANEL: 0x8f9a8c,
+  PANEL_DARK: 0x6c7669,
+  ROOF_DARK: 0x474c51,
+  ROOF_TILE: 0x9c4a32,
+  ROOF_TILE_DARK: 0x713322,
+  PLASTER: 0xd2c3a1,
+  BRICK: 0x8d4a35,
+  SHUTTER: 0x4f6a52,
+  AMMO: 0x55603a,
+  CONTAINER: 0x4f7a8c,
+  CONTAINER_DARK: 0x3c5f6d,
+  SOLAR: 0x24344f,
+  TRACK_LIGHT: 0x3d4043,
+  TARP: 0x5c6a45,
+  DIRT: 0x6e6553,
 });

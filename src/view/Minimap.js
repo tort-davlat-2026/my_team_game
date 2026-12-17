@@ -16,6 +16,7 @@ const STYLE = Object.freeze({
     [TERRAIN.FOREST]: COLORS.FOREST,
     [TERRAIN.CLIFF]: 0x6b7280,
     [TERRAIN.RUIN]: 0x78716c,
+    [TERRAIN.BRIDGE]: 0xa8a29e,
   }),
   UNIT_PX: 2,
   WELL_PX: 4,

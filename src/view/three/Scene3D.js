@@ -34,7 +34,8 @@ export class Scene3D {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    // Neutral — ranglarni xiralashtirmaydi (ACES sariq-kulrangga tortardi); bino ranglari tiniq chiqadi
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.0;
     const el = this.renderer.domElement;
     el.style.position = 'absolute';

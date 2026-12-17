@@ -4,12 +4,12 @@
 // Tuman: dushman binosi faqat ko'rinib tursa; ilgari ko'rilgani — arvoh (oxirgi holati, kulrang).
 import * as THREE from 'three';
 import { COUNTRIES, colorToNumber } from '../../countries/index.js';
-import { BUILDING_STATS } from '../../sim/core/constants.js';
+import { BUILDING_STATS, TERRAIN } from '../../sim/core/constants.js';
 import { EVENTS } from '../../sim/core/Events.js';
 import { isVisibleTo, ghostsOf, tileVisibleTo } from '../../sim/core/Vision.js';
 import { hasPower } from '../../sim/economy/Building.js';
 import { resolveSkin, DESIGN } from '../media/library.js';
-import { U } from './style3d.js';
+import { U, STYLE3D } from './style3d.js';
 import { vertexMat, withFog } from './materials.js';
 import { buildingModel, ruinModel } from './models.js';
 
@@ -25,6 +25,7 @@ export class Buildings3D {
     this.group = new THREE.Group();
     s3.add(this.group);
     this.models = new Map();
+    this.lod = 'lo'; // kamera zoomiga qarab (updateLod)
     this.views = new Map();
     this.ghostViews = new Map();
     this.ruins = [];
@@ -40,12 +41,12 @@ export class Buildings3D {
   modelFor(owner, type) {
     const skin = resolveSkin(owner, COUNTRIES[owner]?.zona?.skin ?? null);
     const look = skin.buildings[type] ?? 'standart';
-    const key = `${type}|${look}|${owner}`;
+    const key = `${type}|${look}|${owner}|${this.lod}`;
     let m = this.models.get(key);
     if (!m) {
       const s = BUILDING_STATS[type];
       const cfg = this.world.countries[owner]?.config ?? COUNTRIES[owner]?.config;
-      m = buildingModel(type, look, s.w, s.h, { team: cfg ? colorToNumber(cfg.colors.primary) : 0x9ca3af });
+      m = buildingModel(type, look, s.w, s.h, { team: cfg ? colorToNumber(cfg.colors.primary) : 0x9ca3af }, this.lod);
       this.models.set(key, m);
     }
     return m;
@@ -59,10 +60,34 @@ export class Buildings3D {
     return l;
   }
 
+  /** Port pristani (modelda +z tomonda) suv eng ko'p tekkan tomonga buriladi (kvadrat bino — 90° qadam). */
+  portFacing(b) {
+    const g = this.world.grid;
+    const wet = (x, y) => (g.terrainAt(x, y) === TERRAIN.WATER ? 1 : 0);
+    let south = 0;
+    let north = 0;
+    let east = 0;
+    let west = 0;
+    for (let x = b.tx; x < b.tx + b.w; x++) {
+      south += wet(x, b.ty + b.h);
+      north += wet(x, b.ty - 1);
+    }
+    for (let y = b.ty; y < b.ty + b.h; y++) {
+      east += wet(b.tx + b.w, y);
+      west += wet(b.tx - 1, y);
+    }
+    const best = Math.max(south, north, east, west);
+    if (best === south) return 0;
+    if (best === east) return Math.PI / 2;
+    if (best === north) return Math.PI;
+    return -Math.PI / 2;
+  }
+
   makeView(b, map, ghost = false) {
     const m = this.modelFor(b.owner, b.type);
     const root = new THREE.Group();
     root.position.set(b.tx + b.w / 2, 0, b.ty + b.h / 2);
+    if (b.type === 'port') root.rotation.y = this.portFacing(b);
     const body = new THREE.Mesh(m.body, ghost ? this.ghostMat : vertexMat('building'));
     body.castShadow = !ghost;
     body.receiveShadow = true;
@@ -90,7 +115,7 @@ export class Buildings3D {
       root.add(scaffold, sell);
     }
     this.group.add(root);
-    const v = { root, body, turret, spin, scaffold, sell, model: m, aim: Math.PI / 2, shot: b.lastShotTick ?? null, type: b.type };
+    const v = { root, body, turret, spin, scaffold, sell, model: m, aim: Math.PI / 2, shot: b.lastShotTick ?? null, type: b.type, src: { owner: b.owner, type: b.type } };
     map.set(b.id, v);
     return v;
   }
@@ -118,7 +143,27 @@ export class Buildings3D {
     this.ruins.push({ mesh, age: 0 });
   }
 
+  /** LOD: zoom chegarasini kesib o'tsa — hamma bino geometriyasi almashadi (joyi va holati saqlanadi). */
+  updateLod() {
+    const z = this.ctx.camera?.zoom ?? 1;
+    const lod = this.lod === 'hi' ? (z < STYLE3D.LOD_ZOOM_OUT ? 'lo' : 'hi') : (z > STYLE3D.LOD_ZOOM_IN ? 'hi' : 'lo');
+    if (lod === this.lod) return;
+    this.lod = lod;
+    for (const map of [this.views, this.ghostViews]) {
+      for (const [id, v] of map) {
+        const e = this.world.entities.get(id) ?? v.src;
+        if (!e) continue;
+        const m = this.modelFor(e.owner, e.type);
+        v.body.geometry = m.body;
+        if (v.turret && m.turret) v.turret.geometry = m.turret;
+        if (v.spin && m.spin) v.spin.geometry = m.spin;
+        v.model = m;
+      }
+    }
+  }
+
   update(_alpha, deltaMs) {
+    this.updateLod();
     const world = this.world;
     const viewer = this.ctx.countryId;
     const used = new Set();
