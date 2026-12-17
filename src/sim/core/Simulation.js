@@ -346,7 +346,8 @@ export class Simulation {
       countries,
       entities,
       wells: world.wells.map((w) => ({ ...w })),
-      supplies: world.supplies.map((s) => ({ ...s })), // ta'minot omborlari (xarita obyekti, tumanda ham ko'rinadi)
+      supplies: world.supplies.map((s) => ({ ...s })),
+      approaches: this.approachesView(), // AI yo'llari (qonun 05, 8-band): id → {center, side1, side2} // ta'minot omborlari (xarita obyekti, tumanda ham ko'rinadi)
       grid: world.grid, // faqat o'qish uchun (passable, worldToTile, ...)
       baseOrigin: world.countries[countryId] ? world.grid.baseOrigin(countryId) : null,
       // Tuman: Uint8Array (FOG.HIDDEN/EXPLORED/VISIBLE), indeks ty * grid.width + tx. Tuman o'chiq — null. Faqat o'qish.
@@ -355,6 +356,23 @@ export class Simulation {
       ghosts: ghostsOf(world, countryId).map((g) => ({ ...g })),
       hasRadar: hasRadar(world, countryId), // minimap ishlaydimi (qonun 02, 13-band)
     };
+  }
+
+  /** AI yo'llari nusxasi (o'zgarmaydi — bir marta tuziladi). */
+  approachesView() {
+    if (!this.cachedApproaches) {
+      const copy = JSON.parse(JSON.stringify(this.world.approaches ?? {}));
+      for (const set of Object.values(copy)) {
+        for (const a of Object.values(set)) {
+          Object.freeze(a.entry);
+          Object.freeze(a.gather);
+          Object.freeze(a);
+        }
+        Object.freeze(set);
+      }
+      this.cachedApproaches = Object.freeze(copy);
+    }
+    return this.cachedApproaches;
   }
 
   /** Sahna yopilganda: obunalarni tozalash. */

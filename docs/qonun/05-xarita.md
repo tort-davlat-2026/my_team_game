@@ -77,7 +77,10 @@ hammaga bir xil masofada. Bizda soddalik uchun xarita 4 tomonga aks ettiriladi (
   `MapGen` har davlat uchun `world.approaches[id] = {center, flank, backdoor}` beradi: har biri — kirish
   oldidagi to'planish nuqtasi va kirishning o'zi (plitka). `center` — diagonal kirish, `flank`/`backdoor` — yon
   kirishlar (hujumchiga yaqinrog'i flank).
-- **Holat:** ⏳ Q2 (o'qituvchi: xarita va yadro). AI ishlatishi — 06, 4-band.
+- **Holat:** ✅ Q2 (`oqituvchi/q2-ai`). `MapGen` chorakdan 4 burchakka aks ettiradi; `world.approaches[id] = {center, side1, side2}`,
+  har biri `{entry, gather}` (plitka, o'tiladigan joyga surilgan, 4 davlatga aynan simmetrik). Qaysi yon kirish "qanot",
+  qaysisi "orqa eshik" — hujumchiga bog'liq, uni AI hisoblaydi (`routesTo`: o'z bazasiga yaqin yon kirish — qanot).
+  To'planish nuqtasi qoyadan `MAPGEN.APPROACH_GATHER_OUT` (8) plitka tashqarida. `view.approaches` (faqat o'qish).
 
 ### 9-band. Xarita boshida ochiqmi
 - **Generals'da:** onlayn/skirmish sozlamasida qora qatlam o'chiq: o'yin boshida butun xarita bir marta ochiladi va

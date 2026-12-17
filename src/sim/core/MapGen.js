@@ -77,6 +77,23 @@ function onRamp(x, y) {
   return diagonal && Math.min(x, y) >= cornerFrom;
 }
 
+/**
+ * Bazaga 3 ta yo'l (qonun 05, 8-band), chorak koordinatasida: center — diagonal kirish (markazga qaragan burchak),
+ * side1 — o'ng yon kirish, side2 — past yon kirish. Har biri: entry — kirish (qoya qatlami o'rtasi),
+ * gather — qoya tashqarisidagi to'planish nuqtasi. Tepalik bo'lmasa ham shu joylar ishlatiladi.
+ */
+export function quarterApproaches() {
+  const mid = Math.floor((LANE_MIN + LANE_MAX) / 2);
+  const inCliff = ZONE_MAX + D + Math.floor(T / 2);
+  const outside = ZONE_MAX + D + T + MAPGEN.APPROACH_GATHER_OUT;
+  const diag = ZONE_MAX + D + T + Math.round(MAPGEN.APPROACH_GATHER_OUT / Math.SQRT2);
+  return {
+    center: { entry: { tx: inCliff, ty: inCliff }, gather: { tx: diag, ty: diag } },
+    side1: { entry: { tx: inCliff, ty: mid }, gather: { tx: outside, ty: mid } },
+    side2: { entry: { tx: mid, ty: inCliff }, gather: { tx: mid, ty: outside } },
+  };
+}
+
 /** Uy qudug'i joyi (chorakda): zonaning o'ng tomonida, tepalik ichida. */
 export function homeWellSpot() {
   return { tx: ZONE_MAX + MAPGEN.HOME_WELL_ZONE_DIST, ty: ZONE_MIN + MAPGEN.HOME_WELL_ALONG };
@@ -294,7 +311,16 @@ function mirror(seed, quarter) {
       });
     }
   }
-  return { seed, terrain, wells, supplies };
+  // AI yo'llari: har davlat burchagiga aks ettiriladi (o'tiladigan plitkaga World suradi)
+  const approaches = {};
+  const q = quarterApproaches();
+  const flip = (c, p) => ({ tx: c.flipX ? last - p.tx : p.tx, ty: c.flipY ? last - p.ty : p.ty });
+  for (const country of COUNTRY_IDS) {
+    const c = CORNERS[country];
+    approaches[country] = {};
+    for (const [name, a] of Object.entries(q)) approaches[country][name] = { entry: flip(c, a.entry), gather: flip(c, a.gather) };
+  }
+  return { seed, terrain, wells, supplies, approaches };
 }
 
 /** Har bazadan har quduqqa va boshqa bazalarga yo'l bormi (BFS, relyef bo'yicha). */

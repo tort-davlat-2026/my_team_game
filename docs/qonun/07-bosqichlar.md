@@ -67,8 +67,8 @@ O'yinning eng katta o'zgarishi. Shundan keyin o'yin "Generals'dagidek" o'ynaladi
 
 **Holat (2026-12-16, `oqituvchi/q2-iqtisod`):** ✅ birinchi 8 qator (quruvchi, radiussiz qurish, bekor/sotish/ta'mir,
 ta'minot, daromad, energiya, zinapoya, navbat 9) — yadro, standart AI va ko'rinish bilan. ✅ `oqituvchi/q2-golib`: g'alaba va
-statistika, tuman (kechikish, arvoh, yengilganga ochiq) va radar. ⏳ qolganlari: AI yo'llari, interfeys, AI to'lqinlari;
-AI'ning binoni sotishi.
+statistika, tuman (kechikish, arvoh, yengilganga ochiq) va radar. ✅ `oqituvchi/q2-ai`: AI yo'llari, AI to'lqinlari va
+ochilish. ⏳ qolgani: interfeys (04). AI'ning binoni sotishi qonun 06 da yo'q — kerak bo'lsa QONUN-TAKLIF.
 
 ## Q3 — Jang chuqurligi (zirh, tajriba, ezish)
 
