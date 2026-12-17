@@ -28,8 +28,8 @@ Generals'ga mos qilib, hozirgi vazifalar tugatiladi. **Yangi kontrakt deyarli ke
 | ✅ Kirish kengligi 5 plitka | 05-4 | o'qituvchi | — |
 | `placeBuilding`, `queueUnit`, `updateProduction`: oldindan to'lov, 100% qaytarish, rally | 01-4, 01-14 | iqtisod egasi (Savron, #28) | ✅ bor |
 | Quduq egallash (8 s) | 01-10 | iqtisod egasi | ✅ bor |
-| AI: base.js tartibida qurish, 2 s sikl, 30 s qayta qurish, xavfsiz joy | 06-1, 06-2 | Fozil / davlat `createAI` | — |
-| AI: quduq tanlash formulasi, dushman tanlash, nishon usuli, mudofaa yoyi, pul to'plamaslik | 06-3, 5, 6, 8, 10 | Fozil / davlat `createAI` | — |
+| AI: base.js tartibida qurish, 2 s sikl, 30 s qayta qurish, xavfsiz joy | 06-1, 06-2 | Fozil / davlat `createAI` | ✅ §8.4, `AI.*` |
+| AI: quduq tanlash formulasi, dushman tanlash, nishon usuli, mudofaa yoyi, pul to'plamaslik | 06-3, 5, 6, 8, 10 | Fozil / davlat `createAI` | ✅ §8.4, `AI.*` |
 | AI: qobiliyatni "eng qimmat nuqta"ga | 06-7 | Fozil / davlat `createAI` | — |
 
 ## Q2 — Generals iqtisodi (quruvchi, ta'minot, energiya)

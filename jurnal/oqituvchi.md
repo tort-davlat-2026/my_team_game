@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-16 (kechqurun) · oqituvchi/q1-ai-raqamlar · PR (yangi)
+**Holat:** ko'rib chiqishda
+**Qildim:** #37, #42, #43 merge bo'ldi. Qonunning Q1 AI qismi uchun raqamlar `constants.js` ga: `AI` (qurish sikli 2 s, qayta qurish 30 s, xavfsiz radius 10, kengayish formulasi 0,4/0,6, dushman 5 s va jarima 17, nishon usuli qiyinlik bo'yicha random/closest/focus, pul to'plamaslik 400) va `AI_DIFFICULTIES`; CONTRACTS §8.4 da AI qoidalari jadvali; qonun 06/07 nomlari moslandi. PR #17 (Rossiya TZ) main bilan conflict'i hal qilindi (PROGRESS va jurnal — ikkala tomon, sana tartibida). 150 test (yangi `tests/core/AiRules.test.js`), lint, validate.
+**Fayllar:** src/sim/core/constants.js, CONTRACTS.md, tests/core/AiRules.test.js, docs/qonun/{06-ai-taktika,07-bosqichlar}.md, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Fozil - AI Q1 qoidalari endi kontraktda (§8.4) va raqamlar `AI.*` da: kutmasdan yozishingiz mumkin (SO'ROV Issue). @Hamma - o'z `zona.createAI` ingiz ham shu qoidalarga amal qilsin. @Savron - `constants.js` ga yangi `AI` bloki qo'shildi (o'z PR'laringizda conflict bo'lsa, ikkalasini saqlang).
+**Keyingi qadam:** shu PR va #17 merge; Q2 tayyorgarligi (Savron, kontrakt loyihasi).
+**Davom ettirish uchun:** AI raqamini o'zgartirish — `constants.js` dagi `AI`, keyin `npm test`.
+**To'siq / savol:** -
+**O'rgandim:** Qonundagi har raqam kodga kirishdan oldin kontraktda va constants.js da bo'lishi kerak — aks holda har AI o'z raqamini o'ylab topadi.
+
 ## 2026-12-16 (kech) · oqituvchi/q1-xarita · PR (yangi, #42 ustiga)
 **Holat:** ko'rib chiqishda
 **Qildim:** Qonunning Q1 xarita qismi (05-xarita, 4- va 9-band). (1) `xarita.js`: `startExplored: true` — Generals'ning onlayn o'yinidagidek butun xarita boshidan "ilgari ko'rilgan" (relyef ma'lum, dushman faqat ko'rilganda); `mapConfig.js` tekshiradi, `FOG.START_EXPLORED`, `Vision.initVision` hamma plitkani `EXPLORED` qiladi (o'chiq bo'lsa eskicha — faqat o'z hududi). (2) `rampWidth` 4 → 5 (kirish 5 tank uzunligidan tor emas). CONTRACTS §5.2, §5.3 va o'zgarishlar ro'yxati; `npm run xarita` yangi sozlamani ko'rsatadi; qonundagi holat ✅. 145 test (yangi: startExplored true/false, noto'g'ri qiymat), lint, validate, turnir, build, xarita.
