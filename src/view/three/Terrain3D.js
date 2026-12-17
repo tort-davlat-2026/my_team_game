@@ -11,7 +11,8 @@ import { STYLE3D } from './style3d.js';
 import { withFog, vertexMat, flatMat } from './materials.js';
 import * as M from './models.js';
 
-const DECOR_CHECK_MS = 500; // bezak ustidagi binoni tekshirish oralig'i
+const DECOR_CHECK_MS = 500;
+const CHUNK_TILES = 16; // daraxt/tosh bo'lagi (plitka) — ko'rinmagan bo'lak chizilmaydi // bezak ustidagi binoni tekshirish oralig'i
 
 const N = MAP_TILES;
 const SUPPLY_LEVELS = 4;
@@ -292,23 +293,41 @@ export class Terrain3D {
         if (d.kind === 'tree') spots.push({ x: d.tx + d.w / 2, z: d.ty + d.h / 2, s: 0.9, r: d.tx, pine: false, tint: 1 });
       }
     }
-    const make = (geo, list) => {
-      const im = new THREE.InstancedMesh(geo, vertexMat('tree', { roughness: 0.9, metalness: 0 }), Math.max(1, list.length));
-      const m = new THREE.Matrix4();
-      const col = new THREE.Color();
-      list.forEach((p, i) => {
-        m.compose(new THREE.Vector3(p.x, 0, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.r),
-          new THREE.Vector3(p.s, p.s * (0.9 + p.tint * 0.15), p.s));
+    const mat = vertexMat('tree', { roughness: 0.9, metalness: 0 });
+    const make = (geo, list) => this.instanced(geo, mat, list, (p, m, col) => {
+      m.compose(new THREE.Vector3(p.x, 0, p.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.r),
+        new THREE.Vector3(p.s, p.s * (0.9 + p.tint * 0.15), p.s));
+      col.setScalar(p.tint);
+    });
+    make(M.pineModel(), spots.filter((p) => p.pine));
+    make(M.broadleafModel(), spots.filter((p) => !p.pine));
+  }
+
+  /**
+   * Instanced bo'laklar: xarita CHUNK_TILES × CHUNK_TILES bo'laklarga bo'linadi — kamera ko'rmagan bo'lak chizilmaydi
+   * (bitta katta InstancedMesh butun xaritani har kadr chizardi). fill(p, matrix, color) — har nusxa uchun.
+   */
+  instanced(geo, mat, list, fill) {
+    const chunks = new Map();
+    for (const p of list) {
+      const k = Math.floor(p.x / CHUNK_TILES) * 1000 + Math.floor(p.z / CHUNK_TILES);
+      if (!chunks.has(k)) chunks.set(k, []);
+      chunks.get(k).push(p);
+    }
+    const m = new THREE.Matrix4();
+    const col = new THREE.Color();
+    for (const part of chunks.values()) {
+      const im = new THREE.InstancedMesh(geo, mat, part.length);
+      part.forEach((p, i) => {
+        fill(p, m, col);
         im.setMatrixAt(i, m);
-        im.setColorAt(i, col.setScalar(p.tint));
+        im.setColorAt(i, col);
       });
-      im.count = list.length;
+      im.computeBoundingSphere();
       im.castShadow = true;
       im.receiveShadow = true;
       this.group.add(im);
-    };
-    make(M.pineModel(), spots.filter((p) => p.pine));
-    make(M.broadleafModel(), spots.filter((p) => !p.pine));
+    }
   }
 
   /** Qoya: toshlar uyumi (o'tib bo'lmasligi darhol bilinsin). */
@@ -332,21 +351,13 @@ export class Terrain3D {
         }
       }
     }
+    const mat = vertexMat('rock', { roughness: 0.95, metalness: 0 });
     for (let v = 0; v < 3; v++) {
-      const sel = list.filter((p) => p.v === v);
-      const im = new THREE.InstancedMesh(M.rockModel(40 + v), vertexMat('rock', { roughness: 0.95, metalness: 0 }), Math.max(1, sel.length));
-      const m = new THREE.Matrix4();
-      const col = new THREE.Color();
-      sel.forEach((p, i) => {
+      this.instanced(M.rockModel(40 + v), mat, list.filter((p) => p.v === v), (p, m, col) => {
         m.compose(new THREE.Vector3(p.x, p.y, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(p.r * 0.2, p.r, 0)),
           new THREE.Vector3(p.s, p.s * 0.85, p.s));
-        im.setMatrixAt(i, m);
-        im.setColorAt(i, col.setRGB(p.tint, p.tint * 0.97, p.tint * 0.92));
+        col.setRGB(p.tint, p.tint * 0.97, p.tint * 0.92);
       });
-      im.count = sel.length;
-      im.castShadow = true;
-      im.receiveShadow = true;
-      this.group.add(im);
     }
   }
 

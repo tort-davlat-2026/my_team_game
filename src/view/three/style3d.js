@@ -13,6 +13,10 @@ export const STYLE3D = Object.freeze({
   PITCH: 0.98, // qiyalik (radian, ~56°): 0 — gorizont, π/2 — tik tepadan. O'zgarmaydi (qonun 04, 4-band)
   ROTATE_SPEED: 1.6, // Z/C tugmasi bilan aylanish (radian/soniya)
   DRAG_ROTATE: 0.006, // o'rta tugma bilan sudrash (radian/px)
+  // LOD: kamera shu zoomdan yaqin bo'lsa — to'liq detal, uzoqroq bo'lsa — soddalashgan model (ikki chegara: titramasin)
+  LOD_ZOOM_IN: 1.35,
+  LOD_ZOOM_OUT: 1.25,
+  LOD_MIN_SIZE: 0.07, // soddalashgan modelda bundan kichik detal (plitka) chizilmaydi
   NEAR: 0.5,
   FAR: 420,
   // Yorug'lik: quyosh chap-yuqorida (skill 3-bo'lim) — soya o'ngga-pastga
@@ -98,5 +102,7 @@ export const PAL = Object.freeze({
   CONTAINER: 0x4f7a8c,
   CONTAINER_DARK: 0x3c5f6d,
   SOLAR: 0x24344f,
+  TRACK_LIGHT: 0x3d4043,
+  TARP: 0x5c6a45,
   DIRT: 0x6e6553,
 });

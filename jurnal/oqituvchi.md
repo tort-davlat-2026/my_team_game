@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-17 (7) · oqituvchi/3d · PR #59 (davomi)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "harbiy texnika, piyoda askar va boshqa jismlarni ham shunday yaxshila". `models.js`: gusenitsali korpus (yetaklovchi/yo'l g'ildiraklari, gupchak, trak, ekran, faralar, zaxira trak, panjara, bochkalar), tank minorasi (yonoqlar, niqob, komandir minorachasi + periskop + pulemyot, tutun otgichlar, antenna, savat, termo-g'ilof, ejektor, dulo tormozi), raketa bloki (ramka, gidravlika, naycha og'izlari, usti qopqoq va tasmalar), yuk mashinasi (rama, 6 g'ildirak, qanot, kabina, oyna ramkasi, ko'zgu, fara, panjara, bamper, bak), askar (etik, jilet, xaltacha, qo'llar miltiqda, kaska soyaboni, ryukzak), SPG (qalqon, qaytaruvchi silindr, soshnik), sisterna/kuzov, kran (ogohlantirish chiziqlari, ilmoq, tayanch). Tabiat: daraxtlar notekis, tosh yo'sinli, kachalka, ta'minot uyumi (paddon, brezent), xaroba (deraza o'rni, armatura, kuyik), bayroq (hilpiragan), maydoncha chiroqlari, samolyot (strela qanot, raketa). Unumdorlik: LOD (zoom < 1.25 — sodda model: mayda detal yo'q, fask yo'q), daraxt/tosh 16×16 bo'laklarga (ko'rinmagan bo'lak chizilmaydi). Intel UHD 730 da 240 birlik: 17 → 28 FPS.
+**Fayllar:** src/view/three/{models,style3d,Units3D,Buildings3D,Terrain3D}.js, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** —
+**Keyingi qadam:** o'qituvchi o'ynab ko'radi; PR #57 → #58 → #59 merge.
+**Davom ettirish uchun:** LOD chegaralari `STYLE3D.LOD_*` da; `Builder(seed, 'lo')` mayda detalni o'zi tashlaydi.
+**To'siq / savol:** —
+
 ## 2026-12-17 (6) · oqituvchi/3d · PR #59 (davomi)
 **Holat:** ko'rib chiqishda
 **Qildim:** O'qituvchi: "binolarda har bir mayda detalga e'tibor, yumshoq qirralar, ranglar aniq-tiniq". `models.js`: `rbox` (RoundedBoxGeometry — fask), `pipe`; detal yordamchilari (oyna, eshik, lavha, narvon, panjara, parapet, ventilyator, konditsioner, likopcha, antenna, chiroq, bochka, yashik, ogohlantirish chiziqlari, panel choklari, asfalt). Hamma bino qayta yozildi (shtab, bunker, uy, zavod, stansiya, ta'minot, 2 minora, devor). Yuz tonlari farqi 0.1 → 0.04, tone mapping ACES → Neutral (ranglar tiniq). Bug' — oq yumshoq sprite; bino ostidagi bezak yashiriladi. O'qituvchining Chrome'ida tekshirildi (GPU qayta ishga tushgach 3D ishladi).

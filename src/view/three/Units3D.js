@@ -31,6 +31,7 @@ export class Units3D {
     this.models = new Map(); // kalit → model (geometriya keshi)
     this.views = new Map(); // id → view
     this.palettes = new Map();
+    this.lod = 'lo'; // kamera zoomiga qarab (updateLod)
     this.ringGeo = new THREE.RingGeometry(1, 1.14, 32);
     this.ringGeo.rotateX(-Math.PI / 2);
     this.ringMat = flatMat(STYLE3D.SELECT_RING, { transparent: true, opacity: 0.95, depthWrite: false });
@@ -56,10 +57,10 @@ export class Units3D {
     const p = this.palette(e.owner);
     const look = p.skin.units[e.type] ?? 'standart';
     const loaded = e.type === 'collector' && (e.carry ?? 0) > 0;
-    const key = `${e.type}|${look}|${e.owner}|${loaded ? 1 : 0}`;
+    const key = `${e.type}|${look}|${e.owner}|${loaded ? 1 : 0}|${this.lod}`;
     let m = this.models.get(key);
     if (!m) {
-      m = unitModel(e.type, look, { camo: p.camo, team: p.team }, loaded);
+      m = unitModel(e.type, look, { camo: p.camo, team: p.team }, loaded, this.lod);
       m.key = key;
       this.models.set(key, m);
     }
@@ -133,7 +134,17 @@ export class Units3D {
     this.wrecks.push({ obj: wreck, age: 0 });
   }
 
+  /** LOD: kamera yaqinlashsa to'liq detal, uzoqlashsa soddalashgan (chegarada titramasligi uchun ikki chegara). */
+  updateLod() {
+    const z = this.ctx.camera?.zoom ?? 1;
+    const lod = this.lod === 'hi' ? (z < STYLE3D.LOD_ZOOM_OUT ? 'lo' : 'hi') : (z > STYLE3D.LOD_ZOOM_IN ? 'hi' : 'lo');
+    if (lod === this.lod) return false;
+    this.lod = lod;
+    return true;
+  }
+
   update(alpha, deltaMs) {
+    this.updateLod();
     const world = this.world;
     const viewer = this.ctx.countryId;
     const selected = new Set(this.scene.selection?.selectedIds ?? []);
