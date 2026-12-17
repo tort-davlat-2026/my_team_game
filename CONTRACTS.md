@@ -542,8 +542,16 @@ export default {
   drawBuilding: null,  // (g, type, colors, wPx, hPx) → true (chizdim) | false (standart chizilsin)
   drawUnit: null,      // (g, type, colors) → true | false   type: 'infantry'|'tank'|'artillery'
   drawDecor: null,     // (g, kind, colors, wPx, hPx) → true | false
+  skin: null,          // { camo, tint, units: {tur: ko'rinish}, buildings: {tur: ko'rinish} } — dizayn kutubxonasidan
 }
 ```
+
+- **`skin`** (2026-12-17): davlat ko'rinishini **o'yinning dizayn kutubxonasidan tanlaydi** (`src/view/media/library.js`).
+  `camo`: `''` | `'b'` | `'c'` | `'d'`; `tint`: `0xRRGGBB` (yengil); `units` — `UNIT_LOOKS` nomlari (`tank`, `artillery`,
+  `special`, `builder`, `collector`); `buildings` — `BUILDING_LOOKS` nomlari. Noto'g'ri qiymat e'tiborsiz (standart
+  `DEFAULT_SKINS[id]`), `checkSkin` testi yiqiladi. Faqat ko'rinish — kuch `config.js` dan. Qoidalar: skill `oyin-dizayni`.
+- Rasm tartibi: `drawUnit`/`drawBuilding` (`true` qaytarsa) → kutubxona (`skin`) → eski soxta 3D (kutubxona yuklanmasa).
+  **Maxsus birlik:** kutubxona yuklangan bo'lsa `skin.units.special`; `special.js → drawSpecial` — zaxira (o'qituvchi qarori).
 
 - `null` yoki `false` qaytarsa — **standart** (umumiy) versiya ishlaydi. Shuning uchun hech kim boshqasini kutmaydi.
 - Rasm funksiyalari: `special.js` qoidalari — faqat `g.fillStyle/fillRect/fillCircle/fillTriangle`, (0,0) markaz, `colors` son ko'rinishida; birlik o'ngga (+x) qaragan.
@@ -580,6 +588,10 @@ UI modullarda ixtiyoriy **`containsPoint(screenX, screenY) → bool`** — sichq
 | `uiLayer` | Interfeys qatlami (zoomsiz, ekran px) — HUD, menyu, minimap |
 | `camera` | `CameraControl`: `jumpTo(x, y)`, `getViewRect()`, `zoomAt(z, sx, sy)` |
 | `art` | `ArtCache` (`src/view/art/`): soxta 3D rasmlarni bir marta chizib, Phaser rasmiga aylantiradi (`strip` — 16 yo'nalish, `single` — bino) |
+| `media` | `Media` (`src/view/media/Media.js`): `ready`, `skinOf(id)`, `unitLook(e)`, `buildingLook(id, type)`, `frame(id)`, `partTexture`, `shadowTexture`, `buildingTexture`, `supplyTexture` — dizayn kutubxonasi |
+| `fx` | `Effects`: `enabled`, `play(name, x, y)`, `shot(type, x, y, angle, owner)`, `unitDied(e, wreck)` — portlash, chaqnash, qoldiq, xaroba, tutun, samolyot |
+| `sound` | `SoundDirector`: `play(name, x?, y?)`, `announce(name)` — ovoz va e'lonchi (qonun 04, 8-band). UI tugmalari: `ctx.sound.play('ui-tugma')` |
+| `decalLayer`, `shadowLayer` | Container'lar `objectLayer` ostida: yerdagi izlar (qoldiq, xaroba) va birlik soyalari |
 | `objectLayer` | Texnika va binolar rasmlari uchun Container (`worldLayer` ichida); har kadr `depth` (= oyog'ining `y` i) bo'yicha tartiblanadi — pastdagi oldinda |
 | `isPointerOverUI(pointer)` | Sichqoncha biror UI panel ustidami |
 
@@ -599,6 +611,11 @@ Interpolyatsiya: `x = prevX + (x − prevX) × alpha`.
 | `RelyefRenderer` | O'qituvchi | world | doim. Tepalik qoyasi va xarobalar, xarita ustida, binolar ostida |
 | `CloudRenderer` | O'qituvchi | world | doim. Bulutlar (bezak), birliklar ustida |
 | `FogRenderer` | O'qituvchi | world | doim (faqat `play` da chizadi). Tuman, eng ustida |
+| `Effects` (`media/Effects.js`) | O'qituvchi (yadro) | world | doim. `ctx.fx`; hodisalar: `buildingDestroyed`, `abilityUsed`; o'q yo'qolsa — tekkan joyda effekt |
+| `SoundDirector` (`media/Sound.js`) | O'qituvchi (yadro) | — | doim. `ctx.sound`; hodisalarni tinglaydi; o'yinchi buyruqlarini kuzatadi (sim o'zgarmaydi); **M** — ovoz |
+
+**Dizayn kutubxonasi:** `GameScene.preload()` `preloadMedia(scene)` bilan atlaslar, effekt lentalari va ovozlarni yuklaydi
+(`public/media/`). Yuklanmasa — o'yin eski rasmlar bilan ishlaydi. Qoidalar va katalog: skill `.claude/skills/oyin-dizayni`.
 
 **Sinov rejimi:** `?test=stress` — o'yin boshida har davlatga 60 birlik (`spawnStressArmy`, `src/sim/core/debug.js`), hammasi markazga ATTACK_MOVE; o'ng-yuqorida FPS va birliklar soni. Unumdorlikni (240 birlik, ≥ 30 FPS) shu bilan tekshiring.
 
@@ -611,6 +628,7 @@ GameScene ochiq API: `scene.speed`, `scene.paused`, `setSpeed(1|2|5|10)`, `chang
 | Space, `,` `.` | GameScene | Pauza, tezlik −/+ |
 | F + chap, X, 1..9, Shift+1..9, Q | Selection | ATTACK_MOVE, STOP, guruhlar, qobiliyat |
 | Esc | BuildMenu | Bino joylashni bekor qilish |
+| M | SoundDirector | Ovozni o'chirish/yoqish |
 
 Ctrl+raqam ishlatilmaydi (brauzer tab almashtiradi).
 
@@ -624,6 +642,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 | --- | --- | --- | --- |
 | `npm run validate` | `tools/validate.js` | Salohiddin | Hamma davlat o'tsa chiqish kodi 0, aks holda 1 |
 | `npm run tournament -- --games N [--quick]` | `tools/tournament.js` | Fozil | Natija `public/tournament-results.json` |
+| `npm run media` | `tools/media.js` | O'qituvchi | `assets-src/rasm/` → `public/media/atlas/`, `public/media/effekt/`, `src/view/media/catalog.js` (avtomatik) |
 
 ---
 
@@ -640,6 +659,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 | `tests/<modul>/*` | Shu modul egasi. `tests/contract.test.js`, `tests/core/*` — Savron |
 | `PROGRESS.md` | Hamma (faqat yangi qator qo'shiladi) |
 | `CLAUDE.md`, `docs/*`, `src/xarita/*` (xarita rejasi), `tools/xarita.js`, `src/view/FogRenderer.js`, `src/view/CloudRenderer.js`, `src/view/RelyefRenderer.js` | O'qituvchi |
+| Dizayn kutubxonasi: `assets-src/*`, `public/media/*`, `src/view/media/*`, `tools/media.js`, `tests/view/*`, `.claude/skills/oyin-dizayni/*` | O'qituvchi (yadro) |
 
 ---
 
@@ -647,6 +667,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| dizayn-tizimi (o'qituvchi, 2026-12-17) | §9.4 `zona.skin`, rasm tartibi, `drawSpecial` — zaxira; §10 `ctx.media`, `ctx.fx`, `ctx.sound`, `decalLayer`, `shadowLayer`, `Effects`, `SoundDirector`, `GameScene.preload`, M tugmasi; §11 `npm run media`; §12 kutubxona egasi | O'qituvchi qarori: yagona dizayn uslubi va ovoz (skill `oyin-dizayni`). O'yin qoidasi o'zgarmadi |
 | yadro-balans (o'qituvchi, 2026-12-16) | §8.3 egasi — yadro; validator qoidalari ro'yxati, darvozalar algoritmi; kuch formulasiga splash/minRange; qobiliyat tiklanishi formulasi; `BALANCE` ga yangi raqamlar | `validateCountry` stub edi — validate hech narsani tekshirmasdi |
 | jiddiy-uslub (o'qituvchi, 2026-12-17) | §10 `ctx.art`, `ctx.objectLayer`; `BuildingRenderer` va `UnitRenderer` standart rasmi soxta 3D (`src/view/art/`); zona ilgaklari o'zgarmadi | O'qituvchi so'rovi: jiddiy harbiy uslub. Faqat ko'rinish, o'yin qoidasi o'zgarmadi |
 | q2-ai (o'qituvchi, 2026-12-17) | §8.5 `approaches` (`world.approaches`, `MapGen` beradi); `constants.js`: `MAPGEN.APPROACH_GATHER_OUT`, `AI.TEAM_WAIT_SECONDS`, `AI.WAVE_MAX`, `AI.WAVE_GROWTH`, `DEFAULT_AI.GATHER_RADIUS`, `DEFAULT_AI.ENTRY_RADIUS` | Qonun 07, Q2: 05-8, 06-4, 06-9 |

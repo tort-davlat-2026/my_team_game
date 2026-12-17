@@ -1,6 +1,8 @@
 // UnitRenderer.js — birliklar, o'qlar, jon chizig'i, chaqnash va o'lim tutunini chizish (egasi: Sardor).
 // Faqat CHIZADI: sim.world ni o'qiydi, hech narsani o'zgartirmaydi (CONTRACTS.md §10).
 // Hurmat qoidasi: qon yo'q — halok bo'lganda kulrang tutun.
+// Rasm tartibi: zona.drawUnit → dizayn kutubxonasi (ctx.media, zona.skin; maxsus birlik ham) → drawSpecial →
+// eski soxta 3D. Kutubxona rasmlari OLDI YUQORIGA qaragan: burilish = burchak + 90° (skill: oyin-dizayni).
 import { COUNTRIES, colorToNumber, drawWithZona } from '../countries/index.js';
 import { UNIT_TUNING, TILE_SIZE } from '../sim/core/constants.js';
 import { EVENTS } from '../sim/core/Events.js';
@@ -8,6 +10,7 @@ import { isVisibleTo, tileVisibleTo } from '../sim/core/Vision.js';
 import { dirIndex, ART_RES } from './art/ArtCache.js';
 import { ISO, rotZ } from './art/Iso.js';
 import * as M from './art/models.js';
+import { DESIGN } from './media/library.js';
 
 /**
  * Soxta 3D rasmlar (art/models.js): tur → korpus va minora chizuvchisi, kadr o'lchami (dunyo px) va (0,0) nuqtasi.
@@ -96,8 +99,12 @@ export class UnitRenderer {
     this.sprites = new Map();
     // Tuman (CONTRACTS §5.3): dushman o'limi tumanda bo'lsa, tutuni ham ko'rinmaydi
     this.offKilled = ctx.sim.events.on(EVENTS.UNIT_KILLED, (e) => {
-      if (this.pointVisible(e.owner, e.x, e.y)) this.smokes.push({ x: e.x, y: e.y, age: 0 });
+      if (!this.pointVisible(e.owner, e.x, e.y)) return;
+      if (ctx.fx?.enabled) ctx.fx.unitDied(e, this.wreckOf(e.unitId, e.x, e.y));
+      else this.smokes.push({ x: e.x, y: e.y, age: 0 });
     });
+    /** Otishni bilish uchun: id → oxirgi ko'rilgan lastShotTick. */
+    this.shots = new Map();
   }
 
   /** O'yinchi (ctx.countryId) shu nuqtadagi `owner` narsasini ko'radimi. Kuzatuvchida va o'zinikida — doim. */
@@ -150,21 +157,32 @@ export class UnitRenderer {
       if (own) {
         this.hideSprite(e.id);
       } else {
-        const out = this.placeSprite(e, x, y);
+        const out = this.placeLibrarySprite(e, x, y) ?? this.placeSprite(e, x, y);
         lift = out.lift;
         muzzle = out.muzzle;
       }
       shown.add(e.id);
-      if (e.lastShotTick !== null && e.lastShotTick !== undefined && world.tick - e.lastShotTick < STYLE.FLASH_TICKS) this.drawFlash(g, x, y, e, r, muzzle);
+      const sp = this.sprites.get(e.id);
+      if (sp?.lib && sp.hitMs > 0) sp.hitMs -= deltaMs;
+      // Otish: effekt moduli bo'lsa — chaqnash rasmi va ovoz, bo'lmasa — eski sariq doira
+      const shotTick = e.lastShotTick ?? null;
+      if (shotTick !== null && shotTick !== this.shots.get(e.id)) {
+        this.shots.set(e.id, shotTick);
+        if (this.ctx.fx?.enabled && world.tick - shotTick < STYLE.FLASH_TICKS) {
+          const m = muzzle ?? { x: x + Math.cos(e.angle) * r, y: y + Math.sin(e.angle) * r };
+          this.ctx.fx.shot(e.type, m.x, m.y, e.angle, e.owner);
+        }
+      }
+      if (!this.ctx.fx?.enabled && shotTick !== null && world.tick - shotTick < STYLE.FLASH_TICKS) this.drawFlash(g, x, y, e, r, muzzle);
       if (e.hp < e.maxHp) this.drawHpBar(g, x, y - lift, r, e.hp / e.maxHp);
     }
     // O'chirilgan birliklarning korpus burchagini unutamiz (xotira o'smasin)
     for (const id of this.hull.keys()) if (!seen.has(id)) this.hull.delete(id);
+    for (const id of this.shots.keys()) if (!seen.has(id)) this.shots.delete(id);
     // Ko'rinmayotgan rasmlar yashiriladi, o'chirilgan birliklarniki yo'q qilinadi
     for (const [id, s] of this.sprites) {
       if (!seen.has(id)) {
-        s.hull.destroy();
-        s.turret?.destroy();
+        this.destroySprite(s);
         this.sprites.delete(id);
       } else if (!shown.has(id)) this.hideSprite(id);
     }
@@ -181,7 +199,8 @@ export class UnitRenderer {
   /** Davlat o'z rasmini beradimi: maxsus birlik — drawSpecial, qolganlari — zona.drawUnit (CONTRACTS §9.4). */
   usesOwnArt(e) {
     const c = COUNTRIES[e.owner];
-    if (e.type === 'special') return typeof c?.drawSpecial === 'function';
+    // Maxsus birlik: kutubxonada ko'rinishi bo'lsa — o'sha (o'qituvchi qarori, CONTRACTS §9.4); drawSpecial — zaxira
+    if (e.type === 'special') return typeof c?.drawSpecial === 'function' && !this.ctx.media?.unitLook(e);
     return typeof c?.zona?.drawUnit === 'function';
   }
 
@@ -190,6 +209,79 @@ export class UnitRenderer {
     if (!s) return;
     s.hull.setVisible(false);
     s.turret?.setVisible(false);
+    s.shadow?.setVisible(false);
+  }
+
+  /** Birlik rasmlarini o'chirish. */
+  destroySprite(s) {
+    s.hull.destroy();
+    s.turret?.destroy();
+    s.shadow?.destroy();
+  }
+
+  /**
+   * Kutubxona texnikasi: soya (alohida qatlamda), korpus (harakat yo'nalishida), qurol (nishonga). Qaytaradi:
+   * {lift, muzzle} yoki null (kutubxonada bu tur uchun ko'rinish yo'q).
+   */
+  placeLibrarySprite(e, x, y) {
+    const media = this.ctx.media;
+    const look = media?.unitLook(e);
+    if (!look) return null;
+    const key = `lib-${look.body}-${look.gun}-${e.owner}`;
+    let s = this.sprites.get(e.id);
+    if (!s || s.key !== key) {
+      if (s) this.destroySprite(s);
+      const bodyKey = media.partTexture(look.body, e.owner, { mark: look.mark });
+      const hull = this.scene.add.image(0, 0, bodyKey).setScale(look.scale);
+      const shadow = this.scene.add.image(0, 0, media.shadowTexture(look.body)).setScale(look.scale).setAlpha(DESIGN.SHADOW_ALPHA);
+      let turret = null;
+      if (look.gun) {
+        turret = this.scene.add.image(0, 0, media.partTexture(look.gun, e.owner)).setScale(look.gunScale);
+        turret.setOrigin(0.5, look.gunOriginY);
+      }
+      (this.ctx.shadowLayer ?? this.ctx.objectLayer).add(shadow);
+      this.ctx.objectLayer.add(hull);
+      if (turret) this.ctx.objectLayer.add(turret);
+      s = { hull, turret, shadow, key, look, lib: true, hp: e.hp, hitMs: 0 };
+      this.sprites.set(e.id, s);
+    }
+    const hullAngle = HULL_TYPES.has(e.type) ? (this.hull.get(e.id) ?? e.angle) : e.angle;
+    const rot = hullAngle + Math.PI / 2;
+    s.shadow.setVisible(true).setPosition(x + DESIGN.SHADOW_DX, y + DESIGN.SHADOW_DY).setRotation(rot);
+    s.hull.setVisible(true).setPosition(x, y).setRotation(rot).setDepth(y);
+    // Zarba olganda qisqa yorug' chaqnash (oq emas — iliq, ko'zni charchatmaydi)
+    if (e.hp < s.hp) s.hitMs = DESIGN.HIT_FLASH_MS;
+    s.hp = e.hp;
+    if (s.hitMs > 0) s.hull.setTint(0xffd2b0);
+    else s.hull.clearTint();
+    const half = (s.hull.height * look.scale) / 2;
+    if (!s.turret) {
+      const fwd = half * 0.9;
+      return { lift: Math.max(0, half - 10), muzzle: { x: x + Math.cos(hullAngle) * fwd, y: y + Math.sin(hullAngle) * fwd } };
+    }
+    // Qurol o'rni: korpus markazidan pivotY (asl px) oldinga/orqaga
+    const off = -look.pivotY * look.scale;
+    const px = x + Math.cos(hullAngle) * off;
+    const py = y + Math.sin(hullAngle) * off;
+    s.turret.setVisible(true).setPosition(px, py).setRotation(look.gunUp ? e.angle + Math.PI / 2 : e.angle - Math.PI / 2).setDepth(y + 0.5);
+    if (s.hitMs > 0) s.turret.setTint(0xffd2b0);
+    else s.turret.clearTint();
+    const reach = look.muzzle * look.gunScale;
+    return { lift: Math.max(0, half - 10), muzzle: { x: px + Math.cos(e.angle) * reach, y: py + Math.sin(e.angle) * reach } };
+  }
+
+  /** Halok bo'lgan texnikaning kuygan qoldig'i (oxirgi holati bo'yicha). */
+  wreckOf(id, x, y) {
+    const s = this.sprites.get(id);
+    if (!s?.lib) return null;
+    const media = this.ctx.media;
+    const parts = [];
+    if (s.look.wreck) parts.push({ key: media.partTexture(s.look.wreck, 'wreck', { tint: false }), x, y, rotation: s.hull.rotation, scale: s.look.scale });
+    else parts.push({ key: media.partTexture(s.look.body, 'wreck', { tint: false, dark: true }), x, y, rotation: s.hull.rotation, scale: s.look.scale });
+    if (s.turret && s.look.gunWreck) {
+      parts.push({ key: media.partTexture(s.look.gunWreck, 'wreck', { tint: false }), x: s.turret.x, y: s.turret.y, rotation: s.turret.rotation, scale: s.look.gunScale, origin: [0.5, s.look.gunOriginY] });
+    }
+    return parts;
   }
 
   /** Rasm kaliti: yig'uvchi yuk bilan va yuksiz — ikki xil rasm. */
@@ -211,8 +303,7 @@ export class UnitRenderer {
     const hullTex = this.ctx.art.strip(key, f.w, f.h, f.ox, f.oy, (p, a) => art.hull(p, a, camo, team, loaded));
     let s = this.sprites.get(e.id);
     if (!s || s.key !== key) {
-      s?.hull.destroy();
-      s?.turret?.destroy();
+      if (s) this.destroySprite(s);
       const hull = this.scene.add.image(0, 0, hullTex.key, '0').setOrigin(hullTex.originX, hullTex.originY).setScale(1 / this.artRes);
       let turret = null;
       if (art.turret) {
@@ -374,10 +465,7 @@ export class UnitRenderer {
 
   destroy() {
     this.offKilled?.();
-    for (const s of this.sprites.values()) {
-      s.hull.destroy();
-      s.turret?.destroy();
-    }
+    for (const s of this.sprites.values()) this.destroySprite(s);
     this.sprites.clear();
     this.g.destroy();
   }

@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-17 | O'qituvchi | Dizayn tizimi: o'qituvchi tanlagan uslub (chabull to'plami, CC-BY) va ovozlar (CC0) — yagona kutubxona (`assets-src` → `npm run media` → `public/media`), effektlar (portlash, qoldiq, xaroba, tutun, havo zarbasi samolyoti), ovoz rejissyori + e'lonchi (qonun 04-8, M tugmasi), yangi yer/ko'l/daraxt/qoya, skill `oyin-dizayni`. 328 test | Hamma: ko'rinishni `zona.js` → `skin` bilan tanlang (skill 8-bo'lim); o'zingiz rasm/ovoz qo'shmang |
 | 2026-12-17 | O'qituvchi | Ko'rinish: jiddiy harbiy uslub — texnika va hamma binolar soxta 3D (qiya balandlik, soya, kamuflyaj, davlat rangi chiziqda, kir, detal), 16 yo'nalish, bir marta chiziladi (`src/view/art/`). Qurilayotgan bino o'sadi. FPS o'zgarmadi | Hamma: maxsus birlik rasmi (`special.js`) hali yassi — o'z zonangizda yangilang (`art/models.js` dan namuna) |
 | 2026-12-17 | O'qituvchi | #44–#55 main'ga qo'shildi, sayt yangilandi. Determinizm testiga 30 s vaqt berildi (parallel yurganda 5 s yetmasdi). 314 test | — |
 | 2026-12-17 | O'qituvchi | Q2 AI: har bazaga 3 yo'l (markaz / qanot / orqa eshik), AI to'lqinlari (yo'l boshida to'planish, 60 s kutish, har to'lqin kattaroq va boshqa yo'ldan), ochilish tartibi (stansiya → 2-quruvchi → ta'minot → kazarma), hujumda arvoh binolarni topadi. 314 test | O'z AI'si borlar: `view.approaches` dan foydalanishi mumkin |

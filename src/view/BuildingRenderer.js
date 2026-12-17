@@ -1,6 +1,7 @@
 // BuildingRenderer.js — binolar va ta'minot omborlari: har tur shakli, qurilish jarayoni, jon chizig'i, sotish,
 // energiya kamomadi, tuman (yadro ko'rinishi).
 // Faqat CHIZADI: sim.world ni o'qiydi (CONTRACTS §10). Davlat zona.drawBuilding bersa — uning rasmi (§9.4).
+// Rasm tartibi: zona.drawBuilding → dizayn kutubxonasi (ctx.media, zona.skin) → eski soxta 3D (kutubxona yuklanmasa).
 import { TILE_SIZE, SUPPLY } from '../sim/core/constants.js';
 import { hasPower } from '../sim/economy/Building.js';
 import { isVisibleTo, ghostsOf } from '../sim/core/Vision.js';
@@ -84,7 +85,7 @@ export class BuildingRenderer {
     if (!s || s.key !== tex.key) {
       s?.img.destroy();
       s?.turret?.destroy();
-      const img = this.scene.add.image(0, 0, tex.key).setOrigin(tex.originX, tex.originY).setScale(1 / ART_RES);
+      const img = this.scene.add.image(0, 0, tex.key).setOrigin(tex.originX, tex.originY).setScale(tex.scale ?? 1 / ART_RES);
       this.ctx.objectLayer.add(img);
       s = { img, turret: null, key: tex.key };
       pool.set(id, s);
@@ -107,8 +108,20 @@ export class BuildingRenderer {
     return typeof COUNTRIES[owner]?.zona?.drawBuilding === 'function';
   }
 
+  /** Kutubxona rasmi (atlasdan yig'ilgan bino) yoki null. */
+  libraryTexture(type, owner, w, h, ghost = false) {
+    const t = this.ctx.media?.buildingTexture(type, owner, w, h, { ghost });
+    if (!t) return null;
+    const src = this.scene.textures.get(t.key).getSourceImage();
+    return { key: t.key, originX: t.pad / src.width, originY: t.pad / src.height, scale: 1 };
+  }
+
   /** Bino rasmini joylash: qurilayotgani pastdan yuqoriga "o'sadi", energiyasiz minora xira. */
   placeBuilding(e, x, y, w, h, alpha) {
+    if (this.ctx.media?.buildingLook(e.owner, e.type)) {
+      this.placeLibraryBuilding(e, x, y, w, h, alpha);
+      return;
+    }
     const tex = this.buildingTexture(e.type, e.owner, w, h);
     const s = this.imageFor(this.sprites, e.id, tex);
     s.img.setVisible(true).setPosition(x, y).setDepth(y + h).setAlpha(alpha);
@@ -136,6 +149,50 @@ export class BuildingRenderer {
       const target = e.targetId ? this.ctx.world.entities.get(e.targetId) : null;
       const ang = target ? Math.atan2(target.y - cy, target.x - cx) : -Math.PI / 4;
       s.turret.setVisible(true).setPosition(cx, cy).setFrame(String(dirIndex(ang))).setDepth(y + h + 0.5).setAlpha(alpha);
+    } else s.turret?.setVisible(false);
+  }
+
+  /**
+   * Kutubxona binosi (dizayn skill: qatlamlar + soya + davlat belgisi bitta rasmda). Qurilayotgani pastdan
+   * o'sadi; minora quroli alohida rasm — nishonga buriladi (rasmda stvol PASTGA qaragan: burchak − 90°).
+   */
+  placeLibraryBuilding(e, x, y, w, h, alpha) {
+    const tex = this.libraryTexture(e.type, e.owner, w, h);
+    const s = this.imageFor(this.sprites, e.id, tex);
+    s.img.setVisible(true).setPosition(x, y).setDepth(y + h).setAlpha(alpha);
+    if (e.completed) {
+      if (s.cropped) {
+        s.img.setCrop();
+        s.cropped = false;
+      }
+    } else {
+      const fh = s.img.frame.height;
+      const cut = Math.floor(fh * (1 - Math.max(0.05, e.buildProgress ?? 0)));
+      s.img.setCrop(0, cut, s.img.frame.width, fh - cut);
+      s.cropped = true;
+    }
+    const look = this.ctx.media.buildingLook(e.owner, e.type);
+    if (look.gun && e.completed) {
+      if (!s.turret) {
+        const key = this.ctx.media.partTexture(look.gun, e.owner, { tint: false });
+        s.turret = this.scene.add.image(0, 0, key).setOrigin(0.5, look.gunPivotY ?? 0.5).setScale(look.gunScale ?? 1);
+        this.ctx.objectLayer.add(s.turret);
+      }
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      const target = e.targetId ? this.ctx.world.entities.get(e.targetId) : null;
+      if (target) s.aim = Math.atan2(target.y - cy, target.x - cx);
+      const ang = s.aim ?? Math.PI / 2;
+      s.turret.setVisible(true).setPosition(cx, cy).setRotation(ang - Math.PI / 2).setDepth(y + h + 0.5).setAlpha(alpha);
+      // Otish: chaqnash va ovoz (effekt moduli)
+      if ((e.lastShotTick ?? null) !== null && e.lastShotTick !== s.shotTick) {
+        const fresh = s.shotTick !== undefined || this.ctx.world.tick - e.lastShotTick < 2;
+        s.shotTick = e.lastShotTick;
+        if (fresh) {
+        const reach = (look.muzzle ?? 20) * (look.gunScale ?? 1);
+        this.ctx.fx?.shot('tower', cx + Math.cos(ang) * reach, cy + Math.sin(ang) * reach, ang, e.owner);
+        }
+      }
     } else s.turret?.setVisible(false);
   }
 
@@ -185,9 +242,11 @@ export class BuildingRenderer {
       const h = b.h * TILE_SIZE;
       if (x + w < view.x || y + h < view.y || x > view.right || y > view.bottom) continue;
       if (!this.usesOwnArt(b.owner)) {
-        // Arvoh: oxirgi ko'ringan rasm, kulrang va xira
-        const s = this.imageFor(this.ghostSprites, b.id, this.buildingTexture(b.type, b.owner, w, h));
-        s.img.setVisible(true).setPosition(x, y).setDepth(y + h).setAlpha(STYLE.GHOST_ALPHA).setTint(GHOST_TINT_ART);
+        // Arvoh: oxirgi ko'ringan rasm, kulrang va xira (kutubxona binosi — oldindan kulranglangan rasm)
+        const lib = this.libraryTexture(b.type, b.owner, w, h, true);
+        const s = this.imageFor(this.ghostSprites, b.id, lib ?? this.buildingTexture(b.type, b.owner, w, h));
+        s.img.setVisible(true).setPosition(x, y).setDepth(y + h).setAlpha(lib ? 0.75 : STYLE.GHOST_ALPHA);
+        if (!lib) s.img.setTint(GHOST_TINT_ART);
         used.add(b.id);
         continue;
       }
@@ -206,6 +265,15 @@ export class BuildingRenderer {
       const w = s.w * TILE_SIZE;
       const h = s.h * TILE_SIZE;
       const level = s.boxes <= 0 ? 0 : Math.ceil((SUPPLY_LEVELS * s.boxes) / SUPPLY.BOXES[s.kind]);
+      const lib = this.ctx.media?.supplyTexture(w, h, level / SUPPLY_LEVELS);
+      if (lib) {
+        const src = this.scene.textures.get(lib.key).getSourceImage();
+        const tex = { key: lib.key, originX: lib.pad / src.width, originY: lib.pad / src.height, scale: 1 };
+        const sp = this.imageFor(this.supplySprites, s.id, tex);
+        sp.img.setVisible(true).setPosition(s.tx * TILE_SIZE, s.ty * TILE_SIZE).setDepth(s.ty * TILE_SIZE + h);
+        used.add(s.id);
+        continue;
+      }
       const top = 20;
       const fw = Math.ceil(w + top * 0.65 + 8);
       const fh = Math.ceil(h + top * ISO.HEIGHT + top * 0.8 + 8);

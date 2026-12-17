@@ -57,7 +57,11 @@ O'yin qoidasi bo'yicha TZ bilan qonun zid kelsa, qonun to'g'ri hisoblanadi.
 
 TEXNOLOGIYA: JavaScript (ES modullar), Phaser 3, Vite, Vitest, ESLint, Node 20.
 Yangi npm paket qo'shish taqiqlanadi (zarur bo'lsa, Savronga so'rov yoz).
-Tashqi rasm, ovoz, shrift fayllari ishlatilmaydi: hammasi kodda chiziladi.
+RASM VA OVOZ: o'yinning yagona dizayn kutubxonasi bor (o'qituvchi qarori, 2026-12-17) — litsenziyasi tekshirilgan
+CC0/CC-BY rasm va ovozlar (`assets-src/`, `public/media/`, `src/view/media/`). Ko'rinish, rang, effekt, ovoz
+bilan bog'liq har ishda avval skillni o'qi: [`.claude/skills/oyin-dizayni/SKILL.md`](.claude/skills/oyin-dizayni/SKILL.md).
+O'quvchi o'z davlati ko'rinishini `zona.js` dagi `skin` bilan kutubxonadan tanlaydi; o'zi rasm/ovoz fayli
+qo'shmaydi (kerak bo'lsa — SO'ROV o'qituvchiga). Shrift fayllari ishlatilmaydi.
 
 ARXITEKTURA
 - `src/sim/` — o'yin mantig'i. Bu yerda Phaser, window, document, `Math.random()`, `Date.now()` TAQIQLANADI.

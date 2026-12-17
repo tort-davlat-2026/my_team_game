@@ -3,6 +3,34 @@ import {
   MAP_TILES, TILE_SIZE, BASE_SIZE, TERRAIN, COLORS, WELL_CAPTURE_SECONDS, TICKS_PER_SECOND, MAP_CONFIG,
 } from '../sim/core/constants.js';
 import { colorToNumber } from '../countries/index.js';
+import { FRAMES } from './media/catalog.js';
+import { DESIGN } from './media/library.js';
+
+/**
+ * Xarita kutubxona rasmlari (dizayn skill: "Yer va o'rmon"). O'tsa bo'ladigan joyga to'siqqa o'xshash narsa
+ * (tosh, bochka) QO'YILMAYDI — o'yinchi adashmasin; faqat tekis iz (tuproq dog'i).
+ */
+const GROUND = Object.freeze({
+  GRASS: 'yer/grass',
+  GRASS_VARIANTS: Object.freeze(['yer/grass_01', 'yer/grass_02']),
+  SAND: 'yer/sand',
+  DIRT: Object.freeze(['yer/dirt_001', 'yer/dirt_002']),
+  TREES: Object.freeze(['daraxt/tree_01', 'daraxt/tree_03', 'daraxt/tree_04', 'daraxt/tree_05', 'daraxt/tree_07', 'daraxt/tree_10',
+    'daraxt/tree_15', 'daraxt/tree_17', 'daraxt/tree_19', 'daraxt/tree_21', 'daraxt/tree_23', 'daraxt/tree_25', 'daraxt/tree_28',
+    'daraxt/tree_30', 'daraxt/tree_40', 'daraxt/tree_47', 'daraxt/tree_48', 'daraxt/tree_52']),
+  TREE_PX: 46, // daraxt toji o'rtacha (dunyo px) — plitkadan biroz katta, o'rmon yaxlit ko'rinsin
+  TREE_JITTER: 7,
+  VARIANT_EVERY: 7, // har ~7-plitkada o't varianti dog'i
+  DIRT_EVERY: 113, // har ~113-plitkada tuproq dog'i (ko'p bo'lsa — naqsh sezilib qoladi)
+  SHORE_TILES: 1, // suv atrofida qum (plitka)
+});
+
+/** Plitka koordinatasidan barqaror "tasodif" (0..2^32). */
+function tileHash(tx, ty, salt = 0) {
+  let h = (tx * 73856093) ^ (ty * 19349663) ^ (salt * 83492791);
+  h = Math.imul(h ^ (h >>> 13), 0x5bd1e995);
+  return (h ^ (h >>> 15)) >>> 0;
+}
 
 // Relyef teksturasi yarim o'lchamda chiziladi va 2 baravar kattalashtiriladi (xotira tejaladi)
 const TEX_SCALE = 2;
@@ -67,8 +95,10 @@ export class MapRenderer {
     this.ctx = ctx;
     this.world = ctx.world;
 
-    this.terrainImage = this.createTerrain();
+    this.trees = [];
+    this.terrainImage = (ctx.media?.ready && this.createLibraryTerrain()) || this.createTerrain();
     ctx.worldLayer.add(this.terrainImage);
+    if (ctx.media?.ready) this.plantTrees();
 
     this.staticG = scene.add.graphics();
     ctx.worldLayer.add(this.staticG);
@@ -123,6 +153,145 @@ export class MapRenderer {
     g.generateTexture(key, MAP_TILES * T, MAP_TILES * T);
     g.destroy();
     return scene.add.image(0, 0, key).setOrigin(0, 0).setScale(TEX_SCALE);
+  }
+
+  /** Atlas rasmini alohida canvas'ga (naqsh uchun). */
+  frameCanvas(id, scale = 1) {
+    const f = FRAMES[id];
+    const fr = this.scene.textures.getFrame(f[0], id);
+    const c = document.createElement('canvas');
+    c.width = Math.round(f[1] * scale);
+    c.height = Math.round(f[2] * scale);
+    c.getContext('2d').drawImage(fr.source.image, fr.cutX, fr.cutY, fr.cutWidth, fr.cutHeight, 0, 0, c.width, c.height);
+    return c;
+  }
+
+  /**
+   * Kutubxona yeri: o't teksturasi (yarim o'lchamda chiziladi, 2 baravar kattalashadi), o't variantlari dog'lari,
+   * qirg'oqda qum, suv — chuqurlik rangi, o'rmon tagi — to'q o't. Daraxtlar alohida (plantTrees).
+   */
+  createLibraryTerrain() {
+    const scene = this.scene;
+    const grid = this.world.grid;
+    const key = 'terrain';
+    if (scene.textures.exists(key)) scene.textures.remove(key);
+    const size = MAP_TILES * T;
+    const ct = scene.textures.createCanvas(key, size, size);
+    const c = ct.getContext();
+    const k = 1 / TEX_SCALE;
+    c.fillStyle = c.createPattern(this.frameCanvas(GROUND.GRASS, k), 'repeat');
+    c.fillRect(0, 0, size, size);
+    // O't varianti dog'i: chetlari radial gradient bilan yo'qoladi (to'rtburchak ko'rinmasin)
+    const variants = GROUND.GRASS_VARIANTS.map((id) => {
+      const src = this.frameCanvas(id, k);
+      const d = document.createElement('canvas');
+      d.width = T * 4;
+      d.height = T * 4;
+      const dc = d.getContext('2d');
+      dc.drawImage(src, 0, 0, d.width, d.height);
+      const gr = dc.createRadialGradient(T * 2, T * 2, 0, T * 2, T * 2, T * 2);
+      gr.addColorStop(0, 'rgba(0,0,0,1)');
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      dc.globalCompositeOperation = 'destination-in';
+      dc.fillStyle = gr;
+      dc.fillRect(0, 0, d.width, d.height);
+      return d;
+    });
+    const sand = c.createPattern(this.frameCanvas(GROUND.SAND, k), 'repeat');
+    const dirts = GROUND.DIRT.map((id) => this.frameCanvas(id, k));
+    const isWater = (tx, ty) => grid.terrainAt(tx, ty) === TERRAIN.WATER;
+    for (let ty = 0; ty < MAP_TILES; ty++) {
+      for (let tx = 0; tx < MAP_TILES; tx++) {
+        const t = grid.terrainAt(tx, ty);
+        const x = tx * T;
+        const y = ty * T;
+        const h = tileHash(tx, ty);
+        if (t === TERRAIN.GRASS || t === TERRAIN.FOREST) {
+          // O't variantlari: yumshoq dog' (yarim shaffof, aylana) — takrorlanuvchi naqsh sezilmasin
+          if (h % GROUND.VARIANT_EVERY === 0) {
+            c.save();
+            c.globalAlpha = 0.5;
+            c.drawImage(variants[(h >>> 8) % variants.length], x + T / 2 - T * 2, y + T / 2 - T * 2);
+            c.restore();
+          }
+          if (t === TERRAIN.GRASS && h % GROUND.DIRT_EVERY === 1) {
+            const d = dirts[(h >>> 9) % dirts.length];
+            c.save();
+            c.globalAlpha = 0.45;
+            c.drawImage(d, x + T / 2 - d.width / 2, y + T / 2 - d.height / 2);
+            c.restore();
+          }
+          if (t === TERRAIN.FOREST) {
+            c.fillStyle = 'rgba(20,40,18,0.4)'; // o'rmon tagi soyali (yumaloq — to'rtburchak ko'rinmasin)
+            c.beginPath();
+            c.arc(x + T / 2, y + T / 2, T * 0.75, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      }
+    }
+    // Suv va qirg'oq yumaloq: har suv plitkasiga aylana dog'lar (qatlamlar: qum → sayoz → chuqur), zinapoya bo'lmasin
+    const waterTiles = [];
+    for (let ty = 0; ty < MAP_TILES; ty++) for (let tx = 0; tx < MAP_TILES; tx++) if (isWater(tx, ty)) waterTiles.push([tx, ty]);
+    const depthOf = (tx, ty) => {
+      // Qirg'oqqacha masofa (0 — chetda), 3 gacha
+      for (let r = 1; r <= 3; r++) {
+        for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (!isWater(tx + dx, ty + dy)) return r - 1;
+      }
+      return 3;
+    };
+    const blob = (fill, rad, filter) => {
+      c.fillStyle = fill;
+      c.beginPath();
+      for (const [tx, ty] of waterTiles) {
+        if (filter && !filter(tx, ty)) continue;
+        const cx = (tx + 0.5) * T;
+        const cy = (ty + 0.5) * T;
+        c.moveTo(cx + rad, cy);
+        c.arc(cx, cy, rad, 0, Math.PI * 2);
+      }
+      c.fill();
+    };
+    // Xiralash: aylanalar chegarasi sezilmasin (brauzer filter bermasa — oddiy chiziladi)
+    c.save();
+    c.filter = 'blur(2px)';
+    blob(sand, T * 1.45);
+    blob('rgba(120,160,150,1)', T * 0.95); // ho'l qum / sayoz chet
+    blob('#3f86a0', T * 0.8);
+    c.filter = 'blur(5px)'; // chuqurlik qatlamlari bir-biriga silliq o'tsin
+    blob('#2f6e8e', T * 0.85, (tx, ty) => depthOf(tx, ty) >= 1);
+    blob('#25597a', T * 0.85, (tx, ty) => depthOf(tx, ty) >= 2);
+    blob('#1f4c6b', T * 0.85, (tx, ty) => depthOf(tx, ty) >= 3);
+    c.restore();
+    ct.refresh();
+    return scene.add.image(0, 0, key).setOrigin(0, 0).setScale(TEX_SCALE);
+  }
+
+  /** O'rmon plitkalariga daraxtlar (har plitkaga bittasi, joyi va turi plitka xeshidan) + soyasi. */
+  plantTrees() {
+    const grid = this.world.grid;
+    const media = this.ctx.media;
+    const shadows = this.scene.add.container(0, 0);
+    const crowns = this.scene.add.container(0, 0);
+    for (let ty = 0; ty < MAP_TILES; ty++) {
+      for (let tx = 0; tx < MAP_TILES; tx++) {
+        if (grid.terrainAt(tx, ty) !== TERRAIN.FOREST) continue;
+        const h = tileHash(tx, ty, 1);
+        const id = GROUND.TREES[h % GROUND.TREES.length];
+        const f = FRAMES[id];
+        const scale = (GROUND.TREE_PX / Math.max(f[1], f[2])) * (0.85 + ((h >>> 5) % 30) / 100);
+        const jx = (((h >>> 10) % 15) - 7) / 7 * GROUND.TREE_JITTER;
+        const jy = (((h >>> 14) % 15) - 7) / 7 * GROUND.TREE_JITTER;
+        const x = (tx + 0.5) * TILE_SIZE + jx;
+        const y = (ty + 0.5) * TILE_SIZE + jy;
+        const rot = ((h >>> 18) % 4) * (Math.PI / 2);
+        shadows.add(this.scene.add.image(x + DESIGN.BUILDING_SHADOW_DX, y + DESIGN.BUILDING_SHADOW_DY, media.shadowTexture(id))
+          .setScale(scale).setRotation(rot).setAlpha(DESIGN.SHADOW_ALPHA));
+        crowns.add(this.scene.add.image(x, y, f[0], id).setScale(scale).setRotation(rot));
+      }
+    }
+    this.ctx.worldLayer.add([shadows, crowns]);
+    this.trees = [shadows, crowns];
   }
 
   /** 4 bazaning 24×24 hududi chegarasi (davlat rangida). */
@@ -227,6 +396,7 @@ export class MapRenderer {
   }
 
   destroy() {
+    for (const t of this.trees) t.destroy(true);
     this.terrainImage.destroy();
     this.staticG.destroy();
     this.wellsG.destroy();

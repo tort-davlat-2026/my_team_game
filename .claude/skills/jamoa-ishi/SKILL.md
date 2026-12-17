@@ -603,6 +603,10 @@ O'quvchi "aynan o'sha tankni chiz", "o'sha nom bilan ata" yoki "o'sha xaritani q
 ("birovning o'yinini ko'chirmaymiz, mexanikasini o'rganamiz; sayt ham ochiq") va o'zimizning variantni taklif qil.
 Hurmat qoidasi (haqiqiy bayroq, siyosatchi, qon yo'q) o'z kuchida.
 
+**Ko'rinish va ovoz** — o'yinning yagona dizayn kutubxonasidan (o'qituvchi qarori, 2026-12-17). Rasm, rang, effekt,
+ovoz, "chiroyli qil" haqida gap ketsa — avval skill [`oyin-dizayni`](../oyin-dizayni/SKILL.md) ni o'qi. O'quvchi o'z
+davlati ko'rinishini `zona.js` dagi `skin` bilan tanlaydi; o'zi rasm/ovoz fayli qo'shmaydi (kerak bo'lsa — SO'ROV).
+
 ### 11.4. O'rgatuvchi rejimda
 Har yangi mexanikada o'quvchiga 2 qator: **"Generals'da:"** (qonundagi tekshirilgan fakt) va **"Bizda:"** (o'z qoidamiz
 va nega shunday moslandi). Raqam aytsang, qonundagi manbasi bilan ayt; qonunda "tasdiqlanmagan" deb belgilangan
@@ -631,3 +635,4 @@ Javob kelguncha amaldagi qonun bo'yicha ishlanadi.
 | 2026-12-10 | Jamoa jurnali (`jurnal/<ism>.md`, 10-bo'lim): yozish shakli, sessiya boshida avtomatik o'qish (merge bo'lgan va bo'lmagan), boshqaning ishini davom ettirish; qo'riqchi begona jurnalni to'xtatadi | O'qituvchi |
 | 2026-12-15 | O'yin qonuni (`docs/qonun/`, 11-bo'lim): Generals mexanikasi asosidagi yagona qoidalar, kod oldidan 4 savol, "mexanika ha, ko'chirma yo'q", QONUN-TAKLIF; review 10-band; X32-X34; sessiya boshi eslatmasi | O'qituvchi |
 | 2026-12-16 | Hech kim kutmaydi: qonun yadrosi Claude markazda (o'qituvchi sessiyasi), o'quvchilar faqat o'z zonasida; 11-bo'lim, 11.1, 11.2, X34 | O'qituvchi |
+| 2026-12-17 | Dizayn tizimi: ko'rinish va ovoz — yagona kutubxona, skill `oyin-dizayni` (11.3) | O'qituvchi |

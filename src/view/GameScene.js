@@ -19,6 +19,9 @@ import { BuildMenu } from './BuildMenu.js';
 import { HUD } from './HUD.js';
 import { Minimap } from './Minimap.js';
 import { StatsPanel } from './StatsPanel.js';
+import { Media, preloadMedia } from './media/Media.js';
+import { Effects } from './media/Effects.js';
+import { SoundDirector } from './media/Sound.js';
 
 const SEED_MAX = 999999;
 
@@ -52,6 +55,19 @@ export class GameScene extends Phaser.Scene {
     this.paused = false;
     this.speed = VIEW.SPEED_OPTIONS[0];
     this.resultTimer = null;
+  }
+
+  /** Dizayn kutubxonasi (rasm atlaslari, effektlar, ovozlar) — bir marta yuklanadi, keyingi o'yinlarda keshdan. */
+  preload() {
+    const { width, height } = this.scale;
+    const label = this.add.text(width / 2, height / 2, 'Yuklanmoqda… 0%', {
+      fontFamily: 'monospace', fontSize: '18px', color: '#e5e7eb',
+    }).setOrigin(0.5);
+    this.load.on('progress', (p) => label.setText(`Yuklanmoqda… ${Math.round(p * 100)}%`));
+    this.load.once('complete', () => label.destroy());
+    // Fayl yuklanmasa o'yin to'xtamaydi: kutubxonasiz eski rasmlar ishlaydi
+    this.load.on('loaderror', (file) => console.warn(`Media yuklanmadi: ${file.key}`));
+    preloadMedia(this);
   }
 
   create() {
@@ -88,6 +104,11 @@ export class GameScene extends Phaser.Scene {
       isPointerOverUI: (pointer) => this.isPointerOverUI(pointer),
     };
 
+    // Dizayn kutubxonasi (skill: oyin-dizayni): davlat terisi, tayyor rasmlar. Ovoz va effektlar — hodisalardan
+    this.ctx.media = new Media(this, this.sim.world);
+    this.ctx.sound = new SoundDirector(this, this.ctx);
+    this.ctx.fx = new Effects(this, this.ctx);
+
     // 4) Modullar (tartib = chizish tartibi)
     this.mapRenderer = new MapRenderer(this, this.ctx);
     // Xarita qismi (o'qituvchi): tepalik qoyasi va xarobalar, binolar ostida
@@ -95,8 +116,11 @@ export class GameScene extends Phaser.Scene {
     // Soxta 3D rasmlar (texnika va binolar): bitta umumiy qatlam, har kadr y bo'yicha tartiblanadi —
     // pastroqdagi narsa oldinda. Rasmlar bir marta chiziladi (ArtCache).
     this.ctx.art = new ArtCache(this);
+    // Yerdagi izlar (kuygan texnika, xaroba) va birliklar soyasi — narsalar ostida
+    this.ctx.decalLayer = this.add.container(0, 0);
+    this.ctx.shadowLayer = this.add.container(0, 0);
     this.ctx.objectLayer = this.add.container(0, 0);
-    this.worldLayer.add(this.ctx.objectLayer);
+    this.worldLayer.add([this.ctx.decalLayer, this.ctx.shadowLayer, this.ctx.objectLayer]);
     this.buildingRenderer = new BuildingRenderer(this, this.ctx);
     this.unitRenderer = new UnitRenderer(this, this.ctx);
     // Xarita qismi (o'qituvchi): bulutlar birliklar ustida, tuman eng ustida
@@ -105,7 +129,7 @@ export class GameScene extends Phaser.Scene {
     this.cameraControl = new CameraControl(this, this.ctx);
     this.ctx.camera = this.cameraControl;
 
-    this.worldModules = [this.mapRenderer, this.relyefRenderer, this.buildingRenderer, this.unitRenderer, this.cloudRenderer, this.fogRenderer];
+    this.worldModules = [this.mapRenderer, this.relyefRenderer, this.buildingRenderer, this.unitRenderer, this.ctx.fx, this.cloudRenderer, this.fogRenderer, this.ctx.sound];
     this.uiModules = [];
     if (this.countryId) {
       this.selection = new Selection(this, this.ctx);
@@ -233,6 +257,7 @@ export class GameScene extends Phaser.Scene {
       if (m && typeof m.destroy === 'function') m.destroy();
     }
     this.ctx.art.destroy();
+    this.ctx.media.destroy();
     this.sim.destroy();
   }
 }

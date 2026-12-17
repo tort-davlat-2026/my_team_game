@@ -16,7 +16,8 @@
     "lint": "eslint .",
     "tournament": "node tools/tournament.js",
     "validate": "node tools/validate.js",
-    "xarita": "node tools/xarita.js"
+    "xarita": "node tools/xarita.js",
+    "media": "node tools/media.js"
   },
   "dependencies": {
     "phaser": "3.90.0"
