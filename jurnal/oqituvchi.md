@@ -2,6 +2,24 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-17 (11) · oqituvchi/chala-bino
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "chala qolgan binolarni qayta qurdirib bo'lmayapti". Sabab: simulyatsiya REPAIR bilan chala binoni davom ettiradi (qonun 01, 5-band), lekin quruvchini tanlab binoga o'ng tugma bosilsa Selection faqat MOVE yuborardi — quruvchi borib turib qolardi. `Selection.repairClick`: o'z chala/shikastlangan binosiga o'ng tugma + tanlanganlar ichida quruvchi bo'lsa — eng yaqin quruvchiga `REPAIR {buildingId, builderId}` (bir nechta quruvchi tezlatmaydi), sariq belgi. 3D da tomga bosish uchun bino maydoni 0,5 plitka kengaytirib tekshiriladi. Test (Q2): quruvchi ketib qolgan chala kazarma — REPAIR bilan o'zi yurib borib qurib bitiradi. Brauzerda: chala stansiyaga o'ng tugma → quruvchi borib qurdi, konsol toza.
+**Fayllar:** src/view/Selection.js, tests/economy/Q2.test.js, CONTRACTS.md (§10 Selection), docs/qonun/01-iqtisod.md (5-band holati)
+**Boshqalarga ta'siri:** Sardor: Selection'ga `repairClick` qo'shildi (o'ng tugma — avval ta'mir tekshiriladi, keyin ATTACK/MOVE).
+**Keyingi qadam:** o'qituvchi o'ynab ko'radi.
+**Davom ettirish uchun:** `Selection.rightClick` → `repairClick`; raqamlar `STYLE.BUILDING_PICK_TILES`, `MARKER_REPAIR`.
+**To'siq / savol:** —
+
+## 2026-12-17 (10) · oqituvchi/harbiy-ui
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "to'liq UI, menyular, xaritalarni harbiy uslubda qil, hamma qismini". Yangi modul `src/view/ui/military.js`: ranglar va tizim shriftlari (`MIL`, `MIL_TEXT`), metall plita (parchin, qirra, tekstura), sarlavha tasmasi, sariq-qora ogohlantirish chizig'i, tugma holatlari (tanlangan — sariq, burchak qavslar), segmentli ko'rsatkich, `MilButton`, taktik xarita foni (kamuflyaj, relyef chiziqlari, A1 to'r) va radar supurgichi. Qayta chizildi: MenuScene ("operatsiyani tanlang", davlat tugmalarida davlat rangi chizig'i, qiyinlik, kuzatish, boshqaruv kalitlari, "MAXFIY" muhri), HUD (shtab paneli: pul, energiya va birlik ko'rsatkichlari, general kuchi tayyorlik chizig'i, tezlik; xabarlar plitada), BuildMenu (BINO/ASKAR qatorlari, holat bo'yicha tugmalar, ko'rsatma), Minimap ("taktik xarita": ramka, sektor to'ri A–H × 1–8, radar supurgichi, harbiy xarita ranglari), StatsPanel ("razvedka hisoboti", yetakchi belgisi), ResultScene ("jang hisoboti"), GameScene yuklanish chizig'i, urug'/FPS yozuvlari. Brauzerda: menyu, o'yin, kuzatuv, natija, stress — konsol toza; UI FPS'ga ta'sir qilmaydi (240 birlikda UI bilan ham, UIsiz ham ~28 FPS — 3D sahna). Test `tests/view/MilitaryUI.test.js` (4 ta). 345 test, lint, build.
+**Fayllar:** src/view/ui/military.js (yangi), src/view/{MenuScene,HUD,BuildMenu,Minimap,StatsPanel,ResultScene,GameScene}.js, tests/view/MilitaryUI.test.js, .claude/skills/oyin-dizayni/SKILL.md (17-bo'lim), CONTRACTS.md (1.6)
+**Boshqalarga ta'siri:** Hamma: interfeysga yangi narsa kerak bo'lsa — `military.js` yordamchilari bilan (o'z rangi/shrifti yo'q). Fozil: UI uslubi endi skill 17-bo'limda. FPS yozuvi chap-pastda.
+**Keyingi qadam:** o'qituvchi o'ynab ko'radi; 240 birlikda FPS 30 dan biroz past (3D sahna) — keyin 3D optimallash.
+**Davom ettirish uchun:** ranglar/shriftlar `MIL`, tugma holatlari `buttonPlate`; panel joylari har modulning `STYLE` ida.
+**To'siq / savol:** —
+
 ## 2026-12-17 (9) · oqituvchi/3d · PR #59 (davomi)
 **Holat:** ko'rib chiqishda
 **Qildim:** O'qituvchi: "davlatlarda devor (qoya halqasi) bo'lmasin, juda katta daryolar, ularda bazalar va kemalar bo'lsin". `plateau: false`. MapGen: xarita o'rtasidan xoch shaklida ikki egri-bugri daryo (`riverWidth` 16), har yarmida `bridges` (2) ko'prik — `TERRAIN.BRIDGE` (quruqlik ham, kema ham o'tadi). Kema qatlami: `grid.navalView()` / `layerFor(unit)`, `unit.naval`; yo'l, harakat, itarilish qatlamga qarab. Port (qirg'oqda, `notShore`) kema chiqaradi, kema port yonidagi suvda paydo bo'ladi. AI: asosiy daryo qirg'og'iga port, ≤4 kema, 2 tasi yig'ilsa dushman tomonga suv bo'ylab. Daryo bilan A* sekinlashdi (240 birlikda tik ~0,9 s) — endi boshqa qirg'oqqa yo'l ko'priklar ketma-ketligi orqali bo'lakma-bo'lak (55 ms → 3,6 ms). 3D: ko'prik modeli (asfalt, panjara, chiroq, tayanchlar), port (pristan, ombor, kran, mayoq; suv tomonga buriladi), kema (korpus, ko'prik, radar, mo'ri, aylanadigan to'p); daryo xarita chetidan tashqariga davom etadi. Testlar: `tests/core/Daryo.test.js` (7 ta), simmetriya testi tezlashtirildi, MONEY_FLOAT testi navbatdagilarni ham hisoblaydi. 341 test, lint, build, validate o'tadi.

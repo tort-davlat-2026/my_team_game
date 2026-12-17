@@ -1,23 +1,32 @@
-// Minimap.js — o'ng-past minikarta: relyef, quduqlar, binolar, birliklar, kamera ramkasi; bosilsa kamera sakraydi
-// (yadro ko'rinishi; qonun 04-interfeys). Tuman: o'yinchi dushmanni faqat ko'rib turgan bo'lsa ko'radi.
+// Minimap.js — o'ng-past "taktik xarita": relyef (harbiy xarita ranglarida), sektor to'ri, quduqlar, binolar,
+// birliklar, kamera ramkasi, radar supurgichi; bosilsa kamera sakraydi (yadro ko'rinishi; qonun 04-interfeys;
+// uslub — ui/military.js). Tuman: o'yinchi dushmanni faqat ko'rib turgan bo'lsa ko'radi.
 import { TILE_SIZE, MAP_TILES, MAP_PX, TERRAIN, COLORS } from '../sim/core/constants.js';
 import { isVisibleTo, ghostsOf } from '../sim/core/Vision.js';
 import { hasRadar } from '../sim/economy/Building.js';
 import { COUNTRIES, colorToNumber } from '../countries/index.js';
+import { MIL, MIL_TEXT, plate, headerStrip, stencil } from './ui/military.js';
 
 const STYLE = Object.freeze({
   SIZE: 192, // minikarta tomoni, ekran pikseli
   MARGIN: 10,
-  BORDER: 0x9ca3af,
+  FRAME: 8, // xarita atrofidagi metall ramka
+  HEAD_H: 20,
+  SECTORS: 8, // sektor to'ri: A..H × 1..8
+  BORDER: MIL.EDGE_DARK,
   BG: 0x000000,
+  // Harbiy (topografik) xarita ranglari: xira zaytun yer, ko'kish-kulrang suv
   TERRAIN: Object.freeze({
-    [TERRAIN.GRASS]: COLORS.GRASS,
-    [TERRAIN.WATER]: COLORS.WATER,
-    [TERRAIN.FOREST]: COLORS.FOREST,
-    [TERRAIN.CLIFF]: 0x6b7280,
-    [TERRAIN.RUIN]: 0x78716c,
-    [TERRAIN.BRIDGE]: 0xa8a29e,
+    [TERRAIN.GRASS]: 0x55613a,
+    [TERRAIN.WATER]: 0x2d4f5c,
+    [TERRAIN.FOREST]: 0x34421f,
+    [TERRAIN.CLIFF]: 0x6d6a58,
+    [TERRAIN.RUIN]: 0x7a6f56,
+    [TERRAIN.BRIDGE]: 0xb5a77a,
   }),
+  GRID: MIL.GRID,
+  GRID_ALPHA: 0.22,
+  SWEEP_MS: 4000, // radar supurgichi bir aylanishi
   UNIT_PX: 2,
   WELL_PX: 4,
   VIEW_RECT: 0xffffff,
@@ -35,12 +44,33 @@ export class Minimap {
     this.scene = scene;
     this.ctx = ctx;
     this.scale = STYLE.SIZE / MAP_PX; // dunyo px → minikarta px
+    this.frame = scene.add.graphics();
     this.terrain = scene.add.graphics();
     this.dynamic = scene.add.graphics();
+    this.sweep = scene.add.graphics();
+    ctx.uiLayer.add(this.frame);
     ctx.uiLayer.add(this.terrain);
     ctx.uiLayer.add(this.dynamic);
+    ctx.uiLayer.add(this.sweep);
+    this.title = scene.add.text(0, 0, stencil('Taktik xarita'), { ...MIL_TEXT.HEAD, fontSize: '13px' }).setOrigin(0, 0.5);
+    ctx.uiLayer.add(this.title);
+    this.radarLabel = scene.add.text(0, 0, '', { fontFamily: MIL.FONT_MONO, fontSize: '10px', color: MIL.TEXT_GREEN }).setOrigin(1, 0.5);
+    ctx.uiLayer.add(this.radarLabel);
+    // Sektor belgilari (A..H tepada, 1..8 chapda)
+    this.sectorLabels = [];
+    for (let i = 0; i < STYLE.SECTORS; i++) {
+      for (const axis of ['x', 'y']) {
+        const t = scene.add.text(0, 0, axis === 'x' ? String.fromCharCode(65 + i) : String(i + 1), {
+          fontFamily: MIL.FONT_MONO, fontSize: '8px', color: MIL.TEXT_DIM,
+        }).setOrigin(0.5);
+        t.axis = axis;
+        t.index = i;
+        ctx.uiLayer.add(t);
+        this.sectorLabels.push(t);
+      }
+    }
     this.drawTerrain();
-    this.noRadar = scene.add.text(0, 0, "Radar yo'q\nshtab va energiya kerak", STYLE.NO_RADAR_TEXT).setOrigin(0.5);
+    this.noRadar = scene.add.text(0, 0, "RADAR O'CHIQ\nshtab va energiya kerak", STYLE.NO_RADAR_TEXT).setOrigin(0.5);
     ctx.uiLayer.add(this.noRadar);
     this.sinceRedraw = Infinity;
     this.onDown = (p) => this.pointerDown(p);
@@ -64,13 +94,62 @@ export class Minimap {
         start = tx;
       }
     }
+    // Sektor to'ri
+    g.lineStyle(1, STYLE.GRID, STYLE.GRID_ALPHA);
+    for (let i = 1; i < STYLE.SECTORS; i++) {
+      const p = (i * STYLE.SIZE) / STYLE.SECTORS;
+      g.lineBetween(p, 0, p, STYLE.SIZE);
+      g.lineBetween(0, p, STYLE.SIZE, p);
+    }
     g.lineStyle(1, STYLE.BORDER, 1);
     g.strokeRect(-1, -1, STYLE.SIZE + 2, STYLE.SIZE + 2);
   }
 
+  /** Metall ramka, sarlavha va sektor belgilari (har kadr joyi). */
+  drawFrame(o, radar) {
+    const g = this.frame;
+    const F = STYLE.FRAME;
+    g.clear();
+    const x = o.x - F - 6;
+    const y = o.y - F - STYLE.HEAD_H;
+    const w = STYLE.SIZE + 2 * F + 6;
+    const h = STYLE.SIZE + 2 * F + STYLE.HEAD_H;
+    plate(g, x, y, w, h, { texture: true });
+    headerStrip(g, x + 1, y + 1, w - 2, STYLE.HEAD_H - 2);
+    this.title.setPosition(x + 15, y + STYLE.HEAD_H / 2);
+    this.radarLabel.setPosition(x + w - 10, y + STYLE.HEAD_H / 2).setText(radar ? '● RADAR' : '○ RADAR').setColor(radar ? MIL.TEXT_GREEN : MIL.TEXT_RED);
+    for (const t of this.sectorLabels) {
+      const p = ((t.index + 0.5) * STYLE.SIZE) / STYLE.SECTORS;
+      if (t.axis === 'x') t.setPosition(o.x + p, o.y - 4);
+      else t.setPosition(o.x - F + 1, o.y + p);
+      t.setVisible(radar);
+    }
+  }
+
+  /** Radar supurgichi: markazdan aylanadigan xira nur (faqat radar ishlaganda). */
+  drawSweep(o, radar) {
+    const g = this.sweep;
+    g.clear();
+    if (!radar) return;
+    const r = STYLE.SIZE / 2;
+    const cx = o.x + r;
+    const cy = o.y + r;
+    const a = ((this.scene.time.now % STYLE.SWEEP_MS) / STYLE.SWEEP_MS) * Math.PI * 2;
+    for (let i = 0; i < 10; i++) {
+      g.fillStyle(MIL.GRID, 0.07 * (1 - i / 10));
+      g.slice(cx, cy, r - 1, a - (i + 1) * 0.06, a - i * 0.06, false);
+      g.fillPath();
+    }
+    g.lineStyle(1, MIL.GRID, 0.35);
+    g.lineBetween(cx, cy, cx + Math.cos(a) * r - 1, cy + Math.sin(a) * r - 1);
+  }
+
   /** Ekran o'ng-past burchagidagi joy. */
   origin() {
-    return { x: this.scene.scale.width - STYLE.SIZE - STYLE.MARGIN, y: this.scene.scale.height - STYLE.SIZE - STYLE.MARGIN };
+    return {
+      x: this.scene.scale.width - STYLE.SIZE - STYLE.MARGIN - STYLE.FRAME,
+      y: this.scene.scale.height - STYLE.SIZE - STYLE.MARGIN - STYLE.FRAME,
+    };
   }
 
   update(_alpha, delta) {
@@ -80,6 +159,9 @@ export class Minimap {
     this.noRadar.setPosition(o.x + STYLE.SIZE / 2, o.y + STYLE.SIZE / 2);
     // Radar faqat qurilgan shtab va yetarli energiya bilan ishlaydi; kuzatuvchida doim bor (qonun 02, 13-band)
     const radar = this.radarOn();
+    this.drawFrame(o, radar);
+    this.sweep.setPosition(0, 0);
+    this.drawSweep(o, radar);
     this.terrain.setVisible(radar);
     this.noRadar.setVisible(!radar);
     this.sinceRedraw += delta ?? 0;
@@ -141,20 +223,33 @@ export class Minimap {
   }
 
   pointerDown(p) {
-    if (!this.containsPoint(p.x, p.y) || !this.radarOn()) return;
+    if (!this.inMap(p.x, p.y) || !this.radarOn()) return;
     const o = this.origin();
     this.ctx.camera?.jumpTo((p.x - o.x) / this.scale, (p.y - o.y) / this.scale);
   }
 
-  containsPoint(x, y) {
+  /** Ekran nuqtasi xarita maydonidami (bosish — kamera sakraydi). */
+  inMap(x, y) {
     const o = this.origin();
     return x >= o.x && x < o.x + STYLE.SIZE && y >= o.y && y < o.y + STYLE.SIZE;
+  }
+
+  /** Ramka bilan birga (sichqoncha interfeys ustidami). */
+  containsPoint(x, y) {
+    const o = this.origin();
+    const F = STYLE.FRAME;
+    return x >= o.x - F - 6 && x < o.x + STYLE.SIZE + F && y >= o.y - F - STYLE.HEAD_H && y < o.y + STYLE.SIZE + F;
   }
 
   destroy() {
     this.scene.input.off('pointerdown', this.onDown);
     this.terrain.destroy();
     this.dynamic.destroy();
+    this.frame.destroy();
+    this.sweep.destroy();
+    this.title.destroy();
+    this.radarLabel.destroy();
+    for (const t of this.sectorLabels) t.destroy();
     this.noRadar.destroy();
   }
 }

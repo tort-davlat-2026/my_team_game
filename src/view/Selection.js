@@ -29,6 +29,8 @@ const STYLE = Object.freeze({
   MARKER_ATTACK: 0xef4444,
   MARKER_ATTACK_MOVE: 0xf59e0b,
   MARKER_ABILITY: 0x38bdf8,
+  MARKER_REPAIR: 0xfacc15, // quruvchi chala/shikastlangan binoga yuborildi
+  BUILDING_PICK_TILES: 0.5, // 3D da bino tomiga bosish yerda biroz orqaroqqa tushadi — maydon shuncha kengaytiriladi
   MARKER_LINE_WIDTH: 2,
 });
 
@@ -243,9 +245,44 @@ export class Selection {
   }
 
   /** O'ng tugma: dushman ustida — ATTACK, bo'sh joyda — MOVE. */
+  /** Nuqtadagi o'z binom (maydoni BUILDING_PICK_TILES ga kengaytirilgan) yoki null. */
+  ownBuildingAt(x, y) {
+    const pad = STYLE.BUILDING_PICK_TILES;
+    const tx = x / TILE_SIZE;
+    const ty = y / TILE_SIZE;
+    return this.world.buildingsOf(this.ctx.countryId).find((b) => b.hp > 0
+      && tx >= b.tx - pad && tx < b.tx + b.w + pad && ty >= b.ty - pad && ty < b.ty + b.h + pad) ?? null;
+  }
+
+  /**
+   * Quruvchi tanlangan va o'ng tugma chala yoki shikastlangan o'z binomga bosilgan bo'lsa — eng yaqin quruvchiga
+   * REPAIR (chala bino — qurilish davom etadi; qonun 01, 5-band: istalgan quruvchi davom ettiradi, bir nechtasi
+   * tezlatmaydi). Buyruq berilgan bo'lsa true.
+   */
+  repairClick(x, y) {
+    const b = this.ownBuildingAt(x, y);
+    if (!b || b.selling || (b.completed && b.hp >= b.maxHp)) return false;
+    let builder = null;
+    let bestD = Infinity;
+    for (const id of this.selectedIds) {
+      const u = this.world.entities.get(id);
+      if (!u || u.type !== 'builder' || u.hp <= 0) continue;
+      const d = Math.hypot(u.x - b.x, u.y - b.y);
+      if (d < bestD) {
+        builder = u;
+        bestD = d;
+      }
+    }
+    if (!builder) return false;
+    this.issue({ type: COMMANDS.REPAIR, buildingId: b.id, builderId: builder.id });
+    this.addMarker(b.x, b.y, STYLE.MARKER_REPAIR);
+    return true;
+  }
+
   rightClick(p) {
     if (this.selectedIds.length === 0) return;
     const w = this.toWorld(p.x, p.y);
+    if (this.repairClick(w.x, w.y)) return;
     const enemy = this.entityAt(w.x, w.y, (e) => this.isEnemyTarget(e));
     if (enemy) {
       this.issue({ type: COMMANDS.ATTACK, unitIds: [...this.selectedIds], targetId: enemy.id });
