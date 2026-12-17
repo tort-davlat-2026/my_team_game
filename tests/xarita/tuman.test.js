@@ -5,7 +5,7 @@ import { Simulation } from '../../src/sim/core/Simulation.js';
 import { EVENTS } from '../../src/sim/core/Events.js';
 import { COMMANDS, REJECT } from '../../src/sim/core/Commands.js';
 import { createUnit } from '../../src/sim/units/Unit.js';
-import { FOG, TILE_SIZE, COUNTRY_IDS, BASE_SIZE } from '../../src/sim/core/constants.js';
+import { FOG, TILE_SIZE, COUNTRY_IDS, BASE_SIZE, TICKS_PER_SECOND } from '../../src/sim/core/constants.js';
 import { updateVision, isVisibleTo, tileExploredBy, tileVisibleTo, sightOf } from '../../src/sim/core/Vision.js';
 
 const hqOf = (sim, id) => [...sim.world.entities.values()].find((e) => e.type === 'hq' && e.owner === id);
@@ -47,7 +47,7 @@ describeFog('Tuman (xarita.js: fogOfWar: true)', () => {
     expect(view.fog).toHaveLength(sim.world.grid.width * sim.world.grid.height);
   });
 
-  it("razvedkachi yetib borsa dushman ko'rinadi, ketgach joy 'ilgari ko'rilgan' bo'lib qoladi", () => {
+  it("razvedkachi yetib borsa dushman ko'rinadi, ketgach joy 5 s ochiq turadi, keyin 'ilgari ko'rilgan' bo'ladi", () => {
     const sim = new Simulation({ seed: 2 });
     const enemy = hqOf(sim, 'russia');
     const scout = createUnit(sim.world, 'usa', 'infantry', enemy.x - 3 * TILE_SIZE, enemy.y + 4 * TILE_SIZE);
@@ -58,6 +58,9 @@ describeFog('Tuman (xarita.js: fogOfWar: true)', () => {
     expect(isVisibleTo(sim.world, 'russia', scout)).toBe(true);
 
     sim.world.removeEntity(scout.id);
+    updateVision(sim.world);
+    expect(isVisibleTo(sim.world, 'usa', enemy)).toBe(true); // qonun 02, 12-band: 5 s kechikish
+    sim.world.tick += FOG.LINGER_SECONDS * TICKS_PER_SECOND;
     updateVision(sim.world);
     expect(isVisibleTo(sim.world, 'usa', enemy)).toBe(false);
     expect(tileExploredBy(sim.world, 'usa', enemy.tx, enemy.ty)).toBe(true);

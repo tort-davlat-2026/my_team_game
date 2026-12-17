@@ -40,6 +40,7 @@ export const REJECT = Object.freeze({
   QUEUE_EMPTY: 'queueEmpty',
   NOT_COMPLETED: 'notCompleted', // bino hali qurilmagan
   ABILITY_COOLDOWN: 'abilityCooldown',
+  NO_HQ: 'noHq', // shtab yo'q — general kuchi ishlatilmaydi (qonun 03, 10-band)
   NOT_EXPLORED: 'notExplored', // joy hali ko'rilmagan (tumanda) — avval razvedka (qonun 01, 3-band)
   NO_PATH: 'noPath', // quruvchi u yerga yetib bora olmaydi
   NO_BUILDER: 'noBuilder', // tirik quruvchi yo'q (yoki builderId quruvchi emas)
@@ -134,7 +135,7 @@ function execute(world, countryId, cmd) {
       return { ok: true };
     }
     case COMMANDS.BUILD: {
-      if (!BUILDING_TYPES.includes(cmd.buildingType) || cmd.buildingType === 'hq') {
+      if (!BUILDING_TYPES.includes(cmd.buildingType)) {
         return { ok: false, reason: REJECT.BAD_BUILDING };
       }
       if (!Number.isInteger(cmd.tx) || !Number.isInteger(cmd.ty) || !world.grid.inBounds(cmd.tx, cmd.ty)) {

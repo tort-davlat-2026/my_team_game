@@ -164,12 +164,12 @@ general kuchlarini **tanlash**da: hammasini olishga ochko yetmaydi.
   (shtabni boshqa quruvchi qayta qurishi mumkin).
 - **Farq:** (1) ittifoqlar yo'q — 4 davlat har biri o'zi uchun; (2) **25 daqiqa** chegarasi va ochko bo'yicha g'olib
   saqlanadi (turnir o'yinlari tugashi kerak, TZ).
-- **Holat:** hozir "shtab yo'q qilinsa davlat chiqadi" ✅ (Q1); Generals qoidasi ⏳ Q2 (quruvchi bilan birga — shtabni
-  qayta qurish imkoni bo'lmasa, bu qoida adolatsiz bo'ladi).
+- **Holat:** ✅ Q2: devordan boshqa bino qolmasa yengiladi; shtab qayta quriladi (narxi 500 — Generals 2000 ÷ 4);
+  shtabsiz quruvchi chiqmaydi, general kuchi yo'q (`noHq`); yengilganga xarita ochiq; 25 daqiqa chegarasi saqlandi.
 
 ### 11-band. Ochko (bizning qo'shimcha)
 - **Generals'da:** o'yin oxiridagi jadval 7 raqam: chiqarilgan, yo'qotilgan va yo'q qilingan birliklar; qurilgan,
   yo'qotilgan va yo'q qilingan binolar; yig'ilgan pul. Qatorlar yashirin umumiy ochko bo'yicha tartiblanadi. [T]
 - **Bizda:** g'olib aniqlash ochkosi (25 daqiqa uchun) — kontrakt §3.1 ✅. Natija sahnasida Generals'dagi 7 raqam
   ko'rsatiladi (04, 10-band); buning uchun Yadro `country.stats` ni yuritadi.
-- **Holat:** ✅ ochko; ⏳ Q2 statistika.
+- **Holat:** ✅ ochko va statistika (`country.stats`, natija sahnasida 7 raqam).

@@ -90,7 +90,8 @@ Metodlar: `addEntity(fields) → entity` (id, prevX, prevY, effects, lastAttacke
 | --- | --- | --- |
 | `id`, `config`, `controller` | Yadro | `config` — davlatning `config.js` |
 | `money` | Salohiddin | Pul (boshida 300). Kasr bo'lishi mumkin; ko'rsatishda `Math.floor` |
-| `alive` | Yadro | Shtab yo'q qilinsa `false` |
+| `alive` | Yadro | Devordan boshqa birorta binosi (qurilayotgani ham) qolmasa `false` (qonun 03, 10-band). Shtab yo'qligi yengilish emas: quruvchi uni qayta quradi (`hq.cost` = 500), shtabsiz quruvchi chiqmaydi va general kuchi yo'q (`noHq`) |
+| `stats` | Yadro (hodisalardan) | `{unitsBuilt, unitsLost, unitsKilled, buildingsBuilt, buildingsLost, buildingsKilled, moneyCollected}` — natija jadvali (qonun 03, 11-band). Boshlang'ich baza kiradi, devor kirmaydi; `moneyCollected` — faqat topilgan pul (`earn`), qaytarilgan pul emas |
 | `score` | Yadro | `armyValue + killValue + wells × 50` (har tik) |
 | `wells` | Yadro | Egallangan quduqlar soni (`well.owner` dan hisoblanadi) |
 | `armyValue` | Yadro | Tirik birliklar `cost` yig'indisi |
@@ -245,6 +246,8 @@ Qoida **hamma davlat uchun bir xil** (odam ham, AI ham). `FOG.ENABLED` = `xarita
 - **getView** dushmanning ko'rinmaydigan birlik va binolarini bermaydi; `view.fog` — o'z tuman massivi (faqat o'qish). Quduqlar (joyi va egasi) doim ko'rinadi.
 - **ATTACK** ko'rinmayotgan dushmanga — `badTarget`. Qobiliyat (ABILITY) nuqtaga beriladi — tumanga ham mumkin.
 - **Boshlanish:** `FOG.START_EXPLORED` (`xarita.js` dagi `startExplored`) — butun xarita boshidan `EXPLORED` (Generals'ning onlayn o'yinidagidek: relyef ma'lum, dushman faqat ko'rilganda). O'chiq bo'lsa — faqat o'z hududi (zona va tepalik, qoyasi bilan) boshidan `EXPLORED`. O'z quduqlari (uy qudug'i va egallanganlar) atrofi `FOG.WELL_SIGHT` radiusda ko'rinadi.
+- **Q2 (qonun 02, 12-band):** plitka oxirgi ko'rilgandan keyin `FOG.LINGER_SECONDS` (5) ochiq turadi (`world.visionUntil`); qurilayotgan bino faqat o'z maydonini ochadi; yengilgan davlatga butun xarita `VISIBLE` (u kuzatuvchi). **Arvoh:** `world.ghosts[viewerId]` — `Map(binoId → {id, owner, type, tx, ty, w, h, x, y, hp, maxHp, completed, buildProgress})`, dushman binosi ko'ringan har tikda yangilanadi; joy qayta ko'rilganda bino yo'q bo'lsa o'chadi. `ghostsOf(world, viewerId)` — hozir ko'rinmaydigan arvohlar.
+- **Radar (qonun 02, 13-band):** `hasRadar(world, owner)` (`Building.js`) — qurib bo'lingan shtab va `hasPower`. Minimap radarsiz "Radar yo'q" ko'rsatadi; kuzatuvchida doim bor.
 - **Ko'rinish:** `FogRenderer` o'yinchi davlati tumanini chizadi (kuzatuvchida yo'q). `UnitRenderer`, `BuildingRenderer`, `Minimap`, `Selection` o'yinchi rejimida dushmanni faqat `isVisibleTo(world, ctx.countryId, e)` bo'lsa chizadi/tanlaydi.
 
 ### 5.4. Zona — Generals uslubi (o'qituvchi, `xarita.js`)
@@ -287,7 +290,7 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | `noUnits` | `unitIds` da o'z tirik birligingiz yo'q |
 | `outOfBounds` | Nuqta/plitka xaritadan tashqarida |
 | `badTarget` | Nishon yo'q, o'lgan, o'zingizniki yoki **ko'rinmas** (camouflage) |
-| `badBuilding` | Bino turi noma'lum/`hq`, yoki bino yo'q/sizniki emas |
+| `badBuilding` | Bino turi noma'lum, yoki bino yo'q/sizniki emas (SELL: shtab) |
 | `badUnitType` | Birlik turi noma'lum yoki bu bino uni chiqarmaydi |
 | `notEnoughMoney` | Pul yetmaydi |
 | `notExplored` | Joy hali ko'rilmagan (tuman `HIDDEN`) |
@@ -304,6 +307,7 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | `queueEmpty` | Bekor qilishga narsa yo'q |
 | `notCompleted` | Bino hali qurilmagan |
 | `abilityCooldown` | Qobiliyat hali tiklanmagan |
+| `noHq` | ABILITY: qurib bo'lingan shtab yo'q |
 | `notImplemented` | Stub hali almashtirilmagan |
 
 Economy funksiyalari (`placeBuilding`, `queueUnit`, `cancelUnit`, `sellBuilding`, `repairBuilding`, `useAbility`) **`{ok: true}` yoki `{ok: false, reason}`** qaytaradi, `reason` — shu jadvaldan. `commandRejected` hodisasini ular emas, Yadro chiqaradi.
@@ -327,7 +331,7 @@ Har bir hodisada `tick` maydoni bor (Yadro qo'shadi). Hodisani chiqarish: `world
 | `powerChanged` | `countryId, produced, used` | `updatePower` (`updateEconomy` boshida) |
 | `commandRejected` | `countryId, cmd, reason` | Yadro (`processCommand`) |
 | `countryEliminated` | `countryId, byCountryId` | Yadro |
-| `gameOver` | `winner, reason ('conquest'\|'timeout'), scores {id: score}` | Yadro |
+| `gameOver` | `winner, reason ('conquest'\|'timeout'), scores {id: score}, stats {id: country.stats nusxasi}` | Yadro |
 
 Ro'yxatda yo'q nom bilan `on`/`emit` — xato.
 
@@ -434,7 +438,7 @@ Standart `AIController` uslubi (qoida emas, zona AI'si o'zinikini tanlaydi): `co
 ```js
 {
   tick, countryId,
-  me,         // {id, money, alive, score, wells, armyValue, killValue, abilityCooldown, power} yoki null
+  me,         // {id, money, alive, score, wells, armyValue, killValue, abilityCooldown, power, stats} yoki null
   config,     // o'z davlatining config.js
   countries,  // {id: me bilan bir xil shakl} — hamma davlatlar (tuman yo'q)
   entities,   // barcha entity'larning NUSXASI (path = null)
@@ -443,6 +447,8 @@ Standart `AIController` uslubi (qoida emas, zona AI'si o'zinikini tanlaydi): `co
   grid,       // Grid (faqat o'qish: passable, worldToTile, ...)
   baseOrigin, // {tx, ty} — o'z bazasining chap-yuqori plitkasi
   fog,        // o'z tuman massivi (Uint8Array, §5.3) yoki null (tuman o'chiq). Faqat o'qish
+  ghosts,     // tumandagi dushman binolari arvohi (nusxa, §5.3)
+  hasRadar,   // radar (minimap) bormi (§5.3)
 }
 ```
 
@@ -639,6 +645,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
 | yadro-balans (o'qituvchi, 2026-12-16) | §8.3 egasi — yadro; validator qoidalari ro'yxati, darvozalar algoritmi; kuch formulasiga splash/minRange; qobiliyat tiklanishi formulasi; `BALANCE` ga yangi raqamlar | `validateCountry` stub edi — validate hech narsani tekshirmasdi |
+| q2-golib (o'qituvchi, 2026-12-16) | §3.1 `alive` yangi yengilish qoidasi, `stats`; §5.3 tuman kechikishi, qurilayotgan bino, yengilganga ochiq, arvohlar, radar; §6 BUILD `hq` (qayta qurish), `noHq`; §7 `gameOver.stats`; §8.5 `ghosts`, `hasRadar`, `me.stats`; `constants.js`: `FOG.LINGER_SECONDS`, `hq.cost` 500 | Qonun 07, Q2: 03-10, 03-11, 02-12, 02-13 |
 | q2-iqtisod (o'qituvchi, 2026-12-16) | §3 `supplies`, `power`, quduq to'lovi; §3.3 ombor; §4 yangi turlar, `task`, `carry`, `selling`; §6 `SELL`, `REPAIR`, `BUILD.builderId`, `CANCEL.index`, 8 yangi REJECT, `notInTerritory` olib tashlandi, navbat 9; §7 `buildingSold`, `powerChanged`; §8.2 `placementProblem`, `unlockProblem`, `sellBuilding`, `repairBuilding`, energiya, `Workers.js`; `isInTerritory` va `BUILD_RADIUS` olib tashlandi; §8.5 `supplies`, `me.power` | Qonun 07, Q2 — Generals iqtisodi (qonun 01, 03) |
 | korinish-oynash (o'qituvchi, 2026-12-16) | §10: BuildingRenderer, BuildMenu, HUD, Minimap, StatsPanel egasi — yadro; BuildMenu va BuildingRenderer xatti-harakati yozildi; ResultScene ma'lumotiga `difficulty` qo'shildi | Odam o'ynashi uchun ko'rinish kerak edi; qonun 1.1 — umumiy qism markazda |
 | yadro-birliklar (o'qituvchi, 2026-12-16) | §8.1 egasi — yadro (kod — Sardorniki, o'zgarishsiz); `getUnitStats` endi modifierlarni qo'llaydi | Sardorning tayyor ishi PR'siz qolgan edi; AI qo'shini yurishi va jang qilishi uchun |

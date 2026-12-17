@@ -123,6 +123,7 @@ export const FOG = Object.freeze({
   HIDDEN: 0, // hali ko'rilmagan
   EXPLORED: 1, // ilgari ko'rilgan, hozir ko'rinmaydi (relyef va quduqlar ko'rinadi, dushman yo'q)
   VISIBLE: 2, // hozir ko'rinadi
+  LINGER_SECONDS: 5, // birlik ketgandan keyin joy shuncha soniya ochiq turadi (qonun 02, 12-band)
 });
 
 /** Jami neft quduqlari (uy quduqlari bilan). */
@@ -199,7 +200,8 @@ export const BUILDING_TYPES = Object.freeze(['hq', 'powerPlant', 'barracks', 'su
 // (qurib bo'lingan) binolar, limit — turga chegara (qonun 03, 1- va 9-band).
 const NONE = Object.freeze([]);
 export const BUILDING_STATS = Object.freeze({
-  hq: Object.freeze({ cost: 0, hp: 2000, w: 4, h: 4, produces: Object.freeze(['builder']), power: 0, requires: NONE, limit: 1 }),
+  // Shtab narxi — faqat qayta qurish uchun (boshlang'ich shtab bepul). Generals 2000 ÷ 4 (qonun 03, 10-band)
+  hq: Object.freeze({ cost: 500, hp: 2000, w: 4, h: 4, produces: Object.freeze(['builder']), power: 0, requires: NONE, limit: 1 }),
   powerPlant: Object.freeze({ cost: 200, hp: 750, w: 2, h: 3, produces: NONE, power: 5, requires: NONE }),
   barracks: Object.freeze({ cost: 150, hp: 600, w: 3, h: 3, produces: Object.freeze(['infantry']), power: 0, requires: NONE }),
   supplyCenter: Object.freeze({

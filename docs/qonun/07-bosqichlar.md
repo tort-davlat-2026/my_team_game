@@ -66,8 +66,9 @@ O'yinning eng katta o'zgarishi. Shundan keyin o'yin "Generals'dagidek" o'ynaladi
 | AI to'lqinlari, ochilish | 06-4, 06-9 | `AI.*` (to'lqin, kutish) | o'z ochilishi va to'lqin tarkibi |
 
 **Holat (2026-12-16, `oqituvchi/q2-iqtisod`):** ✅ birinchi 8 qator (quruvchi, radiussiz qurish, bekor/sotish/ta'mir,
-ta'minot, daromad, energiya, zinapoya, navbat 9) — yadro, standart AI va ko'rinish bilan. ⏳ qolganlari: g'alaba/statistika,
-tuman arvohi va radar, AI yo'llari, interfeys, AI to'lqinlari; AI'ning binoni sotishi.
+ta'minot, daromad, energiya, zinapoya, navbat 9) — yadro, standart AI va ko'rinish bilan. ✅ `oqituvchi/q2-golib`: g'alaba va
+statistika, tuman (kechikish, arvoh, yengilganga ochiq) va radar. ⏳ qolganlari: AI yo'llari, interfeys, AI to'lqinlari;
+AI'ning binoni sotishi.
 
 ## Q3 — Jang chuqurligi (zirh, tajriba, ezish)
 

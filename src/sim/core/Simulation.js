@@ -8,10 +8,10 @@ import { generateMap } from './MapGen.js';
 import { EVENTS } from './Events.js';
 import { processCommand } from './Commands.js';
 import { isHidden } from './geometry.js';
-import { initVision, updateVision, isVisibleTo } from './Vision.js';
+import { initVision, updateVision, isVisibleTo, ghostsOf } from './Vision.js';
 import { COUNTRIES as DEFAULT_COUNTRIES } from '../../countries/index.js';
 import { updateEconomy } from '../economy/Economy.js';
-import { updateProduction, createBuilding, spawnPoint } from '../economy/Building.js';
+import { updateProduction, createBuilding, spawnPoint, hasRadar } from '../economy/Building.js';
 import { createUnit } from '../units/Unit.js';
 import { updateAbilities } from '../economy/Abilities.js';
 import { updateMovement } from '../units/Unit.js';
@@ -53,6 +53,39 @@ export class Simulation {
     // 4) Tuman: boshlanishda har davlat faqat o'z zonasi atrofini ko'radi
     initVision(this.world);
     this.updateScores();
+    /** Oxirgi binosini kim buzdi (yengilish kimdan ekanini yozish uchun). */
+    this.lastBuildingKiller = {};
+    this.trackStats();
+  }
+
+  /** Natija jadvali uchun 7 raqam (qonun 03, 11-band): hodisalardan hisoblanadi. Devor binolar soniga kirmaydi. */
+  trackStats() {
+    const stats = (id) => this.world.countries[id]?.stats;
+    // Boshlang'ich baza ham hisobga kiradi (aks holda "yo'qotdi" "chiqardi" dan ko'p bo'lib qolardi)
+    for (const e of this.world.entities.values()) {
+      const s = stats(e.owner);
+      if (!s) continue;
+      if (e.kind === 'unit') s.unitsBuilt += 1;
+      else if (e.type !== 'wall' && e.completed) s.buildingsBuilt += 1;
+    }
+    const lostAndKilled = (owner, killerOwner, lost, killed) => {
+      const s = stats(owner);
+      if (s) s[lost] += 1;
+      const k = killerOwner && killerOwner !== owner ? stats(killerOwner) : null;
+      if (k) k[killed] += 1;
+    };
+    this.events.on(EVENTS.UNIT_CREATED, (e) => {
+      const s = stats(e.owner);
+      if (s) s.unitsBuilt += 1;
+    });
+    this.events.on(EVENTS.BUILDING_COMPLETED, (e) => {
+      const s = stats(e.owner);
+      if (s && e.type !== 'wall') s.buildingsBuilt += 1;
+    });
+    this.events.on(EVENTS.UNIT_KILLED, (e) => lostAndKilled(e.owner, e.killerOwner, 'unitsLost', 'unitsKilled'));
+    this.events.on(EVENTS.BUILDING_DESTROYED, (e) => {
+      if (e.type !== 'wall') lostAndKilled(e.owner, e.killerOwner, 'buildingsLost', 'buildingsKilled');
+    });
   }
 
   /** Joriy tik. */
@@ -177,8 +210,25 @@ export class Simulation {
         world.emit(EVENTS.BUILDING_DESTROYED, {
           buildingId: e.id, owner: e.owner, type: e.type, tx: e.tx, ty: e.ty, killerOwner, value,
         });
-        if (e.type === 'hq') this.eliminate(e.owner, killerOwner);
+        if (e.type !== 'wall' && killerOwner && killerOwner !== e.owner) this.lastBuildingKiller[e.owner] = killerOwner;
       }
+    }
+    this.checkEliminations();
+  }
+
+  /**
+   * Yengilish (qonun 03, 10-band): devordan boshqa birorta ham binosi (qurilayotgani ham) qolmagan davlat chiqadi.
+   * Shtab yo'qligi yengilish emas — boshqa quruvchi uni qayta qurishi mumkin.
+   */
+  checkEliminations() {
+    const world = this.world;
+    const counted = new Set();
+    for (const e of world.entities.values()) {
+      if (e.kind === 'building' && e.type !== 'wall' && e.hp > 0) counted.add(e.owner);
+    }
+    for (const id of COUNTRY_IDS) {
+      const c = world.countries[id];
+      if (c && c.alive && !counted.has(id)) this.eliminate(id, this.lastBuildingKiller[id] ?? null);
     }
   }
 
@@ -251,8 +301,12 @@ export class Simulation {
     world.over = true;
     world.winner = winner;
     const scores = {};
-    for (const [id, c] of Object.entries(world.countries)) scores[id] = c.score;
-    world.emit(EVENTS.GAME_OVER, { winner, reason, scores });
+    const stats = {};
+    for (const [id, c] of Object.entries(world.countries)) {
+      scores[id] = c.score;
+      stats[id] = { ...c.stats };
+    }
+    world.emit(EVENTS.GAME_OVER, { winner, reason, scores, stats });
   }
 
   /**
@@ -267,6 +321,7 @@ export class Simulation {
         id, money: c.money, alive: c.alive, score: c.score, wells: c.wells,
         armyValue: c.armyValue, killValue: c.killValue, abilityCooldown: c.abilityCooldown,
         power: { ...(c.power ?? { produced: 0, used: 0 }) },
+        stats: { ...c.stats },
       };
     }
     const entities = [];
@@ -296,6 +351,9 @@ export class Simulation {
       baseOrigin: world.countries[countryId] ? world.grid.baseOrigin(countryId) : null,
       // Tuman: Uint8Array (FOG.HIDDEN/EXPLORED/VISIBLE), indeks ty * grid.width + tx. Tuman o'chiq — null. Faqat o'qish.
       fog: world.vision?.[countryId] ?? null,
+      // Tumandagi dushman binolarining oxirgi ko'ringan holati (qonun 02, 12-band) — nusxa
+      ghosts: ghostsOf(world, countryId).map((g) => ({ ...g })),
+      hasRadar: hasRadar(world, countryId), // minimap ishlaydimi (qonun 02, 13-band)
     };
   }
 

@@ -3,7 +3,7 @@
 // Faqat CHIZADI: sim.world ni o'qiydi (CONTRACTS §10). Davlat zona.drawBuilding bersa — uning rasmi (§9.4).
 import { TILE_SIZE, SUPPLY } from '../sim/core/constants.js';
 import { hasPower } from '../sim/economy/Building.js';
-import { isVisibleTo } from '../sim/core/Vision.js';
+import { isVisibleTo, ghostsOf } from '../sim/core/Vision.js';
 import { COUNTRIES, colorToNumber, drawWithZona } from '../countries/index.js';
 
 /** Chizish uslubi (faqat ko'rinish). Piksellar — dunyo koordinatasida. */
@@ -28,6 +28,8 @@ const STYLE = Object.freeze({
   TOWER_BARREL: 0.45, // minora stvoli uzunligi (bino o'lchamiga nisbatan)
   TOWER_BARREL_W: 4,
   CULL_MARGIN: TILE_SIZE * 4,
+  GHOST_ALPHA: 0.45, // tumandagi dushman binosi arvohi (qonun 02, 12-band)
+  GHOST_TINT: 0x0b1220,
   SELLING: 0xf97316, // sotilayotgan bino hoshiyasi
   UNPOWERED_ALPHA: 0.55, // energiyasiz minora xira
   BOLT: 0xfde047, // stansiya chaqmoq belgisi
@@ -65,6 +67,26 @@ export class BuildingRenderer {
       // Tuman: o'yinchi dushman binosini faqat ko'rib turgan bo'lsa (kuzatuvchi hammasini ko'radi)
       if (this.ctx.countryId && e.owner !== this.ctx.countryId && !isVisibleTo(world, this.ctx.countryId, e)) continue;
       this.drawBuilding(g, e, x, y, w, h);
+    }
+    if (this.ctx.countryId) this.drawGhosts(g, ghostsOf(world, this.ctx.countryId), view);
+  }
+
+  /**
+   * Arvohlar: tumandagi dushman binosi oxirgi ko'ringan holatida, xira (qonun 02, 12-band). Jon chizig'i yo'q —
+   * keyingi shikast bilinmaydi.
+   */
+  drawGhosts(g, ghosts, view) {
+    for (const b of ghosts) {
+      const x = b.tx * TILE_SIZE;
+      const y = b.ty * TILE_SIZE;
+      const w = b.w * TILE_SIZE;
+      const h = b.h * TILE_SIZE;
+      if (x + w < view.x || y + h < view.y || x > view.right || y > view.bottom) continue;
+      const cfg = COUNTRIES[b.owner]?.config ?? this.ctx.world.countries[b.owner]?.config;
+      const colors = { primary: colorToNumber(cfg.colors.primary), secondary: colorToNumber(cfg.colors.secondary) };
+      this.drawDefault(g, b, x, y, w, h, colors, STYLE.GHOST_ALPHA);
+      g.fillStyle(STYLE.GHOST_TINT, STYLE.GHOST_ALPHA);
+      g.fillRect(x, y, w, h);
     }
   }
 

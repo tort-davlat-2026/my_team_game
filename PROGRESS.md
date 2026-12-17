@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-16 | O'qituvchi | Q2 g'alaba va tuman: devordan boshqa bino qolmasa yengiladi, shtab qayta quriladi (500), shtabsiz general kuchi yo'q; 7 raqamli statistika va natija jadvali; tuman 5 s kechikish, arvohlar, yengilganga ochiq; radar (shtab + energiya). 310 test | Shtab narxi 500 — Generals ÷ 4 |
 | 2026-12-16 | O'qituvchi | Q2 iqtisod: quruvchi (qurish/ta'mir), radiussiz qurish, zinapoya (stansiya → ta'minot → zavod), energiya, ta'minot omborlari va yig'uvchi, shtab daromadi 0, quduq +250 va 12 s da +50, SELL/REPAIR, navbat 9; AI va panel moslandi. 296 test | Yig'uvchi vaqti 8 s — o'qituvchi tasdiqladi |
 | 2026-12-16 | O'qituvchi | Ko'rinish: odam o'ynashi mumkin — menyu (kuzatish / davlat + qiyinlik), qurilish paneli (yashil/qizil soya, Shift bilan ketma-ket, Esc), birlik buyurtmasi va bekor qilish (o'ng tugma), HUD (pul, birlik, qobiliyat, tezlik, o'zbekcha xabarlar), binolar (tuman, qurilish jarayoni, jon), minikarta, kuzatuvchi jadvali, natija sahnasi. Brauzerda sinaldi | Salohiddin/Fozil: bu fayllarni qayta yozmang — o'z rasmingizni `zona.js` (`drawBuilding`) orqali bering |
 | 2026-12-16 | O'qituvchi | Balans yadrosi: validator haqiqatan tekshiradi (8 ball, maxsus kuch ≤1.6, qobiliyat oralig'i, baza byudjeti, 2 darvoza), kuch formulasi splash/minRange bilan, qobiliyat tiklanishi 60–120 s. 276 test | Hamma: config/base o'zgarsa `npm run validate` |
