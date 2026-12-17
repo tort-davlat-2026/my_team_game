@@ -6,7 +6,7 @@ Node.js 22 da `npm ci`, `npm run build`, so‘ng `npm start`. Brauzerda http://l
 Render uchun `render.yaml` bitta Node Web Service ishga tushiradi. Server PORT ni o‘qiydi,
 `/healthz` sog‘liq tekshiruvi, `/match` WebSocket uchun. Vite preview va GitHub Pages faqat oflayn o‘yin uchun.
 
-1. **Onlayn · 5 jamoa** tugmasini bosing. Davlatni tanlab, kodni bo‘sh qoldiring.
+1. Davlatni tanlang. **Yangi xona yaratish** tugmasini bosing yoki kod yozib **Kod bilan kirish**ni tanlang. **Yakka o‘ynash** faqat AI bilan o‘yinni boshlaydi.
 2. Taklif havolasi yoki 8 belgili kodni to‘rt sherigingizga bering. Har kim boshqa davlatni tanlaydi.
 3. Beshinchi o‘yinchi qo‘shilganda jang avtomatik boshlanadi. Tezlik 1×. R strategik qurolni otadi, Home kamerani tiklaydi.
 4. Aloqa uzilsa shu oynada avtomatik qayta ulanishni kuting. Sahifa yangilansa ayni xona va davlatni tanlang.

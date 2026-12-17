@@ -93,7 +93,7 @@ export class MenuScene extends Phaser.Scene {
 
     // 1) Davlat (o'ynash)
     let ry = y + 44;
-    this.add.text(px + 16, ry, stencil("O'ynash — davlatingiz"), MIL_TEXT.LABEL).setOrigin(0, 0.5);
+    this.add.text(px + 16, ry, stencil("Davlatni tanlang · keyin o‘yin rejimi"), MIL_TEXT.LABEL).setOrigin(0, 0.5);
     ry += 14;
     const colW = (panelW - 32 - LAYOUT.GAP) / 2;
     COUNTRY_IDS.forEach((id, i) => {
@@ -101,7 +101,7 @@ export class MenuScene extends Phaser.Scene {
       const single = i === COUNTRY_IDS.length - 1 && i % 2 === 0;
       const bx = single ? cx : px + 16 + (i % 2) * (colW + LAYOUT.GAP) + colW / 2;
       const by = ry + Math.floor(i / 2) * (LAYOUT.COUNTRY_BTN_H + LAYOUT.GAP) + LAYOUT.COUNTRY_BTN_H / 2;
-      new MilButton(this, bx, by, cfg.name, () => this.start({ mode: 'play', countryId: id }), {
+      new MilButton(this, bx, by, cfg.name, () => lobby(this, id), {
         w: single ? panelW - 32 : colW, h: LAYOUT.COUNTRY_BTN_H, accent: colorToNumber(cfg.colors.primary), size: '22px',
         sub: cfg.special?.name && cfg.special.name !== 'Maxsus birlik' ? `maxsus: ${cfg.special.name}` : 'davlat qo\'shini',
       });
@@ -109,7 +109,7 @@ export class MenuScene extends Phaser.Scene {
     ry += countryRows * (LAYOUT.COUNTRY_BTN_H + LAYOUT.GAP) + 10;
 
     // 2) Qiyinlik
-    this.add.text(px + 16, ry, stencil('Raqiblar qiyinligi'), MIL_TEXT.LABEL).setOrigin(0, 0.5);
+    this.add.text(px + 16, ry, stencil('Yakka o‘yin qiyinligi'), MIL_TEXT.LABEL).setOrigin(0, 0.5);
     ry += 14 + LAYOUT.DIFF_BTN_H / 2;
     const dW = (panelW - 32 - 2 * LAYOUT.GAP) / 3;
     this.diffButtons = AI_DIFFICULTIES.map((d, i) => {

@@ -15,6 +15,11 @@
       .lobby :is(input,select,button) { width:100%; padding:12px; border:1px solid #536471; background:#101a22;
         color:inherit; margin:6px 0 14px; box-sizing:border-box; font:inherit }
       .lobby button { background:#efb548; color:#191e23; font-weight:700; cursor:pointer }
+      .lobby button:disabled { opacity:.45; cursor:default }
+      .lobby :is(.solo,.back) { background:transparent; color:#edf3e9; margin:2px 0 }
+      .lobby :is(p,ul):empty { display:none }
+      .lobby input { text-transform:uppercase }
+      .lobby input::placeholder { text-transform:none }
       .lobby .back { color:#eef4ec; background:transparent; margin-bottom:0 }
     </style>
   </head>

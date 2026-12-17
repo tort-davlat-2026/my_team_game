@@ -25,6 +25,7 @@ export class Match {
     ws.onopen = () => ws.send(JSON.stringify({ type: 'join', code: this.code, country: this.country,
       token: sessionStorage.getItem('seat:' + this.code + this.country), from: this.sim?.tick ?? 0 }));
     ws.onmessage = event => {
+      if (this.closed) return;
       const m = JSON.parse(event.data);
       if (m.type === 'seat') {
         this.code = m.code;
@@ -96,12 +97,16 @@ export class Match {
   }
 }
 
-export function lobby(scene) {
+export function lobby(scene, countryId = null) {
+  if (document.querySelector('.lobby')) return;
   const box = document.createElement('dialog');
   box.className = 'lobby';
-  box.innerHTML = `<small>ONLAYN · 5 JAMOA</small><h2>Jamoaga qo‘shiling</h2>
-    <form><label>Davlatingiz<select></select></label><label>Xona kodi<input autocomplete="off" maxlength="8" placeholder="Yangi xona uchun bo‘sh qoldiring"></label>
-    <button type="submit">Xona yaratish</button></form>
+  box.innerHTML = `<small>5 JAMOA · ONLAYN</small><h2>O‘yin rejimini tanlang</h2>
+    <form><label>Davlatingiz<select></select></label>
+    <button class="create" type="button">Yangi xona yaratish</button>
+    <label>Xona kodi<input autocomplete="off" maxlength="8" placeholder="8 belgili kodni kiriting"></label>
+    <button class="join" type="submit" disabled>Kod bilan kirish</button>
+    <button class="solo" type="button">Yakka o‘ynash · AI bilan</button></form>
     <p role="status"></p><button class="copy" hidden>Taklif havolasini nusxalash</button>
     <ul></ul><button class="back">Orqaga</button>`;
   document.body.append(box);
@@ -114,14 +119,19 @@ export function lobby(scene) {
   for (const id of COUNTRY_IDS) select.add(new Option(COUNTRIES[id].config.name, id));
   code.value = new URLSearchParams(location.search).get('room') ?? '';
   const previous = COUNTRY_IDS.find(id => sessionStorage.getItem('seat:' + code.value + id));
-  if (previous) select.value = previous;
-  code.oninput = () => { pick('button').textContent = code.value.trim() ? 'Xonaga kirish' : 'Xona yaratish'; };
+  if (countryId || previous) select.value = countryId || previous;
+  const solo = pick('.solo');
+  solo.hidden = !countryId;
+  code.oninput = () => {
+    const filled = Boolean(code.value.trim());
+    pick('.join').disabled = !filled;
+    pick('.create').hidden = filled;
+    solo.hidden = !countryId || filled;
+  };
   code.oninput();
   let match;
-  form.onsubmit = e => {
-    e.preventDefault();
+  function connect(key) {
     if (form.hidden) return;
-    const key = code.value.trim().toUpperCase();
     if (key && !/^[0-9A-F]{8}$/.test(key)) { info.textContent = '8 belgili xona kodini kiriting'; return; }
     form.hidden = true;
     info.textContent = 'Ulanmoqda…';
@@ -134,7 +144,8 @@ export function lobby(scene) {
         pick('ul').replaceChildren();
       }
       if (m.type === 'players' && box.isConnected) {
-        info.textContent = 'Xona ' + m.code + ' · ' + m.online.length + '/5. Beshinchi jamoa kirganda boshlanadi.';
+        pick('h2').textContent = 'Xona kodi · ' + m.code;
+        info.textContent = m.online.length + '/5. Beshinchi jamoa kirganda boshlanadi.';
         copy.hidden = false;
         copy.onclick = async () => {
           const link = new URL(location.href);
@@ -154,13 +165,25 @@ export function lobby(scene) {
         scene.start({ mode: 'play', seed: m.seed, countryId: match.country, match });
       }
     });
+  }
+  pick('.create').onclick = () => connect('');
+  form.onsubmit = event => {
+    event.preventDefault();
+    const key = code.value.trim().toUpperCase();
+    if (key) connect(key);
   };
   const dismiss = () => {
+    scene.events.off('shutdown', dismiss);
     if (!match?.started) {
       match?.close();
       clearRoomLink();
     }
     box.remove();
+  };
+  solo.onclick = () => {
+    if (form.hidden || solo.hidden) return;
+    dismiss();
+    scene.start({ mode: 'play', countryId: select.value });
   };
   pick('.back').onclick = dismiss;
   box.oncancel = dismiss;
