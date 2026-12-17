@@ -173,6 +173,8 @@ export class BuildMenu {
   /** Sichqoncha ostidagi dunyo nuqtasi. */
   pointerWorld() {
     const p = this.scene.input.activePointer;
+    const cam = this.ctx.camera;
+    if (cam?.toWorld) return cam.toWorld(p.x, p.y); // 3D kamera
     return this.scene.cameras.main.getWorldPoint(p.x, p.y);
   }
 

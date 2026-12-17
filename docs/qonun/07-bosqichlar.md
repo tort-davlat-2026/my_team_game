@@ -104,7 +104,7 @@ minalar (02-11), neytral shifoxona va ta'mirxona (05-6), nur strategik qurolini 
 
 `docs/TZ.md` dagi o'yin qoidalari — **Q1 holati**. Har bosqich yadroga kirganda TZ'dagi tegishli qator eskiradi,
 qonun va kontrakt to'g'ri hisoblanadi. Doim o'zgarmaydigan farqlar (Generals'dan ataylab): 4 davlat bir xil qoida bilan,
-`UNIT_CAP` 60, 25 daqiqa va ochko, 2D (burish yo'q), tugmalar (04-3), tashqi rasm/ovoz yo'q.
+`UNIT_CAP` 60, 25 daqiqa va ochko, 3D ko'rinish (burish bor, qiyalik o'zgarmas; 2D — zaxira), tugmalar (04-3), rasm va ovoz — faqat o'yinning dizayn kutubxonasidan (skill `oyin-dizayni`).
 
 ## Ish jadvaliga ta'siri
 

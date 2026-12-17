@@ -8,7 +8,8 @@ Ma'lumot kam va kerakli paytda ko'rsatiladi: jon chizig'i faqat tanlanganda, ovo
 pul haqida. "Bosganda nima bo'ladi?" degan savolga javobni **kursor** beradi.
 
 **Ko'chirma emas:** quyidagilar — *funksional qoidalar* (nima, qachon, qayerda). Rang, shakl, shrift, ikonka, ovoz
-— o'zimizniki, kodda chiziladi (CLAUDE.md: tashqi rasm/ovoz yo'q).
+— o'zimizniki: o'yinning yagona dizayn kutubxonasi (ochiq litsenziyali CC0/CC-BY material, Generals'dan hech narsa
+yo'q), qoidalari — skill `.claude/skills/oyin-dizayni`.
 
 ---
 
@@ -64,7 +65,9 @@ pul haqida. "Bosganda nima bo'ladi?" degan savolga javobni **kursor** beradi.
 ### 4-band. Kamera
 - **Generals'da:** chetga surish, o'ng-sudrash, g'ildirak bilan zoom, burish (o'rta tugma), bir bosishda standart
   holatga qaytarish; qiyalik o'zgarmaydi. [T]
-- **Bizda:** 2D yuqoridan: chet, WASD, g'ildirak (0,5–2) ✅; burish yo'q. Minimapni bosish — kamera o'sha joyga ✅.
+- **Bizda:** 3D (Three.js) qiya kamera: chet, WASD, g'ildirak (0,5–2) ✅; **burish** — o'rta tugma bilan sudrash yoki Z / C,
+  **R** (Home) — standart holat (shimol yuqorida) ✅; qiyalik o'zgarmaydi. Minimapni bosish — kamera o'sha joyga ✅.
+  `?view=2d` yoki WebGL yo'q bo'lsa — eski 2D ko'rinish (burishsiz).
 - **Holat:** ✅.
 
 ### 5-band. Binoni joylash
@@ -104,9 +107,10 @@ pul haqida. "Bosganda nima bo'ladi?" degan savolga javobni **kursor** beradi.
   "Baza hujumda" faqat g'alaba uchun hisobga olinadigan bino urilganda. Hujum xabari — to'plam: radar pingi + panel
   porlashi + matn + ovoz. [T]
 - **Bizda:** HUD'da **xabar lentasi** (matn) shu ustuvorlik, takrorlanish oralig'i va eskirish bilan. Ovoz —
-  ixtiyoriy, faqat kodda sintez qilingan qisqa signal (Web Audio), fayl yo'q.
+  kutubxonadagi qisqa signal (diktor nutqi yo'q), shu ustuvorlik navbati bilan: `src/view/media/Sound.js`
+  (skill `oyin-dizayni`, 10-bo'lim). Yangi birlik "o'z ovozi" — qisqa tasdiq signali. **M** — ovozni o'chirish.
 - **Boshlang'ich qiymat:** takrorlanish oralig'i 10 s, eskirish 5 s (bizning tanlov).
-- **Holat:** ⏳ Q2.
+- **Holat:** 🟡 ovozli e'lonchi ✅ (2026-12-17); HUD matn lentasi ⏳ Q2.
 
 ### 9-band. Radar pinglari
 - **Generals'da:** hodisa joyida radarda rangli **ping**: 4 s yashaydi, oxirgi 0,5 s so'nadi; 250 birlik (≈ 25 katak)

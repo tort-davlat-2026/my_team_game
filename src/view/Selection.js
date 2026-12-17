@@ -79,8 +79,10 @@ export class Selection {
     return this.ctx.sim.world;
   }
 
-  /** Ekran nuqtasi → dunyo nuqtasi (asosiy kamera, zoom bilan). */
+  /** Ekran nuqtasi → dunyo nuqtasi. 3D kamerada — yerga nur (Camera3D.toWorld), 2D da — Phaser kamerasi. */
   toWorld(sx, sy) {
+    const cam = this.ctx.camera;
+    if (cam?.toWorld) return cam.toWorld(sx, sy);
     return this.scene.cameras.main.getWorldPoint(sx, sy);
   }
 
@@ -182,6 +184,20 @@ export class Selection {
 
   /** Ramka ichidagi o'z birliklarini tanlash. */
   boxSelect(drag, additive) {
+    const cam = this.ctx.camera;
+    if (cam?.toScreen) {
+      // 3D: ekrandagi ramka yerda trapetsiya — birlikni ekranga proyeksiya qilib tekshiramiz
+      const x0 = Math.min(drag.sx, drag.ex);
+      const x1 = Math.max(drag.sx, drag.ex);
+      const y0 = Math.min(drag.sy, drag.ey);
+      const y1 = Math.max(drag.sy, drag.ey);
+      const ids = this.myUnits().filter((u) => {
+        const p = cam.toScreen(u.x, u.y, 0.15);
+        return p && p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1;
+      }).map((u) => u.id);
+      this.setSelection(ids, additive);
+      return;
+    }
     const a = this.toWorld(Math.min(drag.sx, drag.ex), Math.min(drag.sy, drag.ey));
     const b = this.toWorld(Math.max(drag.sx, drag.ex), Math.max(drag.sy, drag.ey));
     const ids = this.myUnits()

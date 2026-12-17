@@ -1,10 +1,25 @@
 // BuildingRenderer.js — binolar va ta'minot omborlari: har tur shakli, qurilish jarayoni, jon chizig'i, sotish,
 // energiya kamomadi, tuman (yadro ko'rinishi).
 // Faqat CHIZADI: sim.world ni o'qiydi (CONTRACTS §10). Davlat zona.drawBuilding bersa — uning rasmi (§9.4).
+// Rasm tartibi: zona.drawBuilding → dizayn kutubxonasi (ctx.media, zona.skin) → eski soxta 3D (kutubxona yuklanmasa).
 import { TILE_SIZE, SUPPLY } from '../sim/core/constants.js';
 import { hasPower } from '../sim/economy/Building.js';
 import { isVisibleTo, ghostsOf } from '../sim/core/Vision.js';
 import { COUNTRIES, colorToNumber, drawWithZona } from '../countries/index.js';
+import { ART_RES, dirIndex } from './art/ArtCache.js';
+import { ISO } from './art/Iso.js';
+import * as M from './art/models.js';
+
+/** Bino turi → soxta 3D modeli (art/models.js). */
+const BUILDING_ART = Object.freeze({
+  hq: M.hq, powerPlant: M.powerPlant, barracks: M.barracks, factory: M.factory,
+  supplyCenter: M.supplyCenter, tower: M.towerBase, wall: M.wall,
+});
+/** Rasm chegaralari (dunyo px): soya o'ngga-pastga tushadi, balandlik yuqoriga chiqadi. */
+const FRAME = Object.freeze({ MARGIN: 4, SHADOW_X: 0.65, SHADOW_Y: 0.8 });
+const TOWER_FRAME = Object.freeze({ w: 64, h: 64, ox: 32, oy: 44 });
+const SUPPLY_LEVELS = 4; // ombor rasmi necha bosqichda kamayadi
+const GHOST_TINT_ART = 0x5b6170;
 
 /** Chizish uslubi (faqat ko'rinish). Piksellar — dunyo koordinatasida. */
 const STYLE = Object.freeze({
@@ -46,6 +61,139 @@ export class BuildingRenderer {
     this.ctx = ctx;
     this.g = scene.add.graphics();
     ctx.worldLayer.add(this.g);
+    /** Rasmlar: bino id → {img, turret, key}; arvohlar va omborlar alohida. */
+    this.sprites = new Map();
+    this.ghostSprites = new Map();
+    this.supplySprites = new Map();
+  }
+
+  /** Bino rasmi (kesh): tur, o'lcham, egasi bo'yicha bitta rasm. */
+  buildingTexture(type, owner, w, h) {
+    const top = (M.BUILDING_TOP[type] ?? 20);
+    const fw = w + top * FRAME.SHADOW_X + 2 * FRAME.MARGIN;
+    const fh = h + top * ISO.HEIGHT + top * FRAME.SHADOW_Y + 2 * FRAME.MARGIN;
+    const ox = FRAME.MARGIN;
+    const oy = FRAME.MARGIN + top * ISO.HEIGHT;
+    const { camo, team } = this.ctx.art.colorsOf(owner);
+    const draw = BUILDING_ART[type] ?? M.supplyCenter;
+    return this.ctx.art.single(`b-${type}-${w}x${h}-${owner}`, Math.ceil(fw), Math.ceil(fh), ox, oy, (p) => draw(p, w, h, camo, team));
+  }
+
+  /** Hovuzdan rasm olish yoki yaratish (kalit o'zgarsa — yangisi). */
+  imageFor(pool, id, tex) {
+    let s = pool.get(id);
+    if (!s || s.key !== tex.key) {
+      s?.img.destroy();
+      s?.turret?.destroy();
+      const img = this.scene.add.image(0, 0, tex.key).setOrigin(tex.originX, tex.originY).setScale(tex.scale ?? 1 / ART_RES);
+      this.ctx.objectLayer.add(img);
+      s = { img, turret: null, key: tex.key };
+      pool.set(id, s);
+    }
+    return s;
+  }
+
+  /** Shu kadrda ishlatilmagan rasmlarni o'chirish. */
+  sweep(pool, used) {
+    for (const [id, s] of pool) {
+      if (used.has(id)) continue;
+      s.img.destroy();
+      s.turret?.destroy();
+      pool.delete(id);
+    }
+  }
+
+  /** Davlat zona.drawBuilding bersa — uning rasmi (Graphics), aks holda soxta 3D rasm. */
+  usesOwnArt(owner) {
+    return typeof COUNTRIES[owner]?.zona?.drawBuilding === 'function';
+  }
+
+  /** Kutubxona rasmi (atlasdan yig'ilgan bino) yoki null. */
+  libraryTexture(type, owner, w, h, ghost = false) {
+    const t = this.ctx.media?.buildingTexture(type, owner, w, h, { ghost });
+    if (!t) return null;
+    const src = this.scene.textures.get(t.key).getSourceImage();
+    return { key: t.key, originX: t.pad / src.width, originY: t.pad / src.height, scale: 1 };
+  }
+
+  /** Bino rasmini joylash: qurilayotgani pastdan yuqoriga "o'sadi", energiyasiz minora xira. */
+  placeBuilding(e, x, y, w, h, alpha) {
+    if (this.ctx.media?.buildingLook(e.owner, e.type)) {
+      this.placeLibraryBuilding(e, x, y, w, h, alpha);
+      return;
+    }
+    const tex = this.buildingTexture(e.type, e.owner, w, h);
+    const s = this.imageFor(this.sprites, e.id, tex);
+    s.img.setVisible(true).setPosition(x, y).setDepth(y + h).setAlpha(alpha);
+    if (e.completed) {
+      if (s.cropped) {
+        s.img.setCrop();
+        s.cropped = false;
+      }
+    } else {
+      const fh = s.img.frame.height;
+      const cut = Math.floor(fh * (1 - Math.max(0.05, e.buildProgress ?? 0)));
+      s.img.setCrop(0, cut, s.img.frame.width, fh - cut);
+      s.cropped = true;
+    }
+    if (e.type === 'tower' && e.completed) {
+      if (!s.turret) {
+        const { camo, team } = this.ctx.art.colorsOf(e.owner);
+        const t = this.ctx.art.strip(`b-tower-t-${e.owner}`, TOWER_FRAME.w, TOWER_FRAME.h, TOWER_FRAME.ox, TOWER_FRAME.oy,
+          (p, a) => M.towerTurret(p, a, camo, team));
+        s.turret = this.scene.add.image(0, 0, t.key, '0').setOrigin(t.originX, t.originY).setScale(1 / ART_RES);
+        this.ctx.objectLayer.add(s.turret);
+      }
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      const target = e.targetId ? this.ctx.world.entities.get(e.targetId) : null;
+      const ang = target ? Math.atan2(target.y - cy, target.x - cx) : -Math.PI / 4;
+      s.turret.setVisible(true).setPosition(cx, cy).setFrame(String(dirIndex(ang))).setDepth(y + h + 0.5).setAlpha(alpha);
+    } else s.turret?.setVisible(false);
+  }
+
+  /**
+   * Kutubxona binosi (dizayn skill: qatlamlar + soya + davlat belgisi bitta rasmda). Qurilayotgani pastdan
+   * o'sadi; minora quroli alohida rasm — nishonga buriladi (rasmda stvol PASTGA qaragan: burchak − 90°).
+   */
+  placeLibraryBuilding(e, x, y, w, h, alpha) {
+    const tex = this.libraryTexture(e.type, e.owner, w, h);
+    const s = this.imageFor(this.sprites, e.id, tex);
+    s.img.setVisible(true).setPosition(x, y).setDepth(y + h).setAlpha(alpha);
+    if (e.completed) {
+      if (s.cropped) {
+        s.img.setCrop();
+        s.cropped = false;
+      }
+    } else {
+      const fh = s.img.frame.height;
+      const cut = Math.floor(fh * (1 - Math.max(0.05, e.buildProgress ?? 0)));
+      s.img.setCrop(0, cut, s.img.frame.width, fh - cut);
+      s.cropped = true;
+    }
+    const look = this.ctx.media.buildingLook(e.owner, e.type);
+    if (look.gun && e.completed) {
+      if (!s.turret) {
+        const key = this.ctx.media.partTexture(look.gun, e.owner, { tint: false });
+        s.turret = this.scene.add.image(0, 0, key).setOrigin(0.5, look.gunPivotY ?? 0.5).setScale(look.gunScale ?? 1);
+        this.ctx.objectLayer.add(s.turret);
+      }
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      const target = e.targetId ? this.ctx.world.entities.get(e.targetId) : null;
+      if (target) s.aim = Math.atan2(target.y - cy, target.x - cx);
+      const ang = s.aim ?? Math.PI / 2;
+      s.turret.setVisible(true).setPosition(cx, cy).setRotation(ang - Math.PI / 2).setDepth(y + h + 0.5).setAlpha(alpha);
+      // Otish: chaqnash va ovoz (effekt moduli)
+      if ((e.lastShotTick ?? null) !== null && e.lastShotTick !== s.shotTick) {
+        const fresh = s.shotTick !== undefined || this.ctx.world.tick - e.lastShotTick < 2;
+        s.shotTick = e.lastShotTick;
+        if (fresh) {
+        const reach = (look.muzzle ?? 20) * (look.gunScale ?? 1);
+        this.ctx.fx?.shot('tower', cx + Math.cos(ang) * reach, cy + Math.sin(ang) * reach, ang, e.owner);
+        }
+      }
+    } else s.turret?.setVisible(false);
   }
 
   /** Har kadr. */
@@ -54,7 +202,8 @@ export class BuildingRenderer {
     const world = this.ctx.world;
     const view = this.scene.cameras.main.worldView;
     g.clear();
-    this.drawSupplies(g, world.supplies ?? []);
+    this.placeSupplies(world.supplies ?? []);
+    const used = new Set();
     for (const e of world.entities.values()) {
       if (e.kind !== 'building' || e.hp <= 0) continue;
       const x = e.tx * TILE_SIZE;
@@ -62,26 +211,45 @@ export class BuildingRenderer {
       const w = e.w * TILE_SIZE;
       const h = e.h * TILE_SIZE;
       // Kamera ko'rmaydigan joy — chizilmaydi
-      if (x + w < view.x - STYLE.CULL_MARGIN || y + h < view.y - STYLE.CULL_MARGIN
-        || x > view.right + STYLE.CULL_MARGIN || y > view.bottom + STYLE.CULL_MARGIN) continue;
-      // Tuman: o'yinchi dushman binosini faqat ko'rib turgan bo'lsa (kuzatuvchi hammasini ko'radi)
-      if (this.ctx.countryId && e.owner !== this.ctx.countryId && !isVisibleTo(world, this.ctx.countryId, e)) continue;
+      used.add(e.id); // rasm saqlanadi (kamera qaytsa qayta yaratilmaydi), ko'rinmasa — yashiriladi
+      const hidden = x + w < view.x - STYLE.CULL_MARGIN || y + h < view.y - STYLE.CULL_MARGIN
+        || x > view.right + STYLE.CULL_MARGIN || y > view.bottom + STYLE.CULL_MARGIN
+        // Tuman: o'yinchi dushman binosini faqat ko'rib turgan bo'lsa (kuzatuvchi hammasini ko'radi)
+        || (this.ctx.countryId && e.owner !== this.ctx.countryId && !isVisibleTo(world, this.ctx.countryId, e));
+      if (hidden) {
+        const s = this.sprites.get(e.id);
+        s?.img.setVisible(false);
+        s?.turret?.setVisible(false);
+        continue;
+      }
       this.drawBuilding(g, e, x, y, w, h);
     }
-    if (this.ctx.countryId) this.drawGhosts(g, ghostsOf(world, this.ctx.countryId), view);
+    this.sweep(this.sprites, used);
+    const ghostsUsed = new Set();
+    if (this.ctx.countryId) this.drawGhosts(g, ghostsOf(world, this.ctx.countryId), view, ghostsUsed);
+    this.sweep(this.ghostSprites, ghostsUsed);
   }
 
   /**
    * Arvohlar: tumandagi dushman binosi oxirgi ko'ringan holatida, xira (qonun 02, 12-band). Jon chizig'i yo'q —
    * keyingi shikast bilinmaydi.
    */
-  drawGhosts(g, ghosts, view) {
+  drawGhosts(g, ghosts, view, used) {
     for (const b of ghosts) {
       const x = b.tx * TILE_SIZE;
       const y = b.ty * TILE_SIZE;
       const w = b.w * TILE_SIZE;
       const h = b.h * TILE_SIZE;
       if (x + w < view.x || y + h < view.y || x > view.right || y > view.bottom) continue;
+      if (!this.usesOwnArt(b.owner)) {
+        // Arvoh: oxirgi ko'ringan rasm, kulrang va xira (kutubxona binosi — oldindan kulranglangan rasm)
+        const lib = this.libraryTexture(b.type, b.owner, w, h, true);
+        const s = this.imageFor(this.ghostSprites, b.id, lib ?? this.buildingTexture(b.type, b.owner, w, h));
+        s.img.setVisible(true).setPosition(x, y).setDepth(y + h).setAlpha(lib ? 0.75 : STYLE.GHOST_ALPHA);
+        if (!lib) s.img.setTint(GHOST_TINT_ART);
+        used.add(b.id);
+        continue;
+      }
       const cfg = COUNTRIES[b.owner]?.config ?? this.ctx.world.countries[b.owner]?.config;
       const colors = { primary: colorToNumber(cfg.colors.primary), secondary: colorToNumber(cfg.colors.secondary) };
       this.drawDefault(g, b, x, y, w, h, colors, STYLE.GHOST_ALPHA);
@@ -90,7 +258,35 @@ export class BuildingRenderer {
     }
   }
 
-  /** Ta'minot omborlari: qutilar uyumi; quti kamaygan sari kamroq quti chiziladi, bo'sh katta ombor — kulrang. */
+  /** Ta'minot omborlari (soxta 3D): quti kamaygan sari uyum kichrayadi (SUPPLY_LEVELS bosqich). */
+  placeSupplies(supplies) {
+    const used = new Set();
+    for (const s of supplies) {
+      const w = s.w * TILE_SIZE;
+      const h = s.h * TILE_SIZE;
+      const level = s.boxes <= 0 ? 0 : Math.ceil((SUPPLY_LEVELS * s.boxes) / SUPPLY.BOXES[s.kind]);
+      const lib = this.ctx.media?.supplyTexture(w, h, level / SUPPLY_LEVELS);
+      if (lib) {
+        const src = this.scene.textures.get(lib.key).getSourceImage();
+        const tex = { key: lib.key, originX: lib.pad / src.width, originY: lib.pad / src.height, scale: 1 };
+        const sp = this.imageFor(this.supplySprites, s.id, tex);
+        sp.img.setVisible(true).setPosition(s.tx * TILE_SIZE, s.ty * TILE_SIZE).setDepth(s.ty * TILE_SIZE + h);
+        used.add(s.id);
+        continue;
+      }
+      const top = 20;
+      const fw = Math.ceil(w + top * 0.65 + 8);
+      const fh = Math.ceil(h + top * ISO.HEIGHT + top * 0.8 + 8);
+      const tex = this.ctx.art.single(`s-${w}x${h}-${level}`, fw, fh, 4, 4 + top * ISO.HEIGHT,
+        (p) => M.supplyPile(p, w, h, level / SUPPLY_LEVELS));
+      const sp = this.imageFor(this.supplySprites, s.id, tex);
+      sp.img.setVisible(true).setPosition(s.tx * TILE_SIZE, s.ty * TILE_SIZE).setDepth(s.ty * TILE_SIZE + h);
+      used.add(s.id);
+    }
+    this.sweep(this.supplySprites, used);
+  }
+
+  /** (Eski, Graphics) ta'minot omborlari — endi ishlatilmaydi, placeSupplies chizadi. */
   drawSupplies(g, supplies) {
     const q = STYLE.CRATE_PX;
     for (const s of supplies) {
@@ -125,12 +321,19 @@ export class BuildingRenderer {
     let alpha = e.completed ? 1 : STYLE.UNFINISHED_ALPHA;
     if (e.type === 'tower' && !hasPower(this.ctx.world.countries[e.owner])) alpha = STYLE.UNPOWERED_ALPHA;
 
-    // Davlatning o'z rasmi (zona.js): (0,0) — bino markazi
-    g.save();
-    g.translateCanvas(x + w / 2, y + h / 2);
-    const drawn = drawWithZona(e.owner, 'drawBuilding', g, e.type, colors, w, h);
-    g.restore();
-    if (!drawn) this.drawDefault(g, e, x, y, w, h, colors, alpha);
+    // Davlatning o'z rasmi (zona.js): (0,0) — bino markazi. Bermasa — soxta 3D rasm
+    let drawn = false;
+    if (this.usesOwnArt(e.owner)) {
+      g.save();
+      g.translateCanvas(x + w / 2, y + h / 2);
+      drawn = drawWithZona(e.owner, 'drawBuilding', g, e.type, colors, w, h); // false — standart (soxta 3D) rasm
+      g.restore();
+    }
+    if (drawn) {
+      const s = this.sprites.get(e.id);
+      s?.img.setVisible(false);
+      s?.turret?.setVisible(false);
+    } else this.placeBuilding(e, x, y, w, h, e.completed ? alpha : 1);
 
     if (e.effects?.armor) {
       g.lineStyle(STYLE.OUTLINE_PX, STYLE.ARMOR_GLOW, 1);
@@ -252,6 +455,7 @@ export class BuildingRenderer {
   }
 
   destroy() {
+    for (const pool of [this.sprites, this.ghostSprites, this.supplySprites]) this.sweep(pool, new Set());
     this.g.destroy();
   }
 }
