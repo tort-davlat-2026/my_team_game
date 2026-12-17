@@ -339,9 +339,36 @@ jon chiziqlari) Phaser'da, ustida. Simulyatsiya o'zgarmaydi. `?view=2d` — eski
 - **O'quvchi:** ko'rinishni faqat `zona.skin` bilan tanlaydi (8-bo'lim) — 3D da ham ishlaydi. `drawUnit/drawBuilding/drawSpecial`
   faqat 2D da. Yangi 3D model — o'qituvchi sessiyasida, `models.js` ga, test bilan.
 
+## 17. Interfeys (harbiy UI)
+
+O'qituvchi qarori (2026-12-17): **butun interfeys** — menyu, HUD, qurilish paneli, taktik xarita, razvedka paneli,
+natija ekrani, yuklanish — bitta harbiy uslubda. Hammasi bitta modulda: **`src/view/ui/military.js`**. Yangi panel yoki
+tugma shu moduldan chiziladi; o'z rangini, shriftini yoki ko'k "sayt" tugmasini o'ylab topish — **taqiqlanadi**.
+
+| Narsa | Qoida | Qayerda |
+| --- | --- | --- |
+| Material | Bo'yalgan **metall plita**: xira zaytun-po'lat, ustida yorug' qirra (chap-yuqori), pastda soya, burchaklarda parchin | `plate()` |
+| Sarlavha | Plita tepasida to'q tasma, chapda sariq kvadrat, yozuv **katta harf, trafaret** shrift | `headerStrip()`, `stencil()` |
+| Ogohlantirish | Sariq-qora qiya chiziq — faqat chet va muhim panel tepasi (ko'p ishlatilsa — shovqin) | `hazard()` |
+| Tugma | Holatlar: oddiy (zaytun), ustida (och), **tanlangan — sariq** (+ burchak qavslar), o'chiq (po'lat, xira yozuv), asbob (pastda sariq chiziq) | `buttonPlate()`, `MilButton` |
+| Ko'rsatkich | Segmentli chiziq (10 bo'lak): yashil — yaxshi, sariq — kutish, qizil — xavf | `gauge()` |
+| Matn | Sarlavha — `FONT_HEAD` (Impact…), matn — `FONT_TEXT` (Bahnschrift…), raqam — `FONT_MONO` (Consolas…). **Faqat tizim shriftlari**, fayl yo'q | `MIL_TEXT` |
+| Rang | `MIL`: zaytun, po'lat, qum-oq matn, **sariq** — urg'u/tanlov, yashil/qizil — holat. Neon va toza oq maydon yo'q. Davlat rangi — faqat chiziq (qator chetida, panel tagida) | `MIL` |
+| Fon (menyu, natija) | Taktik xarita: kamuflyaj dog'lari, relyef chiziqlari, A1 to'ri, chetlar qorong'i; menyuda radar supurgichi | `tacticalBackdrop()`, `radarSweep()` |
+
+Ekran joylashuvi (qonun 04): chap-yuqori — **shtab paneli** (HUD: pul, energiya, birlik, general kuchi, tezlik);
+tepa-o'rta — xabarlar (har biri o'z plitasida, chapda holat rangi); o'ng-yuqori — **razvedka hisoboti** (kuzatuvchi);
+pastki o'rta — **qurilish paneli** (BINO / ASKAR qatorlari); o'ng-past — **taktik xarita** (sektor to'ri A–H × 1–8,
+radar supurgichi, radar o'chsa "RADAR O'CHIQ"); chap-past — urug' va FPS.
+
+Qoidalar: matn o'zbekcha, qisqa, sarlavhalar katta harfda; haqiqiy harbiy belgi, gerb, yulduz yo'q (12-bo'lim);
+"MAXFIY" muhri, trafaret yozuv, plita, parchin — bizning uslub, Generals ekraniga o'xshatilmaydi. Yangi UI elementi
+qo'shilsa — `military.js` ga yordamchi, `tests/view/MilitaryUI.test.js` ga test, brauzerda ekran surati.
+
 ## 16. Yangilanishlar tarixi
 
 | Sana | Nima |
 | --- | --- |
+| 2026-12-17 | 17-bo'lim: harbiy interfeys — menyu, HUD, qurilish paneli, taktik xarita, razvedka, natija (`ui/military.js`) |
 | 2026-12-17 | 15-bo'lim: 3D ko'rinish (Three.js) standart, 2D — zaxira |
 | 2026-12-17 | Birinchi versiya: o'qituvchi tanlagan uslub (chabull to'plami, Warzone 2100 / 0 A.D. kayfiyati), kutubxona, effektlar, ovoz rejissyori, `zona.skin` |

@@ -1,6 +1,10 @@
-// HUD.js — yuqori panel: vaqt, pul, birliklar, quduqlar, qobiliyat, tezlik tugmalari, hodisalar lentasi
-// (yadro ko'rinishi; qonun 04-interfeys). Faqat o'qiydi va scene.setSpeed / togglePause ni chaqiradi.
+// HUD.js — yuqori chap panel (harbiy asboblar paneli): vaqt, pul, energiya, birliklar, quduqlar, general kuchi,
+// tezlik tugmalari va ekran tepasidagi xabarlar lentasi (yadro ko'rinishi; qonun 04-interfeys; uslub — ui/military.js).
+// Faqat o'qiydi va scene.setSpeed / togglePause ni chaqiradi.
 import { TICKS_PER_SECOND, UNIT_CAP, VIEW } from '../sim/core/constants.js';
+import { abilityCooldownSeconds } from '../sim/balance/costFormula.js';
+import { colorToNumber } from '../countries/index.js';
+import { MIL, MIL_TEXT, plate, headerStrip, buttonPlate, gauge, stencil } from './ui/military.js';
 import { EVENTS } from '../sim/core/Events.js';
 import { REJECT } from '../sim/core/Commands.js';
 import { BUILDING_NAMES } from './BuildMenu.js';
@@ -33,42 +37,70 @@ const ABILITY_NAMES = Object.freeze({
   airStrike: 'havo zarbasi', freeze: 'muzlatish', camouflage: 'kamuflyaj', mobilize: 'safarbarlik', fortify: 'mustahkam mudofaa',
 });
 
-/** Panel uslubi (ekran pikseli). */
+/** Panel joylashuvi (ekran pikseli). */
 const STYLE = Object.freeze({
-  MARGIN: 8,
-  FONT: { fontFamily: 'monospace', fontSize: '14px', color: '#e5e7eb', backgroundColor: '#000000aa', padding: { x: 6, y: 4 } },
-  FEED_FONT: { fontFamily: 'sans-serif', fontSize: '14px', color: '#f9fafb', backgroundColor: '#000000aa', padding: { x: 6, y: 3 } },
-  BTN_W: 40,
+  MARGIN: 10,
+  W: 336,
+  PAD: 12,
+  HEAD_H: 22,
+  ROW_H: 30,
+  GAUGE_H: 7,
+  BTN_W: 44,
   BTN_H: 24,
-  BTN_GAP: 4,
-  BTN_BG: 0x1f2937,
-  BTN_ACTIVE: 0x2563eb,
+  BTN_GAP: 5,
   FEED_MAX: 5, // lentada eng ko'p xabar
   FEED_MS: 6000, // xabar shuncha ko'rinadi (haqiqiy vaqt)
-  FEED_LINE_H: 24,
-  WARN: '#fca5a5',
-  GOOD: '#86efac',
+  FEED_LINE_H: 30,
+  FEED_PAD_X: 14,
+  WARN: MIL.TEXT_RED,
+  GOOD: MIL.TEXT_GREEN,
 });
+/** Lenta xabari rangi → chap chiziq rangi. */
+const FEED_BAR = Object.freeze({ [MIL.TEXT_RED]: MIL.RED, [MIL.TEXT_GREEN]: MIL.GREEN });
 
 export class HUD {
   /** @param {Phaser.Scene} scene  @param {object} ctx — GameScene.ctx */
   constructor(scene, ctx) {
     this.scene = scene;
     this.ctx = ctx;
-    this.text = scene.add.text(STYLE.MARGIN, STYLE.MARGIN, '', STYLE.FONT);
-    ctx.uiLayer.add(this.text);
-    this.btnG = scene.add.graphics();
-    ctx.uiLayer.add(this.btnG);
+    this.g = scene.add.graphics();
+    ctx.uiLayer.add(this.g);
+    const text = (style) => {
+      const t = scene.add.text(0, 0, '', style);
+      ctx.uiLayer.add(t);
+      return t;
+    };
+    const c = ctx.countryId ? ctx.sim.world.countries[ctx.countryId] : null;
+    this.teamColor = c ? colorToNumber(c.config.colors.primary) : MIL.AMBER;
+    this.title = text({ ...MIL_TEXT.HEAD, fontSize: '15px' }).setOrigin(0, 0.5);
+    this.title.setText(stencil(c ? `${c.config.name} · shtab` : 'Kuzatuv posti'));
+    this.clock = text({ fontFamily: MIL.FONT_MONO, fontSize: '14px', color: MIL.TEXT_AMBER }).setOrigin(1, 0.5);
+    // Ko'rsatkich kataklari: yorliq + qiymat (+ ixtiyoriy asbob chizig'i)
+    this.cells = {};
+    const cell = (key) => {
+      this.cells[key] = {
+        label: text(MIL_TEXT.LABEL).setOrigin(0, 0),
+        value: text({ fontFamily: MIL.FONT_MONO, fontSize: '16px', color: MIL.TEXT }).setOrigin(0, 0),
+      };
+    };
+    for (const k of ['money', 'power', 'units', 'wells', 'score', 'ability']) cell(k);
+    this.status = text({ ...MIL_TEXT.BODY, fontSize: '12px', color: MIL.TEXT_RED, wordWrap: { width: STYLE.W - 2 * STYLE.PAD } });
+    this.abilityMax = 1;
     // Tezlik tugmalari: pauza + VIEW.SPEED_OPTIONS
     this.buttons = [{ label: 'II', action: () => scene.togglePause(), active: () => scene.paused }];
-    for (const s of VIEW.SPEED_OPTIONS) {
-      this.buttons.push({ label: `x${s}`, action: () => scene.setSpeed(s), active: () => !scene.paused && scene.speed === s });
+    for (const sp of VIEW.SPEED_OPTIONS) {
+      this.buttons.push({ label: `x${sp}`, action: () => scene.setSpeed(sp), active: () => !scene.paused && scene.speed === sp });
     }
     for (const b of this.buttons) {
-      b.text = scene.add.text(0, 0, b.label, { ...STYLE.FONT, backgroundColor: undefined, padding: undefined }).setOrigin(0.5);
+      b.text = scene.add.text(0, 0, b.label, { fontFamily: MIL.FONT_HEAD, fontSize: '14px', color: MIL.TEXT }).setOrigin(0.5);
       ctx.uiLayer.add(b.text);
     }
-    this.feed = []; // {text: Phaser.Text, born: ms}
+    this.speedLabel = text(MIL_TEXT.LABEL).setOrigin(0, 0.5);
+    this.speedLabel.setText('TEZLIK');
+    this.feedG = scene.add.graphics();
+    ctx.uiLayer.add(this.feedG);
+    this.feed = []; // {text: Phaser.Text, born: ms, bar: rang}
+    this.rect = { x: 0, y: 0, w: 0, h: 0 };
     this.onDown = (p) => this.pointerDown(p);
     scene.input.on('pointerdown', this.onDown);
     this.unsubscribe = this.subscribe();
@@ -109,58 +141,129 @@ export class HUD {
     return () => offs.forEach((off) => typeof off === 'function' && off());
   }
 
-  push(message, color = '#f9fafb') {
-    const t = this.scene.add.text(0, 0, message, { ...STYLE.FEED_FONT, color }).setOrigin(0.5, 0);
+  push(message, color = MIL.TEXT) {
+    const t = this.scene.add.text(0, 0, message, { ...MIL_TEXT.BODY, fontSize: '14px', color }).setOrigin(0.5, 0.5);
     this.ctx.uiLayer.add(t);
-    this.feed.push({ text: t, born: this.scene.time.now });
+    this.feed.push({ text: t, born: this.scene.time.now, bar: FEED_BAR[color] ?? MIL.AMBER });
     while (this.feed.length > STYLE.FEED_MAX) this.feed.shift().text.destroy();
+  }
+
+  /** Bitta ko'rsatkich katagini joylaydi; gaugeRatio berilsa — ostida segmentli asbob. */
+  placeCell(key, x, y, w, label, value, color = MIL.TEXT, gaugeRatio = null, gaugeColor = MIL.GREEN) {
+    const c = this.cells[key];
+    c.label.setVisible(true).setPosition(x, y);
+    if (c.label.text !== label) c.label.setText(label);
+    c.value.setVisible(true).setPosition(x, y + 12);
+    if (c.value.text !== value) c.value.setText(value);
+    c.value.setColor(color);
+    if (gaugeRatio !== null) gauge(this.g, x, y + 33, w - 10, STYLE.GAUGE_H - 2, gaugeRatio, gaugeColor);
+  }
+
+  hideCells() {
+    for (const c of Object.values(this.cells)) {
+      c.label.setVisible(false);
+      c.value.setVisible(false);
+    }
   }
 
   /** Har kadr. */
   update() {
     const { sim, countryId } = this.ctx;
-    const secs = Math.floor(sim.tick / TICKS_PER_SECOND);
-    const time = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-    const lines = [`${time}  x${this.scene.speed}${this.scene.paused ? '  [PAUZA]' : ''}`];
-    const c = countryId ? sim.world.countries[countryId] : null;
-    if (c) {
-      if (!c.alive) {
-        lines.push("Davlatingiz yengildi — endi kuzatuvchisiz (butun xarita ochiq)");
-      } else {
-        let units = 0;
-        for (const e of sim.world.entities.values()) if (e.kind === 'unit' && e.owner === countryId) units += 1;
-        const hq = sim.world.buildingsOf(countryId).some((b) => b.type === 'hq' && b.completed && b.hp > 0);
-        let cd = c.abilityCooldown > 0 ? `${Math.ceil(c.abilityCooldown / TICKS_PER_SECOND)} s` : 'tayyor';
-        if (!hq) cd = "shtab yo'q";
-        const p = c.power ?? { produced: 0, used: 0 };
-        const low = p.used > p.produced ? ' ⚠' : '';
-        lines.push(`Pul: ${Math.floor(c.money)}   Energiya: ${p.produced}/${p.used}${low}   Birlik: ${units}/${UNIT_CAP}   Quduq: ${c.wells}`);
-        lines.push(`Q — ${ABILITY_NAMES[c.config.ability?.type] ?? 'qobiliyat'}: ${cd}   Ochko: ${c.score}`);
-      }
-    }
-    const text = lines.join('\n');
-    if (this.text.text !== text) this.text.setText(text);
-
-    // Tezlik tugmalari matn ostida
-    const g = this.btnG;
+    const g = this.g;
     g.clear();
-    const top = this.text.y + this.text.height + STYLE.BTN_GAP;
-    this.buttons.forEach((b, i) => {
-      b.x = STYLE.MARGIN + i * (STYLE.BTN_W + STYLE.BTN_GAP);
-      b.y = top;
-      g.fillStyle(b.active() ? STYLE.BTN_ACTIVE : STYLE.BTN_BG, 0.9);
-      g.fillRect(b.x, b.y, STYLE.BTN_W, STYLE.BTN_H);
-      b.text.setPosition(b.x + STYLE.BTN_W / 2, b.y + STYLE.BTN_H / 2);
-    });
+    const secs = Math.floor(sim.tick / TICKS_PER_SECOND);
+    const time = `T+${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+    const x0 = STYLE.MARGIN;
+    const y0 = STYLE.MARGIN;
+    const W = STYLE.W;
+    const P = STYLE.PAD;
+    const c = countryId ? sim.world.countries[countryId] : null;
+    const playing = c && c.alive;
 
-    // Lenta: ekran tepasida, o'rtada; eskirgani o'chadi
+    // Panel balandligi: sarlavha + (o'yinchi: 2 qator ko'rsatkich + general kuchi) + tezlik
+    let h = STYLE.HEAD_H + 8;
+    if (playing) h += 2 * (STYLE.ROW_H + 14) + 4;
+    else if (c) h += 34;
+    h += STYLE.BTN_H + 14;
+    plate(g, x0, y0, W, h, { texture: true, accent: null });
+    headerStrip(g, x0 + 1, y0 + 1, W - 2, STYLE.HEAD_H);
+    g.fillStyle(this.teamColor, 1);
+    g.fillRect(x0 + 1, y0 + STYLE.HEAD_H, W - 2, 2);
+    this.title.setPosition(x0 + 16, y0 + 1 + STYLE.HEAD_H / 2);
+    this.clock.setPosition(x0 + W - 10, y0 + 1 + STYLE.HEAD_H / 2);
+    const clock = `${time}${this.scene.paused ? '  ■ PAUZA' : ''}`;
+    if (this.clock.text !== clock) this.clock.setText(clock);
+
+    let y = y0 + STYLE.HEAD_H + 10;
+    this.hideCells();
+    this.status.setVisible(false);
+    if (playing) {
+      let units = 0;
+      for (const e of sim.world.entities.values()) if (e.kind === 'unit' && e.owner === countryId) units += 1;
+      const p = c.power ?? { produced: 0, used: 0 };
+      const low = p.used > p.produced;
+      const colW = (W - 2 * P) / 3;
+      this.placeCell('money', x0 + P, y, colW, "PUL", `${Math.floor(c.money)}`, MIL.TEXT_AMBER);
+      this.placeCell('power', x0 + P + colW, y, colW, `ENERGIYA${low ? ' ▲ KAM' : ''}`, `${p.produced}/${p.used}`,
+        low ? MIL.TEXT_RED : MIL.TEXT, p.produced > 0 ? Math.min(1, p.used / p.produced) : p.used > 0 ? 1 : 0, low ? MIL.RED : MIL.GREEN);
+      this.placeCell('units', x0 + P + 2 * colW, y, colW, 'BIRLIK', `${units}/${UNIT_CAP}`, MIL.TEXT, units / UNIT_CAP,
+        units >= UNIT_CAP ? MIL.RED : MIL.KHAKI);
+      y += STYLE.ROW_H + 14;
+      const hq = sim.world.buildingsOf(countryId).some((b) => b.type === 'hq' && b.completed && b.hp > 0);
+      const ab = c.config.ability;
+      if (ab) this.abilityMax = Math.max(1, Math.round(abilityCooldownSeconds(ab) * TICKS_PER_SECOND));
+      const ready = c.abilityCooldown <= 0;
+      let cd = ready ? 'TAYYOR' : `${Math.ceil(c.abilityCooldown / TICKS_PER_SECOND)} s`;
+      if (!hq) cd = "SHTAB YO'Q";
+      const abName = stencil(`Q · ${ABILITY_NAMES[ab?.type] ?? 'qobiliyat'}`);
+      this.placeCell('ability', x0 + P, y, colW * 2, abName, cd, ready && hq ? MIL.TEXT_GREEN : MIL.TEXT_DIM,
+        hq ? 1 - Math.max(0, c.abilityCooldown) / this.abilityMax : 0, ready && hq ? MIL.GREEN : MIL.AMBER);
+      this.placeCell('wells', x0 + P + 2 * colW, y, colW / 2, 'QUDUQ', `${c.wells}`);
+      this.placeCell('score', x0 + P + 2.5 * colW, y, colW / 2, 'OCHKO', `${c.score}`);
+      y += STYLE.ROW_H + 14;
+    } else if (c) {
+      this.status.setVisible(true).setPosition(x0 + P, y);
+      const msg = "Davlatingiz yengildi — endi kuzatuvchisiz (butun xarita ochiq)";
+      if (this.status.text !== msg) this.status.setText(msg);
+      y += 34;
+    }
+
+    // Tezlik tugmalari
+    this.speedLabel.setPosition(x0 + P, y + STYLE.BTN_H / 2);
+    const bx0 = x0 + P + 52;
+    this.buttons.forEach((b, i) => {
+      b.x = bx0 + i * (STYLE.BTN_W + STYLE.BTN_GAP);
+      b.y = y;
+      buttonPlate(g, b.x, b.y, STYLE.BTN_W, STYLE.BTN_H, b.active() ? 'active' : 'normal');
+      b.text.setPosition(b.x + STYLE.BTN_W / 2, b.y + STYLE.BTN_H / 2);
+      b.text.setColor(b.active() ? '#fff3cf' : MIL.TEXT);
+    });
+    this.rect = { x: x0 - 1, y: y0 - 1, w: W + 2, h: h + 2 };
+
+    // Lenta: ekran tepasida, o'rtada — har xabar o'z plitasida, chapda holat rangi chizig'i
     const now = this.scene.time.now;
     this.feed = this.feed.filter((f) => {
       if (now - f.born < STYLE.FEED_MS) return true;
       f.text.destroy();
       return false;
     });
-    this.feed.forEach((f, i) => f.text.setPosition(this.scene.scale.width / 2, STYLE.MARGIN + i * STYLE.FEED_LINE_H));
+    const fg = this.feedG;
+    fg.clear();
+    const cx = this.scene.scale.width / 2;
+    this.feed.forEach((f, i) => {
+      const fy = STYLE.MARGIN + i * STYLE.FEED_LINE_H;
+      const fw = f.text.width + 2 * STYLE.FEED_PAD_X + 6;
+      const fh = STYLE.FEED_LINE_H - 6;
+      const age = (now - f.born) / STYLE.FEED_MS;
+      const alpha = age > 0.8 ? (1 - age) / 0.2 : 1; // oxirida so'nadi
+      fg.fillStyle(MIL.EDGE_DARK, 0.9 * alpha);
+      fg.fillRect(cx - fw / 2 - 1, fy - 1, fw + 2, fh + 2);
+      fg.fillStyle(MIL.STEEL, 0.9 * alpha);
+      fg.fillRect(cx - fw / 2, fy, fw, fh);
+      fg.fillStyle(f.bar, alpha);
+      fg.fillRect(cx - fw / 2, fy, 4, fh);
+      f.text.setPosition(cx + 3, fy + fh / 2).setAlpha(alpha);
+    });
   }
 
   pointerDown(p) {
@@ -170,8 +273,8 @@ export class HUD {
 
   /** Ekran nuqtasi panel ustidami. */
   containsPoint(x, y) {
-    if (this.text.getBounds().contains(x, y)) return true;
-    return this.buttons.some((b) => x >= b.x && x < b.x + STYLE.BTN_W && y >= b.y && y < b.y + STYLE.BTN_H);
+    const r = this.rect;
+    return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
   }
 
   destroy() {
@@ -179,7 +282,15 @@ export class HUD {
     this.unsubscribe();
     for (const b of this.buttons) b.text.destroy();
     for (const f of this.feed) f.text.destroy();
-    this.btnG.destroy();
-    this.text.destroy();
+    for (const c of Object.values(this.cells)) {
+      c.label.destroy();
+      c.value.destroy();
+    }
+    this.g.destroy();
+    this.feedG.destroy();
+    this.title.destroy();
+    this.clock.destroy();
+    this.status.destroy();
+    this.speedLabel.destroy();
   }
 }
