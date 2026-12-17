@@ -13,6 +13,7 @@ export class Match {
     this.country = country;
     this.notify = notify;
     this.frames = new Map();
+    this.commands = [];
     this.until = 0;
     this.status = 'Ulanmoqda…';
     this.connect();
@@ -23,7 +24,7 @@ export class Match {
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = this.ws = new WebSocket(url);
     ws.onopen = () => ws.send(JSON.stringify({ type: 'join', code: this.code, country: this.country,
-      token: sessionStorage.getItem('seat:' + this.code + this.country), from: this.sim?.tick ?? 0 }));
+      token: this.token, from: this.sim?.tick ?? 0 }));
     ws.onmessage = event => {
       if (this.closed) return;
       const m = JSON.parse(event.data);
@@ -32,7 +33,7 @@ export class Match {
         const link = new URL(location.href);
         link.searchParams.set('room', m.code);
         history.replaceState(null, '', link);
-        sessionStorage.setItem('seat:' + this.code + this.country, m.token);
+        this.token = m.token;
       }
       if (m.type === 'players') {
         this.status = this.code + ' · ' + m.online.length + '/' + COUNTRY_IDS.length;
@@ -43,12 +44,12 @@ export class Match {
         this.notify(m);
       }
       if (m.type === 'frame') {
-        if (m.orders.length) this.frames.set(m.tick, m.orders);
+        if (m.orders.length) { this.frames.set(m.tick, m.orders); this.commands.push(m.tick); }
         this.until = m.tick + 1;
       }
-      if (m.type === 'history') for (const f of m.frames) this.frames.set(f.tick, f.orders);
+      if (m.type === 'history') for (const f of m.frames) { this.frames.set(f.tick, f.orders); if (f.orders.length) this.commands.push(f.tick); }
       if (m.type === 'sync') this.until = m.tick;
-      if (m.type === 'error') this.fail(m.message);
+      if (m.type === 'error') { this.notify({ type: 'error', message: m.message }); this.fail(m.message); }
     };
     ws.onclose = e => {
       if (this.closed) return;
@@ -83,9 +84,11 @@ export class Match {
     while (sim.tick < this.until && !sim.isOver && performance.now() - start < 12) {
       for (const { id, command } of this.frames.get(sim.tick) ?? []) this.enqueue(id, command);
       this.frames.delete(sim.tick);
+      this.commands = this.commands.filter(tick => tick >= sim.tick);
       sim.step();
       elapsed = 0;
     }
+    if (this.commands.length > 0 && this.commands[0] > sim.tick) return 0;
     return Math.min(TICK_MS, elapsed + delta);
   }
 
@@ -118,7 +121,8 @@ export function lobby(scene, countryId = null) {
   const copy = pick('.copy');
   for (const id of COUNTRY_IDS) select.add(new Option(COUNTRIES[id].config.name, id));
   code.value = new URLSearchParams(location.search).get('room') ?? '';
-  const previous = COUNTRY_IDS.find(id => sessionStorage.getItem('seat:' + code.value + id));
+  let previous = null;
+  try { previous = COUNTRY_IDS.find(id => sessionStorage.getItem('seat:' + code.value + id)); } catch { /* private storage */ }
   if (countryId || previous) select.value = countryId || previous;
   const solo = pick('.solo');
   solo.hidden = !countryId;
@@ -138,7 +142,7 @@ export function lobby(scene, countryId = null) {
     match = new Match(key, select.value, m => {
       if (m.type === 'error') {
         if (match.started) return;
-        info.textContent = m.message;
+        info.textContent = m.message.includes('band') ? 'Bu davlatni boshqa o‘yinchi olgan. Boshqa davlatni tanlang.' : m.message.includes('topilmadi') ? 'Xona kodi noto‘g‘ri yoki o‘yin tugagan.' : m.message.includes('server') ? 'Xona band. Keyinroq urinib ko‘ring.' : m.message;
         form.hidden = false;
         copy.hidden = true;
         pick('ul').replaceChildren();

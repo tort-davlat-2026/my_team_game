@@ -13,6 +13,8 @@ const mime = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml',
   '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.json': 'application/json', '.woff2': 'font/woff2' };
 function serve(req, res) {
+  if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+  if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
   if (req.url === '/healthz') return res.end('ok');
   let path;
   try { path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
@@ -47,7 +49,7 @@ export function gameServer() {
   const rooms = new Map();
   const sockets = new WebSocketServer({ server, path: '/match', maxPayload: 8192,
     verifyClient: ({ origin, req }) => {
-      try { return !origin || new URL(origin).host === req.headers.host; } catch { return false; }
+      try { if (!origin) return true; const u = new URL(origin); return u.host === (req.headers['x-forwarded-host'] || req.headers.host) && (u.protocol === 'https:' ? 'https' : 'http') === (req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim(); } catch { return false; }
     } });
   function send(ws, data) {
     if (ws?.readyState !== WebSocket.OPEN) return;
@@ -101,7 +103,7 @@ export function gameServer() {
         room.players.set(id, seat);
         send(ws, { type: 'seat', token: seat.token, code: room.code, country: id });
         if (room.sim) {
-          send(ws, { type: 'start', seed: room.seed });
+            send(ws, { type: 'start', seed: room.seed });
           const from = Number.isSafeInteger(m.from) ? Math.max(0, m.from) : 0;
           const history = room.frames.filter(f => f.tick >= from);
           for (let i = 0; i < history.length; i += 64) send(ws, { type: 'history', frames: history.slice(i, i + 64) });
@@ -145,7 +147,10 @@ export function gameServer() {
       room.pending = [];
       for (const { id, command } of frame.orders) sim.issueCommand(id, command);
       sim.step();
-      if (frame.orders.length) room.frames.push(frame);
+      if (frame.orders.length) {
+        room.frames.push(frame);
+        while (room.frames.length > 3000) room.frames.shift();
+      }
       broadcast(room, frame);
       if (sim.isOver) room.finished = Date.now();
     }
