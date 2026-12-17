@@ -54,7 +54,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
   (`BUILD_TIME_DIVISOR`), energiya yetmasa sekinlashadi (11-band).
 - **Farq:** Generals'da har binoning vaqti alohida yozilgan; bizda formula (davlatlar narxni o'zgartirmaydi, adolatli).
 - **Boshlang'ich qiymat:** `BUILDER_REACH` = 2 plitka.
-- **Holat:** ✅ Q2: bino faqat quruvchi yonida o'sadi; quruvchi ketsa to'xtaydi, REPAIR bilan istalgan quruvchi davom ettiradi.
+- **Holat:** ✅ Q2: bino faqat quruvchi yonida o'sadi; quruvchi ketsa to'xtaydi, REPAIR bilan istalgan quruvchi davom ettiradi. O'yinchi: quruvchini tanlab chala binoga **o'ng tugma** (yoki "Ta'mir" tugmasi) — 2026-12-17.
 
 ### 6-band. Qurilishni bekor qilish
 - **Generals'da:** tugallanmagan binoni bekor qilsa pul **100%** qaytadi (ma'lumot faylida 50% yozilgan, lekin kod

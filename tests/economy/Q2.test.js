@@ -76,6 +76,25 @@ describe('Quruvchi va boshlanish (qonun 01, 1–2-band)', () => {
     expect(b.buildProgress).toBeGreaterThan(p0);
   });
 
+  it("chala bino: quruvchi ketib qolsa, REPAIR (builderId bilan) — u o'zi yurib boradi va qurib bitiradi", () => {
+    const sim = makeSim();
+    const w = sim.world;
+    const { tx, ty } = freeSpotNear(w, 'usa', 'barracks');
+    const b = placeBuilding(w, 'usa', 'barracks', tx, ty).building;
+    const u = builderOf(w, 'usa');
+    run(sim, 80);
+    sim.issueCommand('usa', { type: COMMANDS.MOVE, unitIds: [u.id], x: u.x + 10 * TILE_SIZE, y: u.y + 10 * TILE_SIZE });
+    run(sim, 100);
+    const p0 = b.buildProgress;
+    expect(b.completed).toBe(false);
+    // O'yinchi quruvchi bilan chala binoga o'ng tugma bosdi (Selection.repairClick)
+    sim.issueCommand('usa', { type: COMMANDS.REPAIR, buildingId: b.id, builderId: u.id });
+    run(sim, 300);
+    expect(b.buildProgress).toBeGreaterThan(p0);
+    run(sim, 1500);
+    expect(b.completed).toBe(true);
+  });
+
   it("quruvchi yetib bora olmasa — noPath (devor bilan o'ralgan)", () => {
     const sim = makeSim();
     const w = sim.world;
