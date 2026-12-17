@@ -1,7 +1,6 @@
 // Rossiya AI'si (src/countries/russia/ai.js) — soxta view berib, qaytgan buyruqlarni tekshiramiz (egasi: Sardor).
 import { describe, it, expect } from 'vitest';
-import { RussiaAI, BUILD_PLAN, AI_TUNING, DIFFICULTY, estimateCost } from '../../src/countries/russia/ai.js';
-import zona from '../../src/countries/russia/zona.js';
+import { RussiaAI, createRussiaAI, BUILD_PLAN, AI_TUNING, DIFFICULTY, estimateCost } from '../../src/countries/russia/ai.js';
 import config from '../../src/countries/russia/config.js';
 import base from '../../src/countries/russia/base.js';
 import { Simulation } from '../../src/sim/core/Simulation.js';
@@ -57,8 +56,8 @@ function makeView({ tick = TICK, money = 1090, armyValue = 0, entities = [hqEnti
 const ofType = (cmds, type) => cmds.filter((c) => c.type === type);
 
 describe('Rossiya AI', () => {
-  it("zona.js AI'ni beradi va u onTick'li obyekt", () => {
-    const ai = zona.createAI(ID, config.aiPersonality, 'normal');
+  it("createRussiaAI onTick'li obyekt beradi", () => {
+    const ai = createRussiaAI(ID, config.aiPersonality, 'normal');
     expect(typeof ai.onTick).toBe('function');
   });
 
@@ -209,7 +208,7 @@ describe('Rossiya AI', () => {
 
   it("deterministik: bir xil o'yin ikki marta — bir xil natija (simulyatsiyada xatosiz ishlaydi)", () => {
     const run = () => {
-      const sim = new Simulation({ seed: 3, controllers: { russia: zona.createAI(ID, config.aiPersonality, 'normal') } });
+      const sim = new Simulation({ seed: 3, controllers: { russia: createRussiaAI(ID, config.aiPersonality, 'normal') } });
       for (let i = 0; i < 300; i++) sim.step();
       return JSON.stringify([...sim.world.entities.values()].map((e) => [e.id, e.type, e.owner, Math.round(e.x), Math.round(e.y)]));
     };

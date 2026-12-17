@@ -9,7 +9,6 @@ import { createUnit } from '../../src/sim/units/Unit.js';
 import { COMMANDS } from '../../src/sim/core/Commands.js';
 import {
   BALANCE, ABILITY_TEMPLATES, EMBLEMS, BUILDING_STATS, UNIT_STATS, TILE_SIZE, TICKS_PER_SECOND, BASE_SIZE, BASE_RULES,
-  MAPGEN,
 } from '../../src/sim/core/constants.js';
 import { getUnitStats } from '../../src/sim/units/unitTypes.js';
 
@@ -185,25 +184,30 @@ describe('Rossiya special.js', () => {
 });
 
 describe('Rossiya o\'yinda', () => {
-  it("kazarma yonidagi 20 piyoda qal'adan 15 s da chiqadi va markazdagi ko'l qirg'og'iga yetadi", () => {
+  it("shtab yonidagi 20 piyoda zonadan (zona eni / tezlik × 1.5) s da chiqadi va zona oldidagi nuqtaga yetadi", () => {
+    // O'yin faqat shtab bilan, devorsiz boshlanadi (xarita.js: startWith 'shtab', baseWalls false)
     const sim = new Simulation({ seed: 11 });
     const world = sim.world;
-    const barracks = [...world.entities.values()].find((e) => e.type === 'barracks' && e.owner === 'russia');
+    const hq = [...world.entities.values()].find((e) => e.type === 'hq' && e.owner === 'russia');
     const ids = [];
     for (let i = 0; i < 20; i++) {
-      const u = createUnit(world, 'russia', 'infantry', barracks.x + ((i % 5) - 2) * 14, barracks.y + Math.floor(i / 5) * 14 + 40);
+      const u = createUnit(world, 'russia', 'infantry', hq.x + ((i % 5) - 2) * 14, hq.y + Math.floor(i / 5) * 14 + 60);
       ids.push(u.id);
     }
     const units = ids.map((id) => world.entities.get(id));
-    // Xarita o'lchami o'zgarishi mumkin (xarita.js) — vaqt va masofani qotirmaymiz
-    const mid = (world.grid.width * TILE_SIZE) / 2;
-    const SHORE_TILES = MAPGEN.LAKE_RADIUS + 6; // ko'l qirg'og'i + 20 birlikli to'da kengligi
-    const EXIT_SECONDS = 15;
-    const startTiles = Math.max(...units.map((u) => Math.hypot(u.x - mid, u.y - mid))) / TILE_SIZE;
-    const speed = getUnitStats(world, 'russia', 'infantry').speed; // plitka/soniya
-    const ARRIVE_SECONDS = Math.ceil(((startTiles - SHORE_TILES) / speed) * 1.5); // aylanib o'tish uchun 50% zaxira
-    sim.issueCommand('russia', { type: COMMANDS.MOVE, unitIds: ids, x: mid, y: mid });
+    // Nishon: zonadan markaz tomonga ZONE_STEP plitka (daryolardan oldin), xarita o'lchamini qotirmaymiz
+    const ZONE_STEP = 10;
+    const ARRIVE_TILES = 6; // 20 birlikli to'da kengligi
     const o = world.grid.baseOrigin('russia');
+    const half = world.grid.width / 2;
+    const towards = (v) => (v + BASE_TILES / 2 < half ? v + BASE_TILES + ZONE_STEP : v - ZONE_STEP);
+    const goal = world.grid.nearestPassable(towards(o.tx), towards(o.ty));
+    const { x: gx, y: gy } = world.grid.tileToWorld(goal.tx, goal.ty);
+    const startTiles = Math.max(...units.map((u) => Math.hypot(u.x - gx, u.y - gy))) / TILE_SIZE;
+    const speed = getUnitStats(world, 'russia', 'infantry').speed; // plitka/soniya
+    const EXIT_SECONDS = Math.ceil((BASE_TILES / speed) * 1.5); // zona eni + 50% zaxira (to'da, burilish)
+    const ARRIVE_SECONDS = Math.ceil(((startTiles - ARRIVE_TILES) / speed) * 1.5); // aylanib o'tish uchun 50% zaxira
+    sim.issueCommand('russia', { type: COMMANDS.MOVE, unitIds: ids, x: gx, y: gy });
     const inBase = (u) => {
       const tx = Math.floor(u.x / TILE_SIZE);
       const ty = Math.floor(u.y / TILE_SIZE);
@@ -211,10 +215,10 @@ describe('Rossiya o\'yinda', () => {
     };
     let t = 0;
     for (; t < EXIT_SECONDS * TICKS_PER_SECOND && units.some(inBase); t++) sim.step();
-    expect(units.some(inBase), `${EXIT_SECONDS} s da qal'adan chiqmadi`).toBe(false);
-    const arrived = () => units.every((u) => Math.hypot(u.x - mid, u.y - mid) < SHORE_TILES * TILE_SIZE);
+    expect(units.some(inBase), `${EXIT_SECONDS} s da zonadan chiqmadi`).toBe(false);
+    const arrived = () => units.every((u) => Math.hypot(u.x - gx, u.y - gy) < ARRIVE_TILES * TILE_SIZE);
     for (; t < ARRIVE_SECONDS * TICKS_PER_SECOND && !arrived(); t++) sim.step();
-    expect(arrived(), `${ARRIVE_SECONDS} s da markazga yetmadi`).toBe(true);
+    expect(arrived(), `${ARRIVE_SECONDS} s da nishonga yetmadi`).toBe(true);
   });
 
   it('maxsus birlik 3 ta raketa otadi', () => {

@@ -10,7 +10,7 @@
 //   Shift+1..9 / 1..9    — guruhni saqlash / tanlash (ikki marta bossangiz kamera guruhga boradi)
 //   Q                    — davlat qobiliyati (ABILITY) sichqoncha turgan joyga
 import { COMMANDS } from '../sim/core/Commands.js';
-import { TILE_SIZE, UNIT_TUNING } from '../sim/core/constants.js';
+import { TILE_SIZE, UNIT_TUNING, VIEW } from '../sim/core/constants.js';
 import { isHidden } from '../sim/core/geometry.js';
 import { isVisibleTo } from '../sim/core/Vision.js';
 
@@ -79,8 +79,10 @@ export class Selection {
     return this.ctx.sim.world;
   }
 
-  /** Ekran nuqtasi → dunyo nuqtasi (asosiy kamera, zoom bilan). */
+  /** Ekran nuqtasi → dunyo nuqtasi. 3D kamerada — yerga nur (Camera3D.toWorld), 2D da — Phaser kamerasi. */
   toWorld(sx, sy) {
+    const cam = this.ctx.camera;
+    if (cam?.toWorld) return cam.toWorld(sx, sy);
     return this.scene.cameras.main.getWorldPoint(sx, sy);
   }
 
@@ -149,7 +151,8 @@ export class Selection {
   pointerDown(p) {
     if (this.ctx.isPointerOverUI(p)) return;
     if (p.rightButtonDown()) {
-      this.rightClick(p);
+      // Buyruq tugma qo'yib yuborilganda beriladi: sudralsa — bu kamerani surish (qonun 04, 2-band)
+      this.rightDown = { x: p.x, y: p.y };
       return;
     }
     if (!p.leftButtonDown()) return;
@@ -167,6 +170,13 @@ export class Selection {
   }
 
   pointerUp(p) {
+    if (this.rightDown && p.rightButtonReleased()) {
+      const r = this.rightDown;
+      this.rightDown = null;
+      const m = VIEW.RIGHT_DRAG_MIN_PX;
+      if (Math.abs(p.x - r.x) < m && Math.abs(p.y - r.y) < m) this.rightClick(p);
+      return;
+    }
     const drag = this.drag;
     if (!drag) return;
     this.drag = null;
@@ -182,6 +192,20 @@ export class Selection {
 
   /** Ramka ichidagi o'z birliklarini tanlash. */
   boxSelect(drag, additive) {
+    const cam = this.ctx.camera;
+    if (cam?.toScreen) {
+      // 3D: ekrandagi ramka yerda trapetsiya — birlikni ekranga proyeksiya qilib tekshiramiz
+      const x0 = Math.min(drag.sx, drag.ex);
+      const x1 = Math.max(drag.sx, drag.ex);
+      const y0 = Math.min(drag.sy, drag.ey);
+      const y1 = Math.max(drag.sy, drag.ey);
+      const ids = this.myUnits().filter((u) => {
+        const p = cam.toScreen(u.x, u.y, 0.15);
+        return p && p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1;
+      }).map((u) => u.id);
+      this.setSelection(ids, additive);
+      return;
+    }
     const a = this.toWorld(Math.min(drag.sx, drag.ex), Math.min(drag.sy, drag.ey));
     const b = this.toWorld(Math.max(drag.sx, drag.ex), Math.max(drag.sy, drag.ey));
     const ids = this.myUnits()

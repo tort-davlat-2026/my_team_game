@@ -2,6 +2,194 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-17 (9) · oqituvchi/3d · PR #59 (davomi)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "davlatlarda devor (qoya halqasi) bo'lmasin, juda katta daryolar, ularda bazalar va kemalar bo'lsin". `plateau: false`. MapGen: xarita o'rtasidan xoch shaklida ikki egri-bugri daryo (`riverWidth` 16), har yarmida `bridges` (2) ko'prik — `TERRAIN.BRIDGE` (quruqlik ham, kema ham o'tadi). Kema qatlami: `grid.navalView()` / `layerFor(unit)`, `unit.naval`; yo'l, harakat, itarilish qatlamga qarab. Port (qirg'oqda, `notShore`) kema chiqaradi, kema port yonidagi suvda paydo bo'ladi. AI: asosiy daryo qirg'og'iga port, ≤4 kema, 2 tasi yig'ilsa dushman tomonga suv bo'ylab. Daryo bilan A* sekinlashdi (240 birlikda tik ~0,9 s) — endi boshqa qirg'oqqa yo'l ko'priklar ketma-ketligi orqali bo'lakma-bo'lak (55 ms → 3,6 ms). 3D: ko'prik modeli (asfalt, panjara, chiroq, tayanchlar), port (pristan, ombor, kran, mayoq; suv tomonga buriladi), kema (korpus, ko'prik, radar, mo'ri, aylanadigan to'p); daryo xarita chetidan tashqariga davom etadi. Testlar: `tests/core/Daryo.test.js` (7 ta), simmetriya testi tezlashtirildi, MONEY_FLOAT testi navbatdagilarni ham hisoblaydi. 341 test, lint, build, validate o'tadi.
+**Fayllar:** src/xarita/xarita.js, src/sim/core/{constants,mapConfig,MapGen,Grid,Commands}.js, src/sim/units/{Unit,Pathfinding}.js, src/sim/economy/Building.js, src/sim/ai/AIController.js, src/view/{BuildMenu,HUD,Minimap}.js, src/view/three/{models,Terrain3D,Units3D,Buildings3D,style3d}.js, tools/xarita.js, tests (4 ta), CONTRACTS.md (1.5), docs/qonun/{01,05}, docs/TZ.md
+**Boshqalarga ta'siri:** Hamma: yangi bino `port` va birlik `ship` (zona AI'si xohlasa ishlatadi). Kodda "suv = o'tib bo'lmaydi" deb qotirmang — `grid.layerFor(unit)` ishlating. Ko'prik — `TERRAIN.BRIDGE`.
+**Keyingi qadam:** o'qituvchi o'ynab ko'radi; kema balansini turnirda ko'rish.
+**Davom ettirish uchun:** daryo raqamlari `src/xarita/xarita.js` (`riverWidth`, `bridges`) va `MAPGEN.RIVER_*`; port/kema `constants.js`.
+**To'siq / savol:** —
+
+## 2026-12-17 (8) · oqituvchi/3d · PR #59 (davomi)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "xarita cheksiz bo'lsin, davlatlar bir-birini tez topmasin, devorlar bo'lmasin, sichqoncha bilan surish". Xarita 128 → 256 (`mapConfig` chegarasi 64..256), ko'l/o'rmon/daraxt/xaroba/quduq/bulut soni katta xaritaga moslandi. Yangi sozlama `baseWalls: false` (`BASE_WALLS`): base.js devorlari na boshida, na AI rejasida quriladi. Xarita chekkasi: tashqarisi o't teksturali yer + qalin o'rmon (14 plitka), suv faqat xarita ichida, tuman shaderi chekkani qora qilmaydi. O'ng tugmani bosib sudrash — kamera (3D va 2D); o'ng tugma buyrug'i endi qo'yib yuborilganda (6 px dan kam sudralsa). Testlar xarita o'lchamiga bog'liq bo'lmadi; MONEY_FLOAT testi birlik chegarasiga yetgan davlatni hisobga oladi (katta xaritada jang kechroq). Turnir: 10 o'yinning hammasi 15000 tikkacha (ochko bilan g'olib).
+**Fayllar:** src/xarita/xarita.js, src/sim/core/{mapConfig,constants,Simulation}.js, src/sim/ai/AIController.js, src/view/{Selection,CameraControl,MenuScene}.js, src/view/three/{Camera3D,Terrain3D,materials,style3d}.js, tests (4 ta), CONTRACTS.md (1.4), docs/qonun/{04,05}, docs/TZ.md
+**Boshqalarga ta'siri:** Hamma: base.js dagi `walls` endi qurilmaydi (o'qituvchi qarori). Xarita o'lchamini kodda qotirmang.
+**Keyingi qadam:** o'qituvchi o'ynab ko'radi; kerak bo'lsa tepalik qoyasini (`plateau`) ham o'chirish.
+**Davom ettirish uchun:** xarita raqamlari `src/xarita/xarita.js`; chekka o'rmon `STYLE3D.OUTSIDE_FOREST_*`.
+**To'siq / savol:** turnirda O'zbekiston 10 dan 7 marta yutdi — keyin balansni ko'rish kerak.
+
+## 2026-12-17 (7) · oqituvchi/3d · PR #59 (davomi)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "harbiy texnika, piyoda askar va boshqa jismlarni ham shunday yaxshila". `models.js`: gusenitsali korpus (yetaklovchi/yo'l g'ildiraklari, gupchak, trak, ekran, faralar, zaxira trak, panjara, bochkalar), tank minorasi (yonoqlar, niqob, komandir minorachasi + periskop + pulemyot, tutun otgichlar, antenna, savat, termo-g'ilof, ejektor, dulo tormozi), raketa bloki (ramka, gidravlika, naycha og'izlari, usti qopqoq va tasmalar), yuk mashinasi (rama, 6 g'ildirak, qanot, kabina, oyna ramkasi, ko'zgu, fara, panjara, bamper, bak), askar (etik, jilet, xaltacha, qo'llar miltiqda, kaska soyaboni, ryukzak), SPG (qalqon, qaytaruvchi silindr, soshnik), sisterna/kuzov, kran (ogohlantirish chiziqlari, ilmoq, tayanch). Tabiat: daraxtlar notekis, tosh yo'sinli, kachalka, ta'minot uyumi (paddon, brezent), xaroba (deraza o'rni, armatura, kuyik), bayroq (hilpiragan), maydoncha chiroqlari, samolyot (strela qanot, raketa). Unumdorlik: LOD (zoom < 1.25 — sodda model: mayda detal yo'q, fask yo'q), daraxt/tosh 16×16 bo'laklarga (ko'rinmagan bo'lak chizilmaydi). Intel UHD 730 da 240 birlik: 17 → 28 FPS.
+**Fayllar:** src/view/three/{models,style3d,Units3D,Buildings3D,Terrain3D}.js, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** —
+**Keyingi qadam:** o'qituvchi o'ynab ko'radi; PR #57 → #58 → #59 merge.
+**Davom ettirish uchun:** LOD chegaralari `STYLE3D.LOD_*` da; `Builder(seed, 'lo')` mayda detalni o'zi tashlaydi.
+**To'siq / savol:** —
+
+## 2026-12-17 (6) · oqituvchi/3d · PR #59 (davomi)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "binolarda har bir mayda detalga e'tibor, yumshoq qirralar, ranglar aniq-tiniq". `models.js`: `rbox` (RoundedBoxGeometry — fask), `pipe`; detal yordamchilari (oyna, eshik, lavha, narvon, panjara, parapet, ventilyator, konditsioner, likopcha, antenna, chiroq, bochka, yashik, ogohlantirish chiziqlari, panel choklari, asfalt). Hamma bino qayta yozildi (shtab, bunker, uy, zavod, stansiya, ta'minot, 2 minora, devor). Yuz tonlari farqi 0.1 → 0.04, tone mapping ACES → Neutral (ranglar tiniq). Bug' — oq yumshoq sprite; bino ostidagi bezak yashiriladi. O'qituvchining Chrome'ida tekshirildi (GPU qayta ishga tushgach 3D ishladi).
+**Fayllar:** src/view/three/{models,style3d,Scene3D,Effects3D,Terrain3D}.js, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** —
+**Keyingi qadam:** texnika modellariga ham shu darajadagi detal.
+**Davom ettirish uchun:** detal yordamchilari `models.js` "Binolar" bo'limida.
+**To'siq / savol:** —
+
+## 2026-12-17 (5) · oqituvchi/3d · PR (yangi, #58 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi qarori: "to'liq 3D" — Three.js (paket `three` 0.187, o'qituvchi ruxsati). Dunyo pastki WebGL kanvasda, Phaser kanvasi (interfeys) shaffof va ustida; 3D da Phaser Canvas rejimida (bitta WebGL kontekst). `src/view/three/`: `Scene3D` (renderer, quyosh + soya, havo pardasi, tuman teksturasi), `Camera3D` (qiya kamera, surish/zoom/burish, `toWorld/toScreen/getViewRect`), `Terrain3D` (relyef, ko'l chuqurligi, kutubxona teksturalaridan yer, suv, daraxt/qoya instancing, xaroba, quduq, ta'minot uyumi), `models.js` (hamma ko'rinish va kamuflyaj uchun low-poly modellar), `Units3D`/`Buildings3D` (interpolyatsiya, minora nishonga, qurilish o'sishi, sotish, arvoh, qoldiq, xaroba), `Effects3D` (lentalar sprite, o'qlar yoyi, yorug'lik, samolyot), `Overlay3D` (jon chiziqlari, buyruq halqalari, bino arvohi). Selection/BuildMenu/Sound `ctx.camera.toWorld/getViewRect` orqali (2D da eskicha). Qonun 04-4: burish bor, qiyalik o'zgarmas. Sinov: 334 test (6 yangi), lint, validate, build; headless brauzerda baza, jang (240 birlik), butun xarita, burilgan kamera, bosib tanlash va buyruq.
+**Fayllar:** src/view/three/*, src/view/{GameScene,Selection,BuildMenu}.js, src/view/media/Sound.js, src/main.js, package.json, package-lock.json, tests/view/Models3D.test.js, CLAUDE.md, CONTRACTS.md, docs/qonun/{README,04-interfeys,07-bosqichlar}.md, .claude/skills/oyin-dizayni/SKILL.md
+**Boshqalarga ta'siri:** @Hamma - o'yin endi 3D. Ko'rinish `zona.skin` dan (3D da ham). `zona.drawUnit/drawBuilding/drawSpecial` faqat `?view=2d` da. @Sardor @Salohiddin - Selection/BuildMenu da ekran↔dunyo endi `ctx.camera.toWorld` (yadro tuzatishi).
+**Keyingi qadam:** haqiqiy brauzerda FPS (240 birlik); kerak bo'lsa soya sifatini pasaytirish sozlamasi.
+**Davom ettirish uchun:** `npm run dev`, `?view=2d` bilan solishtirish; modellar — `three/models.js`, raqamlar — `three/style3d.js`.
+**To'siq / savol:** headless (swiftshader) da soya shaderi ba'zan "VALIDATE_STATUS" ogohlantiradi va FPS past — dasturiy GPU, haqiqiy brauzerda tekshirish kerak.
+
+## 2026-12-17 (4) · oqituvchi/dizayn-tizimi · PR (yangi, #57 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi qarori: o'zi tanlagan namunalar (chabull to'plami; Warzone 2100 va 0 A.D. — faqat kayfiyat) butun o'yinning rasmiy uslubi, ovoz ham qo'shiladi. Yagona kutubxona: `assets-src/rasm/` (471 rasm) → `tools/media.js` (paketsiz atlas yig'uvchi) → `public/media/atlas|effekt|ovoz` + avtomatik `src/view/media/catalog.js`; `library.js` (uslub raqamlari, texnika/bino ko'rinishlari, standart terilar, effekt va ovoz ta'riflari), `Media.js` (yuklash, bo'yoq, belgi, shakl soyasi), `Effects.js` (chaqnash, zarba, portlash, qoldiq, xaroba, tutun, havo zarbasi samolyoti), `Sound.js` (39 ovoz, 3 shina, joyga bog'liq ovoz, e'lonchi navbati — qonun 04-8, M tugmasi). Yer, ko'l, daraxt, qoya, xaroba va bulut yangi uslubda. `zona.skin` — o'quvchi kutubxonadan tanlaydi. Skill `.claude/skills/oyin-dizayni` (18 bo'lim), CLAUDE.md, qonun (04, 07, README 1.2), CONTRACTS (§9.4 skin, §10, §11, §12), jamoa-ishi 11.3 yangilandi. Mualliflar: `public/media/MUALLIFLAR.md`. Sinov: 328 test (14 yangi), lint, validate, build; headless brauzerda kuzatuvchi va o'yinchi rejimi, ovozlar (buyruq, xato, pul yetmaydi, baza hujumda) chalinishi tekshirildi, konsol toza.
+**Fayllar:** assets-src/**, public/media/**, tools/media.js, src/view/media/*, src/view/{GameScene,UnitRenderer,BuildingRenderer,MapRenderer,RelyefRenderer,CloudRenderer}.js, tests/view/MediaLibrary.test.js, .claude/skills/oyin-dizayni/SKILL.md, docs/dizayn/**, CLAUDE.md, CONTRACTS.md, docs/qonun/{README,04-interfeys,07-bosqichlar}.md, .claude/skills/jamoa-ishi/SKILL.md, package.json
+**Boshqalarga ta'siri:** @Hamma - hamma davlat avtomatik yangi uslubda. O'z ko'rinishingizni `zona.js` ga `skin: { camo, tint, units, buildings }` qo'shib tanlang (skill 8-bo'lim). `drawSpecial` endi zaxira: maxsus birlik kutubxonadan chiziladi. Rasm/ovoz faylini o'zingiz qo'shmang — SO'ROV.
+**Keyingi qadam:** HUD/BuildMenu tugmalariga `ctx.sound.play('ui-tugma')` (Fozil zonasi bilan kelishib), HUD xabar lentasi (Q2).
+**Davom ettirish uchun:** yangi rasm — skill 11-bo'lim; `npm run media` va `npx vitest run tests/view`.
+**To'siq / savol:** headless brauzerda (swiftshader) kadrlar bir necha soniyadan keyin to'xtaydi — #57 versiyasida ham bir xil, o'yin xatosi emas; haqiqiy brauzerda tekshirish kerak.
+
+## 2026-12-17 (3) · oqituvchi/jiddiy-uslub · PR (yangi)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi so'rovi: texnika va binolar "bolalarcha" emas, jiddiy harbiy ko'rinishda. Avval namunalar (Desktop/texnika-namunalar) — 8-namuna tanlandi. Yadro ko'rinishiga kiritildi: `src/view/art/Iso.js` (qiya proyeksiya: yer tekis, balandlik yuqoriga; prizma, qiya tom, yorug'lik bo'yicha tus, soya, deterministik kir naqshi), `models.js` (tank, artilleriya, raketa bloki, askar, quruvchi, yig'uvchi; shtab, stansiya, kazarma, zavod, ta'minot markazi, minora, devor, ombor uyumi — shakllar o'zimizniki), `ArtCache.js` (bir marta chizib Phaser rasmiga aylantiradi; texnika 16 yo'nalish lentasi). `UnitRenderer`/`BuildingRenderer` rasmlarni `ctx.objectLayer` ga qo'yadi (y bo'yicha tartib); minora va tank quroli nishonga buriladi, chaqnash stvol uchida; qurilayotgan bino pastdan o'sadi; arvoh — kulrang rasm. Zona ilgaklari (`drawUnit`, `drawBuilding`, `drawSpecial`) ustun, `false` bo'lsa — yangi standart rasm. Sinov: 314 test, lint, validate, build; brauzerda kuzatuvchi va o'yinchi rejimi, konsolda xato yo'q; 244 birlikli stress — FPS eski versiya bilan bir xil (chizish kadriga 0,23 ms).
+**Fayllar:** src/view/art/{Iso,models,ArtCache}.js (yangi), src/view/{UnitRenderer,BuildingRenderer,GameScene}.js, CONTRACTS.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** @Hamma - texnika va binolar yangi uslubda, hech narsa qilish shart emas. Maxsus birlik hali yassi: u sizning `special.js` (drawSpecial) rasmingiz — xohlasangiz o'z zonangizda yangilang. `zona.drawUnit/drawBuilding` endi ham ishlaydi, `false` qaytarsa yangi standart rasm chiziladi.
+**Keyingi qadam:** xarita yeri (o't, tuproq) ham shu uslubga moslashtirilsa yaxshi — bu xarita ko'rinishi (o'qituvchi qarori). Keyin Q2 interfeys (qonun 04).
+**Davom ettirish uchun:** model qo'shish — `art/models.js` ga funksiya, `UNIT_ART`/`BUILDING_ART` jadvaliga yozuv.
+**To'siq / savol:** —
+
+## 2026-12-17 (2) · oqituvchi/test-vaqt · PR (yangi)
+**Holat:** ko'rib chiqishda
+**Qildim:** #44, #48–#55 main'ga merge bo'ldi (CI yashil, sayt joylandi). Lokal to'liq testda determinizm testi (3 × 1000 tik) 5 s chegaradan oshib, vaqti-vaqti bilan yiqilardi — unga 30 s berildi. Mantiq o'zgarmadi.
+**Fayllar:** tests/core/Simulation.test.js, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** @Hamma - `git pull` (main'da Q1 va Q2 yadrosi). Lokal `npm test` da shu test yiqilgan bo'lsa — bu PR'dan keyin yo'qoladi.
+**Keyingi qadam:** Q2 interfeys (qonun 04).
+**Davom ettirish uchun:** —
+**To'siq / savol:** —
+
+## 2026-12-17 · oqituvchi/q2-ai · PR (yangi, q2-golib ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** Q2 AI qismi. (1) Yo'llar (qonun 05, 8-band): `MapGen` har baza uchun 3 kirishni beradi (`world.approaches`, `view.approaches`): `center` (diagonal), `side1`, `side2` — har biri `entry` (qoya ichidagi kirish) va `gather` (tashqaridagi to'planish nuqtasi), 4 davlatga aynan simmetrik. (2) To'lqinlar (06, 4-band): AI qo'shini chegaraga yetsa yo'l tanlaydi (markaz → qanot → orqa eshik navbat bilan), yo'l boshida to'planadi, hamma kelsa yoki 60 s o'tsa birga kiradi; har keyingi to'lqin 25% kattaroq (oson 3, o'rta 4, qiyin 5 to'lqingacha). Bazaga xavf bo'lsa to'planish bekor. (3) Hujum nishoni: shtab, bo'lmasa ko'rinib turgan eng yaqin bino, bo'lmasa arvohi — avval AI bo'sh baza markazida turib qolardi, pul 12 000 gacha yig'ilardi. (4) Ochilish (06, 9-band): talabi qurilayotgan bino uchun pul saqlanadi (ta'minot markazidan oldin kazarma qurilmaydi). (5) AI ishchi chiqarishda ham `UNIT_CAP` ni tekshiradi (70 ta `unitCap` rad etilishi yo'qoldi). 314 test (4 yangi, `tests/ai/Waves.test.js`); 6 ta 12 daqiqalik va 2 ta 25 daqiqalik AI o'yinida rad etilgan buyruq 0, uzoq o'yinlar g'alaba bilan tugadi.
+**Fayllar:** src/sim/core/{constants,MapGen,World,Simulation}.js, src/sim/ai/AIController.js, tests/ai/Waves.test.js, CONTRACTS.md, docs/qonun/{05,06,07}*.md, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Hamma - standart AI endi to'lqin bilan, har xil yo'ldan hujum qiladi: bazangizning 3 kirishini ham himoya qiling. O'z AI'si bor davlatlar `view.approaches` dan foydalanishi mumkin. Zonada hech narsa kutilmaydi.
+**Keyingi qadam:** Q2 oxiri: interfeys (qonun 04).
+**Davom ettirish uchun:** scratchpad `q2c.mjs <seed> <daqiqa> <qiyinlik>` — AI to'lqin holatlarini yozadi.
+**To'siq / savol:** jamoa shablonlari (`{units, minSize, priority}`) Q3 ga qoldirildi; AI'ning binoni sotishi qonunda yo'q.
+
+## 2026-12-16 (tun, 7) · oqituvchi/q2-golib · PR (yangi, q2-iqtisod ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** Q2 davomi. (1) Yengilish (qonun 03, 10-band): davlat devordan boshqa birorta binosi (qurilayotgani ham) qolmaganda chiqadi, kim oxirgi binosini buzgani yoziladi; shtab yo'qligi yengilish emas — quruvchi uni qayta quradi (500 = Generals 2000 ÷ 4), shtabsiz quruvchi chiqmaydi va general kuchi yo'q (`REJECT.noHq`). Oxirgi binosini sotgan ham chiqadi. (2) Statistika (03, 11-band): `country.stats` — 7 raqam hodisalardan, topilgan pul `earn()` orqali (qaytarilgan pul kirmaydi); `gameOver.stats`; natija sahnasida jadval. (3) Tuman (02, 12-band): joy 5 s ochiq turadi, qurilayotgan bino faqat o'z maydonini ochadi, yengilganga butun xarita ochiq, dushman binosining arvohi (`world.ghosts`, `ghostsOf`, `view.ghosts`) — BuildingRenderer va minikartada xira. (4) Radar (02, 13-band): `hasRadar` — qurilgan shtab + energiya; aks holda minikarta o'rnida "Radar yo'q". AI: shtabi yo'q bo'lsa eski joyida qayta quradi, tayanch nuqtasi boshqa bino bo'ladi, shtabsiz general kuchini ishlatmaydi. Panelda "Shtab" tugmasi (bor bo'lsa — "Shtab bor"). Brauzerda sinaldi: shtab buzildi → "Radar yo'q", "shtab yo'q", "Shtab 500" ochildi → qayta qurildi → radar qaytdi; g'alaba va 7 raqamli jadval; konsolda xato yo'q. 310 test (14 yangi, `tests/core/Q2Golib.test.js`); AI 12 daqiqalik o'yinlarda shtabni qayta qurdi, o'yin g'alaba bilan tugadi.
+**Fayllar:** src/sim/core/{constants,Commands,World,Simulation,Vision}.js, src/sim/economy/{Building,Economy,Workers,Abilities}.js, src/sim/ai/AIController.js, src/view/{BuildMenu,BuildingRenderer,HUD,Minimap,ResultScene}.js, tests/core/Q2Golib.test.js, tests/core/Simulation.test.js, tests/economy/Building.test.js, tests/xarita/tuman.test.js, CONTRACTS.md, docs/qonun/{02,03,07}*.md, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Hamma - shtabingiz buzilsa o'yin tugamaydi: boshqa binolaringiz turgan bo'lsa quruvchi bilan qayta quring. O'z AI'si bor davlatlar: `view.ghosts` (tumandagi dushman binolari), `view.hasRadar`, `REJECT.noHq`. Zonada hech narsa kutilmaydi.
+**Keyingi qadam:** Q2 oxiri: AI yo'llari (05-8), interfeys (04), AI to'lqinlari (06-4/9), AI'ning binoni sotishi.
+**Davom ettirish uchun:** AI sinovi skripti: shtabni 2-daqiqada sun'iy buzadi va hodisalarni yozadi (scratchpad `q2b.mjs`).
+**To'siq / savol:** shtab narxi 500 qonunda yo'q edi — Generals ÷ 4 masshtabi bilan olindi, qonun 03-10 Holat qatoriga yozildi.
+
+## 2026-12-16 (tun, 6) · oqituvchi/q2-iqtisod · PR (yangi, #52 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** Q2 ning 1-qismi — Generals iqtisodi (qonun 01, 03; 07-bosqichlar Q2). Yadro: (1) quruvchi — har davlat shtab + 1 quruvchi bilan boshlaydi, shtab quruvchi chiqaradi; bino faqat quruvchi yonida o'sadi, quruvchi ketsa to'xtaydi, REPAIR bilan istalgan quruvchi davom ettiradi (`Workers.js`). (2) Qurish radiusi yo'q: `notExplored`, `noPath`, `noBuilder`, `nearSupply` (`placementProblem` — yadro, AI va panel uchun yagona). (3) Zinapoya: stansiya → ta'minot markazi → zavod; minora stansiyadan keyin; shtab bitta (`requires`, `limit`, `notUnlocked`, `limitReached`). (4) Energiya: `country.power`, kamomadda qurilish/ishlab chiqarish 0,5..0,8 tezlikda, minora otmaydi, `powerChanged`. (5) Ta'minot: har chorakda 3 ta ombor (uy, kengayish, markaz tomonda kichik uyum; MapGen, simmetrik), yig'uvchi 4 quti × 20 tashiydi, markaz qurilganda bepul yig'uvchi, kichik uyum tugasa yo'qoladi. (6) Shtab daromadi 0; quduq egallansa +250, har 12 s da +50. (7) SELL (chala — 100% darhol, qurilgan — 6 s dan keyin 50%), REPAIR 2%/s bepul, navbat 9, `CANCEL.index`. Standart AI: stansiya va markazni o'zi qo'shadi, 2 quruvchi + markazga 2 yig'uvchi, chala binoni REPAIR bilan tugatadi, uzoq omborga kengayadi, ortiqcha pulni xavfsiz joyda qo'shimcha kazarma/zavodga sarflaydi, energiya yetmasa avval stansiya quradi. Ko'rinish: panelda stansiya/ta'minot, yopiq tugma "kerak: ..." deb yozadi, quruvchi/yig'uvchi tugmalari, "Ta'mir" va "Sotish" rejimi; quruvchi (kran) va yig'uvchi (qutilar) rasmi; omborlar qutilar uyumi; sotilayotgan bino belgisi; energiyasiz minora xira; HUD'da energiya qatori va 8 yangi sabab; minikartada omborlar. Brauzerda sinaldi: stansiya → markaz → yig'uvchi pul tashidi, omborga yaqin joy rad etildi, konsolda xato yo'q. 296 test (20 yangi, `tests/economy/Q2.test.js`), lint, validate, build o'tadi; AI 8 daqiqalik o'yinlar 3 urug'da rad etilgan buyruqsiz.
+**Fayllar:** src/sim/core/{constants,MapGen,World,Events,Commands,Simulation}.js, src/sim/economy/{Building,Economy,Workers}.js, src/sim/units/{Unit,Combat}.js, src/sim/ai/AIController.js, src/view/{BuildMenu,BuildingRenderer,UnitRenderer,HUD,Minimap}.js, tests/**, CONTRACTS.md, docs/qonun/{01,03,07}*.md, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Hamma - o'yin endi Generals'dagidek boshlanadi: shtab + quruvchi, pul ta'minotdan. Zonangizda hech narsa kutilmaydi — `base.js` dagi bino talabi bo'lsa (zavod, minora) standart AI kerakli stansiya va markazni o'zi qo'shadi; xohlasangiz `base.js` boshiga `powerPlant` va `supplyCenter` qo'ying. O'z AI'ingiz bo'lsa: `view.me.power`, `view.supplies`, `REJECT.notUnlocked` va BUILD `builderId` ni hisobga oling (CONTRACTS §6, §8.2). `isInTerritory` va `BUILD_RADIUS` olib tashlandi.
+**Keyingi qadam:** Q2 davomi: g'alaba/statistika (03-10/11), tuman arvohi va radar (02-12/13), AI yo'llari (05-8), interfeys (04), AI to'lqinlari (06-4/9).
+**Davom ettirish uchun:** omborlar joyi hozir `MapGen` da (`MAPGEN.HOME_SUPPLY_*`, `EXPANSION_SUPPLY_OUT`, `CENTER_PILE_OUT`); o'qituvchi xohlasa `xarita.js` ga `homeSupply/expansionSupply/supplyPiles` sifatida ko'chiriladi.
+**To'siq / savol:** yo'q. Yig'uvchi yaratish vaqti 8 s — o'qituvchi tasdiqladi (qonun 01, 8-band Holat).
+
+## 2026-12-16 (tun, 5) · oqituvchi/korinish-oynash · PR (yangi, #51 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'yinni odam qo'lda o'ynay oladigan qildim (faqat `src/view/`, qoida yo'q — hamma tekshiruv simulyatsiyada). MenuScene: "Kuzatish" yoki 4 davlatdan birini tanlab o'ynash, qiyinlik (Oson/O'rta/Qiyin), tugmalar ro'yxati. BuildMenu: pastki panel — bino tugmasi → sichqoncha ostida yashil/qizil soya (`isInTerritory`, bo'sh joy, pul), chap — BUILD, o'ng yoki Esc — bekor, Shift — ketma-ket (devor uchun); birlik tugmalari navbati eng qisqa binoga PRODUCE, o'ng tugma — CANCEL, navbatdagi soni ko'rinadi. HUD: vaqt, tezlik/pauza tugmalari, pul, birlik/60, quduq, qobiliyat tiklanishi, ochko; lenta — rad etilgan buyruq sababi o'zbekcha, bino qurildi/buzildi, quduq, raqib qobiliyati, davlat chiqdi. BuildingRenderer: tuman (dushman binosi faqat ko'rinsa), har tur o'z shakli, qurilish iskala + jarayon chizig'i, jon chizig'i, fortify hoshiyasi, `zona.drawBuilding`. Minimap: relyef, quduqlar, binolar/birliklar (tuman bilan), kamera ramkasi, bosilsa sakrash. StatsPanel (kuzatuvchi): pul/qo'shin/quduq/ochko. ResultScene: G'alaba/Mag'lubiyat, ochkolar, "Yana o'ynash" (o'sha davlat va qiyinlik bilan), "Menyu". Brauzerda sinaldi: kazarma qurildi, piyoda chiqdi, hududdan tashqari rad xabari chiqdi, kuzatuvchida jang va jadval, natija sahnasi, konsolda xato yo'q. Sinovda topilgan xato tuzatildi: kuzatuvchi rejimida "Quduq qo'ldan ketdi" chiqardi (null === null).
+**Fayllar:** src/view/{MenuScene,BuildMenu,HUD,BuildingRenderer,Minimap,StatsPanel,ResultScene,GameScene}.js, CONTRACTS.md, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Salohiddin @Fozil - BuildMenu, BuildingRenderer, HUD, Minimap, StatsPanel endi yadro (CONTRACTS §10): qayta yozmang. Binolaringiz ko'rinishini `src/countries/<id>/zona.js` dagi `drawBuilding(g, type, colors, w, h)` bilan bering ((0,0) — bino markazi). @Fozil - turnir, deploy va o'z AI'ingiz zonangizda qoladi. @Hamma - endi `npm run dev` da o'z davlatingiz bilan o'ynab tekshira olasiz.
+**Keyingi qadam:** Q2 yadro (qonun 07): quruvchi, ta'minot markazi, elektr stansiyasi.
+**Davom ettirish uchun:** `window.__game.scene.start('ResultScene', {...})` bilan natija sahnasini o'yinni kutmasdan sinash mumkin.
+**To'siq / savol:** yo'q.
+
+## 2026-12-16 (tun, 4) · oqituvchi/yadro-balans · PR (yangi, #50 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** Topilma: `validateCountry` stub edi ("hozircha hamma davlat o'tadi") — `npm run validate` va CI 8 ballik byudjet, maxsus birlik kuchi, qobiliyat oralig'i va baza adolatini umuman tekshirmasdi. Yadroda yozildi: (1) validator — id/nom/rang/emblem, modifierlar (birlik, ko'rsatkich, −20..+20, 5 ga karrali, ball ≤ 8), maxsus birlik (archetype, producedAt, sonlar, minRange < range, kuch ≤ 1.6), qobiliyat (shablon oralig'i, ortiqcha parametr yo'q), aiPersonality, base (shtab 1, zonada, ustma-ust emas, byudjet ≤ 790, 2 ta 3 plitkalik mustaqil darvoza — "bitta to'siq hamma yo'lni yopmasin" usuli). (2) costFormula — kontrakt formulasi + splash (+15%/plitka) va minRange (−5%/plitka), Sardorning izohi bo'yicha; narx = 200 × kuch (5 ga yaxlit); qobiliyat tiklanishi 60..120 s parametrlarning kuchiga qarab. Hamma davlat, namuna va Sardorning hali kirmagan Rossiyasi (kuch 1,46) o'tadi. 276 test (21 yangi).
+**Fayllar:** src/sim/balance/{validateCountry,costFormula}.js, src/sim/economy/buildingTypes.js, src/sim/core/constants.js, CONTRACTS.md, tests/balance/validateCountry.test.js, tests/economy/Abilities.test.js, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Hamma - endi validator haqiqatan tekshiradi: config.js yoki base.js ni o'zgartirsangiz `npm run validate` ni ishga tushiring, xato matni nima tuzatishni aytadi. AQSh maxsus birligi narxi 315 (kuch 1,57), qobiliyat tiklanishi 91 s. @Salohiddin - balans yadroda; Britaniya zonangiz va turnir tahlili sizda. @Sardor - Rossiyangiz yangi validatordan o'tadi (raketa 290).
+**Keyingi qadam:** ko'rinish (o'yinchi qo'lda o'ynashi uchun menyu, HUD, qurilish menyusi).
+**Davom ettirish uchun:** QONUN-TAKLIF: maxsus birlik `buildTime` ga pastki chegara yo'q (1 s qilib qo'yish mumkin) — qonunda bandi yo'q, o'qituvchi qarori kerak.
+**To'siq / savol:** yuqoridagi QONUN-TAKLIF.
+**O'rgandim:** "validate o'tdi" degan yashil belgi stub ham bo'lishi mumkin — tekshiruvchining o'zini tekshirish kerak.
+
+## 2026-12-16 (tun, 3) · oqituvchi/yadro-birliklar · PR (yangi, #49 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** #17 merge qilindi (Savron tasdiqlagan). Sardorning `sardor/unit-types` branchi (16 commit: A* yo'l topish, harakat, jang, o'qlar, SpatialHash, Selection, UnitRenderer, 4 test fayli) PR'siz qolgan edi — uni o'zgartirmasdan `merge` qilib yadroga olib kirdim (commit muallifi Sardor bo'lib qoladi). Conflict faqat PROGRESS.md da (ikkala tomon, sana tartibida). Haqiqiy birliklar bilan 4 test eski taxminda qolgan edi: ATTACK_MOVE testi endi `processCommand` ni to'g'ridan-to'g'ri tekshiradi (harakat shu tikda yo'l hisoblaydi), ochko testi narxni modifierli `getUnitStats` dan oladi, AI testlari "qurdimi/chiqardimi"ni hodisalar bo'yicha tekshiradi (jang paytida binolar buziladi) + yangi test: jang bo'ladi. 4 AI bilan 4 daqiqada 72 birlik halok bo'ladi, quduqlar egallanadi, buzilgan bino 30 s dan keyin qayta quriladi, rad etilgan buyruq yo'q. 255 test, lint, validate, build. O'quvchilarning eski PR'lariga (#18, #20, #23, #26) conflict ko'rsatmasi yozildi; #44, #48, #36 ga Savrondan review so'raldi.
+**Fayllar:** src/sim/units/*, src/view/{Selection,UnitRenderer}.js, tests/units/* (Sardor), tests/core/{Contract11,Simulation}.test.js, tests/ai/AIController.test.js, CONTRACTS.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** @Sardor - birliklar ishingiz yadroga kirdi (tarixda muallif sizsiz); endi `sardor/rossiya` dan faqat zonangizni (`src/countries/russia/`) PR qiling. @Hamma - birliklar yuradi va jang qiladi: turnir natijasi endi ma'noli bo'ladi.
+**Keyingi qadam:** balans yadrosi: `validateCountry` va `costFormula` hali stub (validate hamma davlatni o'tkazib yuboradi).
+**Davom ettirish uchun:** merge tartibi #44 → #48 → #49 → shu PR.
+**To'siq / savol:** #44, #48, #36 ga ikkinchi odamning tasdig'i kerak (main himoyasi).
+**O'rgandim:** Jang kirgach "4 daqiqadan keyin bazada kazarma bor" degan test noto'g'ri bo'lib qoladi: urushda holat emas, hodisa tekshiriladi.
+
+## 2026-12-16 (tun, 2) · oqituvchi/yadro-iqtisod · PR (yangi, #48 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** Yadroning Q1 bo'shlig'i markazda yozildi (qonun 1.1 bo'yicha, hech kim kutmasin). (1) `Building.js`: `placeBuilding` (xarita/joy/hudud/pul, narx oldindan), `queueUnit` (qurilgan, tur, navbat 5, 60 chegara navbat bilan, pul), `cancelUnit` (oxirgisi, 100%), `updateProduction` (qurilish narx÷20 s, birlik buildTime, markaz tomonda chiqish, rally); umumiy `isInTerritory` (devor hudud bermaydi). (2) `Economy.js`: har soniya shtab +4, quduq +2; quduq egallash 8 s (faqat piyoda, dushman yo'q). (3) `Abilities.js`: 5 shablon — havo zarbasi (3 s kechikish, zirh bilan), muzlatish, kamuflyaj, safarbarlik (60 chegarasi), mustahkam mudofaa; ta'sirlar muddati, cooldown. (4) Standart `AIController` qonun 06 bo'yicha: base.js tartibida qurish (2 s, 30 s qayta qurish, xavfsiz joy), zavod/kazarma bo'lmasa avtomatik joy, aralash qo'shin, pul to'plamaslik, quduqlar (kengayish formulasi), dushman tanlash (5 s, jarima 17), hujum/chekinish, nishon (easy/normal/hard), qobiliyat. `createAI` AI'ga base.js beradi. `DEFAULT_AI` sozlamalari constants.js da. CONTRACTS §8.2, §8.4; qonun 06/07 holat qatorlari. 186 test (36 yangi), lint, validate, turnir, build. 4 AI bilan 5 daqiqalik o'yinda birorta buyruq rad etilmadi.
+**Fayllar:** src/sim/economy/{Building,Economy,Abilities}.js, src/sim/ai/AIController.js, src/countries/createAI.js, src/sim/core/constants.js, CONTRACTS.md, docs/qonun/{06-ai-taktika,07-bosqichlar}.md, tests/economy/*, tests/ai/AIController.test.js, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Salohiddin - iqtisod va qobiliyatlar endi yadroda: ularni qayta yozmang; o'z zonangiz (`src/countries/britain/`) va balans (`costFormula`, validator) sizda. @Fozil - standart AI yadroda; o'z `zona.createAI` ingizni xohlasangiz shundan o'rganing. @Sardor - harakat va jang hali main'da stub: `sardor/unit-types` branchingizni PR qiling, shunda AI qo'shini yuradi va jang qiladi. @Hamma - turnir hozir vaqt bo'yicha tugaydi (birliklar yurmaydi) — natijaga qarab balans qilmang.
+**Keyingi qadam:** #17 → #44 → #48 → shu PR merge; Sardorning birliklar PR'i kelgach — AI hujumini haqiqiy jangda tekshirish.
+**Davom ettirish uchun:** AI sozlamalari `DEFAULT_AI` da; qoida raqamlari `AI` da (o'zgartirish — qonun bilan).
+**To'siq / savol:** yo'q.
+**O'rgandim:** "Teng holatda id bo'yicha" tartib arzon kazarmani doim birinchi qo'yib, tank uchun pul yig'ilishiga yo'l qo'ymasdi — sun'iy o'yin yurgizib ko'rmaguncha bu ko'rinmaydi.
+
+## 2026-12-16 (tun) · oqituvchi/qonun-mustaqil · PR (yangi, #44 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi tuzatishi: qonun o'quvchilarni bir-birini kutishga majbur qilmasin (kechagi zona qoidasi). Qonun 1.1: umumiy qoidalar — **yadro**, ularni Claude markazda (o'qituvchi sessiyasida, xaritadek) kontrakt va testlar bilan yozadi; har o'quvchi faqat **o'z zonasini** rivojlantiradi; zona bermasa standart ishlaydi; yadroda yo'q mexanika kutilmaydi; Claude qonunni o'zi nazorat qiladi. 07-bosqichlar qayta yozildi (har bosqich: "Yadroga" va "Zonada (har kim o'zi)" ustunlari), README, boblar sarlavhalari, CLAUDE.md, skill 11-bo'lim va X34. "Savron kontraktni yozadi → keyin hamma" zanjiri olib tashlandi; #46, #47 yopildi, #45 yangilandi.
+**Fayllar:** docs/qonun/{README,01-iqtisod,02-jang,03-texnologiya,04-interfeys,05-xarita,06-ai-taktika,07-bosqichlar}.md, CLAUDE.md, .claude/skills/jamoa-ishi/SKILL.md, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Hamma - hech kimni kutmang: har kuni o'z zonangiz (`src/countries/<id>/`: `base.js` tartibi, `zona.createAI`, `config.js`, rasmlar). Qonun mexanikasi yadroga kirgach zonangizni unga moslaysiz. @Savron - Q2 kontraktini yozish sizdan so'ralmaydi (#47 yopildi). @Fozil - #46 yopildi: o'z zonangiz AI'si qonunga amal qilsin, standart AI yadroda.
+**Keyingi qadam:** #17 → #44 → shu PR merge; keyin yadroda Q1 qoldiqlari (qurish/ishlab chiqarish, standart AI qoidalari).
+**Davom ettirish uchun:** yadro bosqichi — 07-bosqichlar.md jadvali bo'yicha bitta PR (kod + constants + CONTRACTS + test).
+**To'siq / savol:** o'quvchilarning TZ'dagi yadro modullari (iqtisod, birliklar, AI, interfeys) rasman kimda qoladi — o'qituvchi qarori.
+**O'rgandim:** Qonun qanchalik to'g'ri bo'lmasin, "kim kimni kutadi" zanjiri jamoani to'xtatadi: umumiy qism bitta joyda, shaxsiy qism har kimda.
+
+## 2026-12-16 (kechqurun) · oqituvchi/q1-ai-raqamlar · PR (yangi)
+**Holat:** ko'rib chiqishda
+**Qildim:** #37, #42, #43 merge bo'ldi. Qonunning Q1 AI qismi uchun raqamlar `constants.js` ga: `AI` (qurish sikli 2 s, qayta qurish 30 s, xavfsiz radius 10, kengayish formulasi 0,4/0,6, dushman 5 s va jarima 17, nishon usuli qiyinlik bo'yicha random/closest/focus, pul to'plamaslik 400) va `AI_DIFFICULTIES`; CONTRACTS §8.4 da AI qoidalari jadvali; qonun 06/07 nomlari moslandi. PR #17 (Rossiya TZ) main bilan conflict'i hal qilindi (PROGRESS va jurnal — ikkala tomon, sana tartibida). 150 test (yangi `tests/core/AiRules.test.js`), lint, validate.
+**Fayllar:** src/sim/core/constants.js, CONTRACTS.md, tests/core/AiRules.test.js, docs/qonun/{06-ai-taktika,07-bosqichlar}.md, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Fozil - AI Q1 qoidalari endi kontraktda (§8.4) va raqamlar `AI.*` da: kutmasdan yozishingiz mumkin (SO'ROV Issue). @Hamma - o'z `zona.createAI` ingiz ham shu qoidalarga amal qilsin. @Savron - `constants.js` ga yangi `AI` bloki qo'shildi (o'z PR'laringizda conflict bo'lsa, ikkalasini saqlang).
+**Keyingi qadam:** shu PR va #17 merge; Q2 tayyorgarligi (Savron, kontrakt loyihasi).
+**Davom ettirish uchun:** AI raqamini o'zgartirish — `constants.js` dagi `AI`, keyin `npm test`.
+**To'siq / savol:** -
+**O'rgandim:** Qonundagi har raqam kodga kirishdan oldin kontraktda va constants.js da bo'lishi kerak — aks holda har AI o'z raqamini o'ylab topadi.
+
+## 2026-12-16 (kech) · oqituvchi/q1-xarita · PR (yangi, #42 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** Qonunning Q1 xarita qismi (05-xarita, 4- va 9-band). (1) `xarita.js`: `startExplored: true` — Generals'ning onlayn o'yinidagidek butun xarita boshidan "ilgari ko'rilgan" (relyef ma'lum, dushman faqat ko'rilganda); `mapConfig.js` tekshiradi, `FOG.START_EXPLORED`, `Vision.initVision` hamma plitkani `EXPLORED` qiladi (o'chiq bo'lsa eskicha — faqat o'z hududi). (2) `rampWidth` 4 → 5 (kirish 5 tank uzunligidan tor emas). CONTRACTS §5.2, §5.3 va o'zgarishlar ro'yxati; `npm run xarita` yangi sozlamani ko'rsatadi; qonundagi holat ✅. 145 test (yangi: startExplored true/false, noto'g'ri qiymat), lint, validate, turnir, build, xarita.
+**Fayllar:** src/xarita/xarita.js, src/sim/core/{Vision,constants,mapConfig}.js, tools/xarita.js, tests/xarita/{tuman,xarita}.test.js, CONTRACTS.md, docs/qonun/{02-jang,05-xarita,07-bosqichlar}.md, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Fozil - AI endi o'yin boshida butun relyefni biladi (`view.fog` da `HIDDEN` yo'q), dushman birliklari va binolarini esa baribir razvedka bilan topadi; `Minimap` tumanni chizganda butun xarita qorong'i bo'ladi. @Hamma - testlarda "dushman hududi qora" deb kutmang: `FOG.START_EXPLORED` ga qarang.
+**Keyingi qadam:** #37 → #42 → shu PR merge; Q2 boshlash Issue'si.
+**Davom ettirish uchun:** eskicha (faqat o'z hududi ma'lum) — `xarita.js`: `startExplored: false`.
+**To'siq / savol:** menyu hozir faqat kuzatuvchi rejimini ochadi, shuning uchun tumanni brauzerda ko'rib bo'lmaydi (MenuScene — Fozil).
+**O'rgandim:** Generals'da "qora" qatlam faqat kampaniyada; onlayn o'yinda razvedka relyef uchun emas, dushman uchun kerak.
+
+## 2026-12-16 · oqituvchi/generals-qonun · PR (yangi, #37 ustiga)
+**Holat:** ko'rib chiqishda
+**Qildim:** "O'yin qonuni" — `docs/qonun/` (8 bob): Generals/Zero Hour tizimlari qanday ishlashi tasdiqlangan manbalardan (EA ochiq kodi, asl INI fayllar, rasmiy qo'llanma va strategiya kitobi) o'rganildi va bizning o'yinga moslandi. Har band: "Generals'da" / "Bizda" / "Farq" / "Boshlang'ich qiymat" / "Holat" (✅ / ⏳ Q1–Q5), ishonch belgisi [T]/[Y]/[Z]. Boblar: 01 iqtisod (quruvchi, ta'minot, energiya, sotish, ta'mir), 02 jang (zarar×zirh jadvali, tajriba, ezish, tuman), 03 texnologiya (bino zinapoyasi, yaxshilash, general unvoni va kuchlari, strategik qurol, g'alaba), 04 interfeys, 05 xarita, 06 AI va taktika, 07 bosqichlar (Q1–Q5: kim, nima, kontraktga nima), 08 manbalar. Pul miqyosi: Generals ÷ 4, soniya va foizlar o'zgarmaydi. CLAUDE.md, skill (11-bo'lim, X32–X34), sessiya hook'i (qonun o'zgarsa xabar), TZ'ga havola.
+**Fayllar:** docs/qonun/*.md, docs/TZ.md, CLAUDE.md, .claude/skills/jamoa-ishi/SKILL.md, .claude/hooks/sessiya-boshi.mjs, jurnal/oqituvchi.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Hamma - har sessiyada `docs/qonun/README.md` va o'z bobingizni o'qing; yangi mexanika — avval qonundagi band, keyin kontrakt, keyin kod. Qonunda yo'q g'oya — QONUN-TAKLIF Issue. Hozir Q1: amaldagi TZ va kontrakt qiymatlari ishlaydi. @Savron - Q2 boshlanganda kontrakt ro'yxati 07-bosqichlar.md da. @Fozil - AI qoidalari 06-bobda (Q1 qismi hozir ham kerak).
+**Keyingi qadam:** PR merge (#37 dan keyin); Q1 qismlari: `startExplored`, kirish kengligi 5; Q2 boshlash Issue'si.
+**Davom ettirish uchun:** batafsil tadqiqot `research_notes/Generals qoidalari dizayni va taktikasi/` (repoda emas).
+**To'siq / savol:** -
+**O'rgandim:** Generals'da adolat simmetriyadan emas, teng resurs va teng masofadan; qiyin AI ham pul yoki jon bonusi olmaydi.
+
+## 2026-12-15 (kechqurun) · oqituvchi/generals-zona · PR (yangi)
+**Holat:** ko'rib chiqishda
+**Qildim:** Avval Generals'dagi bazani o'rgandim (zona chizig'i yo'q, baza tepalikda va kirish yo'llari bor, baza yonida resurs, markazda egasiz binolar, o'yin faqat shtab bilan boshlanadi). Shu asosda `xarita.js` ga yangi sozlamalar qo'shdim: `startWith: 'shtab'` (base.js dan faqat shtab, pul 300+790=1090), `plateau` (zona atrofida qoya `TERRAIN.CLIFF`, 3 ta kirish yo'li: ikki yon va diagonal), `homeWell` (tepalik ichida o'z quduqi, boshidan egasiniki), `ruins` (markaz atrofida xaroba bloklari `TERRAIN.RUIN`), `zoneBorders: false`. Tuman: o'z hududi boshidan ma'lum, o'z qudug'i atrofi ko'rinadi. `RelyefRenderer` qoya va xarobalarni chizadi. Brauzerda tekshirildi, konsol toza. 143 test (yangilari: tepalik halqasi, kirishlar soni 1/2/3, uy qudug'i, xarobalar, 'shtab'/'baza' rejimi, boshlang'ich ko'rinish), lint, validate, turnir, build, qo'riqchi 25/25.
+**Fayllar:** src/xarita/xarita.js, src/sim/core/{MapGen,Simulation,World,Vision,constants,mapConfig}.js, src/view/{RelyefRenderer,GameScene,MapRenderer}.js, tools/xarita.js, tests/xarita/*, tests/core/Simulation.test.js, CONTRACTS.md, docs/TZ.md, .claude/*, .github/CODEOWNERS
+**Boshqalarga ta'siri:** @Hamma - o'yin endi faqat shtab bilan boshlanadi: base.js dan faqat shtab joyi va bezaklar olinadi; bazani o'z AI'ingiz BUILD bilan quradi (CONTRACTS §5.4, §9.2). @Salohiddin - `placeBuilding` endi o'yin uchun eng muhim: usiz hech kim bino qura olmaydi; qoya va xarobaga qurish mumkin emas. @Fozil - AI bazani qurishi kerak; `Minimap` qoya/xarobani chizsin. @Savron - `MapRenderer` da zona chizig'i `MAP_CONFIG.zoneBorders` ga bog'landi (1 qator), PR #23 bilan conflict bo'lishi mumkin. @Sardor - Rossiya base.js dan faqat shtab ishlatiladi.
+**Keyingi qadam:** PR merge; SO'ROV'lar.
+**Davom ettirish uchun:** eskicha (tayyor baza) qaytarish — `xarita.js`: `startWith: 'baza'`; tepaliksiz — `plateau: false`.
+**To'siq / savol:** `placeBuilding` hali stub — Salohiddin yozmaguncha o'yinda faqat shtablar turadi.
+**O'rgandim:** Generals'da zona chizig'i yo'q: chegara relyefning o'zi (qoya va kirish yo'llari).
+
 ## 2026-12-15 (kech) · oqituvchi/xarita-tuman · PR (yangi, #29 ustiga)
 **Holat:** ko'rib chiqishda
 **Qildim:** Xarita 128×128; zona joyi `zoneOffset` (burchakdan 6 plitka ichkarida); mayda ko'llar (3/chorak), yakka daraxtlar (40/chorak), o'rmon 14 bo'lak, 12 quduq; bulutlar (16, `CloudRenderer`, soyasi bilan, shamol bo'ylab suzadi). Tuman (Generals'dagidek): `Vision.js` — har davlat faqat o'z birlik/binolari ko'rgan joyni ko'radi (qora / qorong'i / ochiq), hamma uchun bir xil; `getView` dushmanni faqat ko'rinsa beradi + `view.fog`; tumandagi dushmanga ATTACK — `badTarget`; `FogRenderer` (yumshoq chetli tekstura). Tezlik: tuman faqat o'zgargan plitkalarni yangilaydi (15000 tikli test sekinlashmadi). Testlar xarita raqamlariga bog'liq emas (`ZONE_OFFSET`, `WELL_COUNT`, `baseOrigin`). Headless Chrome'da tekshirildi: o'yinchi faqat o'z zonasini ko'radi (0 dushman), kuzatuvchida tuman yo'q, bulutlar suzadi, konsol toza. 132 test, lint, validate, turnir, build, qo'riqchi 25/25.
@@ -21,6 +209,16 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 **Davom ettirish uchun:** xaritani o'zgartirish - `src/xarita/xarita.js`, keyin `npm run xarita` va `npm test`.
 **To'siq / savol:** -
 **O'rgandim:** Mustaqillik uchun har modul "bermasa - standart" qoidasi bilan ishlashi kerak: shunda hech kim boshqasini kutmaydi.
+## 2026-12-14 · oqituvchi/tz-rossiya-piyoda · PR (yangi)
+**Holat:** tugadi (review kutyapti)
+**Qildim:** PR #3 (Fozil, CI va deploy) va PR #12 (qo'riqchi testlari, SKILL-TAKLIF #10 yopildi) merge qilindi. PR #6 (Savron, kontrakt v1.2) yangi main bilan alohida papkada tekshirildi: lint toza, 101/101 test, build OK, `src/sim/` da taqiqlangan API yo'q. Shundan keyin tasdiqlandi (Approve). Issue #16 ga javob berildi: `buildTime` modifier bo'lmaydi, Sardorning "piyoda narxi −20%" yechimi qabul qilindi. `docs/tz/sardor.md` matni shunga moslandi.
+**Fayllar:** docs/tz/sardor.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** @Savron - PR #6 da `PROGRESS.md` conflict'i bor (PR #3 tufayli): `git merge origin/main`, ikkala qatorni qoldiring, push qiling; yangi CI shu PR'da birinchi marta ishlaydi. @Sardor - Rossiya rejangiz (8 ball) tasdiqlandi, SO'ROV kerak emas. @Hamma - endi har PR'da `Tekshiruv` (CI) ishlaydi.
+`main` himoyasida `Tekshiruv` (CI) majburiy status check qilindi (`strict: false` - branch main bilan har doim teng bo'lishi shart emas; 1 tasdiq, force push va o'chirish taqiqi saqlandi).
+**Keyingi qadam:** PR #6 merge bo'lgach 1-bosqich boshlanadi. CI'dan oldin ochilgan PR'lar (#6, #11) bir marta `git merge origin/main` + push qilishi kerak, aks holda `Tekshiruv` ishlamaydi va merge bloklanadi.
+**Davom ettirish uchun:** PR #6 conflict'i Savronda; PR #11 Salohiddinning review'ini kutyapti.
+**To'siq / savol:** Telegram bot tokenini @BotFather'da `/revoke` qilib yangilash hali qilinmagan.
+
 
 ## 2026-12-10 (kech) · oqituvchi/skill-taklif-10 · PR (yangi)
 **Holat:** ko'rib chiqishda

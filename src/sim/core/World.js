@@ -3,11 +3,33 @@
 import { Rng } from './Rng.js';
 import { Grid } from './Grid.js';
 import { EventBus } from './Events.js';
-import { START_MONEY, TICKS_PER_SECOND } from './constants.js';
+import { START_MONEY, TICKS_PER_SECOND, CORNERS } from './constants.js';
 
 /** Soniyani tikka o'giradi (butun songa yaxlitlab). */
 export function secondsToTicks(seconds) {
   return Math.round(seconds * TICKS_PER_SECOND);
+}
+
+/** Ombor grid'da qanday id bilan yoziladi (manfiy — bino emas). */
+export function supplyGridId(supply) {
+  return -(supply.id + 1);
+}
+
+/** Natija jadvalidagi 7 raqam (qonun 03, 11-band). Devor binolar soniga kirmaydi. */
+export const STAT_KEYS = Object.freeze([
+  'unitsBuilt', 'unitsLost', 'unitsKilled', 'buildingsBuilt', 'buildingsLost', 'buildingsKilled', 'moneyCollected',
+]);
+
+function newStats() {
+  const s = {};
+  for (const k of STAT_KEYS) s[k] = 0;
+  return s;
+}
+
+/** Topilgan pul (ta'minot, quduq): pulga ham, statistikaga ham yoziladi. Qaytarilgan pul (sotish, bekor) bunga kirmaydi. */
+export function earn(country, amount) {
+  country.money += amount;
+  if (country.stats) country.stats.moneyCollected += amount;
 }
 
 export class World {
@@ -20,7 +42,31 @@ export class World {
     this.rng = new Rng(seed);
     this.grid = new Grid(map.terrain);
     /** Quduqlar: owner — egasi (null — hech kimniki), capture* — egallash jarayoni (economy yuritadi). */
-    this.wells = map.wells.map((w) => ({ id: w.id, tx: w.tx, ty: w.ty, owner: null, captureOwner: null, captureProgress: 0 }));
+    // home — uy qudug'i bo'lsa, shu davlat ID'si (boshidan uniki), aks holda null
+    this.wells = map.wells.map((w) => ({ id: w.id, tx: w.tx, ty: w.ty, home: w.home ?? null, owner: null, captureOwner: null, captureProgress: 0 }));
+    /**
+     * Ta'minot omborlari (qonun 01, 7-band): xarita obyekti, egasi yo'q, plitkasini band qiladi (o'tib bo'lmaydi).
+     * Grid'da id o'rniga -(id + 1) yoziladi — bino id'lari bilan aralashmaydi. boxes — qolgan quti,
+     * loaderId — hozir yuklayotgan yig'uvchi (bir vaqtda bittasi). Uyum tugasa ro'yxatdan o'chadi.
+     */
+    this.supplies = (map.supplies ?? []).map((s) => ({ ...s, loaderId: null }));
+    for (const s of this.supplies) this.grid.occupy(s.tx, s.ty, s.w, s.h, supplyGridId(s));
+    // AI yo'llari (qonun 05, 8-band): id → {center, side1, side2}, har biri {entry, gather} — o'tiladigan plitkada
+    // Adolat: nuqta faqat aks ettirilmagan burchakda (chap-yuqori) suriladi, qolganlariga aks ettiriladi —
+    // nearestPassable qidiruv tartibi burchakka qarab boshqa natija bermasin
+    this.approaches = {};
+    const last = this.grid.width - 1;
+    const refId = Object.keys(map.approaches ?? {}).find((id) => !CORNERS[id]?.flipX && !CORNERS[id]?.flipY);
+    const ref = refId ? map.approaches[refId] : null;
+    for (const id of Object.keys(map.approaches ?? {})) {
+      const c = CORNERS[id] ?? { flipX: false, flipY: false };
+      const flip = (p) => ({ tx: c.flipX ? last - p.tx : p.tx, ty: c.flipY ? last - p.ty : p.ty });
+      this.approaches[id] = {};
+      for (const [name, a] of Object.entries(ref ?? map.approaches[id])) {
+        const fix = (p) => flip(this.grid.nearestPassable(p.tx, p.ty) ?? p);
+        this.approaches[id][name] = { entry: fix(a.entry), gather: fix(a.gather) };
+      }
+    }
     /** @type {Map<number, object>} Barcha birlik va binolar, id → entity. Qo'shilish tartibi = aylanish tartibi. */
     this.entities = new Map();
     /** Uchayotgan o'qlar (units/Projectile.js yuritadi). */
@@ -50,6 +96,8 @@ export class World {
       armyValue: 0, // tirik birliklar narxlari yig'indisi
       killValue: 0, // yo'q qilingan dushman birlik va binolari qiymati
       abilityCooldown: 0, // qobiliyat qayta tiklanishigacha qolgan tiklar
+      power: { produced: 0, used: 0 }, // energiya (qonun 01, 13-band), Yadro har tik hisoblaydi
+      stats: newStats(), // natija jadvali uchun 7 raqam (qonun 03, 11-band)
       decor: [], // bazadagi bezaklar, xarita koordinatasida
     };
     return this.countries[id];

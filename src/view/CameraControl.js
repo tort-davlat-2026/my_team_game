@@ -21,6 +21,27 @@ export class CameraControl {
       this.zoomAt(this.cam.zoom + step, pointer.x, pointer.y);
     };
     scene.input.on('wheel', this.onWheel);
+
+    // O'ng tugma bilan sudrash — surish (qonun 04, 2-band); qisqa bosish buyruq bo'lib qoladi (Selection)
+    this.pan = null;
+    this.onDown = (p) => {
+      if (p.rightButtonDown() && !(ctx.isPointerOverUI && ctx.isPointerOverUI(p))) this.pan = { x: p.x, y: p.y, sx: p.x, sy: p.y, active: false };
+    };
+    this.onMove = (p) => {
+      const pan = this.pan;
+      if (!pan) return;
+      const m = VIEW.RIGHT_DRAG_MIN_PX;
+      if (!pan.active && (Math.abs(p.x - pan.sx) >= m || Math.abs(p.y - pan.sy) >= m)) pan.active = true;
+      if (pan.active) this.cam.setScroll(this.cam.scrollX - (p.x - pan.x) / this.cam.zoom, this.cam.scrollY - (p.y - pan.y) / this.cam.zoom);
+      pan.x = p.x;
+      pan.y = p.y;
+    };
+    this.onUp = () => {
+      this.pan = null;
+    };
+    scene.input.on('pointerdown', this.onDown);
+    scene.input.on('pointermove', this.onMove);
+    scene.input.on('pointerup', this.onUp);
   }
 
   /** Zoomni o'zgartiradi, (sx,sy) ekran nuqtasi ostidagi joy o'z o'rnida qoladi. */
@@ -60,7 +81,7 @@ export class CameraControl {
 
     // Ekran chetlari: sichqoncha oyna ichida bo'lsagina
     const p = this.scene.input.activePointer;
-    if (this.edgeScroll && this.scene.game.input.isOver && p) {
+    if (this.edgeScroll && !this.pan?.active && this.scene.game.input.isOver && p) {
       const m = VIEW.EDGE_SCROLL_MARGIN;
       if (p.x <= m) dx -= 1;
       else if (p.x >= cam.width - m) dx += 1;
@@ -72,5 +93,8 @@ export class CameraControl {
 
   destroy() {
     this.scene.input.off('wheel', this.onWheel);
+    this.scene.input.off('pointerdown', this.onDown);
+    this.scene.input.off('pointermove', this.onMove);
+    this.scene.input.off('pointerup', this.onUp);
   }
 }

@@ -8,21 +8,39 @@ import { COUNTRY_IDS, TICK_MS, VIEW, MAP_PX, TILE_SIZE, COLORS, BASE_SIZE } from
 import { createAI } from '../countries/createAI.js';
 import { MapRenderer } from './MapRenderer.js';
 import { CameraControl } from './CameraControl.js';
+import { ArtCache } from './art/ArtCache.js';
 import { BuildingRenderer } from './BuildingRenderer.js';
 import { UnitRenderer } from './UnitRenderer.js';
 import { CloudRenderer } from './CloudRenderer.js';
+import { RelyefRenderer } from './RelyefRenderer.js';
 import { FogRenderer } from './FogRenderer.js';
 import { Selection } from './Selection.js';
 import { BuildMenu } from './BuildMenu.js';
 import { HUD } from './HUD.js';
 import { Minimap } from './Minimap.js';
 import { StatsPanel } from './StatsPanel.js';
+import { Media, preloadMedia } from './media/Media.js';
+import { Effects } from './media/Effects.js';
+import { SoundDirector } from './media/Sound.js';
+import { Scene3D, webglAvailable } from './three/Scene3D.js';
+import { Camera3D } from './three/Camera3D.js';
+import { Terrain3D } from './three/Terrain3D.js';
+import { Buildings3D } from './three/Buildings3D.js';
+import { Units3D } from './three/Units3D.js';
+import { Effects3D } from './three/Effects3D.js';
+import { Overlay3D } from './three/Overlay3D.js';
 
 const SEED_MAX = 999999;
 
 /** URL dagi ?test= qiymati (masalan 'stress') yoki null. */
 export function resolveTestMode() {
   return new URLSearchParams(window.location.search).get('test');
+}
+
+/** Ko'rinish: '3d' (standart, Three.js) yoki '2d' (?view=2d yoki WebGL yo'q bo'lsa — eski Phaser rasmlari). */
+export function resolveViewMode() {
+  if (new URLSearchParams(window.location.search).get('view') === '2d') return '2d';
+  return webglAvailable() ? '3d' : '2d';
 }
 
 /** Urug': sahna ma'lumoti → URL dagi ?seed= → tasodifiy (view'da Math.random ruxsat). */
@@ -50,6 +68,19 @@ export class GameScene extends Phaser.Scene {
     this.paused = false;
     this.speed = VIEW.SPEED_OPTIONS[0];
     this.resultTimer = null;
+  }
+
+  /** Dizayn kutubxonasi (rasm atlaslari, effektlar, ovozlar) — bir marta yuklanadi, keyingi o'yinlarda keshdan. */
+  preload() {
+    const { width, height } = this.scale;
+    const label = this.add.text(width / 2, height / 2, 'Yuklanmoqda… 0%', {
+      fontFamily: 'monospace', fontSize: '18px', color: '#e5e7eb',
+    }).setOrigin(0.5);
+    this.load.on('progress', (p) => label.setText(`Yuklanmoqda… ${Math.round(p * 100)}%`));
+    this.load.once('complete', () => label.destroy());
+    // Fayl yuklanmasa o'yin to'xtamaydi: kutubxonasiz eski rasmlar ishlaydi
+    this.load.on('loaderror', (file) => console.warn(`Media yuklanmadi: ${file.key}`));
+    preloadMedia(this);
   }
 
   create() {
@@ -86,17 +117,13 @@ export class GameScene extends Phaser.Scene {
       isPointerOverUI: (pointer) => this.isPointerOverUI(pointer),
     };
 
-    // 4) Modullar (tartib = chizish tartibi)
-    this.mapRenderer = new MapRenderer(this, this.ctx);
-    this.buildingRenderer = new BuildingRenderer(this, this.ctx);
-    this.unitRenderer = new UnitRenderer(this, this.ctx);
-    // Xarita qismi (o'qituvchi): bulutlar birliklar ustida, tuman eng ustida
-    this.cloudRenderer = new CloudRenderer(this, this.ctx);
-    this.fogRenderer = new FogRenderer(this, this.ctx);
-    this.cameraControl = new CameraControl(this, this.ctx);
-    this.ctx.camera = this.cameraControl;
+    // Dizayn kutubxonasi (skill: oyin-dizayni): davlat terisi, tayyor rasmlar. Ovoz va effektlar — hodisalardan
+    this.ctx.media = new Media(this, this.sim.world);
+    this.ctx.sound = new SoundDirector(this, this.ctx);
+    this.view3d = resolveViewMode() === '3d';
+    if (this.view3d) this.create3D();
+    else this.create2D();
 
-    this.worldModules = [this.mapRenderer, this.buildingRenderer, this.unitRenderer, this.cloudRenderer, this.fogRenderer];
     this.uiModules = [];
     if (this.countryId) {
       this.selection = new Selection(this, this.ctx);
@@ -126,12 +153,17 @@ export class GameScene extends Phaser.Scene {
     }
     this.layoutUI(this.scale.width, this.scale.height);
 
+    if (this.overlay3d) this.uiModules.push(this.overlay3d);
+    // 3D bo'lishi kerak edi, lekin brauzer WebGL bermadi — sababini ekranda aytamiz (aks holda "3D yo'q" deb o'ylanadi)
+    if (!this.view3d && new URLSearchParams(window.location.search).get('view') !== '2d') this.showNo3DNotice();
+
     // 6) Kamera boshlang'ich joyi
     if (this.countryId) {
       const o = this.sim.world.grid.baseOrigin(this.countryId);
       this.cameraControl.jumpTo((o.tx + BASE_SIZE / 2) * TILE_SIZE, (o.ty + BASE_SIZE / 2) * TILE_SIZE);
     } else {
-      this.cameras.main.setZoom(VIEW.ZOOM_MIN);
+      if (this.view3d) this.cameraControl.zoom = VIEW.ZOOM_MIN;
+      else this.cameras.main.setZoom(VIEW.ZOOM_MIN);
       this.cameraControl.jumpTo(MAP_PX / 2, MAP_PX / 2);
     }
 
@@ -143,14 +175,73 @@ export class GameScene extends Phaser.Scene {
     // 8) O'yin tugashi → natija sahnasi
     this.sim.events.on(EVENTS.GAME_OVER, (e) => {
       this.resultTimer = this.time.delayedCall(VIEW.RESULT_DELAY_MS, () => {
-        this.scene.start('ResultScene', { ...e, seed: this.seed, mode: this.mode, countryId: this.countryId });
+        this.scene.start('ResultScene', { ...e, seed: this.seed, mode: this.mode, countryId: this.countryId, difficulty: this.difficulty });
       });
     });
 
     this.onResize = (size) => this.layoutUI(size.width, size.height);
     this.scale.on('resize', this.onResize);
     this.events.once('shutdown', () => this.cleanup());
-    this.cameras.main.setBackgroundColor(COLORS.BACKGROUND);
+    if (!this.view3d) this.cameras.main.setBackgroundColor(COLORS.BACKGROUND);
+  }
+
+  /** WebGL yo'q: 2D da ishlayapti, 3D uchun nima qilish kerakligi — 12 s ko'rinadi. */
+  showNo3DNotice() {
+    const text = this.add.text(this.scale.width / 2, 70,
+      "3D o'chirilgan: brauzerda grafik tezlatgich (WebGL) yo'q.\nChrome: Sozlamalar → Tizim → \"Grafik tezlatgichdan foydalanish\" ni yoqing va brauzerni qayta oching.",
+      { fontFamily: 'monospace', fontSize: '14px', color: '#fde68a', backgroundColor: '#111827cc', align: 'center', padding: { x: 12, y: 8 } })
+      .setOrigin(0.5, 0).setDepth(1000);
+    this.uiLayer.add(text);
+    this.time.delayedCall(12000, () => text.destroy());
+  }
+
+  /** 2D ko'rinish (Phaser rasmlari) — zaxira: ?view=2d yoki WebGL yo'q bo'lsa. */
+  create2D() {
+    this.ctx.fx = new Effects(this, this.ctx);
+    // 4) Modullar (tartib = chizish tartibi)
+    this.mapRenderer = new MapRenderer(this, this.ctx);
+    // Xarita qismi (o'qituvchi): tepalik qoyasi va xarobalar, binolar ostida
+    this.relyefRenderer = new RelyefRenderer(this, this.ctx);
+    // Soxta 3D rasmlar (texnika va binolar): bitta umumiy qatlam, har kadr y bo'yicha tartiblanadi —
+    // pastroqdagi narsa oldinda. Rasmlar bir marta chiziladi (ArtCache).
+    this.ctx.art = new ArtCache(this);
+    // Yerdagi izlar (kuygan texnika, xaroba) va birliklar soyasi — narsalar ostida
+    this.ctx.decalLayer = this.add.container(0, 0);
+    this.ctx.shadowLayer = this.add.container(0, 0);
+    this.ctx.objectLayer = this.add.container(0, 0);
+    this.worldLayer.add([this.ctx.decalLayer, this.ctx.shadowLayer, this.ctx.objectLayer]);
+    this.buildingRenderer = new BuildingRenderer(this, this.ctx);
+    this.unitRenderer = new UnitRenderer(this, this.ctx);
+    // Xarita qismi (o'qituvchi): bulutlar birliklar ustida, tuman eng ustida
+    this.cloudRenderer = new CloudRenderer(this, this.ctx);
+    this.fogRenderer = new FogRenderer(this, this.ctx);
+    this.cameraControl = new CameraControl(this, this.ctx);
+    this.ctx.camera = this.cameraControl;
+
+    this.worldModules = [this.mapRenderer, this.relyefRenderer, this.buildingRenderer, this.unitRenderer, this.ctx.fx, this.cloudRenderer, this.fogRenderer, this.ctx.sound];
+  }
+
+  /**
+   * 3D ko'rinish (Three.js): dunyo pastdagi kanvasda, Phaser kanvasi (interfeys) shaffof va ustida.
+   * Phaser asosiy kamerasi yashiriladi — dunyo qatlamini 3D chizadi; interfeys kamerasi ishlayveradi.
+   */
+  create3D() {
+    const ctx = this.ctx;
+    this.cameras.main.setVisible(false);
+    ctx.art = new ArtCache(this);
+    ctx.decalLayer = this.add.container(0, 0);
+    ctx.shadowLayer = this.add.container(0, 0);
+    ctx.objectLayer = this.add.container(0, 0);
+    this.worldLayer.add([ctx.decalLayer, ctx.shadowLayer, ctx.objectLayer]);
+    this.s3 = new Scene3D(this, ctx);
+    this.cameraControl = new Camera3D(this, ctx, this.s3);
+    ctx.camera = this.cameraControl;
+    ctx.fx = new Effects3D(this, ctx, this.s3);
+    this.terrain3d = new Terrain3D(this, ctx, this.s3);
+    this.buildings3d = new Buildings3D(this, ctx, this.s3);
+    this.units3d = new Units3D(this, ctx, this.s3);
+    this.overlay3d = new Overlay3D(this, ctx, this.s3, this.units3d, this.buildings3d);
+    this.worldModules = [this.terrain3d, this.buildings3d, this.units3d, ctx.fx, ctx.sound];
   }
 
   /** Oyna o'lchami o'zgarganda. */
@@ -214,7 +305,9 @@ export class GameScene extends Phaser.Scene {
       this.fpsText.setText(`FPS ${Math.round(this.game.loop.actualFps)} · birlik ${units}`);
     }
     for (const m of this.worldModules) m.update(alpha, delta);
+    if (!this.view3d) this.ctx.objectLayer.sort('depth');
     for (const m of this.uiModules) m.update(alpha, delta);
+    if (this.s3) this.s3.render();
   }
 
   cleanup() {
@@ -222,6 +315,9 @@ export class GameScene extends Phaser.Scene {
     for (const m of [...this.worldModules, ...this.uiModules, this.cameraControl]) {
       if (m && typeof m.destroy === 'function') m.destroy();
     }
+    this.ctx.art.destroy();
+    this.ctx.media.destroy();
+    if (this.s3) this.s3.destroy();
     this.sim.destroy();
   }
 }

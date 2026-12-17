@@ -15,15 +15,14 @@
 //   (0,0) — markaz. colors — {primary, secondary} SON ko'rinishida (0x3b82f6).
 //   true qaytarsa — "men chizdim"; false yoki hech narsa — standart rasm chiziladi.
 
-import { createRussiaAI } from './ai.js';
-
 export default {
   /**
    * O'z AI'ingiz. (countryId, personality, difficulty) → { onTick(view) → buyruqlar[] }.
    * view shakli — CONTRACTS.md §8.5, buyruqlar — §6. null — umumiy AIController ishlaydi.
-   * Rossiya: ai.js — qal'ani qurish, ommaviy piyoda + artilleriya, quduqlar, mudofaa, hujum, muzlatish.
+   * Rossiya: ai.js tayyor, lekin eski iqtisod uchun yozilgan (quruvchi, energiya, zinapoya yo'q edi) —
+   * yangi qoidalarga moslanguncha umumiy (o'qituvchining Q2) AI ishlaydi.
    */
-  createAI: createRussiaAI,
+  createAI: null,
 
   /**
    * O'z binolaringiz rasmi. (g, type, colors, wPx, hPx) → true/false.

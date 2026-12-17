@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-17 (2) · sardor/rossiya · PR (hali ochilmagan)
+**Holat:** davom etyapti
+**Qildim:** `origin/main` (45 commit: 3D ko'rinish, 256 xarita, daryolar va ko'priklar, devorsiz baza, Generals iqtisodi — quruvchi, energiya, zinapoya `requires`) birlashtirildi; konflikt faqat `PROGRESS.md` da (ikkala tomon saqlandi, sana bo'yicha). `npm install` (o'qituvchi qo'shgan `three`). Rossiya AI'si yangi iqtisodda `notUnlocked` bilan rad etilardi (zavodni zinapoyasiz qurmoqchi bo'ladi) — standart AI testlari yiqildi, shuning uchun `zona.createAI = null` (o'qituvchining Q2 AI'si ishlaydi); `ai.js` va uning testlari qoldi. Chiqish testi: kazarma yo'q (faqat shtab) → piyoda shtab yonidan, chiqish vaqti zona eni / tezlik × 1.5, nishon zonadan markaz tomonga 10 plitka (daryolardan oldin).
+**Fayllar:** src/countries/russia/zona.js, tests/units/russiaCountry.test.js, tests/units/russiaAI.test.js, PROGRESS.md
+**Boshqalarga ta'siri:** @Savron / o'qituvchi - `AIController` "determinizm" va `Simulation` "15000 tik" testlari to'liq to'plamda 5 s dan oshadi (sekin kompyuter), alohida o'tadi.
+**Keyingi qadam:** Rossiya AI'sini yangi iqtisodga qayta yozish: quruvchi bilan qurish, stansiya → kazarma → ta'minot → zavod zinapoyasi, energiya.
+**Davom ettirish uchun:** branch `sardor/rossiya`; qoidalar — CONTRACTS §6 BUILD, §8.2 `unlockProblem`, `BUILDING_STATS[type].requires`.
+**To'siq / savol:** yo'q.
+**O'rgandim:** (Claude yozdi) Yangilikni yuklagandan keyin testlar yiqilsa, avval o'z kodingni o'chirib ko'r: shunda aybdor kimligi darhol bilinadi.
+
 ## 2026-12-17 · sardor/rossiya · PR (hali ochilmagan)
 **Holat:** davom etyapti (Rossiyani kuchaytirish, 2-qism: o'z AI)
 **Qildim:** `src/countries/russia/ai.js` — Rossiyaning o'z AI'si, `zona.js` dagi `createAI` ga ulandi. O'qituvchining PR #37 (`startWith: 'shtab'`: o'yin faqat shtab va 1090 pul bilan boshlanadi) uchun tayyor: base.js dagi qal'a rejasini o'zi quradi — kazarma, zavod, minoralar, ikkinchi kazarma, keyin ortiqcha puldan devorlar. Ishlab chiqarish: tarkibga eng ko'p yetishmayotgan birlik (piyoda 0.5, artilleriya 0.25, Raketa qurilmasi 0.15, tank 0.1), har binoda navbatda 2 ta. 4 piyodalik guruhlar eng yaqin begona quduqlarga (expandPriority × 3 guruh). Dushman shtabdan 14 plitkada — hamma bo'sh birlik mudofaaga. `attackWhenArmyValue` (qiyinlikka ko'ra ×1.3/×1/×0.8) — hujum: piyoda/tank nishonga, artilleriya/raketa 5 plitka orqada; qo'shin 35% gacha tushsa — chekinish. Muzlatish: kamida 4 dushman to'dasiga, o'z qo'shinimiz yaqin bo'lsa. Qaror har 10 tikda (normal). Math.random yo'q, faqat constants.js va o'z papkasidan import.

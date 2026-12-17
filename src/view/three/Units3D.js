@@ -1,0 +1,241 @@
+// Units3D.js — birliklarning 3D ko'rinishi (egasi: o'qituvchi, yadro ko'rinishi). Faqat CHIZADI: world'ni o'qiydi.
+// Korpus harakat yo'nalishiga, minora/qurol — nishonga (unit.angle) buriladi. Tuman: dushman faqat ko'rinib tursa.
+// Ko'rinish: zona.skin (kamuflyaj, tint, ko'rinish nomi) — kutubxonadagi nomlar 3D modellarga mos (models.js).
+import * as THREE from 'three';
+import { COUNTRIES, colorToNumber } from '../../countries/index.js';
+import { UNIT_TUNING } from '../../sim/core/constants.js';
+import { EVENTS } from '../../sim/core/Events.js';
+import { isVisibleTo, tileVisibleTo } from '../../sim/core/Vision.js';
+import { resolveSkin, DESIGN } from '../media/library.js';
+import { STYLE3D, CAMO_COLORS, U } from './style3d.js';
+import { vertexMat, flatMat, withFog } from './materials.js';
+import { unitModel } from './models.js';
+
+const HULL_TYPES = new Set(['tank', 'artillery', 'special', 'builder', 'collector', 'ship']);
+const MIN_MOVE = 0.05; // korpus burilishi uchun eng kam siljish (px/tik)
+const TURN_RATE = 9; // korpus burilish silliqligi (1/soniya)
+
+/** Burchakni [-π, π] oralig'iga. */
+function wrap(a) {
+  return Math.atan2(Math.sin(a), Math.cos(a));
+}
+
+export class Units3D {
+  constructor(scene, ctx, s3) {
+    this.scene = scene;
+    this.ctx = ctx;
+    this.s3 = s3;
+    this.world = ctx.world;
+    this.group = new THREE.Group();
+    s3.add(this.group);
+    this.models = new Map(); // kalit → model (geometriya keshi)
+    this.views = new Map(); // id → view
+    this.palettes = new Map();
+    this.lod = 'lo'; // kamera zoomiga qarab (updateLod)
+    this.ringGeo = new THREE.RingGeometry(1, 1.14, 32);
+    this.ringGeo.rotateX(-Math.PI / 2);
+    this.ringMat = flatMat(STYLE3D.SELECT_RING, { transparent: true, opacity: 0.95, depthWrite: false });
+    this.wreckMat = withFog(new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 1, flatShading: true }));
+    this.wrecks = [];
+    this.offKilled = ctx.sim.events.on(EVENTS.UNIT_KILLED, (e) => this.onKilled(e));
+  }
+
+  /** Davlat ranglari va terisi (kamuflyaj × tint). */
+  palette(owner) {
+    let p = this.palettes.get(owner);
+    if (!p) {
+      const skin = resolveSkin(owner, COUNTRIES[owner]?.zona?.skin ?? null);
+      const cfg = this.world.countries[owner]?.config ?? COUNTRIES[owner]?.config;
+      const camo = new THREE.Color(CAMO_COLORS[skin.camo] ?? CAMO_COLORS['']).multiply(new THREE.Color(skin.tint));
+      p = { skin, camo: camo.getHex(), team: cfg ? colorToNumber(cfg.colors.primary) : 0x9ca3af };
+      this.palettes.set(owner, p);
+    }
+    return p;
+  }
+
+  modelFor(e) {
+    const p = this.palette(e.owner);
+    const look = p.skin.units[e.type] ?? 'standart';
+    const loaded = e.type === 'collector' && (e.carry ?? 0) > 0;
+    const key = `${e.type}|${look}|${e.owner}|${loaded ? 1 : 0}|${this.lod}`;
+    let m = this.models.get(key);
+    if (!m) {
+      m = unitModel(e.type, look, { camo: p.camo, team: p.team }, loaded, this.lod);
+      m.key = key;
+      this.models.set(key, m);
+    }
+    return m;
+  }
+
+  /** Birlik ko'rinishini yaratadi (yoki model almashganda qayta). */
+  viewFor(e) {
+    const model = this.modelFor(e);
+    let v = this.views.get(e.id);
+    if (v && v.model === model) return v;
+    if (v) this.dropView(v);
+    const root = new THREE.Group();
+    const mat = vertexMat('unit');
+    const hull = new THREE.Mesh(model.hull, mat);
+    hull.castShadow = true;
+    hull.receiveShadow = true;
+    root.add(hull);
+    let turret = null;
+    if (model.turret) {
+      turret = new THREE.Mesh(model.turret, mat);
+      turret.position.set(...model.pivot);
+      turret.castShadow = true;
+      root.add(turret);
+    }
+    const ring = new THREE.Mesh(this.ringGeo, this.ringMat);
+    const r = (UNIT_TUNING.RADIUS_PX[e.archetype] ?? UNIT_TUNING.RADIUS_PX.infantry) * U * 1.25;
+    ring.scale.setScalar(r);
+    ring.position.y = 0.02;
+    ring.visible = false;
+    this.group.add(ring);
+    this.group.add(root);
+    v = { root, hull, turret, ring, model, heading: e.angle, hp: e.hp, hitMs: 0, shot: e.lastShotTick ?? null, bob: e.id * 0.37 };
+    this.views.set(e.id, v);
+    return v;
+  }
+
+  dropView(v) {
+    this.group.remove(v.root);
+    this.group.remove(v.ring);
+  }
+
+  /** O'yinchi shu nuqtadagi `owner` narsasini ko'radimi. */
+  pointVisible(owner, x, y) {
+    const viewer = this.ctx.countryId;
+    if (!viewer || owner === viewer) return true;
+    return tileVisibleTo(this.world, viewer, Math.floor(x * U), Math.floor(y * U));
+  }
+
+  /** Halok: portlash (Effects3D) va kuygan qoldiq (oxirgi holatdagi model, qoraygan). */
+  onKilled(e) {
+    const v = this.views.get(e.unitId);
+    if (!this.pointVisible(e.owner, e.x, e.y)) return;
+    this.ctx.fx?.unitDied?.(e);
+    if (!v || e.type === 'infantry') return;
+    const wreck = new THREE.Group();
+    wreck.position.copy(v.root.position);
+    const hull = new THREE.Mesh(v.model.hull, this.wreckMat);
+    hull.rotation.copy(v.hull.rotation);
+    hull.castShadow = true;
+    wreck.add(hull);
+    if (v.turret) {
+      const t = new THREE.Mesh(v.model.turret, this.wreckMat);
+      t.position.copy(v.turret.position);
+      t.rotation.y = v.turret.rotation.y + 0.4; // minora portlashdan siljigan
+      t.rotation.z = 0.15;
+      wreck.add(t);
+    }
+    wreck.rotation.copy(v.root.rotation);
+    this.group.add(wreck);
+    this.wrecks.push({ obj: wreck, age: 0 });
+  }
+
+  /** LOD: kamera yaqinlashsa to'liq detal, uzoqlashsa soddalashgan (chegarada titramasligi uchun ikki chegara). */
+  updateLod() {
+    const z = this.ctx.camera?.zoom ?? 1;
+    const lod = this.lod === 'hi' ? (z < STYLE3D.LOD_ZOOM_OUT ? 'lo' : 'hi') : (z > STYLE3D.LOD_ZOOM_IN ? 'hi' : 'lo');
+    if (lod === this.lod) return false;
+    this.lod = lod;
+    return true;
+  }
+
+  update(alpha, deltaMs) {
+    this.updateLod();
+    const world = this.world;
+    const viewer = this.ctx.countryId;
+    const selected = new Set(this.scene.selection?.selectedIds ?? []);
+    const seen = new Set();
+    const k = 1 - Math.exp(-TURN_RATE * deltaMs / 1000);
+    for (const e of world.entities.values()) {
+      if (e.kind !== 'unit') continue;
+      seen.add(e.id);
+      const v = this.viewFor(e);
+      const visible = isVisibleTo(world, viewer, e);
+      v.root.visible = visible;
+      v.ring.visible = visible && selected.has(e.id);
+      if (!visible) continue;
+      const x = (e.prevX + (e.x - e.prevX) * alpha) * U;
+      const z = (e.prevY + (e.y - e.prevY) * alpha) * U;
+      // Korpus: harakat yo'nalishiga silliq buriladi; piyoda — butunlay nishonga
+      const dx = e.x - e.prevX;
+      const dy = e.y - e.prevY;
+      const moving = Math.hypot(dx, dy) > MIN_MOVE;
+      if (HULL_TYPES.has(e.type)) {
+        if (moving) v.heading += wrap(Math.atan2(dy, dx) - v.heading) * k;
+      } else {
+        v.heading += wrap(e.angle - v.heading) * k;
+      }
+      // Piyoda yurganda biroz silkinadi
+      let bob = e.type === 'infantry' && moving ? Math.abs(Math.sin(this.scene.time.now / 110 + v.bob)) * 0.03 : 0;
+      // Kema suv sathida, to'lqinda sekin chayqaladi
+      if (e.naval) bob = STYLE3D.WATER_LEVEL + Math.sin(this.scene.time.now / 700 + v.bob) * 0.012;
+      v.root.position.set(x, bob, z);
+      if (e.naval) v.root.rotation.x = Math.sin(this.scene.time.now / 900 + v.bob) * 0.03;
+      v.root.rotation.y = -v.heading;
+      if (v.turret) v.turret.rotation.y = -wrap(e.angle - v.heading);
+      v.ring.position.x = x;
+      v.ring.position.z = z;
+      // Zarba olganda qisqa iliq yorug'lanish (skill 7-bo'lim)
+      if (e.hp < v.hp) v.hitMs = STYLE3D.HIT_FLASH_MS;
+      v.hp = e.hp;
+      if (v.hitMs > 0) {
+        v.hitMs -= deltaMs;
+        v.root.scale.setScalar(1.04);
+      } else v.root.scale.setScalar(1);
+      // Otish: stvol uchida chaqnash va ovoz (Effects3D)
+      const shotTick = e.lastShotTick ?? null;
+      if (shotTick !== null && shotTick !== v.shot) {
+        v.shot = shotTick;
+        if (world.tick - shotTick < 2) this.ctx.fx?.shot?.(e.type, this.muzzleOf(v), e.angle, e.owner);
+      }
+      // Shikastlangan texnika tutaydi (DESIGN.SMOKE_HP_RATIO)
+      if (e.archetype === 'vehicle' && e.hp / e.maxHp < DESIGN.SMOKE_HP_RATIO) this.ctx.fx?.smokeAt?.(`u${e.id}`, x, v.model.height, z);
+    }
+    for (const [id, v] of this.views) {
+      if (!seen.has(id)) {
+        this.dropView(v);
+        this.views.delete(id);
+      }
+    }
+    // Qoldiqlar: DESIGN.WRECK_MS turadi, keyin cho'kib yo'qoladi
+    const keep = [];
+    for (const w of this.wrecks) {
+      w.age += deltaMs;
+      const fadeStart = DESIGN.WRECK_MS - DESIGN.WRECK_FADE_MS;
+      if (w.age > fadeStart) w.obj.position.y = -STYLE3D.WRECK_SINK * Math.min(1, (w.age - fadeStart) / DESIGN.WRECK_FADE_MS);
+      if (w.age >= DESIGN.WRECK_MS) this.group.remove(w.obj);
+      else keep.push(w);
+    }
+    this.wrecks = keep;
+  }
+
+  /** Stvol uchi dunyo koordinatasida (THREE.Vector3). */
+  muzzleOf(v) {
+    const p = new THREE.Vector3(...v.model.muzzle);
+    (v.turret ?? v.hull).updateWorldMatrix(true, false);
+    return p.applyMatrix4((v.turret ?? v.hull).matrixWorld);
+  }
+
+  /** Birlik ustki nuqtasi (jon chizig'i uchun): {x, y px, h plitka} yoki null. */
+  topOf(id) {
+    const v = this.views.get(id);
+    if (!v || !v.root.visible) return null;
+    return { x: v.root.position.x / U, y: v.root.position.z / U, h: v.model.height + 0.15 };
+  }
+
+  destroy() {
+    this.offKilled?.();
+    this.s3.remove(this.group);
+    for (const m of this.models.values()) {
+      m.hull.dispose();
+      m.turret?.dispose();
+    }
+    this.ringGeo.dispose();
+    this.wreckMat.dispose();
+  }
+}
+
