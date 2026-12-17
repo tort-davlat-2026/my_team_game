@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-17 · sardor/rossiya · PR (hali ochilmagan)
+**Holat:** davom etyapti (Rossiyani kuchaytirish, 2-qism: o'z AI)
+**Qildim:** `src/countries/russia/ai.js` — Rossiyaning o'z AI'si, `zona.js` dagi `createAI` ga ulandi. O'qituvchining PR #37 (`startWith: 'shtab'`: o'yin faqat shtab va 1090 pul bilan boshlanadi) uchun tayyor: base.js dagi qal'a rejasini o'zi quradi — kazarma, zavod, minoralar, ikkinchi kazarma, keyin ortiqcha puldan devorlar. Ishlab chiqarish: tarkibga eng ko'p yetishmayotgan birlik (piyoda 0.5, artilleriya 0.25, Raketa qurilmasi 0.15, tank 0.1), har binoda navbatda 2 ta. 4 piyodalik guruhlar eng yaqin begona quduqlarga (expandPriority × 3 guruh). Dushman shtabdan 14 plitkada — hamma bo'sh birlik mudofaaga. `attackWhenArmyValue` (qiyinlikka ko'ra ×1.3/×1/×0.8) — hujum: piyoda/tank nishonga, artilleriya/raketa 5 plitka orqada; qo'shin 35% gacha tushsa — chekinish. Muzlatish: kamida 4 dushman to'dasiga, o'z qo'shinimiz yaqin bo'lsa. Qaror har 10 tikda (normal). Math.random yo'q, faqat constants.js va o'z papkasidan import.
+**Fayllar:** src/countries/russia/ai.js, src/countries/russia/zona.js, tests/units/russiaAI.test.js
+**Boshqalarga ta'siri:** @Salohiddin - AI `BUILD`/`PRODUCE` yuboradi; `placeBuilding`/`queueUnit` stub bo'lgani uchun hozircha `notImplemented` bilan rad etiladi (#27). @Fozil - `zona.createAI` endi null emas: Rossiya umumiy AIController o'rniga o'z AI'si bilan o'ynaydi.
+**Keyingi qadam:** #27 tayyor bo'lgach turnirda boshqa davlatlarga qarshi sinash va AI raqamlarini (`AI_TUNING`) sozlash; PR #37 merge bo'lgach `homeWell` va kirish yo'llari yoniga minoralar.
+**Davom ettirish uchun:** branch `sardor/rossiya`. AI raqamlari: `ai.js` tepasidagi `AI_TUNING`, `ARMY_MIX`, `DIFFICULTY`.
+**To'siq / savol:** ishlab chiqarish va qurilish (Salohiddin, #27).
+**O'rgandim:** (Claude yozdi) AI'ni o'yinsiz ham tekshirsa bo'ladi: soxta "view" berib, qaytgan buyruqlarga qaraladi.
+
 ## 2026-12-15 (kech, 3) · sardor/rossiya · PR (hali ochilmagan)
 **Holat:** davom etyapti (Rossiyani qoidalar ichida kuchaytirish, 1-qism)
 **Qildim:** Sardorning so'rovi: "Rossiya eng kuchli bo'lsin". Ishlatilmagan imkoniyatlar topildi: maxsus birlik kuchi 1.02 (chegara 1.6, AQSh 1.57), boshlang'ich binolar narxi 700 (chegara 790). (1) Raketa qurilmasi: zarar 50 → 95 (3 raketaga bo'linadi), vsInfantry 1.2 → 1.3, vsBuilding 1 → 1.1; hp 220, tezlik 0.8, masofa 11 o'zgarmadi (TZ: "jon kam, sekin, juda uzoq") — tavsiya formulasi bo'yicha 1.495. (2) Qal'a: ikkinchi qator — har darvoza oldida x=20 / y=20 chizig'ida 4 devorli voronka (6..7, 11..12), darvoza qarshisi ochiq; hujumchi 3 plitkali yo'lakka, minora o'qi ostiga majbur bo'ladi. 39 devor, narx 780. (3) Chiqish testi 128 xaritada yiqildi (markaz 66 plitka uzoqda, 40 s yetmadi — voronka emas, piyoda 10 s ichida chiqadi): endi "15 s da qal'adan chiqadi" + markazga yetish vaqti masofa/tezlikdan, qirg'oq `MAPGEN.LAKE_RADIUS` dan.
