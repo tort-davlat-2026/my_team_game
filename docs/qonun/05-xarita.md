@@ -19,7 +19,17 @@ hammaga bir xil masofada. Bizda soddalik uchun xarita 4 tomonga aks ettiriladi (
   2026-12-17: davlatlar bir-birini tez topmasin, razvedka muhim). 4 zona, har birida shtab joyi `base.js` dan.
   Xarita chekkasi ko'rinmaydi: tashqarisi o'rmonli yer (faqat bezak, u yerga borilmaydi).
   Bazalar **devorsiz** boshlanadi (`baseWalls: false`): Generals'da tayyor devor yo'q, devorni o'yinchi o'zi quradi.
-- **Holat:** ✅ (`mapTiles: 256`, `baseWalls: false`).
+  Zona atrofida **qoya halqasi yo'q** (`plateau: false`, o'qituvchi qarori 2026-12-17): baza har tomondan ochiq.
+- **Holat:** ✅ (`mapTiles: 256`, `baseWalls: false`, `plateau: false`).
+
+### 1a-band. Daryolar va ko'priklar (o'qituvchi qarori 2026-12-17)
+- **Generals'da:** suv to'siq; ko'priklar — tor o'tish joylari, ularni ushlash taktik ahamiyatga ega. [T]
+  Generals'da dengiz floti yo'q — kemalar **bizning qo'shimchamiz** (o'qituvchi qarori), 01-iqtisod 19-band.
+- **Bizda:** xarita o'rtasidan xoch shaklida ikki **keng daryo** (`riverWidth` 16 plitka, egri-bugri) o'tadi va
+  davlatlarni ajratadi. Har daryo yarmida `bridges` ta ko'prik (`TERRAIN.BRIDGE`): quruqlik birligi faqat ko'prikdan
+  o'tadi, kema ko'prik ostidan suzadi. Ko'prik ustiga bino qurilmaydi. Daryo xarita chetidan tashqariga davom etadi
+  (faqat ko'rinish). Xarita doim simmetrik.
+- **Holat:** ✅ (`riverWidth: 16`, `bridges: 2`).
 
 ### 2-band. Baza maydoni
 - **Generals'da:** boshlanish joyida **tekislangan, quriladigan maydon ≈ 5×5 shtab** (taxminan 60×70 katak); qurilish

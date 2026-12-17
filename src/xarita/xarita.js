@@ -37,7 +37,8 @@ export default {
   baseWalls: false,
 
   // Zona tepalikda (Generals'dagidek): atrofida o'tib bo'lmaydigan qoya, ichiga faqat kirish yo'llaridan kiriladi.
-  plateau: true,
+  // false — baza ochiq dalada, qoya halqasi yo'q (o'qituvchi qarori, 2026-12-17).
+  plateau: false,
   // Qoya zonadan qancha plitka uzoqda (orasida baza kengayadi). 3..10.
   cliffDistance: 5,
   // Qoya qalinligi (plitka). 1..4.
@@ -58,6 +59,11 @@ export default {
 
   // Markazdagi katta ko'l radiusi (plitka). 0 = ko'l yo'q.
   lakeRadius: 14,
+
+  // Daryolar: xarita o'rta chiziqlari bo'ylab markaziy ko'ldan 4 tomonga oqadi (davlatlar orasida), kema yuradi.
+  // riverWidth — daryo kengligi (plitka, juft son), 0 = daryo yo'q. bridges — har daryoning har yarmida ko'priklar soni.
+  riverWidth: 16,
+  bridges: 2,
 
   // Mayda ko'llar: har chorakda nechta va radiusi (plitka). 0 = yo'q.
   ponds: 8,

@@ -14,7 +14,7 @@ const SAMPLE = Object.freeze({
   clouds: 10, fogOfWar: true, startExplored: false,
   // Generals uslubi o'chiq (eski xarita): tayyor baza, tepaliksiz, uy qudug'isiz, xarobasiz, zona chizig'i bor
   startWith: 'baza', plateau: false, cliffDistance: 5, cliffThickness: 2, ramps: 3, rampWidth: 4,
-  homeWell: false, ruins: 0, zoneBorders: true, baseWalls: true,
+  homeWell: false, ruins: 0, zoneBorders: true, baseWalls: true, riverWidth: 0, bridges: 1,
 });
 
 /** Generals uslubi: tepalik, kirish yo'llari, uy qudug'i, xarobalar (128, zona 6 ichkarida). */

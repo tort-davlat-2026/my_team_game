@@ -1,6 +1,6 @@
 // Pathfinding.js — A* yo'l topish, yo'l navbati va guruh joylashuvi (egasi: Sardor).
 // Shartnoma: CONTRACTS.md §8.1 (findPath). Qolgan eksportlar — birliklar tizimining ichki yordamchilari.
-import { UNIT_TUNING } from '../core/constants.js';
+import { UNIT_TUNING, TERRAIN } from '../core/constants.js';
 
 /** To'g'ri qadam narxi (1 plitka). */
 const STRAIGHT_COST = 1;
@@ -125,6 +125,14 @@ export function findPath(grid, from, to) {
     return rest === null ? null : [exit, ...rest];
   }
 
+  // Daryo bilan ajralgan boshqa "orol"ga — ko'priklar orqali bo'lakma-bo'lak (butun xaritani qidirmaslik uchun)
+  const routed = routeViaBridges(grid, from, goal);
+  if (routed) return routed;
+  return astar(grid, from, goal);
+}
+
+/** Oddiy A* (from va goal o'tiladigan, har xil plitka). */
+function astar(grid, from, goal) {
   const w = grid.width;
   ensureScratch(w * grid.height);
   searchId += 1;
@@ -163,6 +171,133 @@ export function findPath(grid, from, to) {
     }
   }
   return null; // nishonga yo'l yo'q (masalan, o'rab olingan joy)
+}
+
+// ---------------------------------------------------------------------------
+// Daryo orollari va ko'priklar (quruqlik qatlami): relyef o'zgarmaydi, bir marta hisoblanadi
+// ---------------------------------------------------------------------------
+
+/**
+ * Quruqlikni ko'priksiz bog'langan qismlarga (orollarga) ajratadi va har ko'prikning markazi va qo'shni orollarini topadi.
+ * Faqat quruqlik grid'i uchun (kema qatlamida null). Natija grid'da keshlanadi.
+ * @returns {{label:Int32Array, bridgeOf:Int32Array, bridges:{tx:number, ty:number, regions:number[]}[]}|null}
+ */
+function islands(grid) {
+  if (grid.naval === grid || typeof grid.terrainAt !== 'function' || !grid.terrain) return null; // kema qatlami yoki soxta grid
+  if (Object.prototype.hasOwnProperty.call(grid, 'islandCache')) return grid.islandCache;
+  const w = grid.width;
+  const n = w * grid.height;
+  const label = new Int32Array(n).fill(-1);
+  const bridgeOf = new Int32Array(n).fill(-1);
+  const flood = (start, kind, out, id) => {
+    const tiles = [];
+    const q = [start];
+    out[start] = id;
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h];
+      tiles.push(i);
+      const x = i % w;
+      const y = (i - x) / w;
+      for (const [dx, dy] of DIRECTIONS.slice(0, 4)) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (!grid.inBounds(nx, ny)) continue;
+        const ni = ny * w + nx;
+        if (out[ni] !== -1 || grid.terrain[ni] !== kind) continue;
+        out[ni] = id;
+        q.push(ni);
+      }
+    }
+    return tiles;
+  };
+  let regions = 0;
+  for (let i = 0; i < n; i++) if (label[i] === -1 && grid.terrain[i] === TERRAIN.GRASS) flood(i, TERRAIN.GRASS, label, regions++);
+  const bridges = [];
+  for (let i = 0; i < n; i++) {
+    if (bridgeOf[i] !== -1 || grid.terrain[i] !== TERRAIN.BRIDGE) continue;
+    const tiles = flood(i, TERRAIN.BRIDGE, bridgeOf, bridges.length);
+    const near = new Set();
+    let sx = 0;
+    let sy = 0;
+    for (const t of tiles) {
+      const x = t % w;
+      const y = (t - x) / w;
+      sx += x;
+      sy += y;
+      for (const [dx, dy] of DIRECTIONS.slice(0, 4)) {
+        if (grid.inBounds(x + dx, y + dy) && label[(y + dy) * w + x + dx] >= 0) near.add(label[(y + dy) * w + x + dx]);
+      }
+    }
+    // Markaz — o'rtachaga eng yaqin ko'prik plitkasi
+    const cx = sx / tiles.length;
+    const cy = sy / tiles.length;
+    let best = tiles[0];
+    for (const t of tiles) if (Math.hypot(t % w - cx, Math.floor(t / w) - cy) < Math.hypot(best % w - cx, Math.floor(best / w) - cy)) best = t;
+    bridges.push({ tx: best % w, ty: Math.floor(best / w), regions: [...near].sort((a, b) => a - b) });
+  }
+  grid.islandCache = { label, bridgeOf, bridges };
+  return grid.islandCache;
+}
+
+/**
+ * Boshqa orolga yo'l: ko'priklar grafida (Dijkstra, masofa — to'g'ri chiziq) ko'priklar ketma-ketligi tanlanadi,
+ * so'ng har bo'lak (orol ichida) A* bilan. Bir orolda bo'lsa yoki yo'l chiqmasa — null (oddiy A* ishlaydi).
+ */
+function routeViaBridges(grid, from, goal) {
+  const isl = islands(grid);
+  if (!isl || isl.bridges.length === 0) return null;
+  const w = grid.width;
+  const fi = from.ty * w + from.tx;
+  const gi = goal.ty * w + goal.tx;
+  const ra = isl.label[fi];
+  const rb = isl.label[gi];
+  if (ra >= 0 && ra === rb) return null; // bir orol
+  const B = isl.bridges;
+  const touches = (b, r) => B[b].regions.includes(r);
+  const startOk = (b) => (ra >= 0 ? touches(b, ra) : isl.bridgeOf[fi] === b);
+  const goalOk = (b) => (rb >= 0 ? touches(b, rb) : isl.bridgeOf[gi] === b);
+  // Dijkstra (ko'priklar soni kichik — oddiy massiv yetadi; teng narxda kichik indeks — determinizm)
+  const dist = B.map((b, i) => (startOk(i) ? Math.hypot(b.tx - from.tx, b.ty - from.ty) : Infinity));
+  const prev = B.map(() => -1);
+  const done = B.map(() => false);
+  let bestEnd = -1;
+  let bestCost = Infinity;
+  for (;;) {
+    let u = -1;
+    for (let i = 0; i < B.length; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
+    if (u < 0) break;
+    done[u] = true;
+    if (goalOk(u)) {
+      const c = dist[u] + Math.hypot(goal.tx - B[u].tx, goal.ty - B[u].ty);
+      if (c < bestCost) {
+        bestCost = c;
+        bestEnd = u;
+      }
+    }
+    for (let v = 0; v < B.length; v++) {
+      if (done[v] || !B[u].regions.some((r) => touches(v, r))) continue;
+      const c = dist[u] + Math.hypot(B[v].tx - B[u].tx, B[v].ty - B[u].ty);
+      if (c < dist[v]) {
+        dist[v] = c;
+        prev[v] = u;
+      }
+    }
+  }
+  if (bestEnd < 0) return null;
+  const chain = [];
+  for (let b = bestEnd; b >= 0; b = prev[b]) chain.unshift(B[b]);
+  const points = [from, ...chain, goal];
+  const out = [];
+  for (let k = 0; k + 1 < points.length; k++) {
+    const a = points[k];
+    const b = points[k + 1];
+    if (a.tx === b.tx && a.ty === b.ty) continue;
+    if (!grid.passable(b.tx, b.ty)) return null; // ko'prik ustida bino/birlik to'sig'i — oddiy A*
+    const part = astar(grid, a, b);
+    if (!part) return null;
+    out.push(...part);
+  }
+  return out;
 }
 
 /** cameFrom zanjiridan yo'lni tiklash (from kirmaydi, to kiradi). */
@@ -219,8 +354,9 @@ export function processPathQueue(world) {
     const { unitId, to } = queue[i++];
     const unit = world.getEntity(unitId);
     if (!unit || unit.hp <= 0) continue;
-    const from = world.grid.worldToTile(unit.x, unit.y);
-    const path = findPath(world.grid, from, to);
+    const grid = world.grid.layerFor(unit); // kema — suv qatlami
+    const from = grid.worldToTile(unit.x, unit.y);
+    const path = findPath(grid, from, to);
     unit.path = path ?? [];
     unit.pathIndex = 0;
     unit.noPath = path === null;

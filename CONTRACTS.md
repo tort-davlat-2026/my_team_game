@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.3** · 2026-12-17 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.5** · 2026-12-17 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -123,7 +123,7 @@ To'lov (qonun 01, 11-band): har `WELL_PAYOUT_SECONDS` (12 s) da har quduq egasig
 | --- | --- |
 | `id` | Butun son, 1 dan (Yadro beradi) |
 | `kind` | `'unit'` \| `'building'` |
-| `type` | birlik: `UNIT_TYPES` (`'infantry'\|'tank'\|'artillery'\|'special'\|'builder'\|'collector'`); bino: `BUILDING_TYPES` (`'hq'\|'powerPlant'\|'barracks'\|'supplyCenter'\|'factory'\|'tower'\|'wall'`) |
+| `type` | birlik: `UNIT_TYPES` (`'infantry'\|'tank'\|'artillery'\|'special'\|'builder'\|'collector'\|'ship'`); bino: `BUILDING_TYPES` (`'hq'\|'powerPlant'\|'barracks'\|'supplyCenter'\|'factory'\|'tower'\|'wall'\|'port'`). Birlikda `naval` (true — kema, faqat suvda) |
 | `owner` | Davlat ID |
 | `x`, `y` | Markaz, piksel |
 | `prevX`, `prevY` | Oldingi tikdagi joy (Yadro yozadi; view interpolyatsiya qiladi) |
@@ -179,7 +179,9 @@ Bino plitkalari `grid.occupiedBy` da bino `id` si bilan band. `removeEntity` ula
 | Metod | Tavsif |
 | --- | --- |
 | `width`, `height` | 96 |
-| `terrain` | `Uint8Array`, `TERRAIN.GRASS=0`, `WATER=1`, `FOREST=2`, `CLIFF=3` (tepalik qoyasi), `RUIN=4` (xaroba). Faqat `GRASS` dan o'tiladi va unga quriladi |
+| `terrain` | `Uint8Array`, `TERRAIN.GRASS=0`, `WATER=1`, `FOREST=2`, `CLIFF=3` (tepalik qoyasi), `RUIN=4` (xaroba), `BRIDGE=5` (ko'prik). Quruqlik birligi `GRASS` va `BRIDGE` dan o'tadi; bino faqat `GRASS` ga |
+| `navalView()` | Kema qatlami: shu grid'ning ko'rinishi, unda `WATER` va `BRIDGE` o'tiladi (bino band qilishi umumiy) |
+| `layerFor(unit)` | `unit.naval` bo'lsa — `navalView()`, aks holda grid'ning o'zi. Yo'l, harakat, joylashuv shu qatlamda |
 | `inBounds(tx, ty)` | Xarita ichidami |
 | `terrainAt(tx, ty)` | Plitka turi (tashqarida −1) |
 | `isWalkableTerrain(tx, ty)` | Relyef bo'yicha o'tsa bo'ladimi (binolarsiz) |
@@ -233,6 +235,8 @@ Xaritani **faqat o'qituvchi** boshqaradi: kattalik, zona (baza) o'lchami, ko'l, 
 | `ruins` | Markaz atrofida egasiz xaroba binolar (`TERRAIN.RUIN`, o'tib bo'lmaydi) | 0..12 |
 | `zoneBorders` | Zona atrofida rangli to'rtburchak chizilsinmi (`MapRenderer`) | true / false |
 | `baseWalls` | `base.js` dagi devorlar quriladimi (boshida ham, AI rejasida ham). `false` — baza ochiq (`BASE_WALLS`) | true / false |
+| `riverWidth` | Xoch shaklidagi ikki daryo eni (juft son; 0 — daryo yo'q) | 0..24 |
+| `bridges` | Har daryo yarmidagi ko'priklar soni | 1..4 |
 
 Xarita doim 4 tomonga simmetrik (adolat). O'quvchilar bu faylga tegmaydi; kod `MAP_TILES`/`BASE_SIZE`/`ZONE_OFFSET` qiymatiga tayanmasligi kerak (xarita o'zgarishi mumkin). Zona joyi faqat `grid.baseOrigin(id)` va `grid.localToMap(...)` dan olinadi — `0` yoki burchak qotirib yozilmaydi.
 Tekshirish: `npm run xarita [-- urug']` (`tools/xarita.js`) — xaritani terminalda chizadi, bazalar zonaga sig'ishini tekshiradi.
@@ -298,6 +302,7 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | `noPath` | Quruvchi joyga yetib bora olmaydi |
 | `noBuilder` | Quruvchi yo'q (yoki `builderId` quruvchi emas) |
 | `nearSupply` | Ta'minot markazi omborga `SUPPLY_CENTER_GAP` (3) plitkadan yaqin |
+| `notShore` | Port qirg'oqda emas: chetiga `PORT_SHORE_MIN_WATER` dan kam suv plitkasi tegadi |
 | `notUnlocked` | `BUILDING_STATS[type].requires` dagi bino qurib bo'linmagan |
 | `limitReached` | Turi bo'yicha chegara (`limit`, masalan shtab — 1) |
 | `nothingToRepair` | REPAIR: bino butun |
@@ -370,7 +375,7 @@ Zarar ko'paytuvchilari: `DAMAGE_MULTIPLIERS` (tank→piyoda ×1.5, piyoda→texn
 | --- | --- | --- |
 | `buildingTypes.js` | `getBuildingStats(type)` | → `{cost, hp, w, h, produces[], damage?, range?}` |
 | `Building.js` | `createBuilding(world, owner, type, tx, ty, completed = false)` | Faqat joy bo'shligini tekshiradi, plitkalarni band qiladi, `buildingPlaced` (+ completed bo'lsa `buildingCompleted`) chiqaradi. → entity yoki `null`. Yadro bazani shu bilan yuklaydi |
-| `Building.js` | `placeBuilding(world, owner, type, tx, ty, builderId = null)` | BUILD (radius yo'q, qonun 01, 3-band): tur (`badBuilding`), `outOfBounds`, `blocked`, `notExplored`, `nearSupply`, `notUnlocked`, `limitReached`, `noBuilder`, `noPath`, `notEnoughMoney` — shu tartibda. Narx **oldindan** olinadi, quruvchiga `task` beriladi → `{ok, reason?, building?}` |
+| `Building.js` | `placeBuilding(world, owner, type, tx, ty, builderId = null)` | BUILD (radius yo'q, qonun 01, 3-band): tur (`badBuilding`), `outOfBounds`, `blocked`, `notExplored`, `notShore` (port), `nearSupply`, `notUnlocked`, `limitReached`, `noBuilder`, `noPath`, `notEnoughMoney` — shu tartibda. Narx **oldindan** olinadi, quruvchiga `task` beriladi → `{ok, reason?, building?}` |
 | `Building.js` | `placementProblem({grid, fog, supplies}, type, tx, ty)` | Joy qoidasi (yagona, `null` yoki REJECT): chegara, band, ko'rilmagan, omborga yaqin. Yadro, AI va BuildMenu shuni ishlatadi |
 | `Building.js` | `unlockProblem(entities, owner, type)` | Zinapoya (`requires`, qurib bo'lingan) va `limit` → `null` / `notUnlocked` / `limitReached` |
 | `Building.js` | `sellBuilding(world, owner, buildingId)` | SELL: shtab sotilmaydi (`badBuilding`), `alreadySelling`. Chala bino — darhol 100%; qurilgan — navbat 100% darhol, `SELL_SECONDS` dan keyin `SELL_REFUND_RATIO` (50%) |
@@ -686,6 +691,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 | generals-zona (o'qituvchi, 2026-12-15) | §5.2 `startWith`, `plateau`, `cliffDistance`, `cliffThickness`, `ramps`, `rampWidth`, `homeWell`, `ruins`, `zoneBorders`; §5.4 yangi: tepalik va kirish yo'llari, uy qudug'i (`well.home`), xarobalar, faqat shtab bilan boshlanish (`START_MONEY` 1090); `TERRAIN.CLIFF`, `TERRAIN.RUIN`; §5.3 o'z hududi boshidan ma'lum, o'z qudug'i ko'radi (`FOG.WELL_SIGHT`); §9.2 base.js dan faqat shtab; §10 `RelyefRenderer` | O'qituvchi: zona haqiqiy Generals'dagidek bo'lsin |
 | tuman (o'qituvchi, 2026-12-15) | Xarita 128×128; §5.2 `zoneOffset` (zona joyi), mayda ko'llar, yakka daraxtlar, bulutlar, `fogOfWar`; §5.3 tuman (`Vision.js`, `world.vision`, `isVisibleTo`), §2.1 8-bosqichda `updateVision`, §8.5 `view.fog` va dushman faqat ko'rinsa, ATTACK tumandagiga — `badTarget`; §10 `CloudRenderer`, `FogRenderer` | O'qituvchi: Generals'dagidek — davlatlar bir-birining zonasini ko'rmasin |
 | zona (o'qituvchi, 2026-12-15) | §5.2 xarita rejasi `src/xarita/xarita.js` (o'qituvchi): kattalik, zona, ko'l, o'rmon, quduqlar; `MAP_CONFIG`, `mapConfig.js`, `npm run xarita`. §9 davlat papkasi — erkin zona, §9.4 `zona.js` (o'z AI, bino/birlik/bezak rasmlari), `createAI`, `drawWithZona`. §9.2 baza: bino soni erkin, `START_BUILDINGS_BUDGET` 790; `BARRACKS_COUNT`, `TOWER_COUNT`, `MAX_WALLS` olib tashlandi. ESLint sim qoidalari `src/countries` va `src/xarita` ga ham | O'qituvchi: har kim o'z zonasida mustaqil ishlasin, xaritani o'qituvchi boshqaradi |
+| 1.5 | `TERRAIN.BRIDGE`, `grid.navalView()/layerFor(unit)`, `unit.naval`; `port` bino va `ship` birlik; `notShore`; `riverWidth`, `bridges` (§5.2); kema port yonidagi suvda paydo bo'ladi; `plateau: false` | O'qituvchi qarori (2026-12-17): qoya halqasi yo'q, katta daryolar, port va kemalar |
 | 1.4 | Xarita 256×256 (§5.2 `mapTiles` 64..256), `baseWalls` / `BASE_WALLS`; o'ng tugma bilan sudrash — kamera, o'ng tugma buyrug'i qo'yib yuborilganda (§10) | O'qituvchi qarori (2026-12-17): katta xarita, devorsiz baza, sichqoncha bilan surish |
 | 1.3 | 3D ko'rinish (Three.js): §10 `ctx.camera.toWorld/toScreen`, 3D modullar, Z/C/R tugmalari; §12 `src/view/three/*`; 2D — zaxira | O'qituvchi qarori (2026-12-17) |
 | 1.2 | Tugmalar jadvali (F/X/1..9/Shift+1..9, A va S kamerada); bino ostidagi birlikni chiqarish; paydo bo'lish joyi va rally; `findPath` → `null`/`[]`; o'qda `sourceType`, o'q `prevX/prevY` ni Sardor yozadi; yagona zirh formulasi (`ARMOR_MAX`); `distanceTo`, `isHidden`, `grid.nearestPassable`; ko'rinmas birlik qoidalari; `UNIT_CAP` chaqiruvchilari; kuch formulasi eslatmasi | Sardorning PR #6 dagi 8 bandi |

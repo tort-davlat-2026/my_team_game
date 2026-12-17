@@ -35,6 +35,8 @@ export const STYLE3D = Object.freeze({
   OUTSIDE_GROUND: 0x4a6332, // xarita tashqarisidagi yer — o't rangida (chegara ko'rinmasin)
   OUTSIDE_FOREST_TILES: 14, // xarita atrofidagi o'rmon kengligi (plitka)
   OUTSIDE_FOREST_DENSITY: 0.55, // chetdagi o'rmon zichligi (plitkada daraxt ehtimoli)
+  OUTSIDE_RIVER_TILES: 120, // daryo xarita chetidan tashqariga shuncha davom etadi (cheksiz ko'rinsin)
+  OUTSIDE_RIVER_BANK: 0xcdb27e, // tashqi daryo qirg'og'i (qum)
   // Relyef
   TEX_PX_PER_TILE: 16, // yer teksturasi zichligi
   WATER_LEVEL: -0.14,

@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-17 (9) · oqituvchi/3d · PR #59 (davomi)
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "davlatlarda devor (qoya halqasi) bo'lmasin, juda katta daryolar, ularda bazalar va kemalar bo'lsin". `plateau: false`. MapGen: xarita o'rtasidan xoch shaklida ikki egri-bugri daryo (`riverWidth` 16), har yarmida `bridges` (2) ko'prik — `TERRAIN.BRIDGE` (quruqlik ham, kema ham o'tadi). Kema qatlami: `grid.navalView()` / `layerFor(unit)`, `unit.naval`; yo'l, harakat, itarilish qatlamga qarab. Port (qirg'oqda, `notShore`) kema chiqaradi, kema port yonidagi suvda paydo bo'ladi. AI: asosiy daryo qirg'og'iga port, ≤4 kema, 2 tasi yig'ilsa dushman tomonga suv bo'ylab. Daryo bilan A* sekinlashdi (240 birlikda tik ~0,9 s) — endi boshqa qirg'oqqa yo'l ko'priklar ketma-ketligi orqali bo'lakma-bo'lak (55 ms → 3,6 ms). 3D: ko'prik modeli (asfalt, panjara, chiroq, tayanchlar), port (pristan, ombor, kran, mayoq; suv tomonga buriladi), kema (korpus, ko'prik, radar, mo'ri, aylanadigan to'p); daryo xarita chetidan tashqariga davom etadi. Testlar: `tests/core/Daryo.test.js` (7 ta), simmetriya testi tezlashtirildi, MONEY_FLOAT testi navbatdagilarni ham hisoblaydi. 341 test, lint, build, validate o'tadi.
+**Fayllar:** src/xarita/xarita.js, src/sim/core/{constants,mapConfig,MapGen,Grid,Commands}.js, src/sim/units/{Unit,Pathfinding}.js, src/sim/economy/Building.js, src/sim/ai/AIController.js, src/view/{BuildMenu,HUD,Minimap}.js, src/view/three/{models,Terrain3D,Units3D,Buildings3D,style3d}.js, tools/xarita.js, tests (4 ta), CONTRACTS.md (1.5), docs/qonun/{01,05}, docs/TZ.md
+**Boshqalarga ta'siri:** Hamma: yangi bino `port` va birlik `ship` (zona AI'si xohlasa ishlatadi). Kodda "suv = o'tib bo'lmaydi" deb qotirmang — `grid.layerFor(unit)` ishlating. Ko'prik — `TERRAIN.BRIDGE`.
+**Keyingi qadam:** o'qituvchi o'ynab ko'radi; kema balansini turnirda ko'rish.
+**Davom ettirish uchun:** daryo raqamlari `src/xarita/xarita.js` (`riverWidth`, `bridges`) va `MAPGEN.RIVER_*`; port/kema `constants.js`.
+**To'siq / savol:** —
+
 ## 2026-12-17 (8) · oqituvchi/3d · PR #59 (davomi)
 **Holat:** ko'rib chiqishda
 **Qildim:** O'qituvchi: "xarita cheksiz bo'lsin, davlatlar bir-birini tez topmasin, devorlar bo'lmasin, sichqoncha bilan surish". Xarita 128 → 256 (`mapConfig` chegarasi 64..256), ko'l/o'rmon/daraxt/xaroba/quduq/bulut soni katta xaritaga moslandi. Yangi sozlama `baseWalls: false` (`BASE_WALLS`): base.js devorlari na boshida, na AI rejasida quriladi. Xarita chekkasi: tashqarisi o't teksturali yer + qalin o'rmon (14 plitka), suv faqat xarita ichida, tuman shaderi chekkani qora qilmaydi. O'ng tugmani bosib sudrash — kamera (3D va 2D); o'ng tugma buyrug'i endi qo'yib yuborilganda (6 px dan kam sudralsa). Testlar xarita o'lchamiga bog'liq bo'lmadi; MONEY_FLOAT testi birlik chegarasiga yetgan davlatni hisobga oladi (katta xaritada jang kechroq). Turnir: 10 o'yinning hammasi 15000 tikkacha (ochko bilan g'olib).

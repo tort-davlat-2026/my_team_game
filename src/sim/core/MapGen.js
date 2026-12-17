@@ -99,10 +99,30 @@ export function homeWellSpot() {
   return { tx: ZONE_MAX + MAPGEN.HOME_WELL_ZONE_DIST, ty: ZONE_MIN + MAPGEN.HOME_WELL_ALONG };
 }
 
-/** Bu plitkaga o'rmon/daraxt qo'yish mumkinmi (zona atrofi va o'rta yo'laklar bo'sh qoladi). */
+/** Daryo yarim kengligi (o'rta chiziqdan, plitka) va qirg'oq egilishi bilan eng uzoq chegarasi. */
+const RIVER_HALF = MAPGEN.RIVER_WIDTH / 2;
+const RIVER_REACH = RIVER_HALF > 0 ? RIVER_HALF + MAPGEN.RIVER_MEANDER : 0;
+/** O'rta chiziqlar bo'ylab bo'sh yo'lak (plitka): daryo bo'lsa — daryo va uning o'rmonsiz qirg'og'i. */
+const CORRIDOR = RIVER_HALF > 0 ? RIVER_REACH + MAPGEN.RIVER_BANK_CLEAR : MAPGEN.CENTER_CORRIDOR;
+
+/** Daryoning o'rta chiziqdan yarim kengligi shu nuqtada (along — daryo bo'ylab koordinata): ilon izi. */
+function riverHalfAt(along, phase) {
+  return RIVER_HALF + Math.round(MAPGEN.RIVER_MEANDER * Math.sin((2 * Math.PI * along) / MAPGEN.RIVER_MEANDER_PERIOD + phase));
+}
+
+/** Ko'priklar joyi (daryo bo'ylab koordinata, ko'prikning boshlanishi): xarita chetidan ko'lgacha teng oraliqda. */
+export function bridgeStarts() {
+  if (RIVER_HALF <= 0) return [];
+  const hi = HALF - MAPGEN.LAKE_RADIUS - 3 - MAPGEN.BRIDGE_WIDTH;
+  const out = [];
+  for (let k = 1; k <= MAPGEN.BRIDGES; k++) out.push(Math.round((k * hi) / (MAPGEN.BRIDGES + 1)));
+  return out;
+}
+
+/** Bu plitkaga o'rmon/daraxt qo'yish mumkinmi (zona atrofi va o'rta yo'laklar/daryo qirg'og'i bo'sh qoladi). */
 function forestAllowed(x, y) {
   if (zoneDistance(x, y) <= MAPGEN.BASE_CLEAR_MARGIN) return false;
-  if (x >= HALF - MAPGEN.CENTER_CORRIDOR || y >= HALF - MAPGEN.CENTER_CORRIDOR) return false;
+  if (x >= HALF - CORRIDOR || y >= HALF - CORRIDOR) return false;
   return true;
 }
 
@@ -122,12 +142,30 @@ function buildQuarter(rng, withNature) {
     }
   }
 
+  // 1.5) Daryolar: o'rta chiziqlar bo'ylab (aks ettirilganda markaziy ko'ldan 4 tomonga), ustida ko'priklar
+  if (RIVER_HALF > 0) {
+    const phase = rng.int(0, 628) / 100;
+    for (let y = 0; y < HALF; y++) {
+      for (let x = 0; x < HALF; x++) {
+        if (HALF - 1 - x < riverHalfAt(y, phase) || HALF - 1 - y < riverHalfAt(x, phase)) t[idx(x, y)] = TERRAIN.WATER;
+      }
+    }
+    for (const b0 of bridgeStarts()) {
+      for (let a = b0; a < b0 + MAPGEN.BRIDGE_WIDTH; a++) {
+        for (let d = HALF - 1 - RIVER_REACH - 1; d < HALF; d++) {
+          if (t[idx(d, a)] === TERRAIN.WATER) t[idx(d, a)] = TERRAIN.BRIDGE; // o'ng daryo ustida
+          if (t[idx(a, d)] === TERRAIN.WATER) t[idx(a, d)] = TERRAIN.BRIDGE; // past daryo ustida
+        }
+      }
+    }
+  }
+
   if (withNature) {
     // 2) Mayda ko'llar (zonadan, yo'lakdan, markaziy ko'ldan va bir-biridan uzoqda)
     const ponds = [];
     for (let k = 0; k < MAPGEN.PONDS_PER_QUADRANT; k++) {
       const r = rng.int(MAPGEN.POND_RADIUS_MIN, MAPGEN.POND_RADIUS_MAX);
-      const maxC = HALF - 1 - MAPGEN.CENTER_CORRIDOR - r - 1;
+      const maxC = HALF - 1 - CORRIDOR - r - 1;
       for (let tries = 0; tries < MAPGEN.POND_PLACE_TRIES; tries++) {
         const cx = rng.int(r + 1, Math.max(r + 1, maxC));
         const cy = rng.int(r + 1, Math.max(r + 1, maxC));
@@ -176,8 +214,8 @@ function buildQuarter(rng, withNature) {
       const w = rng.int(MAPGEN.RUIN_SIZE_MIN, MAPGEN.RUIN_SIZE_MAX);
       const h = rng.int(MAPGEN.RUIN_SIZE_MIN, MAPGEN.RUIN_SIZE_MAX);
       for (let tries = 0; tries < MAPGEN.RUIN_PLACE_TRIES; tries++) {
-        const rx = rng.int(0, HALF - 1 - MAPGEN.CENTER_CORRIDOR - w);
-        const ry = rng.int(0, HALF - 1 - MAPGEN.CENTER_CORRIDOR - h);
+        const rx = rng.int(0, HALF - 1 - CORRIDOR - w);
+        const ry = rng.int(0, HALF - 1 - CORRIDOR - h);
         const ring = lakeDistance(rx + w / 2, ry + h / 2) - MAPGEN.LAKE_RADIUS;
         if (ring < MAPGEN.RUIN_RING_MIN || ring > MAPGEN.RUIN_RING_MAX) continue;
         if (zoneDistance(rx, ry) <= D + T + MAPGEN.RAMP_APPROACH) continue;
@@ -210,6 +248,11 @@ function buildQuarter(rng, withNature) {
   for (const s of supplySpots()) {
     if (s.tx < 1 || s.ty < 1 || s.tx + s.size + 1 > HALF || s.ty + s.size + 1 > HALF) continue; // kichik xaritada sig'madi
     for (let y = s.ty - 1; y <= s.ty + s.size; y++) for (let x = s.tx - 1; x <= s.tx + s.size; x++) t[idx(x, y)] = TERRAIN.GRASS;
+    // Atrofida ta'minot markazi va yig'uvchi uchun joy: o'rmon tozalanadi (tepalik bo'lmasa ham)
+    const m = MAPGEN.SUPPLY_FOREST_CLEAR;
+    for (let y = s.ty - m; y < s.ty + s.size + m; y++) {
+      for (let x = s.tx - m; x < s.tx + s.size + m; x++) if (inQuarter(x, y) && t[idx(x, y)] === TERRAIN.FOREST) t[idx(x, y)] = TERRAIN.GRASS;
+    }
     supplies.push(s);
   }
   const nearSupply = (x, y) => supplies.some((s) => Math.hypot(s.tx + s.size / 2 - x, s.ty + s.size / 2 - y) < MAPGEN.SUPPLY_WELL_GAP);
@@ -350,7 +393,7 @@ export function floodFrom(terrain, sx, sy) {
       const ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= MAP_TILES || ny >= MAP_TILES) continue;
       const ni = ny * MAP_TILES + nx;
-      if (reach[ni] || terrain[ni] !== TERRAIN.GRASS) continue;
+      if (reach[ni] || (terrain[ni] !== TERRAIN.GRASS && terrain[ni] !== TERRAIN.BRIDGE)) continue;
       reach[ni] = 1;
       queue.push(ni);
     }

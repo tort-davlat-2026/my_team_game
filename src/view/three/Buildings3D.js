@@ -4,7 +4,7 @@
 // Tuman: dushman binosi faqat ko'rinib tursa; ilgari ko'rilgani — arvoh (oxirgi holati, kulrang).
 import * as THREE from 'three';
 import { COUNTRIES, colorToNumber } from '../../countries/index.js';
-import { BUILDING_STATS } from '../../sim/core/constants.js';
+import { BUILDING_STATS, TERRAIN } from '../../sim/core/constants.js';
 import { EVENTS } from '../../sim/core/Events.js';
 import { isVisibleTo, ghostsOf, tileVisibleTo } from '../../sim/core/Vision.js';
 import { hasPower } from '../../sim/economy/Building.js';
@@ -60,10 +60,34 @@ export class Buildings3D {
     return l;
   }
 
+  /** Port pristani (modelda +z tomonda) suv eng ko'p tekkan tomonga buriladi (kvadrat bino — 90° qadam). */
+  portFacing(b) {
+    const g = this.world.grid;
+    const wet = (x, y) => (g.terrainAt(x, y) === TERRAIN.WATER ? 1 : 0);
+    let south = 0;
+    let north = 0;
+    let east = 0;
+    let west = 0;
+    for (let x = b.tx; x < b.tx + b.w; x++) {
+      south += wet(x, b.ty + b.h);
+      north += wet(x, b.ty - 1);
+    }
+    for (let y = b.ty; y < b.ty + b.h; y++) {
+      east += wet(b.tx + b.w, y);
+      west += wet(b.tx - 1, y);
+    }
+    const best = Math.max(south, north, east, west);
+    if (best === south) return 0;
+    if (best === east) return Math.PI / 2;
+    if (best === north) return Math.PI;
+    return -Math.PI / 2;
+  }
+
   makeView(b, map, ghost = false) {
     const m = this.modelFor(b.owner, b.type);
     const root = new THREE.Group();
     root.position.set(b.tx + b.w / 2, 0, b.ty + b.h / 2);
+    if (b.type === 'port') root.rotation.y = this.portFacing(b);
     const body = new THREE.Mesh(m.body, ghost ? this.ghostMat : vertexMat('building'));
     body.castShadow = !ghost;
     body.receiveShadow = true;

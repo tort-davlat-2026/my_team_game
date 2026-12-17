@@ -45,6 +45,7 @@ export const REJECT = Object.freeze({
   NO_PATH: 'noPath', // quruvchi u yerga yetib bora olmaydi
   NO_BUILDER: 'noBuilder', // tirik quruvchi yo'q (yoki builderId quruvchi emas)
   NEAR_SUPPLY: 'nearSupply', // ta'minot markazi omborga SUPPLY_CENTER_GAP dan yaqin
+  NOT_SHORE: 'notShore', // port qirg'oqda emas (chetiga PORT_SHORE_MIN_WATER suv plitkasi tegmaydi)
   NOT_UNLOCKED: 'notUnlocked', // kerakli bino (requires) qurilmagan (qonun 03, 1-band)
   LIMIT_REACHED: 'limitReached', // turga chegara (qonun 03, 9-band)
   NOTHING_TO_REPAIR: 'nothingToRepair', // bino butun

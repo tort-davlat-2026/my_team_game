@@ -501,6 +501,14 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
       height = 0.45;
       break;
     }
+    case 'ship': {
+      const m = shipModel(hb, tb, camo, team);
+      turret = true;
+      pivot = m.pivot;
+      muzzle = m.muzzle;
+      height = m.height;
+      break;
+    }
     default:
       hb.box(0.6, 0.3, 0.4, camo);
   }
@@ -510,6 +518,82 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
     hull.computeBoundingSphere();
   }
   return { hull, turret: turret ? tb.build() : null, pivot, muzzle, height };
+}
+
+/**
+ * Jangovar kema (daryo kemasi): uchli korpus (suv chizig'i qizil), paluba, kapitan ko'prigi (oynalar), radar machtasi,
+ * mo'ri, qutqaruv qayig'i, langar; oldinda aylanadigan to'p minorasi (tb). +x — burun. y=0 — suv sathi.
+ */
+function shipModel(hb, tb, camo, team) {
+  const L = 1.5;
+  const B = 0.46;
+  const grey = tone(camo, 1.05);
+  const dark = tone(camo, 0.7);
+  // Korpus: suv osti (qizil) va borti — burun uchli (yon plitalar burilgan), orqa to'mtoq
+  const hullShape = new THREE.Shape();
+  hullShape.moveTo(-L / 2, -B / 2);
+  hullShape.lineTo(L * 0.22, -B / 2);
+  hullShape.quadraticCurveTo(L * 0.44, -B * 0.42, L / 2, 0);
+  hullShape.quadraticCurveTo(L * 0.44, B * 0.42, L * 0.22, B / 2);
+  hullShape.lineTo(-L / 2, B / 2);
+  hullShape.closePath();
+  const extrude = (h, scale, color, y, shade = 0.03) => {
+    const g = new THREE.ExtrudeGeometry(hullShape, { depth: h, bevelEnabled: false, curveSegments: hb.lo ? 3 : 6 });
+    g.rotateX(-Math.PI / 2); // shakl xz tekisligida, balandlik +y
+    g.scale(scale, 1, scale);
+    hb.add(g, color, { y, shade });
+  };
+  extrude(0.08, 0.94, PAL.LAMP_RED, -0.08); // suv osti qismi
+  extrude(0.02, 0.97, PAL.STRIPE, 0, 0); // suv chizig'i
+  extrude(0.14, 1, grey, 0.02); // bort
+  extrude(0.015, 0.97, PAL.ROOF_DARK, 0.16, 0.01); // paluba
+  // Bort bo'ylab davlat chizig'i va illyuminatorlar
+  for (const side of [-1, 1]) {
+    hb.box(L * 0.55, 0.022, 0.006, team, -L * 0.1, 0.1, side * (B / 2 + 0.002), { shade: 0 });
+    for (let i = 0; i < 6; i++) hb.box(0.02, 0.02, 0.006, PAL.FRAME, -L * 0.38 + i * 0.11, 0.055, side * (B / 2 + 0.002), { shade: 0 });
+  }
+  // Panjara (paluba chetida)
+  for (const side of [-1, 1]) {
+    hb.box(L * 0.7, 0.008, 0.008, PAL.STEEL_LIGHT, -L * 0.12, 0.215, side * (B / 2 - 0.02), { shade: 0 });
+    for (let i = 0; i < 8; i++) hb.box(0.006, 0.05, 0.006, PAL.STEEL_LIGHT, -L * 0.46 + i * 0.15, 0.175, side * (B / 2 - 0.02), { shade: 0 });
+  }
+  // Kapitan ko'prigi: ikki qavat, old oynalar qatori, tomida radar machtasi
+  const sx = -0.12;
+  hb.rbox(0.42, 0.16, B * 0.7, grey, sx, 0.175, 0, { seg: 1, radius: 0.02 });
+  hb.rbox(0.26, 0.12, B * 0.6, grey, sx + 0.04, 0.335, 0, { seg: 1, radius: 0.02 });
+  hb.box(0.012, 0.05, B * 0.5, PAL.GLASS, sx + 0.171, 0.375, 0, { shade: 0 });
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) hb.box(0.05, 0.04, 0.006, PAL.GLASS, sx - 0.12 + i * 0.1, 0.24, side * (B * 0.35 + 0.002), { shade: 0 });
+    hb.box(0.1, 0.01, 0.08, grey, sx + 0.12, 0.44, side * B * 0.32, { shade: 0 }); // ko'prik qanoti
+  }
+  hb.cyl(0.012, 0.015, 0.36, PAL.STEEL_LIGHT, sx, 0.455, 0, 6);
+  hb.box(0.02, 0.012, 0.24, PAL.STEEL_LIGHT, sx, 0.68, 0, { shade: 0 }); // radar ko'ndalangi
+  hb.box(0.03, 0.03, 0.03, PAL.LAMP, sx, 0.815, 0, { shade: 0 });
+  hb.box(0.08, 0.02, 0.06, PAL.WHITE, sx + 0.02, 0.6, 0, { shade: 0 }); // radar
+  // Mo'ri (qora qalpoqli, davlat chizig'i) va antennalar
+  hb.rbox(0.13, 0.2, 0.15, grey, -0.42, 0.175, 0, { seg: 1, radius: 0.03, rz: 0.12 });
+  hb.box(0.135, 0.04, 0.155, team, -0.43, 0.32, 0, { rz: 0.12, shade: 0 });
+  hb.box(0.135, 0.03, 0.155, PAL.STRIPE, -0.44, 0.37, 0, { rz: 0.12, shade: 0 });
+  hb.cyl(0.004, 0.005, 0.28, PAL.FRAME, -0.58, 0.175, 0.1, 4);
+  // Qutqaruv qayig'i (yon tomonda), langar, orqada bayroqcha ustuni va bochkalar
+  for (const side of [-1, 1]) {
+    hb.rbox(0.2, 0.05, 0.07, PAL.WARN, -0.25, 0.2, side * B * 0.38, { seg: 1, radius: 0.025 });
+  }
+  hb.box(0.03, 0.06, 0.006, PAL.FRAME, L * 0.36, 0.06, B * 0.36, { shade: 0 });
+  hb.box(0.03, 0.06, 0.006, PAL.FRAME, L * 0.36, 0.06, -B * 0.36, { shade: 0 });
+  for (const z of [-0.1, 0.1]) drum(hb, -L * 0.44, 0.175, z, dark);
+  hb.cyl(0.004, 0.004, 0.2, PAL.FRAME, -L * 0.49, 0.175, 0, 4);
+  hb.box(0.006, 0.05, 0.08, team, -L * 0.49, 0.32, 0.04, { shade: 0 });
+  // Old to'p minorasi (alohida — nishonga buriladi): pivot burunga yaqin
+  const pivot = [0.36, 0.175, 0];
+  tb.cyl(0.11, 0.12, 0.04, dark, 0, 0, 0, 12);
+  tb.rbox(0.2, 0.09, 0.17, grey, -0.01, 0.03, 0, { seg: 1, radius: 0.025 });
+  tb.rbox(0.06, 0.07, 0.1, dark, 0.1, 0.035, 0, { seg: 1, radius: 0.012 });
+  tb.barrel(0.018, 0.34, PAL.BARREL, 0.12, 0.07, 0, 8);
+  tb.barrel(0.026, 0.05, PAL.FRAME, 0.42, 0.07, 0, 8);
+  tb.box(0.2, 0.012, 0.004, team, -0.01, 0.09, 0.087, { shade: 0 });
+  tb.box(0.2, 0.012, 0.004, team, -0.01, 0.09, -0.087, { shade: 0 });
+  return { pivot, muzzle: [0.48, 0.07, 0], height: 0.5 };
 }
 
 /** Bolt boshi (og'ir zirh plitalarida). */
@@ -721,6 +805,7 @@ export function buildingModel(type, look, w, h, c, lod = 'hi') {
     case 'supplyCenter': buildSupply(b, W, H, G, team, out); break;
     case 'tower': buildTower(b, W, H, G, team, out, look); break;
     case 'wall': buildWall(b, team, out); break;
+    case 'port': buildPort(b, W, H, G, team, out); break;
     default: b.rbox(W * 0.8, 0.6, H * 0.8, PAL.CONCRETE, 0, G, 0);
   }
   out.body = b.build();
@@ -1105,6 +1190,58 @@ function buildSupply(b, W, H, G, team, out) {
   out.height = G + wallH + 0.35;
 }
 
+/** Port: beton pristan (bollardlar, shina-amortizatorlar), ombor, portal kran (sariq), mayoq chirog'i, yashiklar. */
+function buildPort(b, W, H, G, team, out) {
+  // Pristan — old (+z) tomonda, suvga qarab: yog'och taxta qatlami, chetida qora shinalar va bollardlar
+  const pz = H * 0.3;
+  const pd = H * 0.36;
+  b.box(W * 0.96, 0.03, pd, PAL.CRATE_DARK, 0, G, pz, { shade: 0.03 });
+  for (let i = 0; i < 12; i++) b.box(0.012, 0.005, pd, tone(PAL.CRATE_DARK, 0.8), -W * 0.46 + i * W * 0.084, G + 0.03, pz, { shade: 0 });
+  for (let i = 0; i < 5; i++) {
+    const x = -W * 0.4 + i * W * 0.2;
+    b.cyl(0.035, 0.04, 0.07, PAL.FRAME, x, G + 0.03, pz + pd / 2 - 0.06, 8); // bollard
+    const tire = new THREE.TorusGeometry(0.05, 0.02, 4, 10);
+    b.add(tire, PAL.TIRE, { x: x + W * 0.1, y: G - 0.02, z: pz + pd / 2 + 0.015, shade: 0 });
+  }
+  hazard(b, -W / 2 + 0.05, W / 2 - 0.05, G + 0.03, pz + pd / 2 - 0.015, 'x', 0.025, 0.006);
+  // Ombor: gofrirlangan devor, yarim aylana tom, darvoza, davlat chizig'i
+  const wz = -H * 0.18;
+  const ww = W * 0.6;
+  const wd = H * 0.42;
+  const wx = -W * 0.17;
+  b.rbox(ww, 0.38, wd, PAL.PANEL, wx, G, wz, { radius: 0.025 });
+  const roof = new THREE.CylinderGeometry(wd / 2, wd / 2, ww, 16, 1, false, 0, Math.PI);
+  roof.rotateZ(Math.PI / 2);
+  roof.rotateX(Math.PI / 2);
+  b.add(roof, PAL.ROOF, { x: wx, y: G + 0.38, z: wz, sy: 0.5, shade: 0.04 });
+  for (let i = 0; i < 9; i++) b.box(0.01, 0.36, 0.006, PAL.PANEL_DARK, wx - ww / 2 + 0.05 + i * (ww - 0.1) / 8, G, wz + wd / 2 + 0.003, { shade: 0 });
+  b.box(ww * 0.4, 0.28, 0.01, PAL.DOOR, wx, G, wz + wd / 2 + 0.006, { shade: 0.02 });
+  b.box(ww + 0.01, 0.04, wd + 0.01, team, wx, G + 0.3, wz, { shade: 0 });
+  teamPlate(b, face('x', wx - ww / 2, -1), wz, G + 0.2, 0.16, team);
+  // Portal kran: to'rt oyoq, ko'prik, aravacha, arqon va ilmoq
+  const cx = W * 0.3;
+  const cz = H * 0.12;
+  for (const dx of [-0.16, 0.16]) for (const dz of [-0.22, 0.22]) b.box(0.035, 0.62, 0.035, PAL.WARN, cx + dx, G, cz + dz, { shade: 0.02 });
+  for (const dx of [-0.16, 0.16]) b.box(0.04, 0.05, 0.6, PAL.WARN, cx + dx, G + 0.6, cz + 0.05, { shade: 0.02 });
+  hazard(b, cz - 0.24, cz + 0.36, G + 0.65, cx + 0.16, 'z', 0.03, 0.006);
+  b.box(0.36, 0.05, 0.05, PAL.WARN, cx, G + 0.6, cz - 0.22, { shade: 0.02 });
+  b.rbox(0.36, 0.06, 0.1, PAL.STEEL, cx, G + 0.65, cz + 0.2, { radius: 0.01 });
+  b.box(0.008, 0.3, 0.008, PAL.FRAME, cx, G + 0.35, cz + 0.2, { shade: 0 });
+  b.box(0.05, 0.04, 0.04, PAL.FRAME, cx, G + 0.31, cz + 0.2, { shade: 0 });
+  // Konteynerlar va yashiklar (pristanda)
+  b.rbox(0.42, 0.16, 0.16, PAL.CONTAINER, -W * 0.18, G + 0.03, pz, { radius: 0.01 });
+  for (let i = -3; i <= 3; i++) b.box(0.012, 0.14, 0.165, PAL.CONTAINER_DARK, -W * 0.18 + i * 0.055, G + 0.04, pz, { shade: 0 });
+  for (let i = 0; i < 3; i++) crate(b, W * 0.1 + i * 0.13, G + 0.03, pz - 0.05, 0.11, i * 0.3);
+  drum(b, -W * 0.42, G + 0.03, pz - 0.04);
+  // Mayoq: ustun, yashil va qizil chiroq
+  b.cyl(0.02, 0.025, 0.5, PAL.WHITE, W * 0.44, G + 0.03, pz + pd / 2 - 0.08, 8);
+  b.box(0.05, 0.05, 0.05, 0x5ad16b, W * 0.44, G + 0.53, pz + pd / 2 - 0.08, { shade: 0 });
+  b.cyl(0.02, 0.025, 0.5, PAL.WHITE, -W * 0.44, G + 0.03, pz + pd / 2 - 0.08, 8);
+  b.box(0.05, 0.05, 0.05, PAL.LAMP_RED, -W * 0.44, G + 0.53, pz + pd / 2 - 0.08, { shade: 0 });
+  lamp(b, W * 0.1, G, -H * 0.42, 0.45, 0);
+  out.height = G + 0.7;
+}
+
 /** Mudofaa minorasi: bunker (sakkiz qirrali) yoki platforma; qurol alohida (nishonga buriladi). */
 function buildTower(b, W, H, G, team, out, look) {
   const tb = new Builder(91, b.lo ? 'lo' : 'hi');
@@ -1438,6 +1575,37 @@ export function helipadModel(size) {
     const a = (i / 8) * TAU;
     b.cyl(0.025, 0.03, 0.035, PAL.FRAME, Math.cos(a) * R * 0.93, 0.04, Math.sin(a) * R * 0.93, 8, { shade: 0 });
     b.cyl(0.018, 0.018, 0.015, i % 2 ? PAL.LAMP : 0x7fd26b, Math.cos(a) * R * 0.93, 0.075, Math.sin(a) * R * 0.93, 8, { shade: 0 });
+  }
+  return b.build();
+}
+
+/**
+ * Ko'prik (daryo ustida): asfalt yo'l, o'rtada oq chiziq, beton bordyur va panjara, suvdagi tayanchlar, chiroq ustunlari.
+ * span — uzunligi (x bo'ylab), width — eni (z bo'ylab), plitkada. Markazi (0,0,0).
+ */
+export function bridgeModel(span, width) {
+  const b = new Builder(41);
+  const deckY = 0.1;
+  const W = width - 0.1;
+  b.rbox(span, 0.12, W, PAL.CONCRETE, 0, deckY - 0.12, 0, { radius: 0.03 });
+  b.box(span - 0.05, 0.015, W - 0.3, PAL.ASPHALT, 0, deckY, 0, { shade: 0.01 });
+  for (let x = -span / 2 + 0.3; x < span / 2 - 0.3; x += 0.6) b.box(0.3, 0.004, 0.05, PAL.WHITE, x + 0.15, deckY + 0.015, 0, { shade: 0 });
+  for (const side of [-1, 1]) {
+    const z = side * (W / 2 - 0.07);
+    b.rbox(span, 0.07, 0.14, PAL.CONCRETE_LIGHT, 0, deckY, z, { radius: 0.02 }); // bordyur
+    b.box(span, 0.025, 0.025, PAL.STEEL_LIGHT, 0, deckY + 0.24, z, { shade: 0 }); // panjara
+    for (let x = -span / 2 + 0.2; x <= span / 2 - 0.2; x += 0.4) b.box(0.025, 0.17, 0.025, PAL.STEEL_LIGHT, x, deckY + 0.07, z, { shade: 0 });
+    for (const x of [-span * 0.3, span * 0.3]) {
+      b.cyl(0.02, 0.025, 0.6, PAL.STEEL, x, deckY + 0.07, z, 6);
+      b.box(0.12, 0.03, 0.05, PAL.STEEL, x + 0.05, deckY + 0.66, z, { shade: 0 });
+      b.box(0.06, 0.02, 0.04, PAL.LAMP, x + 0.09, deckY + 0.64, z, { shade: 0 });
+    }
+  }
+  // Suvdagi tayanchlar (oyoqlar) — oraliqlarda
+  const piers = Math.max(1, Math.round(span / 4));
+  for (let i = 1; i <= piers; i++) {
+    const x = -span / 2 + (i * span) / (piers + 1);
+    b.rbox(0.4, 0.5, W * 0.8, PAL.CONCRETE_DARK, x, -0.5, 0, { radius: 0.06 });
   }
   return b.build();
 }

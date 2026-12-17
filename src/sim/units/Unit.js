@@ -29,6 +29,7 @@ export function createUnit(world, owner, type, x, y) {
     hp: s.hp,
     maxHp: s.hp,
     archetype: s.archetype,
+    naval: s.naval === true, // kema: faqat suvda yuradi (grid.layerFor)
     cost: s.cost,
     damage: s.damage,
     range: s.range,
@@ -103,7 +104,7 @@ function slowFactor(unit, tick) {
 
 /** Guruh kaliti: bir egasi va bir nuqtaga yuborilgan birliklar bitta guruh. */
 function groupKey(unit, order) {
-  return `${unit.owner}:${order.x}:${order.y}`;
+  return `${unit.owner}:${order.x}:${order.y}:${unit.naval ? 'n' : 'g'}`; // kema va quruqlik — alohida guruh
 }
 
 /** Birlik guruh joylashuvi doirasidami: nishondan (barcha joylar radiusi + 1 plitka) ichida. */
@@ -159,7 +160,7 @@ function moveWithCollision(grid, unit, nx, ny) {
 
 /** Bino ostida (yoki o'tib bo'lmaydigan joyda) qolgan birlikni eng yaqin o'tiladigan plitkaga chiqarish (kontrakt §8.1). */
 function ejectFromBlocked(world, unit) {
-  const grid = world.grid;
+  const grid = world.grid.layerFor(unit);
   const t = grid.worldToTile(unit.x, unit.y);
   if (grid.passable(t.tx, t.ty)) return;
   const free = grid.nearestPassable(Math.min(Math.max(t.tx, 0), grid.width - 1), Math.min(Math.max(t.ty, 0), grid.height - 1));
@@ -196,7 +197,7 @@ function planNewOrders(world, units) {
     const { x, y } = g[0].order;
     // Nishonga yaqinrog'i birinchi; teng bo'lsa id bo'yicha (determinizm)
     g.sort((a, b) => ((a.x - x) ** 2 + (a.y - y) ** 2) - ((b.x - x) ** 2 + (b.y - y) ** 2) || a.id - b.id);
-    const slots = formationSlots(world.grid, world.grid.worldToTile(x, y), g.length);
+    const slots = formationSlots(world.grid.layerFor(g[0]), world.grid.worldToTile(x, y), g.length);
     // Guruh kelayotgan tomondan eng uzoq joylar birinchi: oldin yetgan birlik orqadagilarning yo'lini to'smaydi
     const cx = g.reduce((s, u) => s + u.x, 0) / g.length;
     const cy = g.reduce((s, u) => s + u.y, 0) / g.length;
@@ -247,7 +248,7 @@ function followPath(world, unit, chase = false) {
     return;
   }
   if (!Array.isArray(unit.path)) return; // yo'l hali navbatda
-  const grid = world.grid;
+  const grid = world.grid.layerFor(unit);
   let budget = stepPx(unit, world.tick);
   while (budget > 0) {
     if (unit.pathIndex >= unit.path.length) {
@@ -345,6 +346,7 @@ function separate(world, units, hash) {
     const ra = radiusOf(a);
     for (const b of hash.query(a.x, a.y, ra + maxR)) {
       if (b.id <= a.id) continue;
+      if (a.naval !== b.naval) continue; // kema va quruqlik birligi bir-birini itarmaydi (boshqa qatlam)
       const minD = ra + radiusOf(b);
       let dx = b.x - a.x;
       let dy = b.y - a.y;
@@ -364,8 +366,8 @@ function separate(world, units, hash) {
       const ux = dx / d;
       const uy = dy / d;
       const shareA = pushShare(a, b);
-      if (shareA > 0) moveWithCollision(grid, a, a.x - ux * overlap * shareA, a.y - uy * overlap * shareA);
-      if (shareA < 1) moveWithCollision(grid, b, b.x + ux * overlap * (1 - shareA), b.y + uy * overlap * (1 - shareA));
+      if (shareA > 0) moveWithCollision(grid.layerFor(a), a, a.x - ux * overlap * shareA, a.y - uy * overlap * shareA);
+      if (shareA < 1) moveWithCollision(grid.layerFor(b), b, b.x + ux * overlap * (1 - shareA), b.y + uy * overlap * (1 - shareA));
     }
   }
 }

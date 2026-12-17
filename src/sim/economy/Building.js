@@ -14,7 +14,7 @@ import { findPath } from '../units/Pathfinding.js';
 import { secondsToTicks } from '../core/World.js';
 import {
   TILE_SIZE, MAP_PX, BUILD_TIME_DIVISOR, CANCEL_REFUND_RATIO, PRODUCTION_QUEUE_MAX, UNIT_CAP, FOG,
-  SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, TICKS_PER_SECOND, POWER,
+  SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, TICKS_PER_SECOND, POWER, TERRAIN, PORT_SHORE_MIN_WATER,
 } from '../core/constants.js';
 import { assignBuilderTask, approachTile, updateBuilders } from './Workers.js';
 
@@ -67,20 +67,32 @@ export function placementProblem(map, type, tx, ty) {
   const { grid, fog, supplies } = map;
   if (!s) return REJECT.BAD_BUILDING;
   if (!grid.inBounds(tx, ty) || !grid.inBounds(tx + s.w - 1, ty + s.h - 1)) return REJECT.OUT_OF_BOUNDS;
-  // (a) hamma plitkalar o't va bo'sh
+  // (a) hamma plitkalar o't va bo'sh (ko'prik ustiga bino qurilmaydi)
   if (!grid.isAreaFree(tx, ty, s.w, s.h)) return REJECT.BLOCKED;
+  for (let y = ty; y < ty + s.h; y++) for (let x = tx; x < tx + s.w; x++) if (grid.terrainAt(x, y) === TERRAIN.BRIDGE) return REJECT.BLOCKED;
   // (b) hech biri "hali ko'rilmagan" emas
   if (fog) {
     for (let y = ty; y < ty + s.h; y++) {
       for (let x = tx; x < tx + s.w; x++) if (fog[y * grid.width + x] === FOG.HIDDEN) return REJECT.NOT_EXPLORED;
     }
   }
+  // (c) port — qirg'oqda: bino chetiga kamida PORT_SHORE_MIN_WATER suv plitkasi tegib turadi
+  if (type === 'port' && shoreWater(grid, tx, ty, s.w, s.h) < PORT_SHORE_MIN_WATER) return REJECT.NOT_SHORE;
   // (d) ta'minot markazi ombordan uzoqda
   if (type === 'supplyCenter') {
     const area = { tx, ty, w: s.w, h: s.h };
     for (const sp of supplies ?? []) if (rectGap(area, sp) < SUPPLY_CENTER_GAP) return REJECT.NEAR_SUPPLY;
   }
   return null;
+}
+
+/** To'rtburchak chetiga (4 tomondan) tegib turgan suv plitkalari soni. */
+export function shoreWater(grid, tx, ty, w, h) {
+  let n = 0;
+  const water = (x, y) => (grid.terrainAt(x, y) === TERRAIN.WATER ? 1 : 0);
+  for (let x = tx; x < tx + w; x++) n += water(x, ty - 1) + water(x, ty + h);
+  for (let y = ty; y < ty + h; y++) n += water(tx - 1, y) + water(tx + w, y);
+  return n;
 }
 
 /**
@@ -277,7 +289,13 @@ export function cancelUnit(world, owner, buildingId, index) {
  * Yangi birlik joyi: binoning xarita markaziga qaragan tomonidagi qo'shni plitkadan eng yaqin o'tiladigan plitka.
  * @returns {{x:number, y:number}|null} piksel (plitka markazi) yoki joy topilmasa null
  */
-export function spawnPoint(world, b) {
+export function spawnPoint(world, b, naval = false) {
+  if (naval) {
+    // Kema: bino atrofidagi eng yaqin suv plitkasi (port qirg'oqda)
+    const g = world.grid.navalView();
+    const t = g.nearestPassable(b.tx + Math.floor(b.w / 2), b.ty + Math.floor(b.h / 2), SPAWN_SEARCH_RADIUS);
+    return t ? { x: (t.tx + 0.5) * TILE_SIZE, y: (t.ty + 0.5) * TILE_SIZE } : null;
+  }
   const dx = MAP_PX / 2 - b.x;
   const dy = MAP_PX / 2 - b.y;
   let tx;
@@ -405,7 +423,7 @@ function advanceQueue(world, b, rate) {
   const need = Math.max(1, secondsToTicks(getUnitStats(world, b.owner, unitType).buildTime));
   if (b.produceProgress < need) b.produceProgress = Math.min(need, b.produceProgress + rate);
   if (b.produceProgress < need - 1e-9) return;
-  const p = spawnPoint(world, b);
+  const p = spawnPoint(world, b, getUnitStats(world, b.owner, unitType).naval === true);
   if (!p) return; // atrof to'la — kutadi
   const unit = createUnit(world, b.owner, unitType, p.x, p.y);
   if (b.rallyX !== null && b.rallyY !== null) unit.order = { type: 'move', x: b.rallyX, y: b.rallyY };

@@ -9,7 +9,7 @@ import { Grid } from '../src/sim/core/Grid.js';
 import { COUNTRIES } from '../src/countries/index.js';
 
 // Xaritadagi harflar
-const CHAR = { [TERRAIN.GRASS]: '.', [TERRAIN.WATER]: '~', [TERRAIN.FOREST]: 'T', [TERRAIN.CLIFF]: '#', [TERRAIN.RUIN]: 'X' };
+const CHAR = { [TERRAIN.GRASS]: '.', [TERRAIN.WATER]: '~', [TERRAIN.FOREST]: 'T', [TERRAIN.CLIFF]: '#', [TERRAIN.RUIN]: 'X', [TERRAIN.BRIDGE]: '=' };
 const COUNTRY_CHAR = { usa: 'A', russia: 'R', britain: 'B', uzbekistan: 'O' };
 const ZONE_CHAR = ':';
 const WELL_CHAR = 'Q';

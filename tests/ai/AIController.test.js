@@ -68,7 +68,9 @@ describe('Standart AI o\'yini (4 davlat, 4 daqiqa)', () => {
   it('pulni to\'plab o\'tirmaydi (MONEY_FLOAT)', () => {
     for (const id of COUNTRY_IDS) {
       // Birlik chegarasiga (UNIT_CAP) yetgan davlat sotib ololmaydi — u pul yig'ishi to'g'ri (katta xaritada jang kech boshlanadi)
-      const units = [...sim.world.entities.values()].filter((e) => e.kind === 'unit' && e.owner === id).length;
+      // (navbatdagilar ham chegaraga kiradi — Building.unitsWithQueued bilan bir xil hisob)
+      const units = [...sim.world.entities.values()].filter((e) => e.kind === 'unit' && e.owner === id).length
+        + sim.world.buildingsOf(id).reduce((n, b) => n + (b.queue?.length ?? 0), 0);
       if (sim.world.countries[id].alive && units < UNIT_CAP) expect(sim.world.countries[id].money).toBeLessThan(AI.MONEY_FLOAT * 2);
     }
   });

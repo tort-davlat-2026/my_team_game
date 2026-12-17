@@ -5,7 +5,7 @@
 import {
   AI, AI_DIFFICULTIES, DEFAULT_AI, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS,
   PRODUCTION_QUEUE_MAX, UNIT_CAP, COUNTRY_IDS, WORKER_TYPES, SUPPLY_CENTER_GAP,
-  BASE_WALLS,
+  BASE_WALLS, TERRAIN,
 } from '../core/constants.js';
 import { Rng } from '../core/Rng.js';
 import { COMMANDS } from '../core/Commands.js';
@@ -63,6 +63,7 @@ export class AIController {
     this.nextThinkTick = 0;
     this.nextEnemyTick = 0;
     this.costCache = new Map();
+    this.portSpots = null; // asosiy daryo qirg'og'idagi port joylari (shtabga yaqinidan), bir marta hisoblanadi
   }
 
   /**
@@ -90,6 +91,7 @@ export class AIController {
       this.produce(view, ctx, cmds);
       this.captureWells(view, ctx, cmds);
       this.commandArmy(view, ctx, cmds);
+      this.commandFleet(view, ctx, cmds);
       this.useAbility(view, ctx, cmds);
     }
     return cmds;
@@ -106,11 +108,13 @@ export class AIController {
     const enemies = [];
     const builders = [];
     const collectors = [];
+    const ships = [];
     for (const e of view.entities) {
       if (e.owner === me) {
         if (e.kind === 'building') ownBuildings.push(e);
         else if (e.type === 'builder') builders.push(e);
         else if (e.type === 'collector') collectors.push(e);
+        else if (e.naval) ships.push(e); // flot — alohida boshqariladi (quruqlikka chiqa olmaydi)
         else ownUnits.push(e); // jangchilar (qo'shin)
       } else if (e.hp > 0) enemies.push(e);
     }
@@ -120,7 +124,7 @@ export class AIController {
     const enemyFighters = enemies.filter((e) => e.kind === 'unit' && e.damage > 0);
     // Xavf: o'z binolarimizdan SAFE_RADIUS ichidagi ko'rinib turgan dushman jangchilari
     const threats = enemyFighters.filter((e) => ownBuildings.some((b) => tilesToRect(e.x, e.y, b) <= AI.SAFE_RADIUS));
-    return { ownUnits, ownBuildings, builders, collectors, enemies, enemyFighters, threats, hq, home, money: view.me.money };
+    return { ownUnits, ownBuildings, builders, collectors, ships, enemies, enemyFighters, threats, hq, home, money: view.me.money };
   }
 
   // -------------------------------------------------------------------------
@@ -227,6 +231,7 @@ export class AIController {
       ctx.money -= cost;
       return;
     }
+    if (this.buildPort(view, ctx, cmds, builder)) return;
     if (ctx.money > AI.MONEY_FLOAT && this.buildExtra(view, ctx, cmds, builder)) return;
     this.expand(view, ctx, cmds, builder);
   }
@@ -251,6 +256,128 @@ export class AIController {
       return true;
     }
     return false;
+  }
+
+  // -------------------------------------------------------------------------
+  // Port va flot (o'qituvchi qarori 2026-12-17: daryolar va kemalar)
+  // -------------------------------------------------------------------------
+
+  /**
+   * Asosiy suv (eng katta bog'langan suv qismi — daryolar va ko'l) plitkalari. Hovuzdagi kema dushmanga yetolmaydi,
+   * shuning uchun port faqat shu suv qirg'og'ida. Natija: Uint8Array (1 — asosiy suv). Relyef o'zgarmaydi — bir marta.
+   */
+  mainWater(view) {
+    if (this.mainWaterMask) return this.mainWaterMask;
+    const grid = view.grid;
+    const W = grid.width;
+    const n = W * grid.height;
+    const isWater = (i) => {
+      const t = grid.terrainAt(i % W, Math.floor(i / W));
+      return t === TERRAIN.WATER || t === TERRAIN.BRIDGE;
+    };
+    const label = new Int32Array(n).fill(-1);
+    let best = -1;
+    let bestSize = 0;
+    for (let s = 0, id = 0; s < n; s++) {
+      if (label[s] !== -1 || !isWater(s)) continue;
+      const q = [s];
+      label[s] = id;
+      for (let h = 0; h < q.length; h++) {
+        const x = q[h] % W;
+        const y = (q[h] - x) / W;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (!grid.inBounds(x + dx, y + dy)) continue;
+          const j = (y + dy) * W + x + dx;
+          if (label[j] !== -1 || !isWater(j)) continue;
+          label[j] = id;
+          q.push(j);
+        }
+      }
+      if (q.length > bestSize) {
+        bestSize = q.length;
+        best = id;
+      }
+      id += 1;
+    }
+    const mask = new Uint8Array(n);
+    for (let i = 0; i < n; i++) if (label[i] === best && best >= 0) mask[i] = 1;
+    this.mainWaterMask = mask;
+    return mask;
+  }
+
+  /** Shtabdan PORT_SEARCH_TILES ichidagi, asosiy suvga tegib turgan port joylari — yaqinidan uzog'iga. */
+  portCandidates(view, ctx) {
+    if (this.portSpots) return this.portSpots;
+    const grid = view.grid;
+    const W = grid.width;
+    const mask = this.mainWater(view);
+    const { w, h } = BUILDING_STATS.port;
+    const cx = ctx.home.tx + Math.floor(ctx.home.w / 2);
+    const cy = ctx.home.ty + Math.floor(ctx.home.h / 2);
+    const R = DEFAULT_AI.PORT_SEARCH_TILES;
+    const main = (x, y) => (grid.inBounds(x, y) ? mask[y * W + x] : 0);
+    const out = [];
+    for (let ty = cy - R; ty <= cy + R; ty++) {
+      for (let tx = cx - R; tx <= cx + R; tx++) {
+        if (!grid.inBounds(tx, ty) || !grid.inBounds(tx + w - 1, ty + h - 1)) continue;
+        let touch = 0;
+        for (let x = tx; x < tx + w; x++) touch += main(x, ty - 1) + main(x, ty + h);
+        for (let y = ty; y < ty + h; y++) touch += main(tx - 1, y) + main(tx + w, y);
+        if (touch === 0) continue;
+        out.push({ tx, ty, w, h, d: Math.hypot(tx - cx, ty - cy) });
+      }
+    }
+    out.sort((a, b) => a.d - b.d || a.ty - b.ty || a.tx - b.tx);
+    this.portSpots = out;
+    return out;
+  }
+
+  /** Zavod bor, port yo'q va pul yetadi — asosiy daryo qirg'og'iga port (eng yaqin xavfsiz joy). */
+  buildPort(view, ctx, cmds, builder) {
+    if (!BUILDING_STATS.port || ctx.ownBuildings.some((b) => b.type === 'port')) return false;
+    if (unlockProblem(view.entities, this.countryId, 'port')) return false;
+    const cost = BUILDING_STATS.port.cost;
+    if (ctx.money < cost) return false;
+    for (const spot of this.portCandidates(view, ctx)) {
+      if (!this.canPlace(view, 'port', spot.tx, spot.ty) || !this.isSafe(ctx, spot)) continue;
+      cmds.push({ type: COMMANDS.BUILD, buildingType: 'port', tx: spot.tx, ty: spot.ty, builderId: builder.id });
+      ctx.money -= cost;
+      return true;
+    }
+    return false;
+  }
+
+  /** Dushman bazasiga eng yaqin asosiy suv plitkasi (flot nishoni), px. */
+  fleetGoal(view) {
+    const centers = this.enemyBaseCenters(view);
+    if (!centers.length || !this.enemy) return null;
+    const grid = view.grid;
+    const W = grid.width;
+    const mask = this.mainWater(view);
+    const c = centers.find((p) => p.id === this.enemy) ?? centers[0];
+    const ctx = Math.floor(c.x / TILE_SIZE);
+    const cty = Math.floor(c.y / TILE_SIZE);
+    let best = -1;
+    let bestD = Infinity;
+    for (let i = 0; i < mask.length; i++) {
+      if (!mask[i]) continue;
+      const d = Math.hypot((i % W) - ctx, Math.floor(i / W) - cty);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    if (best < 0) return null;
+    return { x: ((best % W) + 0.5) * TILE_SIZE, y: (Math.floor(best / W) + 0.5) * TILE_SIZE };
+  }
+
+  /** Flot: FLEET_MIN kema yig'ilsa — dushman bazasi yonidagi suvga hujum yurishi; yo'lda duch kelganni otadi. */
+  commandFleet(view, ctx, cmds) {
+    const idle = ctx.ships.filter((u) => !u.order);
+    if (ctx.ships.length < DEFAULT_AI.FLEET_MIN || idle.length === 0) return;
+    const goal = this.fleetGoal(view);
+    if (!goal) return;
+    cmds.push({ type: COMMANDS.ATTACK_MOVE, unitIds: idle.map((u) => u.id), x: goal.x, y: goal.y });
   }
 
   /**
@@ -425,7 +552,7 @@ export class AIController {
   produceWorkers(view, ctx, cmds) {
     const queuedOf = (type) => ctx.ownBuildings.reduce((n, b) => n + (b.queue ?? []).filter((q) => q === type).length, 0);
     // UNIT_CAP: tirik birliklar + navbatdagilar (queueUnit bilan bir xil hisob)
-    let units = ctx.ownUnits.length + ctx.builders.length + ctx.collectors.length;
+    let units = ctx.ownUnits.length + ctx.ships.length + ctx.builders.length + ctx.collectors.length;
     for (const b of ctx.ownBuildings) units += b.queue?.length ?? 0;
     const order = (building, type) => {
       if (units >= UNIT_CAP) return false;
@@ -452,9 +579,14 @@ export class AIController {
     }
   }
 
+  /** Navbatdagi kemalar soni (hamma binolarda). */
+  queuedShips(ctx) {
+    return ctx.ownBuildings.reduce((n, b) => n + (b.queue ?? []).filter((q) => q === 'ship').length, 0);
+  }
+
   produce(view, ctx, cmds) {
     this.produceWorkers(view, ctx, cmds);
-    let units = ctx.ownUnits.length + ctx.builders.length + ctx.collectors.length;
+    let units = ctx.ownUnits.length + ctx.ships.length + ctx.builders.length + ctx.collectors.length;
     for (const b of ctx.ownBuildings) units += b.queue?.length ?? 0;
     // Pul MONEY_FLOAT dan oshsa — navbat to'liq to'ldiriladi (qonun 06, 10-band)
     const target = ctx.money > AI.MONEY_FLOAT ? PRODUCTION_QUEUE_MAX : DEFAULT_AI.QUEUE_TARGET;
@@ -464,14 +596,18 @@ export class AIController {
       .filter((b) => b.completed && !b.selling && this.producible(view, b).length > 0)
       .sort((a, b) => a.queue.length - b.queue.length
         || this.unitCost(view, this.nextType(view, b)) - this.unitCost(view, this.nextType(view, a)) || a.id - b.id);
+    let shipsPlanned = ctx.ships.length + this.queuedShips(ctx);
     for (const b of producers) {
       let queued = b.queue.length;
       while (queued < target && units < UNIT_CAP) {
         const cursor = this.typeCursor.get(b.id) ?? 0;
         const type = this.nextType(view, b);
+        // Kemalar soni chegaralangan (DEFAULT_AI.MAX_SHIPS) — chegarada port bu safar hech narsa chiqarmaydi
+        if (type === 'ship' && shipsPlanned >= DEFAULT_AI.MAX_SHIPS) break;
         const cost = this.unitCost(view, type);
         if (ctx.money - cost < this.reserve) return;
         cmds.push({ type: COMMANDS.PRODUCE, buildingId: b.id, unitType: type });
+        if (type === 'ship') shipsPlanned += 1;
         this.typeCursor.set(b.id, cursor + 1);
         ctx.money -= cost;
         queued += 1;

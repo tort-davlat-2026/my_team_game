@@ -8,9 +8,9 @@ import { placementProblem, unlockProblem, producesOf } from '../sim/economy/Buil
 import { getUnitStats } from '../sim/units/unitTypes.js';
 
 export const BUILDING_NAMES = Object.freeze({
-  hq: 'Shtab', powerPlant: 'Stansiya', barracks: 'Kazarma', supplyCenter: "Ta'minot", factory: 'Zavod', tower: 'Minora', wall: 'Devor',
+  hq: 'Shtab', powerPlant: 'Stansiya', barracks: 'Kazarma', supplyCenter: "Ta'minot", factory: 'Zavod', tower: 'Minora', wall: 'Devor', port: 'Port',
 });
-const BUILD_ITEMS = Object.freeze(['hq', 'powerPlant', 'barracks', 'supplyCenter', 'factory', 'tower', 'wall']);
+const BUILD_ITEMS = Object.freeze(['hq', 'powerPlant', 'barracks', 'supplyCenter', 'factory', 'tower', 'wall', 'port']);
 const UNIT_ITEMS = Object.freeze([
   { type: 'builder', label: 'Quruvchi' },
   { type: 'collector', label: "Yig'uvchi" },
@@ -18,6 +18,7 @@ const UNIT_ITEMS = Object.freeze([
   { type: 'tank', label: 'Tank' },
   { type: 'artillery', label: 'Artilleriya' },
   { type: 'special', label: null }, // nomi config.special.name dan
+  { type: 'ship', label: 'Kema' },
 ]);
 // Bino ustida bajariladigan amallar: tugma bosiladi, keyin o'z binosi tanlanadi
 const TOOLS = Object.freeze([

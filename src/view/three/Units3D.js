@@ -11,7 +11,7 @@ import { STYLE3D, CAMO_COLORS, U } from './style3d.js';
 import { vertexMat, flatMat, withFog } from './materials.js';
 import { unitModel } from './models.js';
 
-const HULL_TYPES = new Set(['tank', 'artillery', 'special', 'builder', 'collector']);
+const HULL_TYPES = new Set(['tank', 'artillery', 'special', 'builder', 'collector', 'ship']);
 const MIN_MOVE = 0.05; // korpus burilishi uchun eng kam siljish (px/tik)
 const TURN_RATE = 9; // korpus burilish silliqligi (1/soniya)
 
@@ -170,8 +170,11 @@ export class Units3D {
         v.heading += wrap(e.angle - v.heading) * k;
       }
       // Piyoda yurganda biroz silkinadi
-      const bob = e.type === 'infantry' && moving ? Math.abs(Math.sin(this.scene.time.now / 110 + v.bob)) * 0.03 : 0;
+      let bob = e.type === 'infantry' && moving ? Math.abs(Math.sin(this.scene.time.now / 110 + v.bob)) * 0.03 : 0;
+      // Kema suv sathida, to'lqinda sekin chayqaladi
+      if (e.naval) bob = STYLE3D.WATER_LEVEL + Math.sin(this.scene.time.now / 700 + v.bob) * 0.012;
       v.root.position.set(x, bob, z);
+      if (e.naval) v.root.rotation.x = Math.sin(this.scene.time.now / 900 + v.bob) * 0.03;
       v.root.rotation.y = -v.heading;
       if (v.turret) v.turret.rotation.y = -wrap(e.angle - v.heading);
       v.ring.position.x = x;
