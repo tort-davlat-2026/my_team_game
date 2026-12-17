@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-17 | Salohiddin | Britaniya zonasi: 8 ball (piyoda/tank tez va kuchli, artilleriya joni kam), maxsus "Chaqmoq" reyd tanki (kuch 1.59), kamuflyaj 10 birlik/12 s, "Qal'a" baza tartibi (kazarma → minora → zavod → minora) va bezaklar; ko'rinish `zona.skin` — jigarrang kamuflyaj, qo'sh stvolli yengil tank, uy-kazarma + platforma-minora (boshqalarda yo'q). 10 test | `tests/zona/zona.test.js` `skin` ni bilmaydi — SO'ROV |
 | 2026-12-17 | O'qituvchi | Chala binoni qayta qurdirish: quruvchini tanlab chala (yoki shikastlangan) binoga o'ng tugma — eng yaqin quruvchi borib davom ettiradi (qonun 01, 5-band). Test: quruvchi o'zi yurib borib bitiradi | — |
 | 2026-12-17 | O'qituvchi | Butun interfeys harbiy uslubda (`src/view/ui/military.js`): menyu (taktik xarita foni, radar, "operatsiyani tanlang"), shtab paneli (HUD) asbob ko'rsatkichlari bilan, qurilish paneli, taktik xarita (sektor to'ri, radar), razvedka hisoboti, natija — "jang hisoboti", yuklanish chizig'i. Skill 17-bo'lim, kontrakt 1.6. 345 test | Hamma: yangi UI elementini `military.js` dan chizing |
 | 2026-12-17 | O'qituvchi | Qoya halqasi olib tashlandi; xoch shaklida 2 keng daryo (16 plitka) va ko'priklar; port (qirg'oqda) va kema (faqat suvda), AI port quradi va flot yuboradi; daryo bo'ylab tez yo'l topish (ko'priklar orqali). 341 test | — |
