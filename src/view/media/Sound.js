@@ -70,7 +70,7 @@ export class SoundDirector {
       ev.on(EVENTS.BUILDING_COMPLETED, (e) => mine(e.owner) && this.play('bino-tayyor')),
       ev.on(EVENTS.UNIT_CREATED, (e) => mine(e.owner) && this.play('ui-tayyor')),
       ev.on(EVENTS.BUILDING_SOLD, (e) => mine(e.owner) && this.play('ui-pul')),
-      ev.on(EVENTS.WELL_CAPTURED, (e) => mine(e.owner) && this.play('ui-pul')),
+      ev.on(EVENTS.WELL_CAPTURED, (e) => mine(e.owner) && this.play('quduq-olindi')),
       ev.on(EVENTS.BUILDING_DESTROYED, (e) => mine(e.owner) && e.type !== 'wall' && this.announce('ogoh-bino-yoqotildi')),
       ev.on(EVENTS.COMMAND_REJECTED, (e) => {
         if (!mine(e.countryId)) return;
@@ -78,7 +78,11 @@ export class SoundDirector {
         else this.play('ui-xato');
       }),
       ev.on(EVENTS.POWER_CHANGED, (e) => mine(e.countryId) && e.used > e.produced && this.announce('ogoh-energiya-kam')),
-      ev.on(EVENTS.ABILITY_USED, (e) => this.player && e.owner !== this.player && this.announce('ogoh-strategik')),
+      ev.on(EVENTS.ABILITY_USED, (e) => {
+        if (this.player === e.owner) return;
+        if (e.ability === 'airStrike') this.announce('ogoh-havo');
+        else if (this.player) this.announce('ogoh-strategik');
+      }),
       ev.on(EVENTS.GAME_OVER, (e) => {
         const won = !this.player || e.winner === this.player;
         this.announce(won ? 'galaba' : 'maglubiyat');
@@ -120,7 +124,10 @@ export class SoundDirector {
   toggleMute() {
     this.settings.muted = !this.settings.muted;
     this.saveSettings();
-    if (this.settings.muted) this.scene.sound.stopAll();
+    if (this.settings.muted) {
+      this.queue.length = 0;
+      this.scene.sound.stopAll();
+    }
     this.showToast(this.settings.muted ? 'Ovoz: o\'chiq (M)' : 'Ovoz: yoqiq (M)');
   }
 
@@ -167,15 +174,17 @@ export class SoundDirector {
     if (list.length >= (def.maxVoices ?? 1)) return false;
     const sp = spatialize(def, this.ctx.camera?.getViewRect?.() ?? this.scene.cameras.main.worldView, x, y);
     if (!sp) return false;
-    const file = def.files[Math.floor(Math.random() * def.files.length)];
+    const files = def.files.filter((file) => this.scene.cache.audio.exists(soundKey(file)));
+    if (!files.length) return false;
+    const file = files[Math.floor(Math.random() * files.length)];
     const key = soundKey(file);
-    if (!this.scene.cache.audio.exists(key)) return false;
     const volume = def.volume * this.busVolume(def.bus) * this.settings.volume * sp.volume;
     if (volume <= 0.01) return false;
     const detune = def.detune ? Math.round((Math.random() * 2 - 1) * def.detune) : 0;
     const snd = this.scene.sound.add(key, { volume, detune });
     if (sp.pan && 'pan' in snd) snd.pan = sp.pan;
     snd.once('complete', () => snd.destroy());
+    snd.once('stop', () => snd.destroy());
     snd.play();
     list.push(snd);
     this.voices.set(name, list);
@@ -186,7 +195,7 @@ export class SoundDirector {
   /** E'lonchi: ustuvorlik bo'yicha navbat; bir xil e'lon repeatMs dan oldin takrorlanmaydi. */
   announce(name) {
     const def = SOUNDS[name];
-    if (!def || !this.enabled) return;
+    if (!def || !this.enabled || this.settings.muted) return;
     const now = this.scene.time.now;
     if (def.repeatMs && now - (this.lastAt.get(name) ?? -1e9) < def.repeatMs) return;
     if (this.queue.some((a) => a.name === name)) return;
