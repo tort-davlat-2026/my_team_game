@@ -309,7 +309,7 @@ Ro'yxatda yo'q nom bilan `on`/`emit` — xato.
 
 ## 8. Modul funksiyalari
 
-### 8.1. units/ — Sardor
+### 8.1. units/ — yadro (Sardor yozgan, `sardor/unit-types`; o'qituvchi sessiyasida yadroga qo'shildi)
 
 | Fayl | Funksiya | Shartnoma |
 | --- | --- | --- |
@@ -598,6 +598,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| yadro-birliklar (o'qituvchi, 2026-12-16) | §8.1 egasi — yadro (kod — Sardorniki, o'zgarishsiz); `getUnitStats` endi modifierlarni qo'llaydi | Sardorning tayyor ishi PR'siz qolgan edi; AI qo'shini yurishi va jang qilishi uchun |
 | yadro-iqtisod (o'qituvchi, 2026-12-16) | §8.2 egasi — yadro; har funksiya tekshiruv tartibi aniq yozildi; yangi `isInTerritory`; §8.4 `AIController` 4-parametr `base`, egasi — yadro; `constants.js`: `DEFAULT_AI` | Qonun 1.1: umumiy qoidalar markazda yoziladi, o'quvchilar kutmaydi |
 | q1-ai (o'qituvchi, 2026-12-16) | §8.4 AI qoidalari jadvali; `constants.js`: `AI`, `AI_DIFFICULTIES` | O'yin qonuni 06-ai-taktika (Q1): AI raqamlari faqat constants.js da bo'lsin |
 | q1-xarita (o'qituvchi, 2026-12-16) | §5.2 `startExplored` (yangi), `rampWidth` 5; §5.3 boshlanish: `FOG.START_EXPLORED` | O'yin qonuni 05-xarita, 4- va 9-band (Q1) |

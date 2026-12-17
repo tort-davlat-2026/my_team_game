@@ -202,10 +202,11 @@ describe("Simulation: o'lim, ochko, g'alaba", () => {
     sim.step();
     expect(sim.world.entities.has(victim.id)).toBe(false);
     expect(killed).toHaveLength(1);
-    expect(killed[0]).toMatchObject({ unitId: victim.id, owner: 'russia', type: 'tank', killerId: killer.id, killerOwner: 'usa', value: 200 });
-    expect(sim.world.countries.usa.killValue).toBe(200);
-    // Ochko = tirik qo'shin (killer tank 200) + o'ldirilganlar (200)
-    expect(sim.world.countries.usa.score).toBe(400 + homeScore(sim, 'usa'));
+    // Narx — davlat modifierlari bilan (getUnitStats), masalan AQSh tanki +15%
+    expect(killed[0]).toMatchObject({ unitId: victim.id, owner: 'russia', type: 'tank', killerId: killer.id, killerOwner: 'usa', value: victim.cost });
+    expect(sim.world.countries.usa.killValue).toBe(victim.cost);
+    // Ochko = tirik qo'shin (killer tank) + o'ldirilganlar (victim tank)
+    expect(sim.world.countries.usa.score).toBe(killer.cost + victim.cost + homeScore(sim, 'usa'));
   });
 
   it('har egallangan quduq uchun +50 ochko', () => {
