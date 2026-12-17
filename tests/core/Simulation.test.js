@@ -4,8 +4,9 @@ import { EVENTS } from '../../src/sim/core/Events.js';
 import { COMMANDS, REJECT } from '../../src/sim/core/Commands.js';
 import { createUnit } from '../../src/sim/units/Unit.js';
 import {
-  COUNTRY_IDS, MAX_GAME_TICKS, START_MONEY, WELL_SCORE, BASE_SIZE, MAP_TILES, TILE_SIZE,
+  COUNTRY_IDS, MAX_GAME_TICKS, START_MONEY, WELL_SCORE, BASE_SIZE, MAP_TILES, TILE_SIZE, ZONE_OFFSET, WELL_COUNT, START_WITH,
 } from '../../src/sim/core/constants.js';
+import { updateVision } from '../../src/sim/core/Vision.js';
 
 /** Hodisalarni yig'ib boruvchi yordamchi. */
 function collect(sim, name) {
@@ -13,6 +14,11 @@ function collect(sim, name) {
   sim.events.on(name, (e) => list.push(e));
   return list;
 }
+
+/** Uy quduqlari boshidan egasiniki: ularning ochkosi (xarita rejasiga bog'liq, 0 bo'lishi ham mumkin). */
+const homeScore = (sim, id) => sim.world.wells.filter((w) => w.home === id).length * WELL_SCORE;
+/** Uy qudug'i bo'lmagan quduqlar. */
+const openWells = (sim) => sim.world.wells.filter((w) => w.home === null);
 
 const hqOf = (sim, id) => [...sim.world.entities.values()].find((e) => e.type === 'hq' && e.owner === id);
 
@@ -82,13 +88,16 @@ describe('Simulation: yaratish va bazalar', () => {
     }
   });
 
-  it("AQSh bazasi: shtab (5,5), 38 devor, bezaklar xarita koordinatasida", () => {
+  it("AQSh bazasi: shtab (5,5), devorlar boshlanish rejimiga qarab, bezaklar xarita koordinatasida", () => {
     const sim = new Simulation({ seed: 3 });
     const usa = [...sim.world.entities.values()].filter((e) => e.owner === 'usa');
-    expect(usa.filter((e) => e.type === 'wall')).toHaveLength(38);
-    expect(hqOf(sim, 'usa')).toMatchObject({ tx: 5, ty: 5 });
+    // 'shtab' (Generals'dagidek) — faqat shtab; 'baza' — base.js dagi 38 devor bilan
+    // Shtab + 1 quruvchi (qonun 01, 1-band)
+    if (START_WITH === 'shtab') expect(usa.map((e) => e.type)).toEqual(['hq', 'builder']);
+    else expect(usa.filter((e) => e.type === 'wall')).toHaveLength(38);
+    expect(hqOf(sim, 'usa')).toMatchObject({ tx: ZONE_OFFSET + 5, ty: ZONE_OFFSET + 5 });
     // O'zbekiston (janubi-sharq) shtabi aks ettirilgan
-    expect(hqOf(sim, 'uzbekistan').tx).toBeGreaterThanOrEqual(MAP_TILES - BASE_SIZE);
+    expect(hqOf(sim, 'uzbekistan').tx).toBeGreaterThanOrEqual(MAP_TILES - ZONE_OFFSET - BASE_SIZE);
     expect(sim.world.countries.usa.decor.length).toBeGreaterThan(0);
   });
 
@@ -111,7 +120,7 @@ describe('Simulation: determinizm', () => {
     const b = run(2026);
     expect(a).toBe(b);
     expect(run(2027)).not.toBe(a);
-  });
+  }, 30000); // 3 × 1000 tik: hamma testlar parallel yurganda 5 s yetmaydi (Q2 dan sim og'irlashdi)
 });
 
 describe('Simulation: buyruqlar', () => {
@@ -129,6 +138,9 @@ describe('Simulation: buyruqlar', () => {
     const sim = new Simulation({ seed: 1 });
     const u = createUnit(sim.world, 'usa', 'tank', 300, 900);
     const enemy = hqOf(sim, 'russia');
+    // Tuman: dushman shtabi ko'rinishi uchun yoniga razvedkachi qo'yamiz
+    createUnit(sim.world, 'usa', 'infantry', enemy.x - 3 * TILE_SIZE, enemy.y + 4 * TILE_SIZE);
+    updateVision(sim.world);
     sim.issueCommand('usa', { type: COMMANDS.ATTACK, unitIds: [u.id], targetId: enemy.id });
     sim.step();
     expect(u.order).toEqual({ type: 'attack', targetId: enemy.id });
@@ -153,8 +165,8 @@ describe('Simulation: buyruqlar', () => {
     sim.issueCommand('usa', { type: COMMANDS.ATTACK, unitIds: [myUnit.id], targetId: myHq.id });
     sim.issueCommand('usa', { type: COMMANDS.ATTACK, unitIds: [myUnit.id], targetId: 99999 });
     sim.issueCommand('usa', { type: COMMANDS.BUILD, buildingType: 'castle', tx: 10, ty: 10 });
-    sim.issueCommand('usa', { type: COMMANDS.BUILD, buildingType: 'hq', tx: 10, ty: 10 });
-    sim.issueCommand('usa', { type: COMMANDS.BUILD, buildingType: 'tower', tx: 200, ty: 10 });
+    sim.issueCommand('usa', { type: COMMANDS.BUILD, buildingType: 'hq', tx: 10, ty: 10 }); // shtab qurilishi mumkin, joy band
+    sim.issueCommand('usa', { type: COMMANDS.BUILD, buildingType: 'tower', tx: MAP_TILES + 10, ty: 10 });
     sim.issueCommand('usa', { type: COMMANDS.PRODUCE, buildingId: hqOf(sim, 'russia').id, unitType: 'tank' });
     sim.issueCommand('usa', { type: COMMANDS.PRODUCE, buildingId: myHq.id, unitType: 'dragon' });
     sim.issueCommand('usa', { type: COMMANDS.ABILITY, x: 99999, y: 0 });
@@ -162,7 +174,7 @@ describe('Simulation: buyruqlar', () => {
 
     expect(rejected.map((r) => r.reason)).toEqual([
       REJECT.UNKNOWN_COMMAND, REJECT.UNKNOWN_COMMAND, REJECT.NO_UNITS, REJECT.OUT_OF_BOUNDS,
-      REJECT.BAD_TARGET, REJECT.BAD_TARGET, REJECT.BAD_BUILDING, REJECT.BAD_BUILDING,
+      REJECT.BAD_TARGET, REJECT.BAD_TARGET, REJECT.BAD_BUILDING, REJECT.BLOCKED,
       REJECT.OUT_OF_BOUNDS, REJECT.BAD_BUILDING, REJECT.BAD_UNIT_TYPE, REJECT.OUT_OF_BOUNDS,
     ]);
     expect(rejected[0]).toMatchObject({ countryId: 'usa', cmd: { type: 'FLY' }, tick: 0 });
@@ -191,19 +203,22 @@ describe("Simulation: o'lim, ochko, g'alaba", () => {
     sim.step();
     expect(sim.world.entities.has(victim.id)).toBe(false);
     expect(killed).toHaveLength(1);
-    expect(killed[0]).toMatchObject({ unitId: victim.id, owner: 'russia', type: 'tank', killerId: killer.id, killerOwner: 'usa', value: 200 });
-    expect(sim.world.countries.usa.killValue).toBe(200);
-    // Ochko = tirik qo'shin (killer tank 200) + o'ldirilganlar (200)
-    expect(sim.world.countries.usa.score).toBe(400);
+    // Narx — davlat modifierlari bilan (getUnitStats), masalan AQSh tanki +15%
+    expect(killed[0]).toMatchObject({ unitId: victim.id, owner: 'russia', type: 'tank', killerId: killer.id, killerOwner: 'usa', value: victim.cost });
+    expect(sim.world.countries.usa.killValue).toBe(victim.cost);
+    // Ochko = tirik qo'shin (killer tank) + o'ldirilganlar (victim tank)
+    expect(sim.world.countries.usa.score).toBe(killer.cost + victim.cost + homeScore(sim, 'usa'));
   });
 
   it('har egallangan quduq uchun +50 ochko', () => {
     const sim = new Simulation({ seed: 1 });
-    sim.world.wells[0].owner = 'britain';
-    sim.world.wells[1].owner = 'britain';
+    const [a, b] = openWells(sim);
+    a.owner = 'britain';
+    b.owner = 'britain';
     sim.step();
-    expect(sim.world.countries.britain.wells).toBe(2);
-    expect(sim.world.countries.britain.score).toBe(2 * WELL_SCORE);
+    const home = homeScore(sim, 'britain') / WELL_SCORE;
+    expect(sim.world.countries.britain.wells).toBe(2 + home);
+    expect(sim.world.countries.britain.score).toBe((2 + home) * WELL_SCORE);
   });
 
   it("shtab yo'q qilinsa davlat chiqadi: binolari, birliklari yo'qoladi, quduqlari bo'shaydi", () => {
@@ -250,7 +265,12 @@ describe("Simulation: o'lim, ochko, g'alaba", () => {
     expect(sim.tick).toBe(MAX_GAME_TICKS);
     expect(sim.winner).toBe('uzbekistan');
     expect(over[0]).toMatchObject({ winner: 'uzbekistan', reason: 'timeout' });
-    expect(over[0].scores).toMatchObject({ uzbekistan: 500, russia: 300, usa: 0, britain: 0 });
+    expect(over[0].scores).toMatchObject({
+      uzbekistan: 500 + homeScore(sim, 'uzbekistan'),
+      russia: 300 + homeScore(sim, 'russia'),
+      usa: homeScore(sim, 'usa'),
+      britain: homeScore(sim, 'britain'),
+    });
   });
 
   it("ochko teng bo'lsa COUNTRY_IDS tartibida birinchisi g'olib", () => {
@@ -270,15 +290,16 @@ describe('Simulation: getView', () => {
     expect(view.countryId).toBe('usa');
     expect(view.me.money).toBe(START_MONEY);
     expect(view.config.id).toBe('usa');
-    expect(view.wells).toHaveLength(8);
-    expect(view.baseOrigin).toEqual({ tx: 0, ty: 0 });
+    expect(view.wells).toHaveLength(WELL_COUNT);
+    expect(view.baseOrigin).toEqual({ tx: ZONE_OFFSET, ty: ZONE_OFFSET });
     const hq = view.entities.find((e) => e.type === 'hq' && e.owner === 'usa');
     hq.hp = 1;
     view.me.money = 1e9;
-    view.wells[0].owner = 'usa';
+    const open = openWells(sim)[0];
+    view.wells.find((w) => w.id === open.id).owner = 'usa';
     expect(hqOf(sim, 'usa').hp).toBe(2000);
     expect(sim.world.countries.usa.money).toBe(START_MONEY);
-    expect(sim.world.wells[0].owner).toBeNull();
+    expect(open.owner).toBeNull();
   });
 
   it('boshqaruvchi har tik view oladi va buyruqlari bajariladi', () => {

@@ -2,3 +2,90 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-15 (kech) · sardor/unit-types · PR (hali ochilmagan, #18 ni kutyapti)
+**Holat:** davom etyapti (o'qituvchining PR #29 zonalar va PR #35 xarita 128 + tuman ostiga moslash)
+**Qildim:** `main` birlashtirildi (PR #29, #35). Issue #32 (tuman): `UnitRenderer` o'yinchi rejimida dushman birligini faqat `isVisibleTo(world, ctx.countryId, e)` bo'lsa chizadi; dushman o'qi va o'lim tutuni ham faqat ko'rinadigan plitkada (`tileVisibleTo`); kuzatuvchida hammasi. `Selection.isEnemyTarget` tumandagi dushmanni nishon qilmaydi (o'ng tugma u yerga MOVE beradi). Issue #31 (1-band): infantry/tank/artillery avval `drawWithZona(owner, 'drawUnit', g, type, colors)` (tank — korpus yo'nalishida), `true` bo'lmasa standart rasm; maxsus birlik avvalgidek `drawSpecial`. Tezlik: minora va birliklar dushman binosini endi hamma binodan emas, binolar xeshidan qidiradi (radiusga eng katta binoning yarim diagonali qo'shiladi, chunki masofa bino chetigacha). 15000 tik: jang 705 → 219 ms; Vitest'da "25 daqiqa" testi bizda 4.76 s, toza `main`da 4.75 s. 2 yangi test: 200 tasodifiy joylashuvda xesh natijasi = hamma binoni ko'rib chiqish natijasi; katta bino cheti masofada, markazi uzoqda (radiussiz versiyada ikkala test yiqilishi tekshirildi). `Pathfinding.test.js` da xarita markazi va baza burchagi endi `MAP_TILES`/`baseOrigin` dan. Brauzerda (128 xarita, Rossiya o'yinchi): o'z zonasi ochiq, tumandagi AQSh tanki chizilmaydi va nishon bo'lmaydi; sinov `drawUnit` (sariq tank) chizildi.
+**Fayllar:** src/sim/units/Combat.js, src/sim/units/SpatialHash.js, src/view/UnitRenderer.js, src/view/Selection.js, tests/units/Combat.test.js, tests/units/Pathfinding.test.js
+**Boshqalarga ta'siri:** @O'qituvchi - Issue #32, #31 (1-band) bajarildi; 15000 tik testi `main`da ham 5 s chegarasiga yaqin (tuman hisobi ~1.5 s / 15000 tik) — yuklangan kompyuterda vaqtga sig'may qolishi mumkin. 'attack' buyrug'idagi birlik nishon tumanga kirsa ham uni quvishda davom etadi (otish faqat ko'rish radiusi ichida) — kontrakt §5.3 da bu haqida qoida yo'q. @Savron - `BuildingRenderer` uchun ham shu tuman qoidasi (§5.3).
+**Keyingi qadam:** `sardor/rossiya`: shu branch'ni birlashtirish, Rossiya testlarida `BASE_SIZE` va `START_BUILDINGS_BUDGET` (#31, 2-band).
+**Davom ettirish uchun:** branch `sardor/unit-types`. Tuman tekshiruvi faqat view'da (sim'da Yadro `badTarget` qiladi). PR: #18 merge → `tuning.js` → `UNIT_TUNING` → PR.
+**To'siq / savol:** PR #18 (Savron).
+**O'rgandim:** (Claude yozdi) Brauzerda ekran qora bo'lsa, avval kamera qayerga qarayotganini tekshirish kerak: sichqoncha ekran chetida tursa, kamera o'sha tomonga surilib ketadi.
+
+## 2026-12-15 · sardor/unit-types · PR (hali ochilmagan, #18 ni kutyapti)
+**Holat:** 1-vazifa tugadi (1-6-qadam), PR ochish kutilmoqda
+**Qildim:** 6-qadam `Selection` (HumanController), tugmalar kontrakt §10 bo'yicha: chap tugma — tanlash; sudrab — ramka; Shift — qo'shish/olib tashlash; ikki marta bosish — ekrandagi shu turdagi hamma o'z birliklari; o'ng tugma — yerga MOVE, ko'rinadigan dushmanga (birlik yoki bino) ATTACK; F+chap — ATTACK_MOVE; X — STOP; Shift+1..9 saqlash, 1..9 tanlash (tez ikki marta — kamera guruhga); Q — ABILITY sichqoncha joyiga. Buyruqlar faqat `ctx.sim.issueCommand`. O'lganlar tanlovdan chiqadi; buyruq joyida yo'qoladigan rangli halqa. Brauzerda (Playwright, haqiqiy sichqoncha/klaviatura) tekshirildi: ramka 6/6, bosish, ikki marta bosish (3 tank), Shift, guruh 2, move/stop/attackMove/attack buyruqlari, dushman o'ldirildi, `commandRejected` yo'q. Issue #24 (Savron) va #25 (Fozil): davlat nomi va emblemini ko'rsatish.
+**Fayllar:** src/view/Selection.js
+**Boshqalarga ta'siri:** @Salohiddin - `BuildMenu` bino joylashtirayotganda chap tugmani o'zi ishlatsa, `scene.buildMenu.placing` kabi maydon bersangiz, Selection o'sha paytda tanlamaydi (hozir BuildMenu stub). @Fozil - HUD `scene.selection.selectedIds` ni o'qishi mumkin.
+**Keyingi qadam:** PR #18 merge → `tuning.js` ni `UNIT_TUNING` ga almashtirish → PR'lar. Keyin 2-vazifa: Rossiya (config, base, special).
+**Davom ettirish uchun:** branch `sardor/unit-types`; Q qobiliyati Salohiddinning `useAbility` stubi almashtirilgach ishlaydi.
+**To'siq / savol:** PR #18 (Savron) merge bo'lishi kerak.
+**O'rgandim:** (Claude yozdi) Simulyatsiya buyruqni darhol emas, keyingi tikda bajaradi: pauzada buyruq "ishlamayotgandek" ko'rinadi.
+
+## 2026-12-15 · sardor/unit-types · PR (hali ochilmagan, #18 ni kutyapti)
+**Holat:** davom etyapti (1-5-qadam tayyor, branch push qilingan)
+**Qildim:** 5-qadam `UnitRenderer`: piyoda (doira, dubulg'a, miltiq), tank (korpus harakat yo'nalishiga, minora va stvol nishonga — `unit.angle`), artilleriya (g'ildiraklar, uzun stvol), maxsus — `COUNTRIES[owner].drawSpecial` (`translateCanvas`/`rotateCanvas` bilan), davlat ranglari, jon chizig'i (faqat zarar olganda; yashil/sariq/qizil), tanlov halqasi (`scene.selection.selectedIds`), otishda chaqnash (`lastShotTick`), o'qlar `sourceType` bo'yicha (o'q / snaryad / raketa), o'limda kulrang tutun (`unitKilled` hodisasi, qon yo'q), kamera tashqarisidagilar chizilmaydi. Brauzerda `?test=stress` bilan tekshirildi: 240 birlik, zoom 0.5/1/2 da 55/57/59 FPS, konsolda faqat favicon 404.
+**Fayllar:** src/view/UnitRenderer.js
+**Boshqalarga ta'siri:** @Savron - `UnitRenderer` ichida `STYLE`/`PALETTE` (faqat chizish o'lchamlari va ranglari) — `MAP_STYLE` kabi `constants.js` ga ko'chirish kerak bo'lsa ayting. @Fozil - minimap'da birlik rangi uchun `colorToNumber(config.colors.primary)`; `world.projectiles` ni chizish shart emas.
+**Keyingi qadam:** TZ 1-vazifa, 6-qadam: `Selection.js` (tanlash, ramka, MOVE/ATTACK, F+chap, X, 1..9 / Shift+1..9, Q).
+**Davom ettirish uchun:** branch `sardor/unit-types`. Tugmalar kontrakt §10 jadvalidan (TZ'dagi A/S/Ctrl eskirgan). PR: #18 merge → `git merge origin/main` → `tuning.js` ni o'chirib `UNIT_TUNING` dan import → test → PR'larni bo'lish (1-2 qadam, 3-4 qadam, 5-6 qadam), reviewer Salohiddin.
+**To'siq / savol:** PR #18 (Savron) merge bo'lishi kerak.
+**O'rgandim:** (Claude yozdi) Bitta o'lchovga ishonmaslik kerak: skrinshot paytida FPS 9 ko'rindi, qayta o'lchaganda 55-59 chiqdi.
+
+## 2026-12-14 (kech, 2) · sardor/unit-types · PR (hali ochilmagan, #18 va #21 ni kutyapti)
+**Holat:** davom etyapti (1-4-qadam tayyor, branch push qilingan)
+**Qildim:** 4-qadam. `updateCombat`: nishon — eng yaqin dushman (birliklar binolardan oldin, ko'rinmas tanlanmaydi, teng masofada id kichigi), turgan va `attackMove` birlik `range + AUTO_ACQUIRE_BONUS` da sezadi va quvadi (uzoqlashsa tashlaydi, attackMove nuqtasiga qaytadi), `attack` — cheklovsiz quvadi, nishon o'lsa/ko'rinmas bo'lsa buyruq tugaydi, `move` — otmaydi. Zarba har `ATTACK_INTERVAL_SECONDS` (zarar = damage × interval). Ko'paytuvchilar `DAMAGE_MULTIPLIERS` va maxsusda `vs*`; zirh (faqat bino, `ARMOR_MAX`). Minora (qurilgan) markazidan `distanceTo` bilan. Piyoda — darhol tegadi; tank/minora — kuzatuvchi o'q; splash'li (artilleriya, raketa) — yerga, nishon nuqtasiga; `projectiles` > 1 bo'lsa zarar bo'linadi, snaryadlar splash aylanasiga tarqaladi. `updateProjectiles`: siljitish, prevX/prevY, splash radiusidagi dushmanlarga (ko'rinmasga ham), o'zlariga zarar yo'q. Harakatga quvish qo'shildi (`isEngaged`, `chase`). 19 test (jami 65). Stress: 240 birlik jangi, 150 s da 234 halok, qizg'in paytda 2.4 ms/tik.
+**Fayllar:** src/sim/units/Combat.js, src/sim/units/Projectile.js, src/sim/units/Unit.js, tests/units/Combat.test.js
+**Boshqalarga ta'siri:** @Salohiddin - kuch formulasi uchun: `projectiles` zararni KO'PAYTIRMAYDI, bo'ladi (damage — jami); `splash` radiusidagi har bir dushmanga to'liq zarar tegadi (Issue #15 da hisobga oling). `applyDamage` zirhni o'zi hisoblaydi — `effects.armor.bonus` ni yozish yetarli. @Fozil - AI uchun: `unit.targetId`, `unit.inRange` (ichki), `unit.lastShotTick` (renderer uchun). Turgan birlik dushmanni 5-10 plitkada o'zi sezadi. @Savron - o'q `id` uchun `world.nextId++` ishlatildi (kontrakt §4.4; `nextId` §3 jadvalida yo'q).
+**Keyingi qadam:** TZ 1-vazifa, 5-qadam: `UnitRenderer.js` (chizish).
+**Davom ettirish uchun:** branch `sardor/unit-types`. Renderer uchun: `world.projectiles` (`sourceType` bo'yicha o'q/snaryad/raketa), `unit.lastShotTick` (chaqnash), `unit.angle`. PR: #18 merge + #21 javobi → `git merge origin/main` → test → PR (reviewer Salohiddin).
+**To'siq / savol:** PR #18 (Savron), Issue #21 (Savron), Issue #15 (Salohiddin).
+**O'rgandim:** (Claude yozdi) Testda "faqat bitta narsani" tekshirish uchun qolganlarini o'chirib qo'yish kerak: jang to'g'ri ishlagani uchun "do'st" birlik ham otib, testni buzgan edi.
+
+## 2026-12-14 (kech) · sardor/unit-types · PR (hali ochilmagan, #18 ni kutyapti)
+**Holat:** davom etyapti (1-3-qadam tayyor, branch push qilingan)
+**Qildim:** 3-qadam `updateMovement`: bino ostidan chiqarish (`nearestPassable`) → yangi buyruqlarni rejalash (bir nuqtaga yuborilgan guruh `formationSlots` bilan, uzoq joylar birinchi) → yo'l navbati (20/tik) → yurish (tezlik × `effects.slow`, devor bo'ylab sirpanish, oraliq plitkaga kirsa o'tildi — tor joydan bir necha qator o'tadi) → itarilish (`SpatialHash`, 4×4 katak; yurayotgan turganni surmaydi) → tiqilish (3 s da < 0.3 plitka → qayta hisoblash, ketma-ket 2 marta bo'lsa idle; yursa hisob 0). Guruh joylashuvi: yetib kelgan a'zoga joylashuv doirasida tekkan birlik ham to'xtaydi. TZ testi: 60 birlik 3 plitkali darvozadan 25.5 s da o'tadi (eng og'ir joylashuv), hech biri boshqasining ustida emas. 14 test (jami 46). Stress: 240 birlik, tik o'rtacha 1 ms, 1-tik 60 ms.
+**Fayllar:** src/sim/units/Unit.js, src/sim/units/SpatialHash.js (yangi), src/sim/units/tuning.js (yangi, VAQTINCHA raqamlar), tests/units/Movement.test.js
+**Boshqalarga ta'siri:** @Savron - (1) `tests/core/Contract11.test.js:20` `sim.step()` dan keyin `path === null` kutadi, endi harakat tizimi yo'lni shu tikda hisoblaydi (kontrakt §4.2 bo'yicha to'g'ri) — test stub'ga tayangan, #19 bilan bir xil holat. (2) `tuning.js` dagi 3 raqam (`STUCK_MIN_MOVE_TILES` 0.3, `STUCK_MAX_REPATHS` 2, `SPATIAL_CELL_TILES` 4) TZ'dan — `UNIT_TUNING` ga ko'chirish so'raladi. @Salohiddin - `effects.slow.factor` 0 bo'lsa birlik umuman yurmaydi va 9 s dan keyin buyrug'ini tashlaydi (freeze 30-60% bo'lgani uchun muammo emas). @Fozil - birlik nishonga aniq emas, guruh bo'lib "to'da" ko'rinishida to'xtaydi.
+**Keyingi qadam:** TZ 1-vazifa, 4-qadam: `updateCombat` va `Projectile.js` (+ `?test=stress` FPS).
+**Davom ettirish uchun:** branch `sardor/unit-types`. Ichki maydonlar: `plannedOrder` (qaysi buyruq rejalangan), `moveGoal` (slot), `formationRadius`, `arrivedKey`, `repaths`, `stuckX/Y`, `pathPending`, `noPath`. 'attack' buyrug'ida quvish hali yo'q — 4-qadamda `updateCombat` nishonga yo'l so'raydi (`requestPath`). PR: #18 merge bo'lgach `git merge origin/main` → test → PR ("Depends on #18"), reviewer Salohiddin.
+**To'siq / savol:** PR #18 (Savron, #19 tuzatilgan) merge bo'lishi kerak; Contract11 testi va tuning raqamlari uchun SO'ROV.
+**O'rgandim:** (Claude yozdi) Taxmin qilmasdan o'lchash kerak: tirbandlik darvozada emas, birliklar plitka markaziga intilib bir qatorga tizilganidan edi (42 s → 18 s).
+
+## 2026-12-14 · sardor/unit-types · PR (hali ochilmagan, #19 ni kutyapti)
+**Holat:** davom etyapti (1- va 2-qadam tayyor, push qilinmagan)
+**Qildim:** 1-qadam: `getUnitStats` (asosiy × (100 + %) / 100, faqat `MODIFIABLE_STATS`; maxsus birlik `config.special` + standartlar `vs*`=1, `minRange`/`splash`=0, `projectiles`=1, narx `specialUnitCost`; WeakMap kesh, natija muzlatilgan), `createUnit` (+ ichki `pathIndex`, `stuckTicks`; 60 chegarasini tekshirmaydi — kontrakt §8.1). 2-qadam: `findPath` (8 yo'nalishli A*, burchak kesilmaydi, yopiq nishon → `nearestPassable`, bino ostidagi start → avval chiqish plitkasi, deterministik), `requestPath`/`processPathQueue` (`world.units.pathQueue`, 20 yo'l/tik), `formationSlots` (guruh nishon atrofida). 32 test; 20 ta eng uzun yo'l ≈ 36 ms.
+**Fayllar:** src/sim/units/unitTypes.js, src/sim/units/Unit.js, src/sim/units/Pathfinding.js, tests/units/unitTypes.test.js, tests/units/Pathfinding.test.js
+**Boshqalarga ta'siri:** @Savron - Issue #19: `tests/core/Simulation.test.js:197` AQSh tank narxini 200 deb qotirgan, modifier bilan 230 (ochko 430). @Salohiddin - `getUnitStats` natijasi muzlatilgan: o'zgartirish kerak bo'lsa `{ ...getUnitStats() }`; `queueUnit` narxni shundan olsin (modifierli). `getUnitStats(..., 'special').cost` sizning `specialUnitCost` dan keladi. @Fozil - AI birlik narxini `getUnitStats` dan olsin, `UNIT_STATS` dan emas.
+**Keyingi qadam:** TZ 1-vazifa, 3-qadam: `updateMovement` (yo'l bo'ylab yurish, `effects.slow`, itarilish, tiqilish, bino ostidan chiqish, `formationSlots` bilan guruh).
+**Davom ettirish uchun:** branch `sardor/unit-types` (lokal commit'lar d2e8f6e, 25642c9). #19 tuzatilgach: `git merge origin/main`, `npm test` → push → PR ("Depends on #19", reviewer Salohiddin). `updateMovement` da: `order` bor, `path === null` → `requestPath(world, unit, formationSlot)`, har tik boshida `processPathQueue(world)`; `unit.noPath` → idle.
+**To'siq / savol:** Issue #19 (Savron). Issue #15 (Salohiddin, kuch formulasi) javobsiz.
+**O'rgandim:** (Claude yozdi, Sardor tasdiqladi) TZ va kontrakt zid bo'lsa kontrakt ustun; begona fayldagi xatoni o'zim tuzatmay, SO'ROV Issue ochaman (#19); merge'dagi PROGRESS.md conflict'ida ikkala qator qoladi.
+
+## 2026-12-13 · sardor/progress-jurnal · PR #11
+**Holat:** tugadi (0-bosqich: Rossiya qog'ozdagi rejasi; kod yo'q)
+**Qildim:** main birlashtirildi (5.6). PR #6 kontrakti (v1.1) qayta o'qildi: Issue #2 dagi 13 savolga javob bor, lekin 10-dekabrdagi 8 ta review izohim javobsiz - PR #6 ga eslatma yozildi (1-band: A tugmasi kamera bilan to'qnashadi, 4-band: `findPath` qiymati). Rossiya (3-hafta) rejasi tuzildi, quyida.
+**Rossiya rejasi (3-hafta uchun, `src/countries/russia/`):**
+- *Modifierlar (8 ball):* piyoda `cost` −20 (+4), `hp` +10 (+2), `speed` +5 (+1); artilleriya `range` +15 (+3); tank `hp` −10 (−2). Jami 8.
+- *Maxsus birlik "Raketa qurilmasi":* `vehicle`, `factory`; hp 220, damage 50, range 11, minRange 3, speed 0.8, buildTime 18, projectiles 3, splash 1, vsInfantry 1.2, vsVehicle 0.8, vsBuilding 1. CONTRACTS §8.3 dagi tavsiya formulasi bo'yicha kuch = 1.02 (tank 1.00, chegara 1.6).
+- *Qobiliyat:* `{ type: 'freeze', radius: 4, slow: 50, duration: 8 }` (TZ bo'yicha).
+- *AI:* aggression 0.7, expandPriority 0.6, preferredUnits `['infantry','artillery','special']`, attackWhenArmyValue 1000.
+- *base.js:* hq (3,3), barracks (10,10), tower (16,11), tower (11,16). Devor 31 ta: x=18 da y 0..7 va 11..18; y=18 da x 0..7 va 11..17. Darvozalar: sharq x=18, y 8..10; janub y=18, x 8..10 (3 plitka keng). Zavod uchun bo'sh joy (10,3) 4×3. Bezak: emblemPole (1,1), sandbags (15,8), crates (7,8). Kod bilan tekshirildi: 0..23 ichida, ustma-ust yo'q.
+**Fayllar:** jurnal/sardor.md, PROGRESS.md
+**Boshqalarga ta'siri:** @Salohiddin - §8.3 kuch formulasi `splash` va `projectiles` ni hisobga olmaydi: 3 snaryadli, splash'li birlik qog'ozda tankdek ko'rinadi, aslida kuchliroq (balans teshigi). @O'qituvchi - TZ "piyoda tezroq tayyorlanadi" deydi, lekin `buildTime` modifier ro'yxatida (`BALANCE.MODIFIABLE_STATS`) yo'q; hozircha arzonlik bilan almashtirildi.
+**Keyingi qadam:** PR #6 merge bo'lgach - TZ 1-qadam: `getUnitStats` va `createUnit` (`sardor/unit-types`).
+**Davom ettirish uchun:** `git pull origin main`, CONTRACTS.md ni qayta o'qish (8 izohga javob bo'yicha o'zgargan bo'lishi mumkin), `src/sim/units/unitTypes.js` dan boshlash. Rossiya rejasi shu yozuvda - 3-haftada `_template` dan nusxa olib shu qiymatlarni yozish.
+- *TZ bilan farqlar (3-haftada tuzatish):* (1) TZ "ikki qator devor (qal'a)" talab qiladi - chizmada bitta qator (31 ta); devor ≤ 40 bo'lgani uchun ikkinchi qatorni faqat darvozalar atrofiga qo'yish yoki bazani kichraytirish kerak. (2) TZ bezagi "qor bosgan archalar va qalqon belgili ustun" - chizmada sandbags/crates; `tree` bilan almashtirish (emblemPole qoladi).
+**To'siq / savol:** PR #6 dagi 8 izoh javobsiz (eslatma 2026-12-13). Ikki topilma Issue qilindi: #15 (Salohiddin - kuch formulasi splash/projectiles), #16 (o'qituvchi - buildTime modifier emas).
+**O'rgandim:** Kontraktni o'zimiz tuzatmay, egasiga eslatma yozish kerak.
+
+## 2026-12-10 · sardor/progress-jurnal · PR (yangi)
+**Holat:** tugadi
+**Qildim:** 0-bosqich tayyorgarligi. `docs/tz/sardor.md` va `docs/TZ.md` o'qildi; Savronga 13 ta savol (Issue #2) - javoblar CONTRACTS.md v1.1 ga kirdi. PR #6 kontraktini (4.2, 4.4, 8.1, 10) stub'lar bilan solishtirib, review izohi yozildi: 8 ta band. Claude skill 2-bo'lim bo'yicha sozlandi (noreply email, `jamoa.ism`), Node 20 (fnm). Kod yozilmadi - kontrakt hali merge bo'lmagan.
+**Fayllar:** PROGRESS.md, jurnal/sardor.md
+**Boshqalarga ta'siri:** @Savron - PR #6 dagi izohim: `CameraControl` A/S tugmalari Selection bilan to'qnashadi (taklif: F = attack-move, X = stop, Shift+1..9 = guruh); `findPath` yo'l yo'q bo'lsa `null`; o'qqa `sourceType`. @Salohiddin - bino birlik ustiga qurilsa uni `updateMovement` chiqarishini taklif qildim; spawn joyi va rally kim yozishi PR #6 da so'raldi; `mobilize` ham 60 chegarasini tekshirishi kerak. @Fozil - binogacha masofa va ko'rinmas birliklar `getView` da qoidasi so'raldi.
+**Keyingi qadam:** PR #6 merge bo'lgach - TZ 1-qadam: `getUnitStats` va `createUnit` (`sardor/unit-types`).
+**Davom ettirish uchun:** `git pull origin main`, CONTRACTS.md ni qayta o'qish (izohlarga javob bo'yicha o'zgargan bo'lishi mumkin), keyin `src/sim/units/unitTypes.js` dan boshlash.
+**To'siq / savol:** PR #6 review izohi (8 band) javobsiz.
+**O'rgandim:** main'ga to'g'ridan-to'g'ri yozilmaydi: branch -> commit -> push -> PR.
+
