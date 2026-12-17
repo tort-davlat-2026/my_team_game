@@ -29,6 +29,7 @@ import { Buildings3D } from './three/Buildings3D.js';
 import { Units3D } from './three/Units3D.js';
 import { Effects3D } from './three/Effects3D.js';
 import { Overlay3D } from './three/Overlay3D.js';
+import { MIL, MIL_TEXT, gauge, tacticalBackdrop, stencil } from './ui/military.js';
 
 const SEED_MAX = 999999;
 
@@ -73,11 +74,25 @@ export class GameScene extends Phaser.Scene {
   /** Dizayn kutubxonasi (rasm atlaslari, effektlar, ovozlar) — bir marta yuklanadi, keyingi o'yinlarda keshdan. */
   preload() {
     const { width, height } = this.scale;
-    const label = this.add.text(width / 2, height / 2, 'Yuklanmoqda… 0%', {
-      fontFamily: 'monospace', fontSize: '18px', color: '#e5e7eb',
-    }).setOrigin(0.5);
-    this.load.on('progress', (p) => label.setText(`Yuklanmoqda… ${Math.round(p * 100)}%`));
-    this.load.once('complete', () => label.destroy());
+    // Yuklanish: harbiy uslubdagi segmentli chiziq (ui/military.js)
+    const back = tacticalBackdrop(this, width, height);
+    const bar = this.add.graphics();
+    const label = this.add.text(width / 2, height / 2 - 26, stencil('Operatsiyaga tayyorlanmoqda… 0%'), { ...MIL_TEXT.HEAD, fontSize: '18px' }).setOrigin(0.5);
+    const barW = Math.min(420, width - 60);
+    const drawBar = (p) => {
+      bar.clear();
+      gauge(bar, width / 2 - barW / 2, height / 2, barW, 14, p, MIL.AMBER, 20);
+    };
+    drawBar(0);
+    this.load.on('progress', (p) => {
+      label.setText(stencil(`Operatsiyaga tayyorlanmoqda… ${Math.round(p * 100)}%`));
+      drawBar(p);
+    });
+    this.load.once('complete', () => {
+      label.destroy();
+      bar.destroy();
+      back.destroy();
+    });
     // Fayl yuklanmasa o'yin to'xtamaydi: kutubxonasiz eski rasmlar ishlaydi
     this.load.on('loaderror', (file) => console.warn(`Media yuklanmadi: ${file.key}`));
     preloadMedia(this);
@@ -139,16 +154,16 @@ export class GameScene extends Phaser.Scene {
     }
 
     // 5) Urug' ekranning chap-past burchagida
-    this.seedText = this.add.text(8, 0, `seed: ${this.seed}`, {
-      fontFamily: 'monospace', fontSize: '13px', color: '#e5e7eb', backgroundColor: '#00000088', padding: { x: 4, y: 2 },
+    this.seedText = this.add.text(8, 0, `URUG' ${this.seed}`, {
+      fontFamily: MIL.FONT_MONO, fontSize: '11px', color: MIL.TEXT_DIM, backgroundColor: '#12150fcc', padding: { x: 5, y: 2 },
     }).setOrigin(0, 1);
     this.uiLayer.add(this.seedText);
     // FPS va birliklar soni (faqat ?test= rejimida)
     this.fpsText = null;
     if (this.testMode) {
       this.fpsText = this.add.text(0, 8, '', {
-        fontFamily: 'monospace', fontSize: '13px', color: '#fde68a', backgroundColor: '#00000088', padding: { x: 4, y: 2 },
-      }).setOrigin(1, 0);
+        fontFamily: MIL.FONT_MONO, fontSize: '12px', color: MIL.TEXT_AMBER, backgroundColor: '#12150fcc', padding: { x: 5, y: 2 },
+      }).setOrigin(0, 1); // chap-pastda, urug' ustida (o'ng-tepa — razvedka paneli)
       this.uiLayer.add(this.fpsText);
     }
     this.layoutUI(this.scale.width, this.scale.height);
@@ -189,7 +204,7 @@ export class GameScene extends Phaser.Scene {
   showNo3DNotice() {
     const text = this.add.text(this.scale.width / 2, 70,
       "3D o'chirilgan: brauzerda grafik tezlatgich (WebGL) yo'q.\nChrome: Sozlamalar → Tizim → \"Grafik tezlatgichdan foydalanish\" ni yoqing va brauzerni qayta oching.",
-      { fontFamily: 'monospace', fontSize: '14px', color: '#fde68a', backgroundColor: '#111827cc', align: 'center', padding: { x: 12, y: 8 } })
+      { fontFamily: MIL.FONT_TEXT, fontSize: '14px', color: MIL.TEXT_AMBER, backgroundColor: '#12150fee', align: 'center', padding: { x: 14, y: 9 } })
       .setOrigin(0.5, 0).setDepth(1000);
     this.uiLayer.add(text);
     this.time.delayedCall(12000, () => text.destroy());
@@ -248,7 +263,7 @@ export class GameScene extends Phaser.Scene {
   layoutUI(width, height) {
     this.uiCamera.setSize(width, height);
     this.seedText.setPosition(8, height - 8);
-    if (this.fpsText) this.fpsText.setPosition(width - 8, 8);
+    if (this.fpsText) this.fpsText.setPosition(8, height - 30);
   }
 
   /** Sichqoncha interfeys ustidami (Selection va kamera dunyo bosishlarini e'tiborsiz qoldirishi uchun). */
