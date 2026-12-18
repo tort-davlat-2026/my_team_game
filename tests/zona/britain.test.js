@@ -68,13 +68,17 @@ describe('Britaniya: ko\'rinish (zona.skin)', () => {
     expect(checkSkin(zona.skin)).toEqual([]);
   });
 
-  it('kamuflyaj va tank ko\'rinishi boshqa hech bir davlatda yo\'q', () => {
+  it('kamuflyaj boshqa hech bir davlatda yo\'q; tank rasmdagidek "orta" (shakli umumiy, rangi bizniki)', () => {
     const mine = resolveSkin('britain', zona.skin);
+    // Salohiddin qarori (2026-12-18): tank — o'zi chizdirgan rasmdagidek bitta stvolli "orta".
+    // Shakli AQSh/O'zbekiston bilan bir xil, lekin jigarrang kamuflyaj tankni ajratib turadi.
+    expect(mine.units.tank).toBe('orta');
     for (const id of COUNTRY_IDS) {
       if (id === 'britain') continue;
       const other = resolveSkin(id, COUNTRIES[id].zona?.skin ?? null);
       expect(other.camo).not.toBe(mine.camo);
-      expect(other.units.tank).not.toBe(mine.units.tank);
+      // Tank birga bo'yoq bilan: "orta" + jigarrang faqat bizda
+      expect(`${other.units.tank}${other.camo}`).not.toBe(`${mine.units.tank}${mine.camo}`);
       // Binolar bo'yalmaydi: kazarma + minora birikmasi ham faqat bizda bo'lsin
       expect(`${other.buildings.barracks}+${other.buildings.tower}`).not.toBe(`${mine.buildings.barracks}+${mine.buildings.tower}`);
     }

@@ -16,6 +16,10 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 **Davom ettirish uchun:** uslub raqamlari `BRITAIN_AI` da. Yadroda AI qoidasi o'zgarsa (`AI.*`, BUILDING_STATS, yangi bino) — `canPlace`/`isUnlocked` testi yiqiladi, shunga moslang.
 **To'siq / savol:** Salohiddin ChatGPT'da chizilgan rasmlar va panel maketini (Germaniya, Leopard, Eurofighter...) qo'shishni so'radi — AI bilan chizilgan rasm kutubxonaga kirmaydi (skill oyin-dizayni), haqiqiy bayroq/qurol nomlari va 5-davlat — qonunga zid; g'oyalar SO'ROV/QONUN-TAKLIF orqali.
 **O'rgandim:** (Salohiddin o'zi yozadi)
+**Qo'shimcha (o'sha kun, PR #77 ochilgandan keyin):**
+- Issue'lar ochildi: #78 (SO'ROV: xaritada pul manbalari belgisi), #79 (SO'ROV: kutubxonaga yangi texnika va panel g'oyalari — Salohiddin rasmidan), #80 (QONUN-TAKLIF: minalar Q4 ga), #81 (QONUN-TAKLIF: kamuflyajga qarshi aniqlovchi). PR #77 CI yashil.
+- Sozlash tajribalari (8 o'yin, 15 daq): reyd 140 plitka — 21 881 (reyd baribir ishga tushmadi), tank joni 0 / tezlik +10 — 21 916, artilleriyasiz zavod — 20 209, hujum 1200 — 21 949. Hech biri foyda bermadi → AI va config o'zgartirilmadi. Britaniya ~22 000, boshqalar ~30 000 — sababi AI raqamlarida emas (umumiy AI bilan ham shunday edi), keyin chuqurroq tekshirish kerak.
+- Salohiddin qarori: tank ko'rinishi `yengil-qosh` → `orta` (o'zi chizdirgan rasmdagidek bitta uzun stvol). Shakli AQSh/O'zbekiston bilan bir xil, 3D da jigarrang kamuflyaj (`'d'`) ajratib turadi; 2D zaxirada tank2 ning `'d'` rasmi yo'q — zaytun rangda chiqadi. `britain.test.js` yangilandi: kamuflyaj noyob, tank+bo'yoq birikmasi noyob.
 
 ## 2026-12-17 · salohiddin/britaniya-zona · PR (hali ochilmagan)
 **Holat:** tugadi (1-qadam: zona); keyingi qadam — o'z AI'si

@@ -4,10 +4,10 @@
 // o'zimiz rasm chizmaymiz va fayl qo'shmaymiz. Ko'rinish — faqat ko'rinish: kuch config.js dan.
 // Rasm ilgaklari (drawUnit/drawBuilding/drawDecor) ishlatilmaydi: ular faqat 2D da va kutubxona uslubiga mos emas.
 //
-// Nega aynan shu tanlov — boshqa 3 davlatdan farq qilsin (2026-12-17 holati):
+// Nega aynan shu tanlov — boshqa 3 davlatdan farq qilsin (2026-12-18 holati):
 // | Narsa       | AQSh      | Rossiya         | O'zbekiston | BRITANIYA            |
 // | kamuflyaj   | zaytun '' | kulrang-ko'k 'c'| qum 'b'     | jigarrang 'd' (yolg'iz) |
-// | tank        | orta      | orta-qosh       | orta        | yengil-qosh (yolg'iz) |
+// | tank        | orta      | orta-qosh       | orta        | orta (Salohiddin rasmidagidek: bitta uzun stvol) |
 // | artilleriya | raketa    | raketa          | kichik      | kichik               |
 // | maxsus      | ogir      | ogir-raketa     | ogir        | ogir                 |
 // | quruvchi    | sisterna  | kuzov           | sisterna    | kuzov                |
@@ -15,6 +15,7 @@
 // | kazarma     | bunker    | bunker          | uy          | uy                   |
 // | minora      | bunker    | platforma       | bunker      | platforma            |
 // Binolar bo'yalmaydi, shuning uchun bino birikmasi (uy + platforma) ham faqat Britaniyada.
+// Tank shakli AQSh/O'zbekistonniki bilan bir xil, lekin jigarrang kamuflyaj uni ajratib turadi (Salohiddin qarori, 2026-12-18).
 
 import { createBritainAI } from './ai.js';
 
@@ -30,7 +31,7 @@ export default {
     camo: 'd', // jigarrang kamuflyaj — boshqa hech kimda yo'q
     tint: 0xe4e0d2, // yengil "o'rmon-tuproq" siljishi (och rang — rasmni loy qilmaydi)
     units: {
-      tank: 'yengil-qosh', // yengil korpus + qo'sh stvol: tez tankga mos
+      tank: 'orta', // bitta uzun stvolli zamonaviy tank — Salohiddin rasmidagidek (2026-12-18)
       artillery: 'kichik', // ixcham zambarak
       special: 'ogir', // "Chaqmoq": og'ir korpus, katta qurol
       builder: 'kuzov',
