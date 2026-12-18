@@ -60,6 +60,9 @@ export const TERRAIN = Object.freeze({
   GRASS: 0, // o'tsa bo'ladi
   WATER: 1, // ko'l, o'tib bo'lmaydi
   FOREST: 2, // o'rmon, o'tib bo'lmaydi
+  CLIFF: 3, // tepalik qoyasi, o'tib bo'lmaydi
+  RUIN: 4, // egasiz xaroba bino, o'tib bo'lmaydi
+  BRIDGE: 5, // daryo ustidagi ko'prik: quruqlik birligi ham, kema ham (ostidan) o'tadi
 });
 
 /** Xarita yaratish sozlamalari (MapGen). Relyef raqamlari o'qituvchining xarita.js faylidan. */
@@ -82,7 +85,37 @@ export const MAPGEN = Object.freeze({
   WELL_MIN_DIST_BETWEEN: MAP_CONFIG.wellMinDistBetween, // bir chorakdagi quduqlar orasidagi masofa
   WELL_PLACE_TRIES: 300, // bitta quduq uchun joy qidirish urinishlari
   CENTER_CORRIDOR: MAP_CONFIG.centerCorridor, // xarita o'rta chiziqlari bo'ylab o'rmonsiz yo'lak (plitka)
+  RIVER_WIDTH: MAP_CONFIG.riverWidth, // daryo kengligi (plitka), 0 — daryo yo'q
+  RIVER_MEANDER: 2, // daryo qirg'og'i shuncha plitka ilon izi bo'lib egiladi
+  RIVER_MEANDER_PERIOD: 40, // ilon izi to'lqin uzunligi (plitka)
+  BRIDGES: MAP_CONFIG.bridges, // har daryo yarmida ko'priklar soni
+  BRIDGE_WIDTH: 4, // ko'prik kengligi (plitka)
+  RIVER_BANK_CLEAR: 3, // daryo qirg'og'ida o'rmonsiz chiziq (plitka)
+  PLATEAU: MAP_CONFIG.plateau, // zona tepalikda (qoya halqasi)
+  CLIFF_DISTANCE: MAP_CONFIG.cliffDistance, // qoya zonadan shuncha uzoqda (plitka)
+  CLIFF_THICKNESS: MAP_CONFIG.cliffThickness, // qoya qalinligi (plitka)
+  RAMPS: MAP_CONFIG.ramps, // kirish yo'llari: 1 — diagonal, 2 — ikki yon, 3 — hammasi
+  RAMP_WIDTH: MAP_CONFIG.rampWidth, // kirish yo'li kengligi (plitka)
+  RAMP_APPROACH: 4, // kirish yo'li oldida qoya tashqarisida tozalanadigan masofa (plitka)
+  APPROACH_GATHER_OUT: 8, // AI yo'llari (qonun 05, 8-band): to'planish nuqtasi qoya tashqi chetidan shuncha tashqarida
+  HOME_WELL: MAP_CONFIG.homeWell, // har zona yonida o'z quduqi
+  HOME_WELL_ZONE_DIST: 3, // uy qudug'i zonadan shuncha uzoqda (tepalik ichida)
+  HOME_WELL_ALONG: 4, // uy qudug'i zona chetidan shuncha ichkarida (yon tomon bo'ylab)
+  RUINS_PER_QUADRANT: MAP_CONFIG.ruins, // har chorakda xaroba binolar
+  RUIN_SIZE_MIN: 2, // xaroba tomoni (plitka)
+  RUIN_SIZE_MAX: 3,
+  RUIN_RING_MIN: 3, // xaroba markaziy ko'l chetidan kamida shuncha uzoqda
+  RUIN_RING_MAX: 16, // ... va ko'pi bilan shuncha uzoqda
+  RUIN_GAP: 3, // xarobalar orasidagi eng kam bo'sh joy (plitka)
+  RUIN_PLACE_TRIES: 200,
   MAX_ATTEMPTS: 30, // yaroqli xarita chiqmasa, qayta urinishlar soni
+  // Ta'minot omborlari (qonun 05, 3-band). Hozircha standart joylar; o'qituvchi keyin xarita.js ga ko'chirishi mumkin.
+  HOME_SUPPLY_ALONG: 2, // uy ombori: zonaning pastida, chap chetdan shuncha ichkarida (tepalik ichida)
+  HOME_SUPPLY_OUT: 2, // ... zonadan shuncha pastda
+  EXPANSION_SUPPLY_OUT: 12, // kengayish ombori: zona burchagidan diagonal bo'ylab shuncha tashqarida
+  CENTER_PILE_OUT: 20, // kichik uyum: markaz tomonda, zona burchagidan shuncha tashqarida
+  SUPPLY_WELL_GAP: 4, // quduq ombor markazidan kamida shuncha uzoqda
+  SUPPLY_FOREST_CLEAR: 5, // ombor atrofida shuncha plitkagacha o'rmon tozalanadi (markaz va yig'uvchi joyi)
 });
 
 /**
@@ -91,60 +124,124 @@ export const MAPGEN = Object.freeze({
  */
 export const FOG = Object.freeze({
   ENABLED: MAP_CONFIG.fogOfWar, // o'qituvchi xarita.js da yoqadi/o'chiradi
+  START_EXPLORED: MAP_CONFIG.startExplored, // true — butun xarita boshidan EXPLORED (qonun 05, 9-band)
   UNIT_SIGHT_BONUS: 2,
   UNIT_SIGHT_MIN: 6,
-  BUILDING_SIGHT: Object.freeze({ hq: 9, barracks: 5, factory: 5, tower: 8, wall: 2 }),
+  BUILDING_SIGHT: Object.freeze({ hq: 9, barracks: 5, factory: 5, tower: 8, wall: 2, powerPlant: 5, supplyCenter: 5, port: 6 }),
+  WELL_SIGHT: 4, // o'z qudug'i atrofini ko'rsatadi (plitka)
   HIDDEN: 0, // hali ko'rilmagan
   EXPLORED: 1, // ilgari ko'rilgan, hozir ko'rinmaydi (relyef va quduqlar ko'rinadi, dushman yo'q)
   VISIBLE: 2, // hozir ko'rinadi
+  LINGER_SECONDS: 5, // birlik ketgandan keyin joy shuncha soniya ochiq turadi (qonun 02, 12-band)
 });
 
-/** Jami neft quduqlari. */
-export const WELL_COUNT = MAPGEN.WELLS_PER_QUADRANT * 4;
+/** Jami neft quduqlari (uy quduqlari bilan). */
+export const WELL_COUNT = (MAPGEN.WELLS_PER_QUADRANT + (MAPGEN.HOME_WELL ? 1 : 0)) * 4;
 
 // ---------------------------------------------------------------------------
 // Iqtisod
 // ---------------------------------------------------------------------------
 
-/** Boshlang'ich pul. */
-export const START_MONEY = 300;
-/** Shtab har soniyada beradigan pul. */
-export const HQ_INCOME_PER_SEC = 4;
-/** Egallangan quduq har soniyada beradigan pul. */
-export const WELL_INCOME_PER_SEC = 2;
+/** Boshlanish: 'shtab' — faqat shtab bilan (Generals'dagidek), 'baza' — base.js dagi tayyor baza bilan. */
+export const START_WITH = MAP_CONFIG.startWith;
+/** Bazalar base.js dagi devorlar bilan o'raladimi (xarita.js → baseWalls). false — baza ochiq. */
+export const BASE_WALLS = MAP_CONFIG.baseWalls;
+/** Boshlang'ich binolar byudjeti (BASE_RULES.START_BUILDINGS_BUDGET): 'shtab' rejimida pul bo'lib beriladi. */
+const START_BUILDINGS_BUDGET = 790;
+/** Boshlang'ich pul ('shtab' rejimida tayyor baza o'rniga uning byudjeti ham qo'shiladi). */
+export const START_MONEY = 300 + (START_WITH === 'shtab' ? START_BUILDINGS_BUDGET : 0);
+/** Shtab har soniyada beradigan pul: Q2 dan 0 — pul ombor va quduqlardan (qonun 01, 11-band). */
+export const HQ_INCOME_PER_SEC = 0;
+/** Quduq egallanganda bir martalik pul (qonun 01, 10-band). */
+export const WELL_CAPTURE_BONUS = 250;
+/** Egallangan quduq har WELL_PAYOUT_SECONDS soniyada shuncha pul beradi (qonun 01, 10-band). */
+export const WELL_PAYOUT = 50;
+export const WELL_PAYOUT_SECONDS = 12;
 /** Quduqni egallash uchun piyoda shu masofada turishi kerak (plitka). */
 export const WELL_CAPTURE_RADIUS = 2;
 /** Quduqni egallash uchun shuncha soniya turish kerak (yaqinda dushman bo'lmasa). */
 export const WELL_CAPTURE_SECONDS = 8;
-/** Bino faqat shtab yoki o'z binosidan shu radiusda quriladi (plitka). */
-export const BUILD_RADIUS = 10;
+/** Quruvchi binodan shu masofada (plitka, bino chetidan) tursa quradi/ta'mirlaydi; yig'uvchi ham shu masofada yuklaydi. */
+export const BUILDER_REACH = 2;
+/** Ta'minot markazi ombor chetidan kamida shuncha plitka uzoqda quriladi (qonun 01, 3-band). */
+export const SUPPLY_CENTER_GAP = 3;
+/** Ishchi maqsadga yetolmasa shuncha marta qayta yuboriladi, keyin vazifa bekor (tiqilib qolmasin). */
+export const WORKER_RETRIES = 5;
+/** Sotilgan bino narxining qaytadigan ulushi va sotish vaqti (qonun 01, 15-band). Qurilayotgan bino — 100%. */
+export const SELL_REFUND_RATIO = 0.5;
+export const SELL_SECONDS = 6;
+/** Quruvchi ta'miri: soniyasiga maksimal jonning shu ulushi, bepul (qonun 01, 16-band). */
+export const REPAIR_RATE = 0.02;
 /** Qurilish vaqti = narx ÷ 20 soniya. */
 export const BUILD_TIME_DIVISOR = 20;
 /** Bekor qilingan ishlab chiqarishda qaytariladigan ulush (1 = to'liq). */
 export const CANCEL_REFUND_RATIO = 1;
 /** Bitta binoning navbatidagi eng ko'p birlik. */
-export const PRODUCTION_QUEUE_MAX = 5;
+export const PRODUCTION_QUEUE_MAX = 9;
+
+/**
+ * Ta'minot (qonun 01, 7–9-band; 05, 3-band). Ombor — xarita obyekti (egasi yo'q, o'tib bo'lmaydi), quti qayta tiklanmaydi.
+ * big — katta ombor (tugasa bo'sh qoladi), pile/small — uyum (tugasa yo'qoladi).
+ */
+export const SUPPLY = Object.freeze({
+  BOX_VALUE: 20, // 1 quti = 20 pul
+  BOXES: Object.freeze({ big: 400, pile: 150, small: 50 }),
+  SIZE: Object.freeze({ big: 3, pile: 2, small: 2 }), // tomoni, plitka
+  COLLECTOR_BOXES: 4, // yig'uvchi bir safarda olib ketadigan quti
+  BOX_LOAD_SECONDS: 0.5, // bir qutini yuklash
+  UNLOAD_SECONDS: 2, // markazda tushirish
+});
+
+/**
+ * Energiya (qonun 01, 13-band). Kamomadda: minoralar otmaydi, qurilish va ishlab chiqarish tezligi
+ * = ishlab chiqarilgan / iste'mol, lekin [MIN_RATE, MAX_RATE] oralig'ida.
+ */
+export const POWER = Object.freeze({
+  MIN_RATE: 0.5,
+  MAX_RATE: 0.8,
+});
 
 // ---------------------------------------------------------------------------
 // Binolar (asosiy qiymatlar). w,h — plitkalarda.
 // ---------------------------------------------------------------------------
 
-export const BUILDING_TYPES = Object.freeze(['hq', 'barracks', 'factory', 'tower', 'wall']);
+export const BUILDING_TYPES = Object.freeze(['hq', 'powerPlant', 'barracks', 'supplyCenter', 'factory', 'tower', 'wall', 'port']);
 
+// power — energiya: musbat — beradi, manfiy — yeydi (qonun 01, 13-band). requires — qurish uchun kerakli
+// (qurib bo'lingan) binolar, limit — turga chegara (qonun 03, 1- va 9-band).
+const NONE = Object.freeze([]);
 export const BUILDING_STATS = Object.freeze({
-  hq: Object.freeze({ cost: 0, hp: 2000, w: 4, h: 4, produces: Object.freeze([]) }),
-  barracks: Object.freeze({ cost: 150, hp: 600, w: 3, h: 3, produces: Object.freeze(['infantry']) }),
-  factory: Object.freeze({ cost: 300, hp: 900, w: 4, h: 3, produces: Object.freeze(['tank', 'artillery']) }),
-  tower: Object.freeze({ cost: 120, hp: 500, w: 2, h: 2, produces: Object.freeze([]), damage: 12, range: 6 }),
-  wall: Object.freeze({ cost: 10, hp: 200, w: 1, h: 1, produces: Object.freeze([]) }),
+  // Shtab narxi — faqat qayta qurish uchun (boshlang'ich shtab bepul). Generals 2000 ÷ 4 (qonun 03, 10-band)
+  hq: Object.freeze({ cost: 500, hp: 2000, w: 4, h: 4, produces: Object.freeze(['builder']), power: 0, requires: NONE, limit: 1 }),
+  powerPlant: Object.freeze({ cost: 200, hp: 750, w: 2, h: 3, produces: NONE, power: 5, requires: NONE }),
+  barracks: Object.freeze({ cost: 150, hp: 600, w: 3, h: 3, produces: Object.freeze(['infantry']), power: 0, requires: NONE }),
+  supplyCenter: Object.freeze({
+    cost: 400, hp: 1000, w: 3, h: 3, produces: Object.freeze(['collector']), power: -1, requires: Object.freeze(['powerPlant']),
+  }),
+  factory: Object.freeze({
+    cost: 300, hp: 900, w: 4, h: 3, produces: Object.freeze(['tank', 'artillery']), power: -1, requires: Object.freeze(['supplyCenter']),
+  }),
+  tower: Object.freeze({
+    cost: 120, hp: 500, w: 2, h: 2, produces: NONE, damage: 12, range: 6, power: -3, requires: Object.freeze(['powerPlant']),
+  }),
+  wall: Object.freeze({ cost: 10, hp: 200, w: 1, h: 1, produces: NONE, power: 0, requires: NONE }),
+  // Port (o'qituvchi qarori, 2026-12-17): daryo qirg'og'ida quriladi, kema chiqaradi (qonun 05, 1-band)
+  port: Object.freeze({
+    cost: 350, hp: 1000, w: 3, h: 3, produces: Object.freeze(['ship']), power: -1, requires: Object.freeze(['factory']),
+  }),
 });
+
+/** Port qirg'oqda: bino chetiga kamida shuncha suv plitkasi tegib tursin (kema chiqadigan joy). */
+export const PORT_SHORE_MIN_WATER = 3;
 
 // ---------------------------------------------------------------------------
 // Birliklar (asosiy qiymatlar). damage — soniyasiga, range/speed — plitkada.
 // buildTime — soniyada. archetype: 'infantry' (piyoda) yoki 'vehicle' (texnika).
 // ---------------------------------------------------------------------------
 
-export const UNIT_TYPES = Object.freeze(['infantry', 'tank', 'artillery', 'special']);
+export const UNIT_TYPES = Object.freeze(['infantry', 'tank', 'artillery', 'special', 'builder', 'collector', 'ship']);
+/** Ishchi birliklar: qurolsiz, armiyaga kirmaydi, balans modifierlari tegmaydi (qonun 01, 2- va 8-band). */
+export const WORKER_TYPES = Object.freeze(['builder', 'collector']);
 
 export const UNIT_STATS = Object.freeze({
   infantry: Object.freeze({ cost: 50, hp: 100, damage: 10, range: 4, speed: 1.6, buildTime: 5, archetype: 'infantry' }),
@@ -154,6 +251,12 @@ export const UNIT_STATS = Object.freeze({
     minRange: 3, // 3 plitkadan yaqinga otolmaydi
     splash: 1, // 1 plitka radiusga zarar
   }),
+  // Quruvchi (qonun 01, 2-band): shtabda chiqadi, binolarni quradi va ta'mirlaydi
+  builder: Object.freeze({ cost: 250, hp: 250, damage: 0, range: 0, speed: 1.4, buildTime: 10, archetype: 'vehicle' }),
+  // Yig'uvchi (qonun 01, 8-band): ta'minot markazida chiqadi. buildTime 8 s — o'qituvchi tasdiqlagan (2026-12-16), turnirda sozlanadi
+  collector: Object.freeze({ cost: 150, hp: 300, damage: 0, range: 0, speed: 1.3, buildTime: 8, archetype: 'vehicle' }),
+  // Jangovar kema (o'qituvchi qarori, 2026-12-17): faqat suvda (daryo, ko'l) yuradi, qirg'oqqa va kemaga otadi
+  ship: Object.freeze({ cost: 300, hp: 600, damage: 30, range: 7, speed: 1.5, buildTime: 15, archetype: 'vehicle', naval: true }),
 });
 
 /** Zarar ko'paytuvchilari. */
@@ -212,6 +315,14 @@ export const BALANCE = Object.freeze({
   SPECIAL_POWER_MAX_RATIO: 1.6, // maxsus birlik kuchi ≤ tank × 1.6
   SPECIAL_ARCHETYPES: Object.freeze(['infantry', 'vehicle']),
   SPECIAL_PRODUCED_AT: Object.freeze(['barracks', 'factory']),
+  // Kuch formulasi (powerRatio, CONTRACTS §8.3): tank = 1. Splash — ustunlik, minRange — kamchilik.
+  // damage — soniyasiga JAMI zarar (projectiles uni bo'ladi, ko'paytirmaydi), shuning uchun projectiles kuchga kirmaydi.
+  SPLASH_POWER_PER_TILE: 0.15, // har 1 plitka splash kuchni +15%
+  MIN_RANGE_POWER_PER_TILE: 0.05, // har 1 plitka minRange kuchni −5%
+  COST_ROUND: 5, // maxsus birlik narxi shu songa yaxlitlanadi
+  // Qobiliyat qayta tiklanishi = ABILITY_MIN_COOLDOWN_SECONDS × (1 + o'rtacha kuch ulushi × shu). Kuch ulushi —
+  // har parametrning ruxsat etilgan oralig'idagi o'rni (min = 0, max = 1). Natija: 60..120 s.
+  ABILITY_COOLDOWN_SPREAD: 1,
 });
 
 /** Davlat emblemi uchun ruxsat etilgan shakllar (MapRenderer/HUD chizadi). */
@@ -235,6 +346,60 @@ export const ABILITY_TEMPLATES = Object.freeze({
 export const ABILITY_MIN_COOLDOWN_SECONDS = 60;
 
 // ---------------------------------------------------------------------------
+// AI qoidalari (O'yin qonuni 06-ai-taktika.md, Q1). Hamma AI uchun bir xil: umumiy AIController ham,
+// davlatning zona.createAI si ham. Qiyinlik pul, jon yoki zarar bonusi BERMAYDI.
+// ---------------------------------------------------------------------------
+
+/** Qiyinlik darajalari. */
+export const AI_DIFFICULTIES = Object.freeze(['easy', 'normal', 'hard']);
+
+export const AI = Object.freeze({
+  // 06, 2-band: qurish sikli
+  BUILD_PASS_SECONDS: 2, // baza ro'yxati har 2 s tekshiriladi (bino/birlik tayyor bo'lsa — darhol)
+  REBUILD_DELAY_SECONDS: 30, // yo'q qilingan bino 30 s dan keyin qayta quriladi
+  SAFE_RADIUS: 10, // plitka: shu radiusda ko'rinib turgan dushman jangchisi bo'lsa joy xavfli (quruvchi/yig'uvchi hisob emas)
+  // 06, 3-band: kengayish (quduq/ombor tanlash). Rad etiladi, agar
+  // EXPAND_OWN_WEIGHT × (o'z bazasigacha masofa)² > EXPAND_ENEMY_WEIGHT × (eng yaqin dushman bazasigacha masofa)²
+  EXPAND_OWN_WEIGHT: 0.4,
+  EXPAND_ENEMY_WEIGHT: 0.6,
+  // 06, 5-band: dushman tanlash
+  ENEMY_REASSESS_SECONDS: 5, // har 5 s qayta baholanadi (joriy dushmanning birlik yoki zavodi qolmasa almashadi)
+  ENEMY_TARGETED_PENALTY: 17, // plitka: boshqa AI hujum qilayotgan dushmanga masofa jarimasi
+  // 06, 6-band: nishon tanlash usuli qiyinlik bo'yicha
+  TARGETING: Object.freeze({ easy: 'random', normal: 'closest', hard: 'focus' }),
+  // 06, 10-band: pul to'plab o'tirmaslik — bundan ko'p pul bo'lsa albatta biror narsa qurish/chiqarish
+  MONEY_FLOAT: 400,
+  // 06, 4-band: to'lqinlar va yo'llar
+  TEAM_WAIT_SECONDS: 60, // jamoa to'planish nuqtasida hamma yig'ilguncha, ko'pi bilan shuncha kutadi
+  WAVE_MAX: Object.freeze({ easy: 3, normal: 4, hard: 5 }), // to'lqin shu raqamgacha kattalashadi
+  WAVE_GROWTH: 0.25, // har keyingi to'lqin chegarasi attackWhenArmyValue × (1 + shu × to'lqin raqami)
+});
+
+/**
+ * Umumiy (standart) AIController sozlamalari. Bu QOIDA emas — faqat standart AI'ning uslubi.
+ * Davlatning zona.createAI si o'z uslubini tanlaydi, lekin yuqoridagi AI qoidalariga amal qiladi.
+ */
+export const DEFAULT_AI = Object.freeze({
+  THINK_SECONDS: 1, // ishlab chiqarish, qo'shin va qobiliyat qarorlari shu oraliqda
+  QUEUE_TARGET: 2, // har bino navbatida odatda shuncha birlik (pul MONEY_FLOAT dan oshsa — to'liq navbat)
+  WELL_GUARDS: 1, // har nishondagi quduqqa yuboriladigan piyoda soni
+  RETREAT_RATIO: 0.3, // hujumdagi qo'shin qiymati attackWhenArmyValue × shu dan tushsa — orqaga
+  ENGAGE_RADIUS: 8, // plitka: birlik atrofida shu radiusdagi ko'rinib turgan dushmanga nishon beriladi
+  RALLY_DISTANCE: 4, // plitka: yig'ilish nuqtasi shtabdan xarita markazi tomonga shuncha uzoqda
+  ABILITY_MIN_TARGETS: 3, // havo zarbasi/muzlatish kamida shuncha dushmanga tegsa ishlatiladi
+  FORTIFY_HP_RATIO: 0.6, // binolar joni shu ulushdan tushsa — mustahkam mudofaa
+  PLACE_MARGIN: 1, // plitka: avtomatik qo'yilgan bino atrofida bo'sh joy (yo'llar yopilmasin)
+  BUILDERS: 2, // quruvchilar soni (qonun 07, Q2: "AI: 2-quruvchi")
+  COLLECTORS_PER_CENTER: 2, // har ta'minot markaziga yig'uvchi (bittasi markaz bilan bepul keladi)
+  GATHER_RADIUS: 5, // plitka: to'planish nuqtasidan shu radiusda turgan birlik "yig'ilgan" hisoblanadi
+  ENTRY_RADIUS: 4, // plitka: kirish nuqtasiga shu radiusda yetgan birlik bo'lsa — jamoa bazaga kirgan
+  EXPAND_SUPPLY_TILES: 12, // eng yaqin qutili ombor markazlardan shundan uzoq bo'lsa — uning yoniga yangi markaz
+  PORT_SEARCH_TILES: 140, // plitka: port joyi shtabdan shu radiusda (daryo xarita o'rtasida), asosiy suv qirg'og'ida
+  MAX_SHIPS: 4, // AI kemalari soni (tirik + navbatda) shundan oshmaydi
+  FLEET_MIN: 2, // shuncha kema yig'ilsa — flot dushman tomonga daryo bo'ylab suzadi
+});
+
+// ---------------------------------------------------------------------------
 // Boshlang'ich baza qoidalari (base.js)
 // ---------------------------------------------------------------------------
 
@@ -244,7 +409,7 @@ export const BASE_RULES = Object.freeze({
   HQ_COUNT: 1, // shtab aynan 1 ta (shtab yiqilsa — davlat chiqadi)
   // Shtabdan tashqari boshlang'ich binolar va devorlarning BUILDING_STATS narxlari yig'indisi ≤ shu.
   // 790 = kazarma 150 + 2 minora 240 + 40 devor 400 (eski qat'iy bazaning narxi).
-  START_BUILDINGS_BUDGET: 790,
+  START_BUILDINGS_BUDGET,
   MIN_GATES: 2, // markazga kamida 2 chiqish yo'li
   GATE_WIDTH: 3, // har biri kamida 3 plitka keng
 });
@@ -267,6 +432,7 @@ export const VIEW = Object.freeze({
   ZOOM_STEP: 0.1, // g'ildirak bir marta aylanganda
   PAN_SPEED: 900, // kamera tezligi, px/soniya (zoom 1 da)
   EDGE_SCROLL_MARGIN: 12, // ekran chetidan necha px ichida kamera suriladi
+  RIGHT_DRAG_MIN_PX: 6, // o'ng tugma shundan ko'p sudralsa — kamera suriladi (buyruq berilmaydi), qonun 04-2
   RESULT_DELAY_MS: 1500, // o'yin tugagach natija sahnasigacha kutish
 });
 
@@ -304,4 +470,16 @@ export const COLORS = Object.freeze({
   WELL: 0x1b1b1b,
   WELL_NEUTRAL: 0x9ca3af,
   TEXT: 0xe5e7eb,
+});
+
+/** Tepalik qoyasi va xaroba binolar rangi (RelyefRenderer, o'qituvchi). */
+export const RELYEF = Object.freeze({
+  CLIFF: 0x7c6a55, // qoya asosi
+  CLIFF_DARK: 0x5a4b3c, // dog'lar va soya tomoni
+  CLIFF_LIGHT: 0x9c8870, // yorug' tomoni (yuqori-chap)
+  CLIFF_EDGE: 4, // chetdagi yorug'/soya chizig'i qalinligi (px)
+  RUIN: 0x8b8f94, // xaroba devori (beton)
+  RUIN_DARK: 0x5b6066, // ichi (vayron)
+  RUIN_RUBBLE: 0xa9adb2, // g'isht bo'laklari
+  RUIN_INSET: 5, // vayron ichki qismning chetdan masofasi (px)
 });

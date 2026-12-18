@@ -10,6 +10,8 @@ export const EVENTS = Object.freeze({
   BUILDING_COMPLETED: 'buildingCompleted',
   BUILDING_DESTROYED: 'buildingDestroyed',
   WELL_CAPTURED: 'wellCaptured',
+  BUILDING_SOLD: 'buildingSold', // {buildingId, owner, type, refund} (qonun 01, 15-band)
+  POWER_CHANGED: 'powerChanged', // {countryId, produced, used} (qonun 01, 13-band)
   ABILITY_USED: 'abilityUsed',
   COMMAND_REJECTED: 'commandRejected',
   COUNTRY_ELIMINATED: 'countryEliminated',

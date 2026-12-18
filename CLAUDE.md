@@ -4,7 +4,7 @@ Bu fayl shu repoda ishlaydigan har bir Claude uchun. Uni to'liq o'qi va quyidagi
 
 ## 1. Loyiha nima
 
-"To'rt davlat" — brauzerda ishlaydigan 2D real vaqt strategiya (RTS) o'yini. Xaritada 4 davlat bor,
+"To'rt davlat" — brauzerda ishlaydigan 3D ko'rinishli (Three.js) real vaqt strategiya (RTS) o'yini. Xaritada 4 davlat bor,
 har birining o'z harbiy bazasi bor, ular resurs uchun va bir-biriga qarshi jang qiladi.
 Kodni to'liq Claude yozadi; o'quvchi ko'rsatma beradi, o'ynab tekshiradi va GitHub'ga yuklaydi.
 O'qituvchi (@mamarizayev-mashrab) tashkilot egasi va jarayonni nazorat qiladi.
@@ -18,6 +18,10 @@ O'qituvchi (@mamarizayev-mashrab) tashkilot egasi va jarayonni nazorat qiladi.
 
 To'liq umumiy texnik topshiriq: [docs/TZ.md](docs/TZ.md) (o'yin qoidalari, arxitektura, balans,
 kutiladigan xatolar, ish jadvali, birlashtirish, yakuniy tekshirish).
+
+**O'yin qonuni:** [docs/qonun/README.md](docs/qonun/README.md). O'yin tizimlari Command & Conquer: Generals
+qanday ishlashini o'rganib tuzilgan (o'rganish maqsadida) va **hamma a'zo, hamma Claude uchun bir xil**.
+O'yin qoidasi bo'yicha TZ bilan qonun zid kelsa, qonun to'g'ri hisoblanadi.
 
 ## 2. Har bir sessiya boshida nima qilasan
 
@@ -37,6 +41,8 @@ kutiladigan xatolar, ish jadvali, birlashtirish, yakuniy tekshirish).
    branch nomini tekshir. Aniq bo'lmasa, birinchi xabarda so'ra: "Siz kimsiz: Savron, Sardor,
    Salohiddin, Fozil yoki o'qituvchi?" Javobsiz kod yozma.
 2. **Shu o'quvchining TZ faylini o'qi** (`docs/tz/<ism>.md`) va `docs/TZ.md` dagi kerakli bo'limlarni o'qi.
+   Keyin **O'yin qonunini** o'qi: `docs/qonun/README.md` (to'liq) va o'z moduliga tegishli bobni
+   (qaysi bob kimniki ekani o'sha README'dagi jadvalda).
 3. **Hozirgi bosqichni aniqla:**
    - `CONTRACTS.md` hali yo'q bo'lsa — loyiha 0-bosqichda. Faqat **Savron** ishlaydi
      (uning "1-chat: Yadro asosi" vazifasi, 1–2-qadamlar). Boshqa o'quvchilarga: TZ'ni o'qib chiqishni,
@@ -49,9 +55,13 @@ kutiladigan xatolar, ish jadvali, birlashtirish, yakuniy tekshirish).
 
 ## 3. Umumiy qoidalar (QAT'IY)
 
-TEXNOLOGIYA: JavaScript (ES modullar), Phaser 3, Vite, Vitest, ESLint, Node 20.
+TEXNOLOGIYA: JavaScript (ES modullar), Phaser 3 (interfeys, kiritish, 2D zaxira), Three.js (3D dunyo), Vite, Vitest, ESLint, Node 20.
 Yangi npm paket qo'shish taqiqlanadi (zarur bo'lsa, Savronga so'rov yoz).
-Tashqi rasm, ovoz, shrift fayllari ishlatilmaydi: hammasi kodda chiziladi.
+RASM VA OVOZ: o'yinning yagona dizayn kutubxonasi bor (o'qituvchi qarori, 2026-12-17) — litsenziyasi tekshirilgan
+CC0/CC-BY rasm va ovozlar (`assets-src/`, `public/media/`, `src/view/media/`). Ko'rinish, rang, effekt, ovoz
+bilan bog'liq har ishda avval skillni o'qi: [`.claude/skills/oyin-dizayni/SKILL.md`](.claude/skills/oyin-dizayni/SKILL.md).
+O'quvchi o'z davlati ko'rinishini `zona.js` dagi `skin` bilan kutubxonadan tanlaydi; o'zi rasm/ovoz fayli
+qo'shmaydi (kerak bo'lsa — SO'ROV o'qituvchiga). Shrift fayllari ishlatilmaydi.
 
 ARXITEKTURA
 - `src/sim/` — o'yin mantig'i. Bu yerda Phaser, window, document, `Math.random()`, `Date.now()` TAQIQLANADI.
@@ -66,6 +76,26 @@ ARXITEKTURA
 - DAVLAT ZONASI erkin: `src/countries/<id>/` — egasi xohlagan faylni yaratadi, `zona.js` orqali o'z AI'si va rasmlarini beradi
   (CONTRACTS.md §9.4). Boshqa davlat papkasidan import qilinmaydi. O'z modulida kutish bo'lsa — o'z zonasida ishla.
 - `CONTRACTS.md` dagi nomlar, parametrlar va hodisalar aynan shunday ishlatiladi.
+
+O'YIN QONUNI (Generals uslubi) — `docs/qonun/`
+- Iqtisod, qurilish, energiya, jang, tajriba, texnologiya, general kuchlari, interfeys, xarita va AI taktikasi
+  qoidalari shu papkada. Yangi mexanika yozishdan oldin qonundagi bandini top va o'quvchiga 2 qatorda ayt:
+  "Generals'da bu shunday ishlaydi, bizda shunday bo'ladi".
+- Qonunda yo'q yoki unga zid qoidani o'ylab topma. G'oya bo'lsa: "QONUN-TAKLIF: <nima> - <nega>" matnini yoz,
+  o'quvchi uni Issue qilib ochadi (o'qituvchiga).
+- **Hech kim hech kimni kutmaydi** (`docs/qonun/07-bosqichlar.md`). Umumiy qoidalar (pul, qurilish, energiya, jang,
+  tajriba, g'alaba, AI raqamlari) — **yadro**: ularni Claude markazda, o'qituvchi sessiyasida, kontrakt va testlar
+  bilan yozadi. O'quvchi bilan ishlayotgan Claude yadro qoidasini o'zgartirmaydi va uni kutmaydi: o'quvchi **o'z
+  zonasini** (`src/countries/<id>/`: baza tartibi, o'z AI'si, config, rasmlar) rivojlantiradi. Yadroda hali yo'q
+  mexanika — hozirgi qoida bilan ishlanadi; zona bermagan narsa — standart ishlaydi.
+- **Claude qonunni o'zi nazorat qiladi:** har sessiyada zona kodini qonun va kontraktga solishtir (qiyinlik bonus
+  bermaydi, raqam `constants.js` dan, boshqa davlat papkasidan import yo'q, `npm run validate` va testlar o'tadi).
+  Zid narsani yozma, o'quvchiga qonundagi bandini ko'rsat.
+- **Mexanika olinadi, ko'chirma qilinmaydi.** Asl o'yinning nomi, fraksiyalari va generallari, birlik va bino
+  nomlari hamda ko'rinishi, rasm, ovoz, musiqa, tayyor xaritalari va ekran dizayni ishlatilmaydi. Nomlar,
+  rasmlar, raqamlar va xarita o'zimizniki. O'quvchi "aynan o'shandek qil" desa ham, sababini tushuntir va
+  o'zimizning variantni taklif qil.
+- Qoida hamma davlat uchun bir xil. Davlatlar faqat `config.js` va o'z zonasi orqali farq qiladi.
 
 ISHLASH QOIDALARI
 1. Faqat shu o'quvchi egasi bo'lgan fayllarni yarat va o'zgartir (egalar ro'yxati `docs/TZ.md` dagi
@@ -92,6 +122,7 @@ ISHLASH QOIDALARI
 | `CLAUDE.md` | Shu ko'rsatma | O'qituvchi yoki Savron (PR orqali) |
 | `docs/TZ.md` | Umumiy texnik topshiriq | O'qituvchi |
 | `docs/tz/*.md` | Har bir o'quvchining shaxsiy TZ'si | O'qituvchi |
+| `docs/qonun/` | O'yin qonuni (Generals uslubi): qoidalar, dizayn, taktika, bosqichlar, manbalar | O'qituvchi |
 | `CONTRACTS.md` | Modullar orasidagi kelishuv (API) | Savron (0-bosqichda yaratadi) |
 | `PROGRESS.md` | Kundalik holat (1 qatorlik xulosa) | Hamma, har qadamdan keyin |
 | `jurnal/<ism>.md` | Har a'zoning batafsil ish daftari: nima qildi, kimga ta'siri, qanday davom ettirish | Faqat o'zi; hamma o'qiydi |

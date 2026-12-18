@@ -62,6 +62,7 @@
 /tools/xarita.js                    @mamarizayev-mashrab
 /src/view/FogRenderer.js            @mamarizayev-mashrab
 /src/view/CloudRenderer.js          @mamarizayev-mashrab
+/src/view/RelyefRenderer.js         @mamarizayev-mashrab
 /tests/xarita/                      @mamarizayev-mashrab
 /.claude/                           @mamarizayev-mashrab
 /jurnal/README.md                   @mamarizayev-mashrab
