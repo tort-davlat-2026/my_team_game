@@ -16,6 +16,7 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 **Davom ettirish uchun:** branch `salohiddin/britaniya-balans` (main bilan bir xil + shu yozuv). O'lchov: 6 o'yin × 15 daq bitta o'yinga ~40 s; natijalar shovqinli (bir o'yinda 16 650 dan 30 310 gacha) — 6 o'yindan kam bilan xulosa qilmang.
 **To'siq / savol:** Germaniya qo'shnichiligi — o'qituvchi qarori.
 **O'rgandim:** (Salohiddin o'zi yozadi)
+**Qo'shimcha (o'sha kun):** Salohiddin yana 2 ta panel maketini yubordi ("rasmlardagi hamma narsani qo'sh"). Solishtirish: resurs qatori, taktik xarita, tezlik tugmalari — bor; rasmli buyruq paneli, birlik kartasi, Ta'mir/Sotish, "Quruqlik/Suv/Havo" va arsenal — bor, lekin faqat Germaniyada (`ui/germanCommand.js`, 4 ta begona faylda `countryId === 'germany'`). AI chizgan rasm va haqiqiy bayroq — qo'shilmaydi. Salohiddin roziligi bilan Issue #79 ga izoh yozildi: panelni Britaniyaga yoqish, arsenal qarori, toj emblemi. Kod o'zgarmadi.
 
 ## 2026-12-18 · salohiddin/britaniya-zona · PR (hali ochilmagan)
 **Holat:** tugadi (2-qadam: Britaniyaning o'z AI'si); keyingi qadam — balans (config) va reyd masofasini turnir bilan sozlash
