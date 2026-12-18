@@ -3,7 +3,7 @@ services:
     name: besh-davlat
     runtime: node
     plan: free
-    branch: oqituvchi/besh-online
+    branch: main
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /healthz
