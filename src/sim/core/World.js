@@ -3,7 +3,7 @@
 import { Rng } from './Rng.js';
 import { Grid } from './Grid.js';
 import { EventBus } from './Events.js';
-import { START_MONEY, TICKS_PER_SECOND, CORNERS } from './constants.js';
+import { START_MONEY, TICKS_PER_SECOND, CORNERS, UNLIMITED_MONEY } from './constants.js';
 
 /** Soniyani tikka o'giradi (butun songa yaxlitlab). */
 export function secondsToTicks(seconds) {
@@ -30,6 +30,13 @@ function newStats() {
 export function earn(country, amount) {
   country.money += amount;
   if (country.stats) country.stats.moneyCollected += amount;
+}
+
+/** Cheksiz pulli davlatlar puli `UNLIMITED_MONEY.amount` gacha to'ldiriladi (Yadro har tik oxirida chaqiradi). */
+export function refillUnlimitedMoney(world) {
+  for (const c of Object.values(world.countries)) {
+    if (c.unlimitedMoney && c.alive && c.money < UNLIMITED_MONEY.amount) c.money = UNLIMITED_MONEY.amount;
+  }
 }
 
 export class World {
@@ -87,11 +94,13 @@ export class World {
 
   /** Davlatni dunyoga qo'shadi. */
   addCountry(id, config, controller = null) {
+    const unlimitedMoney = UNLIMITED_MONEY.countries.includes(id);
     this.countries[id] = {
       id,
       config,
       controller,
-      money: START_MONEY,
+      money: unlimitedMoney ? UNLIMITED_MONEY.amount : START_MONEY,
+      unlimitedMoney, // true bo'lsa puli cheksiz (UNLIMITED_MONEY)
       upgrades: new Set(),
       research: null,
       alive: true,

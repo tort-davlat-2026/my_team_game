@@ -193,3 +193,13 @@ Qurilish vaqti bizda formula bilan (5-band), shuning uchun jadvalda faqat narx.
 - **AI:** zavoddan keyin eng yaqin asosiy daryo qirg'og'iga port quradi, ko'pi bilan `DEFAULT_AI.MAX_SHIPS` (4) kema;
   `FLEET_MIN` (2) yig'ilsa — dushman bazasi yonidagi suvga hujum yurishi.
 - **Holat:** ✅
+
+### 20-band. Germaniyaning cheksiz puli (o'qituvchi qarori 2026-12-18)
+- **Generals'da:** yo'q. Bu o'yin qoidasi emas, **o'qituvchi qarori** bilan qo'shilgan istisno: "qoida hamma uchun
+  bir xil" tamoyilidan ataylab chetga chiqiladi.
+- **Bizda:** Germaniya (`germany`) puli **doimo va hamma o'yinda** (yakka, onlayn, turnir) cheksiz:
+  `UNLIMITED_MONEY.countries` ro'yxatidagi davlat boshida `UNLIMITED_MONEY.amount` (1 000 000) bilan boshlaydi va har tik
+  oxirida shu miqdorgacha to'ldiriladi. Ekranda pul o'rniga **∞**. To'ldirish "yig'ilgan pul" statistikasiga kirmaydi.
+  Energiya, qurilish vaqti, birlik chegarasi (17-band) va boshqa cheklovlar Germaniya uchun ham o'zgarmaydi.
+- **Boshqa davlatlar:** bu band ularga taalluqli emas; o'quvchi o'z zonasida cheksiz pul qo'sha olmaydi.
+- **Holat:** ✅

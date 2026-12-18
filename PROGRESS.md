@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-18 | O'qituvchi | Germaniya puli doimo cheksiz (qonun 01, 20-band, `UNLIMITED_MONEY`), ekranda ∞. 562 test, lint, validate, build, turnir o'tdi. Render endi `main`dan avto-deploy (PR #85). | — |
 | 2026-12-18 | Codex | Q3. Zavod/kazarma ta'miri, 1,5 baravar tuman ochish radiusi, buyruq kursorlari va V bilan kuch radiusi. 432 test o'tdi. | Brauzerda ko'rinish sinalmagan. |
 | 2026-12-18 | Codex | Q3. Alt + o'ng bilan majburiy otish. Y bilan kazarmada egallash tadqiqoti, piyoda bilan quduq egallash. 419 test o'tdi. 4000 tikda 5 bot tadqiqotni tugatdi, quduqlar 17 marta egallandi. | Dushman binolari Q5 da. |
 | 2026-12-18 | Codex | Q3, 02-4. G + chap bilan joyni qo'riqlash, Shift + o'ng bilan yo'l nuqtalari va avtomatik quvishga 8 katak / 10 s chegara qo'shildi. 414 test o'tdi. | Majburiy otish qolgan |

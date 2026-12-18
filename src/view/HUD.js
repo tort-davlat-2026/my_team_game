@@ -234,7 +234,7 @@ export class HUD {
       const p = c.power ?? { produced: 0, used: 0 };
       const low = p.used > p.produced;
       const colW = (W - 2 * P) / 3;
-      this.placeCell('money', x0 + P, y, colW, "PUL", `${Math.floor(c.money)}`, MIL.TEXT_AMBER);
+      this.placeCell('money', x0 + P, y, colW, "PUL", c.unlimitedMoney ? '∞' : `${Math.floor(c.money)}`, MIL.TEXT_AMBER);
       this.placeCell('power', x0 + P + colW, y, colW, `ENERGIYA${low ? ' ▲ KAM' : ''}`, `${p.produced}/${p.used}`,
         low ? MIL.TEXT_RED : MIL.TEXT, p.produced > 0 ? Math.min(1, p.used / p.produced) : p.used > 0 ? 1 : 0, low ? MIL.RED : MIL.GREEN);
       this.placeCell('units', x0 + P + 2 * colW, y, colW, 'BIRLIK', `${units}/${UNIT_CAP}`, MIL.TEXT, units / UNIT_CAP,

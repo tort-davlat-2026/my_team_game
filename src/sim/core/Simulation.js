@@ -4,7 +4,7 @@ import { updateSuperweapons } from '../economy/Superweapon.js';
 import {
   COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE, START_WITH, BASE_WALLS, WORKER_TYPES,
 } from './constants.js';
-import { World } from './World.js';
+import { World, refillUnlimitedMoney } from './World.js';
 import { generateMap } from './MapGen.js';
 import { EVENTS } from './Events.js';
 import { processCommand } from './Commands.js';
@@ -183,6 +183,8 @@ export class Simulation {
     // 8) O'liklarni tozalash → tuman (kim nimani ko'radi)
     this.removeDead();
     updateVision(world);
+    // Cheksiz pulli davlat: sarflangan pul qayta to'ldiriladi ("yig'ilgan pul" statistikasiga kirmaydi)
+    refillUnlimitedMoney(world);
     // 9) Ochko va g'alaba tekshiruvi
     world.tick += 1;
     this.updateScores();
@@ -323,7 +325,7 @@ export class Simulation {
     for (const [id, c] of Object.entries(world.countries)) {
       countries[id] = {
         upgrades: new Set(c.upgrades), research: c.research && { ...c.research },
-        id, money: c.money, alive: c.alive, score: c.score, wells: c.wells,
+        id, money: c.money, unlimitedMoney: Boolean(c.unlimitedMoney), alive: c.alive, score: c.score, wells: c.wells,
         armyValue: c.armyValue, killValue: c.killValue, abilityCooldown: c.abilityCooldown,
         power: { ...(c.power ?? { produced: 0, used: 0 }) },
         stats: { ...c.stats },

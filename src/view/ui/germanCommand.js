@@ -178,7 +178,7 @@ export class CommandPreview {
     const keys=this.scene.hud?.buttons??[];
     const keyW=29*u;
     const fields=[
-      ['$ '+Math.floor(me.money),gold],['Energiya '+power.produced+'/'+power.used,power.produced<power.used?hot:ink],
+      ['$ '+(me.unlimitedMoney?'∞':Math.floor(me.money)),gold],['Energiya '+power.produced+'/'+power.used,power.produced<power.used?hot:ink],
       ['Birlik '+world.unitsOf('germany').length+'/'+UNIT_CAP,ink],['Quduq '+me.wells,ink],['Ochko '+me.score,ink],
       ['Q  '+(ab.name??'Mudofaa')+'  '+ready,gold],[this.scene.match?'Onlayn '+clock:clock,ink],
     ];

@@ -155,6 +155,11 @@ export const BASE_WALLS = MAP_CONFIG.baseWalls;
 const START_BUILDINGS_BUDGET = 790;
 /** Boshlang'ich pul ('shtab' rejimida tayyor baza o'rniga uning byudjeti ham qo'shiladi). */
 export const START_MONEY = 300 + (START_WITH === 'shtab' ? START_BUILDINGS_BUDGET : 0);
+/**
+ * Cheksiz pul (o'qituvchi qarori, 2026-12-18; qonun 01, 20-band): ro'yxatdagi davlatning puli hech qachon
+ * tugamaydi — har tik oxirida `amount` gacha to'ldiriladi. Ekranda "∞" ko'rinadi.
+ */
+export const UNLIMITED_MONEY = Object.freeze({ countries: Object.freeze(['germany']), amount: 1_000_000 });
 /** Shtab har soniyada beradigan pul: Q2 dan 0 — pul ombor va quduqlardan (qonun 01, 11-band). */
 export const HQ_INCOME_PER_SEC = 0;
 /** Quduq egallanganda bir martalik pul (qonun 01, 10-band). */
@@ -187,7 +192,7 @@ export const WORKER_RETRIES = 5;
 /** Sotilgan bino narxining qaytadigan ulushi va sotish vaqti (qonun 01, 15-band). Qurilayotgan bino — 100%. */
 export const SELL_REFUND_RATIO = 0.5;
 export const SELL_SECONDS = 6;
-/** Quruvchi ta'miri: soniyasiga maksimal jonning shu ulushi, bepul (qonun 01, 16-band). */
+/** Quruvchi ta'miri: soniyasiga maksimal jonning shu ulushi, bepul (qonun 01, 20-band). */
 export const REPAIR_RATE = 0.02;
 export const REPAIR_REACH = 2;
 /** Qurilish vaqti = narx ÷ 20 soniya. */

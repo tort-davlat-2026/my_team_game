@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 (2) · oqituvchi/germaniya-cheksiz-pul
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "Germaniyaning pulini doimiy cheksiz qil" (tanlov: har doim, hamma o'yinda). Qonunga istisno sifatida yozildi: 01-iqtisod, 20-band. `constants.js`: `UNLIMITED_MONEY` ({countries: ['germany'], amount: 1 000 000}). `World.addCountry`: `unlimitedMoney` bayrog'i, boshlang'ich pul shu miqdorda; `refillUnlimitedMoney` har tik oxirida (8-qadamdan keyin) pulni to'ldiradi, to'ldirish `moneyCollected` ga kirmaydi. `getView().me.unlimitedMoney`. HUD, StatsPanel va Germaniya paneli pul o'rniga ∞ ko'rsatadi. Boshqa cheklovlar (energiya, birlik chegarasi, qurilish vaqti) o'zgarmagan. Testlar: `tests/core/UnlimitedMoney.test.js` (4 ta); ikki eski test Germaniyani istisno qiladigan qilib moslandi. 562 test, lint, validate, build, turnir (10 o'yin; Germaniya g'olib bo'lmadi) o'tdi.
+**Fayllar:** src/sim/core/{constants,World,Simulation}.js, src/view/{HUD,StatsPanel}.js, src/view/ui/germanCommand.js, tests/core/UnlimitedMoney.test.js, tests/ai/AIController.test.js, tests/core/Simulation.test.js, CONTRACTS.md (§3.1, o'zgarishlar jadvali), docs/qonun/01-iqtisod.md (20-band)
+**Boshqalarga ta'siri:** Hamma: Germaniyaga qarshi o'yinda u pul cheklovisiz. O'z zonasida cheksiz pul qo'shish mumkin emas (faqat yadro ro'yxati). Salohiddin (balans): turnir natijalarida Germaniyaning pul statistikasi alohida.
+**Keyingi qadam:** merge'dan keyin Render (endi main'dan avto-deploy) va GitHub Pages o'zi yangilanadi.
+**Davom ettirish uchun:** ro'yxatni o'zgartirish — `UNLIMITED_MONEY.countries`.
+**To'siq / savol:** —
+
 ## 2026-12-17 (11) · oqituvchi/chala-bino
 **Holat:** ko'rib chiqishda
 **Qildim:** O'qituvchi: "chala qolgan binolarni qayta qurdirib bo'lmayapti". Sabab: simulyatsiya REPAIR bilan chala binoni davom ettiradi (qonun 01, 5-band), lekin quruvchini tanlab binoga o'ng tugma bosilsa Selection faqat MOVE yuborardi — quruvchi borib turib qolardi. `Selection.repairClick`: o'z chala/shikastlangan binosiga o'ng tugma + tanlanganlar ichida quruvchi bo'lsa — eng yaqin quruvchiga `REPAIR {buildingId, builderId}` (bir nechta quruvchi tezlatmaydi), sariq belgi. 3D da tomga bosish uchun bino maydoni 0,5 plitka kengaytirib tekshiriladi. Test (Q2): quruvchi ketib qolgan chala kazarma — REPAIR bilan o'zi yurib borib qurib bitiradi. Brauzerda: chala stansiyaga o'ng tugma → quruvchi borib qurdi, konsol toza.

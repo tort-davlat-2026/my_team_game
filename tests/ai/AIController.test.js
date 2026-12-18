@@ -71,6 +71,8 @@ describe('Standart AI o\'yini (4 davlat, 4 daqiqa)', () => {
       // (navbatdagilar ham chegaraga kiradi — Building.unitsWithQueued bilan bir xil hisob)
       const units = [...sim.world.entities.values()].filter((e) => e.kind === 'unit' && e.owner === id).length
         + sim.world.buildingsOf(id).reduce((n, b) => n + (b.queue?.length ?? 0), 0);
+      // Cheksiz pulli davlat (qonun 01, 20-band) har doim to'la — tekshirilmaydi
+      if (sim.world.countries[id].unlimitedMoney) continue;
       if (sim.world.countries[id].alive && units < UNIT_CAP) expect(sim.world.countries[id].money).toBeLessThan(AI.MONEY_FLOAT * 2);
     }
   });
