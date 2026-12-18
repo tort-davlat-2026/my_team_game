@@ -53,6 +53,10 @@ export class Grid {
 
   /** Birlik yuradigan qatlam: kema — suv, qolganlari — quruqlik. */
   layerFor(unit) {
+    if (unit?.airborne) {
+      this.air ??= Object.assign(Object.create(this), { passable: this.inBounds, isWalkableTerrain: this.inBounds });
+      return this.air;
+    }
     return unit?.naval ? this.navalView() : this;
   }
 

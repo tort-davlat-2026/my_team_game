@@ -20,6 +20,7 @@ import { BuildMenu } from './BuildMenu.js';
 import { HUD } from './HUD.js';
 import { Minimap } from './Minimap.js';
 import { StatsPanel } from './StatsPanel.js';
+import { COMMAND_SHEET, RADAR_SIZE } from './ui/germanCommand.js';
 import { Media, preloadMedia } from './media/Media.js';
 import { Effects } from './media/Effects.js';
 import { SoundDirector } from './media/Sound.js';
@@ -85,6 +86,9 @@ export class GameScene extends Phaser.Scene {
     });
     // Fayl yuklanmasa o'yin to'xtamaydi: kutubxonasiz eski rasmlar ishlaydi
     this.load.on('loaderror', (file) => console.warn(`Media yuklanmadi: ${file.key}`));
+    if (this.countryId === 'germany' && !this.textures.exists(COMMAND_SHEET)) {
+      this.load.spritesheet(COMMAND_SHEET, 'media/germany-command.png', { frameWidth: 160, frameHeight: 104 });
+    }
     preloadMedia(this);
   }
 
@@ -254,7 +258,7 @@ export class GameScene extends Phaser.Scene {
   /** Oyna o'lchami o'zgarganda. */
   layoutUI(width, height) {
     this.uiCamera.setSize(width, height);
-    this.seedText.setPosition(8, height - 8);
+    this.seedText.setPosition(8, height - 8 - (this.countryId === 'germany' ? RADAR_SIZE + 36 : 0));
     if (this.fpsText) this.fpsText.setPosition(8, height - 30);
   }
 

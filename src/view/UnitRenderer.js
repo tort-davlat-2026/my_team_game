@@ -1,11 +1,12 @@
-import { drawStatusBar } from './statusBar.js';
+import { drawStatusBar, drawVeterancy } from './statusBar.js';
+import { drawDamage } from './damageFx.js';
 // UnitRenderer.js — birliklar, o'qlar, jon chizig'i, chaqnash va o'lim tutunini chizish (egasi: Sardor).
 // Faqat CHIZADI: sim.world ni o'qiydi, hech narsani o'zgartirmaydi (CONTRACTS.md §10).
 // Hurmat qoidasi: qon yo'q — halok bo'lganda kulrang tutun.
 // Rasm tartibi: zona.drawUnit → dizayn kutubxonasi (ctx.media, zona.skin; maxsus birlik ham) → drawSpecial →
 // eski soxta 3D. Kutubxona rasmlari OLDI YUQORIGA qaragan: burilish = burchak + 90° (skill: oyin-dizayni).
 import { COUNTRIES, colorToNumber, drawWithZona } from '../countries/index.js';
-import { UNIT_TUNING, TILE_SIZE } from '../sim/core/constants.js';
+import { HEALTH_STATES, UNIT_TUNING, TILE_SIZE } from '../sim/core/constants.js';
 import { EVENTS } from '../sim/core/Events.js';
 import { isVisibleTo, tileVisibleTo } from '../sim/core/Vision.js';
 import { dirIndex, ART_RES } from './art/ArtCache.js';
@@ -22,6 +23,7 @@ const UNIT_ART = Object.freeze({
   tank: { frame: VEHICLE_FRAME, hull: M.tankHull, turret: M.tankTurret },
   artillery: { frame: VEHICLE_FRAME, hull: M.wheeledHull, turret: M.artilleryTurret },
   special: { frame: VEHICLE_FRAME, hull: M.wheeledHull, turret: M.rocketTurret },
+  rocket: { frame: Object.freeze({ w: 32, h: 32, ox: 16, oy: 22 }), hull: (p, a, camo, team) => M.infantry(p, a, camo, team, true) },
   infantry: { frame: Object.freeze({ w: 32, h: 32, ox: 16, oy: 22 }), hull: M.infantry },
   builder: { frame: Object.freeze({ w: 48, h: 48, ox: 24, oy: 30 }), hull: M.builder },
   collector: { frame: Object.freeze({ w: 48, h: 48, ox: 24, oy: 30 }), hull: M.collector },
@@ -77,10 +79,6 @@ const PALETTE = Object.freeze({
   ROCKET: 0xf97316,
   SMOKE: 0x6b7280,
 });
-
-/** Jon ulushi chegaralari (rang almashadi). */
-const HP_MID_RATIO = 0.6;
-const HP_LOW_RATIO = 0.3;
 
 export class UnitRenderer {
   /** @param {Phaser.Scene} scene  @param {object} ctx — GameScene.ctx */
@@ -175,7 +173,11 @@ export class UnitRenderer {
         }
       }
       if (!this.ctx.fx?.enabled && shotTick !== null && world.tick - shotTick < STYLE.FLASH_TICKS) this.drawFlash(g, x, y, e, r, muzzle);
-      if (e.hp < e.maxHp) this.drawHpBar(g, x, y - lift, r, e.hp / e.maxHp);
+      if (e.hp < e.maxHp) {
+        drawDamage(g, e, x + r * 0.4, y - lift * 0.4, 0.8, world.tick + alpha);
+        this.drawHpBar(g, x, y - lift, r, e.hp / e.maxHp);
+      }
+      if (e.veterancy) drawVeterancy(g, x - 26, y - lift - r - STYLE.HP_BAR.gap - 5, e.veterancy);
     }
     // O'chirilgan birliklarning korpus burchagini unutamiz (xotira o'smasin)
     for (const id of this.hull.keys()) if (!seen.has(id)) this.hull.delete(id);
@@ -417,7 +419,7 @@ export class UnitRenderer {
 
   drawHpBar(g, x, y, r, ratio) {
     const { w, h, gap } = STYLE.HP_BAR;
-    const color = ratio > HP_MID_RATIO ? PALETTE.HP_HIGH : ratio > HP_LOW_RATIO ? PALETTE.HP_MID : PALETTE.HP_LOW;
+    const color = ratio > HEALTH_STATES.damaged ? PALETTE.HP_HIGH : ratio >= HEALTH_STATES.reallyDamaged ? PALETTE.HP_MID : PALETTE.HP_LOW;
     drawStatusBar(g, x, y - r - gap, w, h, ratio, color, PALETTE.HP_BG);
   }
 

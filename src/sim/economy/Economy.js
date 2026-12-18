@@ -4,7 +4,7 @@
 import { EVENTS } from '../core/Events.js';
 import {
   TILE_SIZE, TICKS_PER_SECOND, HQ_INCOME_PER_SEC, WELL_CAPTURE_RADIUS, WELL_CAPTURE_SECONDS,
-  WELL_CAPTURE_BONUS, WELL_PAYOUT, WELL_PAYOUT_SECONDS,
+  UPGRADES, INCOME_BUILDING_INTERVAL, INCOME_BUILDING_PAYOUT, WELL_CAPTURE_BONUS, WELL_PAYOUT, WELL_PAYOUT_SECONDS,
 } from '../core/constants.js';
 import { secondsToTicks, earn } from '../core/World.js';
 import { updatePower } from './Building.js';
@@ -16,8 +16,29 @@ import { updateCollectors } from './Workers.js';
  * country.wells sonini Yadro o'zi hisoblaydi — bu yerda faqat well.owner o'zgartiriladi.
  */
 export function updateEconomy(world) {
+  for (const c of Object.values(world.countries)) {
+    if (!c.research) continue;
+    const b = world.entities.get(c.research.buildingId);
+    if (!c.alive || !b || b.hp <= 0 || b.selling || b.owner !== c.id) c.research = null;
+    else if (--c.research.remaining <= 0) {
+      const scope = UPGRADES[c.research.upgrade].local ? b : c;
+      scope.upgrades.add(c.research.upgrade);
+      c.research = null;
+    }
+  }
   updatePower(world);
   updateCollectors(world);
+  // Har bir bino qurib bitganidan keyin to'liq davr uchun to'laydi.
+  for (const b of world.entities.values()) {
+    if (b.type !== 'incomeBuilding' || !b.completed || b.selling || b.hp <= 0) continue;
+    const owner = world.countries[b.owner];
+    if (!owner?.alive) continue;
+    b.incomeTicks = (b.incomeTicks ?? 0) + 1;
+    if (b.incomeTicks >= secondsToTicks(INCOME_BUILDING_INTERVAL)) {
+      earn(owner, INCOME_BUILDING_PAYOUT);
+      b.incomeTicks = 0;
+    }
+  }
   updateWellCapture(world);
   // Shtab puli (Q2 dan 0) har soniyada, quduq to'lovi har WELL_PAYOUT_SECONDS da (butun son, kasr to'planmaydi)
   if (world.tick % TICKS_PER_SECOND === 0) payHqIncome(world);
@@ -59,9 +80,15 @@ function updateWellCapture(world) {
     const anyOwners = new Set(); // har qanday birligi bor davlatlar
     for (const e of world.entities.values()) {
       if (e.kind !== 'unit' || e.hp <= 0) continue;
-      if (Math.hypot(e.x - wx, e.y - wy) > radiusPx) continue;
+      const near = Math.hypot(e.x - wx, e.y - wy) <= radiusPx;
+      const capturing = e.order?.type === 'capture' && e.order.wellId === w.id;
+      if (capturing) {
+        if (e.owner === w.owner) e.order = null;
+        else e.order.hold = near;
+      }
+      if (!near) continue;
       anyOwners.add(e.owner);
-      if (e.archetype === 'infantry') infantryOwners.add(e.owner);
+      if (capturing && e.type === 'infantry' && world.countries[e.owner]?.upgrades.has('capture')) infantryOwners.add(e.owner);
     }
     const candidate = infantryOwners.size === 1 ? [...infantryOwners][0] : null;
     const contested = anyOwners.size > 1;
@@ -78,6 +105,9 @@ function updateWellCapture(world) {
     if (w.captureProgress >= need) {
       const prevOwner = w.owner;
       w.owner = candidate;
+      for (const u of world.entities.values()) {
+        if (u.owner === candidate && u.order?.type === 'capture' && u.order.wellId === w.id) u.order = null;
+      }
       w.captureOwner = null;
       w.captureProgress = 0;
       // Bir martalik pul (qonun 01, 10-band)

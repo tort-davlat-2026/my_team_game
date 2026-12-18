@@ -10,7 +10,7 @@
 //   Shift+1..9 / 1..9    — guruhni saqlash / tanlash (ikki marta bossangiz kamera guruhga boradi)
 //   Q                    — davlat qobiliyati (ABILITY) sichqoncha turgan joyga
 import { COMMANDS } from '../sim/core/Commands.js';
-import { TILE_SIZE, UNIT_TUNING, VIEW } from '../sim/core/constants.js';
+import { TILE_SIZE, UNIT_TUNING, MAP_PX, VIEW } from '../sim/core/constants.js';
 import { isHidden } from '../sim/core/geometry.js';
 import { isVisibleTo } from '../sim/core/Vision.js';
 
@@ -36,6 +36,7 @@ const STYLE = Object.freeze({
 
 const DIGIT_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
 
+import { activeAbility } from '../sim/economy/Abilities.js';
 export class Selection {
   /** @param {Phaser.Scene} scene  @param {object} ctx — GameScene.ctx (countryId — o'yinchi davlati) */
   constructor(scene, ctx) {
@@ -56,7 +57,7 @@ export class Selection {
     ctx.worldLayer.add(this.markerGfx);
 
     const kb = scene.input.keyboard;
-    this.keys = kb.addKeys({ F: 'F', SHIFT: 'SHIFT' });
+    this.keys = kb.addKeys({ F: 'F', G: 'G', ALT: 'ALT', V: 'V', SHIFT: 'SHIFT' });
 
     this.onPointerDown = (p) => this.pointerDown(p);
     this.onPointerMove = (p) => this.pointerMove(p);
@@ -70,6 +71,12 @@ export class Selection {
       kb.on(`keydown-${name}`, fn);
       this.keyHandlers.push([`keydown-${name}`, fn]);
     };
+    onKey('Y', ev => {
+      const me = this.world.countries[this.ctx.countryId];
+      if (ev?.repeat || !me?.alive || me.research || me.upgrades.has('capture')) return;
+      const b = this.world.buildingsOf(me.id).find(b => b.type === 'barracks' && b.completed && !b.selling && b.hp > 0);
+      if (b) this.issue({ type: COMMANDS.RESEARCH, buildingId: b.id, upgrade: 'capture' });
+    });
     onKey('X', () => this.stop());
     onKey('Q', () => this.ability());
     onKey('R', () => this.ability(COMMANDS.USE_POWER));
@@ -107,19 +114,19 @@ export class Selection {
     let best = null;
     let bestD = Infinity;
     for (const e of this.world.entities.values()) {
-      if (e.kind !== 'unit' || e.hp <= 0 || !filter(e)) continue;
+      if (e.kind !== 'unit' || e.hp <= 0) continue;
       const d = Math.hypot(e.x - x, e.y - y);
-      if (d <= this.unitRadius(e) + STYLE.PICK_EXTRA_PX && d < bestD) {
+      if (d <= this.unitRadius(e) + STYLE.PICK_EXTRA_PX && d < bestD && filter(e)) {
         best = e;
         bestD = d;
       }
     }
     if (best) return best;
     for (const e of this.world.entities.values()) {
-      if (e.kind !== 'building' || e.hp <= 0 || !filter(e)) continue;
+      if (e.kind !== 'building' || e.hp <= 0) continue;
       const bx = e.tx * TILE_SIZE;
       const by = e.ty * TILE_SIZE;
-      if (x >= bx && x < bx + e.w * TILE_SIZE && y >= by && y < by + e.h * TILE_SIZE) return e;
+      if (x >= bx && x < bx + e.w * TILE_SIZE && y >= by && y < by + e.h * TILE_SIZE && filter(e)) return e;
     }
     return null;
   }
@@ -159,6 +166,12 @@ export class Selection {
       return;
     }
     if (!p.leftButtonDown()) return;
+    if (this.keys.G.isDown && this.selectedIds.length) {
+      const { x, y } = this.toWorld(p.x, p.y);
+      this.issue({ type: COMMANDS.GUARD, unitIds: [...this.selectedIds], x, y });
+      this.addMarker(x, y, 0x55caff);
+      return;
+    }
     if (this.keys.F.isDown) {
       this.attackMove(p);
       return;
@@ -280,15 +293,42 @@ export class Selection {
     return true;
   }
 
+  captureWellAt(x, y) {
+    if (!this.world.countries[this.ctx.countryId].upgrades.has('capture')) return null;
+    return this.world.wells.find(v => v.owner !== this.ctx.countryId &&
+      Math.hypot(x / TILE_SIZE - v.tx - 0.5, y / TILE_SIZE - v.ty - 0.5) <= 1);
+  }
+
   rightClick(p) {
     if (this.selectedIds.length === 0) return;
     const w = this.toWorld(p.x, p.y);
+    if (this.keys.ALT.isDown) {
+      this.issue({ type: COMMANDS.FORCE_FIRE, unitIds: [...this.selectedIds], x: w.x, y: w.y });
+      this.addMarker(w.x, w.y, STYLE.MARKER_ATTACK);
+      return;
+    }
+    if (this.keys.SHIFT.isDown) {
+      this.issue({ type: COMMANDS.MOVE, unitIds: [...this.selectedIds], x: w.x, y: w.y, append: true });
+      this.addMarker(w.x, w.y, STYLE.MARKER_MOVE);
+      return;
+    }
     if (this.repairClick(w.x, w.y)) return;
     const enemy = this.entityAt(w.x, w.y, (e) => this.isEnemyTarget(e));
     if (enemy) {
       this.issue({ type: COMMANDS.ATTACK, unitIds: [...this.selectedIds], targetId: enemy.id });
       this.addMarker(enemy.x, enemy.y, STYLE.MARKER_ATTACK);
       return;
+    }
+    const well = this.captureWellAt(w.x, w.y);
+    if (well) {
+      const infantry = this.selectedIds.filter(id => this.world.entities.get(id)?.type === 'infantry');
+      if (infantry.length) {
+        this.issue({ type: COMMANDS.CAPTURE, unitIds: infantry, wellId: well.id });
+        this.addMarker(w.x, w.y, 0xffd36a);
+        const escort = this.selectedIds.filter(id => !infantry.includes(id));
+        if (escort.length) this.issue({ type: COMMANDS.MOVE, unitIds: escort, x: w.x, y: w.y });
+        return;
+      }
     }
     this.issue({ type: COMMANDS.MOVE, unitIds: [...this.selectedIds], x: w.x, y: w.y });
     this.addMarker(w.x, w.y, STYLE.MARKER_MOVE);
@@ -341,6 +381,61 @@ export class Selection {
     this.lastGroupKey = { time: now, n };
   }
 
+  cursorAt(p) {
+    const menu = this.scene.buildMenu;
+    if (!p || !this.world.countries[this.ctx.countryId]?.alive) return 'default';
+    if (menu?.mode) {
+      const button = menu.buttonAt(p.x, p.y);
+      if (button) return button.enabled ? 'pointer' : 'not-allowed';
+      if (menu.mode.kind === 'place') {
+        const type = menu.mode.type;
+        return menu.canPlace(type, menu.ghostArea(type)) ? 'copy' : 'not-allowed';
+      }
+      const b = menu.ownBuildingAtPointer();
+      if (menu.mode.kind === 'boost') return menu.canResearchAt(b, 'boost') ? 'pointer' : 'not-allowed';
+      return b && !b.selling && (menu.mode.kind === 'sell' || !b.completed || b.hp < b.maxHp)
+        ? 'pointer' : 'not-allowed';
+    }
+    if (this.ctx.isPointerOverUI(p)) return 'default';
+    const { x, y } = this.toWorld(p.x, p.y);
+    if (x < 0 || y < 0 || x >= MAP_PX || y >= MAP_PX) return 'not-allowed';
+    const selected = this.selectedIds.length > 0;
+    const canFight = () => this.selectedIds.some(id => this.world.entities.get(id)?.damage > 0);
+    if (selected && (this.keys.G.isDown || this.keys.ALT.isDown)) return canFight() ? 'crosshair' : 'not-allowed';
+    if (selected && this.keys.F.isDown) return 'crosshair';
+    const e = this.entityAt(x, y, obj => obj.owner === this.ctx.countryId || this.isEnemyTarget(obj));
+    if (e?.owner === this.ctx.countryId) return 'pointer';
+    if (!selected) return 'default';
+    if (this.keys.SHIFT.isDown) return 'move';
+    if (e) return canFight() ? 'crosshair' : 'not-allowed';
+    if (this.captureWellAt(x, y) && this.selectedIds.some(id => this.world.entities.get(id)?.type === 'infantry')) return 'copy';
+    return 'move';
+  }
+
+  // V faqat ko'rsatadi. Q avvalgidek darhol buyruq beradi.
+  drawAbilityRadius(p, g) {
+    const me = this.world.countries[this.ctx.countryId];
+    const radius = activeAbility(this.world, this.ctx.countryId)?.radius;
+    if (!this.keys.V.isDown || !me?.alive || !radius || !p || this.ctx.isPointerOverUI(p)) return;
+    const { x, y } = this.toWorld(p.x, p.y);
+    const r = radius * TILE_SIZE;
+    const color = me.abilityCooldown > 0 ? 0xef4444 : STYLE.MARKER_ABILITY;
+    const cam = this.ctx.camera;
+    if (!cam?.toScreen) {
+      this.markerGfx.lineStyle(2, color, 0.95);
+      this.markerGfx.strokeCircle(x, y, r);
+      return;
+    }
+    g.lineStyle(2, color, 0.95);
+    let prev = null;
+    for (let i = 0; i <= 48; i++) {
+      const a = i * Math.PI / 24;
+      const next = cam.toScreen(x + r * Math.cos(a), y + r * Math.sin(a));
+      if (prev && next) g.lineBetween(prev.x, prev.y, next.x, next.y);
+      prev = next;
+    }
+  }
+
   // ---------- Har kadr ----------
 
   /** Har kadr: o'lganlarni tanlovdan chiqarish, ramka va buyruq belgilarini chizish. */
@@ -369,6 +464,13 @@ export class Selection {
     // Buyruq belgilari: kichrayib yo'qoladigan halqa (dunyo qatlami)
     const mg = this.markerGfx;
     mg.clear();
+    const p = this.scene.input.activePointer;
+    const cursor = this.cursorAt(p);
+    if (cursor !== this.cursor) {
+      this.scene.input.setDefaultCursor(cursor);
+      this.cursor = cursor;
+    }
+    this.drawAbilityRadius(p, g);
     for (const m of this.markers) m.age += deltaMs;
     this.markers = this.markers.filter((m) => m.age < STYLE.MARKER_MS);
     for (const m of this.markers) {
@@ -380,6 +482,7 @@ export class Selection {
 
   destroy() {
     const input = this.scene.input;
+    input.setDefaultCursor('default');
     input.off('pointerdown', this.onPointerDown);
     input.off('pointermove', this.onPointerMove);
     input.off('pointerup', this.onPointerUp);

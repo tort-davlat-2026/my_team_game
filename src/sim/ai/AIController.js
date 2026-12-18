@@ -3,14 +3,14 @@
 // Davlat zona.js da o'z createAI sini bermasa — shu ishlaydi. Faqat view ni o'qiydi va buyruq qaytaradi,
 // odam bilan bir xil buyruqlar. AI ALDAMAYDI: qiyinlik pul, jon, zarar yoki tezlik qo'shmaydi — faqat nishon usuli.
 import {
-  AI, AI_DIFFICULTIES, DEFAULT_AI, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS,
+  AI, AI_DIFFICULTIES, DEFAULT_AI, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS, UNIT_STATS,
   PRODUCTION_QUEUE_MAX, UNIT_CAP, COUNTRY_IDS, WORKER_TYPES, SUPPLY_CENTER_GAP,
-  BASE_WALLS, TERRAIN,
+  BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH,
 } from '../core/constants.js';
 import { Rng } from '../core/Rng.js';
 import { COMMANDS } from '../core/Commands.js';
 import { distanceTo } from '../core/geometry.js';
-import { placementProblem, unlockProblem } from '../economy/Building.js';
+import { missingUnitRequirement, placementProblem, unlockProblem } from '../economy/Building.js';
 import { getUnitStats } from '../units/unitTypes.js';
 
 /** Soniya → tik. */
@@ -165,7 +165,7 @@ export class AIController {
     push({ type: 'powerPlant', auto: true });
     push({ type: 'supplyCenter', auto: true });
     for (const b of this.base?.buildings ?? []) if (b.type !== 'hq') at(b.type, b.tx, b.ty);
-    for (const type of ['barracks', 'factory', 'techCenter', 'superweapon']) if (!out.some((s) => s.type === type)) push({ type, auto: true });
+    for (const type of ['barracks', 'factory', 'techCenter', 'incomeBuilding', 'superweapon']) if (!out.some((s) => s.type === type)) push({ type, auto: true });
     // Devor rejasi faqat xarita ruxsat bersa (xarita.js → baseWalls); aks holda baza ochiq qoladi
     if (BASE_WALLS) for (const [lx, ly] of this.base?.walls ?? []) at('wall', lx, ly);
     this.buildPlan = out;
@@ -540,7 +540,8 @@ export class AIController {
   /** Bino chiqaradigan turlar: avval personality.preferredUnits tartibida, keyin qolganlari. */
   producible(view, b) {
     // Ishchilar (quruvchi, yig'uvchi) qo'shin aylanmasiga kirmaydi — ular produceWorkers da
-    const list = (BUILDING_STATS[b.type]?.produces ?? []).filter((t) => !WORKER_TYPES.includes(t));
+    const available = [...(BUILDING_STATS[b.type]?.produces ?? []), ...(view.config?.extraProduction?.[b.type] ?? [])];
+    const list = available.filter((t) => !WORKER_TYPES.includes(t) && !missingUnitRequirement(view.entities, this.countryId, t));
     if (view.config?.special?.producedAt === b.type) list.push('special');
     const pref = this.personality.preferredUnits ?? [];
     return [...pref.filter((t) => list.includes(t)), ...list.filter((t) => !pref.includes(t))];
@@ -585,11 +586,36 @@ export class AIController {
 
   /** Navbatdagi kemalar soni (hamma binolarda). */
   queuedShips(ctx) {
-    return ctx.ownBuildings.reduce((n, b) => n + (b.queue ?? []).filter((q) => q === 'ship').length, 0);
+    return ctx.ownBuildings.reduce((n, b) => n + (b.queue ?? []).filter((q) => UNIT_STATS[q]?.naval).length, 0);
+  }
+
+  research(view, ctx, cmds) {
+    // Birinchi hujum uchun qo'shin yig'ilmaguncha ishlab chiqarish ustun.
+    if (this.wave === 0 && this.phase !== 'attacking') return;
+    if (view.me.research || !view.me.upgrades?.has('capture')) return;
+    const priority = ['ammunition', 'training', 'composite'];
+    const power = view.me.power;
+    if (power && power.produced - power.used < 2) priority.unshift('boost');
+    for (const upgrade of priority) {
+      if (view.me.upgrades.has(upgrade)) continue;
+      const spec = UPGRADES[upgrade];
+      const site = ctx.ownBuildings.find(b => b.type === spec.building && b.completed && !b.selling &&
+        !b.upgrades?.has(upgrade));
+      if (!site) continue;
+      if (ctx.money - this.reserve < spec.cost) {
+        // Bazani himoya qiladigan qo'shin bo'lsa, keyingi tadqiqot uchun pul yig'amiz.
+        if (ctx.ownUnits.length >= 6 && !ctx.threats.length) return spec.cost;
+        return;
+      }
+      cmds.push({ type: COMMANDS.RESEARCH, buildingId: site.id, upgrade });
+      ctx.money -= spec.cost;
+      return;
+    }
   }
 
   produce(view, ctx, cmds) {
     this.produceWorkers(view, ctx, cmds);
+    const researchBudget = this.research(view, ctx, cmds) ?? 0;
     let units = ctx.ownUnits.length + ctx.ships.length + ctx.builders.length + ctx.collectors.length;
     for (const b of ctx.ownBuildings) units += b.queue?.length ?? 0;
     // Pul MONEY_FLOAT dan oshsa — navbat to'liq to'ldiriladi (qonun 06, 10-band)
@@ -607,11 +633,11 @@ export class AIController {
         const cursor = this.typeCursor.get(b.id) ?? 0;
         const type = this.nextType(view, b);
         // Kemalar soni chegaralangan (DEFAULT_AI.MAX_SHIPS) — chegarada port bu safar hech narsa chiqarmaydi
-        if (type === 'ship' && shipsPlanned >= DEFAULT_AI.MAX_SHIPS) break;
+        if (UNIT_STATS[type]?.naval && shipsPlanned >= DEFAULT_AI.MAX_SHIPS) break;
         const cost = this.unitCost(view, type);
-        if (ctx.money - cost < this.reserve) return;
+        if (ctx.money - cost < this.reserve + researchBudget) return;
         cmds.push({ type: COMMANDS.PRODUCE, buildingId: b.id, unitType: type });
-        if (type === 'ship') shipsPlanned += 1;
+        if (UNIT_STATS[type]?.naval) shipsPlanned += 1;
         this.typeCursor.set(b.id, cursor + 1);
         ctx.money -= cost;
         queued += 1;
@@ -658,6 +684,14 @@ export class AIController {
   captureWells(view, ctx, cmds) {
     const alive = new Map(ctx.ownUnits.map((u) => [u.id, u]));
     const targets = this.targetWells(view, ctx);
+    if (!view.me.upgrades?.has('capture')) {
+      const b = ctx.ownBuildings.find(b => b.type === 'barracks' && b.completed && !b.selling);
+      if (b && targets.length && !view.me.research && ctx.money >= CAPTURE_RESEARCH.cost) {
+        cmds.push({ type: COMMANDS.RESEARCH, buildingId: b.id, upgrade: 'capture' });
+        ctx.money -= CAPTURE_RESEARCH.cost;
+      }
+      return;
+    }
     const targetIds = new Set(targets.map((t) => t.well.id));
     // O'lgan yoki vazifasi tugagan qo'riqchilarni bo'shatamiz
     for (const [uid, wid] of [...this.wellGuards]) {
@@ -668,18 +702,18 @@ export class AIController {
       const guards = [...this.wellGuards].filter(([, wid]) => wid === t.well.id).map(([uid]) => alive.get(uid));
       // Yetib bormagan va to'xtab qolgan qo'riqchini qayta yuboramiz
       for (const g of guards) {
-        if (!g.order && tilesBetween(g.x, g.y, t.x, t.y) > 1) {
-          cmds.push({ type: COMMANDS.MOVE, unitIds: [g.id], x: t.x, y: t.y });
+        if (!g.order) {
+          cmds.push({ type: COMMANDS.CAPTURE, unitIds: [g.id], wellId: t.well.id });
         }
       }
       for (let i = guards.length; i < DEFAULT_AI.WELL_GUARDS; i++) {
         const free = ctx.ownUnits
-          .filter((u) => u.archetype === 'infantry' && !busy.has(u.id) && !u.order)
+          .filter((u) => u.type === 'infantry' && !busy.has(u.id) && !u.order)
           .sort((a, b) => tilesBetween(a.x, a.y, t.x, t.y) - tilesBetween(b.x, b.y, t.x, t.y) || a.id - b.id)[0];
         if (!free) return;
         this.wellGuards.set(free.id, t.well.id);
         busy.add(free.id);
-        cmds.push({ type: COMMANDS.MOVE, unitIds: [free.id], x: t.x, y: t.y });
+        cmds.push({ type: COMMANDS.CAPTURE, unitIds: [free.id], wellId: t.well.id });
       }
     }
   }
@@ -884,7 +918,9 @@ export class AIController {
   // -------------------------------------------------------------------------
 
   useAbility(view, ctx, cmds) {
-    const ability = view.config?.ability;
+    const ability = view.config?.strategicStrike && ctx.ownBuildings.some(b =>
+      b.type === 'techCenter' && b.completed && b.hp > 0 && !b.selling)
+      ? view.config.strategicStrike : view.config?.ability;
     // Shtab (qurib bo'lingan) yo'q — general kuchi yo'q (qonun 03, 10-band)
     if (!ability || view.me.abilityCooldown > 0 || !ctx.hq?.completed) return;
     let at = null;

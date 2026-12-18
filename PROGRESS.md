@@ -4,6 +4,13 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-18 | Codex | Q3. Zavod/kazarma ta'miri, 1,5 baravar tuman ochish radiusi, buyruq kursorlari va V bilan kuch radiusi. 432 test o'tdi. | Brauzerda ko'rinish sinalmagan. |
+| 2026-12-18 | Codex | Q3. Alt + o'ng bilan majburiy otish. Y bilan kazarmada egallash tadqiqoti, piyoda bilan quduq egallash. 419 test o'tdi. 4000 tikda 5 bot tadqiqotni tugatdi, quduqlar 17 marta egallandi. | Dushman binolari Q5 da. |
+| 2026-12-18 | Codex | Q3, 02-4. G + chap bilan joyni qo'riqlash, Shift + o'ng bilan yo'l nuqtalari va avtomatik quvishga 8 katak / 10 s chegara qo'shildi. 414 test o'tdi. | Majburiy otish qolgan |
+| 2026-12-18 | Codex | Q3, 02-5. Jang tajribasi, 4 daraja, bonuslar, tuzalish va 2D/3D belgilar. 408 test o'tdi. 5 bot 3000 tikda 33 marta daraja oldi. | Brauzerda ko'rinish tekshirilmagan |
+| 2026-12-18 | Codex | Q3, 02-1/2/7. Zirh jadvali, kazarmada raketachi, tank bilan ezish. 397 test. 3000 tikda 5 bot 108 raketachi tayyorladi. | To'liq balans turniri qolgan |
+| 2026-12-18 | Codex | Q3, 02-6. Texnika va bitgan binolar uchun 2D va 3D rejimlarda animatsiyali tutun va olov qo'shildi. | — |
+| 2026-12-18 | Codex | Q3, 02-6. Jon 35% dan past bo'lsa piyoda 50%, texnika 80% tezlikda yuradi. 2D va 3D jon ranglari 35% va 70% chegaralariga moslandi. | Tutun va olov effektlari qolgan |
 | 2026-12-17 | O'qituvchi | Chala binoni qayta qurdirish: quruvchini tanlab chala (yoki shikastlangan) binoga o'ng tugma — eng yaqin quruvchi borib davom ettiradi (qonun 01, 5-band). Test: quruvchi o'zi yurib borib bitiradi | — |
 | 2026-12-17 | O'qituvchi | Butun interfeys harbiy uslubda (`src/view/ui/military.js`): menyu (taktik xarita foni, radar, "operatsiyani tanlang"), shtab paneli (HUD) asbob ko'rsatkichlari bilan, qurilish paneli, taktik xarita (sektor to'ri, radar), razvedka hisoboti, natija — "jang hisoboti", yuklanish chizig'i. Skill 17-bo'lim, kontrakt 1.6. 345 test | Hamma: yangi UI elementini `military.js` dan chizing |
 | 2026-12-17 | O'qituvchi | Qoya halqasi olib tashlandi; xoch shaklida 2 keng daryo (16 plitka) va ko'priklar; port (qirg'oqda) va kema (faqat suvda), AI port quradi va flot yuboradi; daryo bo'ylab tez yo'l topish (ko'priklar orqali). 341 test | — |

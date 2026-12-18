@@ -16,6 +16,7 @@ import { updateProduction, createBuilding, spawnPoint, hasRadar } from '../econo
 import { createUnit } from '../units/Unit.js';
 import { updateAbilities } from '../economy/Abilities.js';
 import { updateMovement } from '../units/Unit.js';
+import { creditVeterancy } from '../units/Veterancy.js';
 import { updateCombat } from '../units/Combat.js';
 import { updateProjectiles } from '../units/Projectile.js';
 import { validateCountry } from '../balance/validateCountry.js';
@@ -197,6 +198,7 @@ export class Simulation {
     for (const e of dead) {
       if (!world.entities.has(e.id)) continue; // davlat chiqib ketganda allaqachon o'chgan
       const killerOwner = e.lastAttackerOwner;
+      creditVeterancy(world, e);
       if (e.kind === 'unit') {
         const value = e.cost ?? 0;
         world.removeEntity(e.id);
@@ -320,6 +322,7 @@ export class Simulation {
     const countries = {};
     for (const [id, c] of Object.entries(world.countries)) {
       countries[id] = {
+        upgrades: new Set(c.upgrades), research: c.research && { ...c.research },
         id, money: c.money, alive: c.alive, score: c.score, wells: c.wells,
         armyValue: c.armyValue, killValue: c.killValue, abilityCooldown: c.abilityCooldown,
         power: { ...(c.power ?? { produced: 0, used: 0 }) },
@@ -332,6 +335,7 @@ export class Simulation {
       if (e.owner !== countryId && isHidden(e, world.tick)) continue;
       if (!isVisibleTo(world, countryId, e)) continue;
       const copy = { ...e };
+      if (e.upgrades) copy.upgrades = new Set(e.upgrades);
       if (e.queue) copy.queue = [...e.queue];
       if (e.order) copy.order = { ...e.order };
       if (e.task) copy.task = { ...e.task };

@@ -195,11 +195,11 @@ export class Effects3D {
     this.ctx.sound?.play('samolyot', e.x, e.y);
     const hitAt = (PLANE_FROM / PLANE_SPEED) * 1000 + 300;
     this.later(hitAt, () => {
-      this.play('airstrike', e.x, e.y, { scale: 1.3, lift: 0.6 });
+      this.play('airstrike', e.x, e.y, { scale: e.radius ? 2.6 : 1.3, lift: 0.6 });
       this.flash(new THREE.Vector3(tx, 0.6, tz), 10);
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2 + 0.4;
-        const r = TILE_SIZE * 1.4;
+        const r = TILE_SIZE * (e.radius ? e.radius * 0.7 : 1.4);
         this.later(90 * (i + 1), () => this.play('splash', e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, { sound: i === 0 }));
       }
     });

@@ -2,8 +2,10 @@
 // tezlik tugmalari va ekran tepasidagi xabarlar lentasi (yadro ko'rinishi; qonun 04-interfeys; uslub — ui/military.js).
 // Faqat o'qiydi va scene.setSpeed / togglePause ni chaqiradi.
 import { TICKS_PER_SECOND, UNIT_CAP, VIEW } from '../sim/core/constants.js';
+import { activeAbility } from '../sim/economy/Abilities.js';
 import { abilityCooldownSeconds } from '../sim/balance/costFormula.js';
 import { colorToNumber } from '../countries/index.js';
+import { steelFrame, commandKey } from './ui/germanCommand.js';
 import { MIL, MIL_TEXT, plate, headerStrip, buttonPlate, gauge, stencil } from './ui/military.js';
 import { EVENTS } from '../sim/core/Events.js';
 import { REJECT } from '../sim/core/Commands.js';
@@ -137,7 +139,7 @@ export class HUD {
       else if (e.prevOwner === countryId) this.push("Quduq qo'ldan ketdi!", STYLE.WARN);
     });
     on(EVENTS.ABILITY_USED, (e) => {
-      if (e.owner !== countryId) this.push(`${name(e.owner)}: ${ABILITY_NAMES[e.ability] ?? e.ability}!`);
+      if (e.owner !== countryId) this.push(`${name(e.owner)}: ${e.name ?? ABILITY_NAMES[e.ability] ?? e.ability}!`);
     });
     on(EVENTS.BUILDING_SOLD, (e) => {
       if (e.owner === countryId) this.push(`${BUILDING_NAMES[e.type]} sotildi: +${Math.floor(e.refund)}`, STYLE.GOOD);
@@ -209,8 +211,13 @@ export class HUD {
     if (playing) h += 2 * (STYLE.ROW_H + 14) + 4;
     else if (c) h += 34;
     h += STYLE.BTN_H + 14;
-    plate(g, x0, y0, W, h, { texture: true, accent: null });
-    headerStrip(g, x0 + 1, y0 + 1, W - 2, STYLE.HEAD_H);
+    if (countryId === 'germany') {
+      steelFrame(g, x0, y0, W, h, STYLE.HEAD_H);
+      this.title.setColor('#fff1de');
+    } else {
+      plate(g, x0, y0, W, h, { texture: true, accent: null });
+      headerStrip(g, x0 + 1, y0 + 1, W - 2, STYLE.HEAD_H);
+    }
     g.fillStyle(this.teamColor, 1);
     g.fillRect(x0 + 1, y0 + STYLE.HEAD_H, W - 2, 2);
     this.title.setPosition(x0 + 16, y0 + 1 + STYLE.HEAD_H / 2);
@@ -234,12 +241,12 @@ export class HUD {
         units >= UNIT_CAP ? MIL.RED : MIL.KHAKI);
       y += STYLE.ROW_H + 14;
       const hq = sim.world.buildingsOf(countryId).some((b) => b.type === 'hq' && b.completed && b.hp > 0);
-      const ab = c.config.ability;
+      const ab = activeAbility(sim.world, countryId);
       if (ab) this.abilityMax = Math.max(1, Math.round(abilityCooldownSeconds(ab) * TICKS_PER_SECOND));
       const ready = c.abilityCooldown <= 0;
       let cd = ready ? 'TAYYOR' : `${Math.ceil(c.abilityCooldown / TICKS_PER_SECOND)} s`;
       if (!hq) cd = "SHTAB YO'Q";
-      const abName = stencil(`Q · ${ABILITY_NAMES[ab?.type] ?? 'qobiliyat'}`);
+      const abName = stencil(`Q · ${ab?.name ?? ABILITY_NAMES[ab?.type] ?? 'qobiliyat'}`);
       this.placeCell('ability', x0 + P, y, colW * 2, abName, cd, ready && hq ? MIL.TEXT_GREEN : MIL.TEXT_DIM,
         hq ? 1 - Math.max(0, c.abilityCooldown) / this.abilityMax : 0, ready && hq ? MIL.GREEN : MIL.AMBER);
       this.placeCell('wells', x0 + P + 2 * colW, y, colW / 2, 'QUDUQ', `${c.wells}`);
@@ -260,7 +267,8 @@ export class HUD {
     this.buttons.forEach((b, i) => {
       b.x = bx0 + i * (STYLE.BTN_W + STYLE.BTN_GAP);
       b.y = y;
-      buttonPlate(g, b.x, b.y, STYLE.BTN_W, STYLE.BTN_H, b.active() ? 'active' : 'normal');
+      if (countryId === 'germany') commandKey(g, { x: b.x, y: b.y, w: STYLE.BTN_W, h: STYLE.BTN_H }, b.active() ? 'active' : 'normal');
+      else buttonPlate(g, b.x, b.y, STYLE.BTN_W, STYLE.BTN_H, b.active() ? 'active' : 'normal');
       b.text.setPosition(b.x + STYLE.BTN_W / 2, b.y + STYLE.BTN_H / 2);
       b.text.setColor(b.active() ? '#fff3cf' : MIL.TEXT);
     });

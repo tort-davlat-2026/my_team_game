@@ -5,7 +5,7 @@ import { EVENTS } from '../core/Events.js';
 import { REJECT } from '../core/Commands.js';
 import { secondsToTicks } from '../core/World.js';
 import { distanceTo } from '../core/geometry.js';
-import { TILE_SIZE, ARMOR_MAX, UNIT_CAP, ABILITY_TEMPLATES } from '../core/constants.js';
+import { UPGRADES, TILE_SIZE, ARMOR_MAX, UNIT_CAP, ABILITY_TEMPLATES } from '../core/constants.js';
 import { abilityCooldownSeconds } from '../balance/costFormula.js';
 import { createUnit } from '../units/Unit.js';
 import { spawnPoint } from './Building.js';
@@ -28,9 +28,13 @@ function unitsWithQueued(world, owner) {
 }
 
 /** Zirh formulasi (CONTRACTS §8.1): zarar × (1 − min(ARMOR_MAX, armor + effects.armor.bonus)). */
-function applyDamage(target, amount, owner) {
+function applyDamage(world, target, amount, owner) {
+  if (target.kind === 'unit' && target.archetype === 'vehicle' && world.countries[target.owner]?.upgrades?.has('composite')) {
+    amount *= UPGRADES.composite.damageTaken;
+  }
   const armor = Math.min(ARMOR_MAX, (target.armor ?? 0) + (target.effects?.armor?.bonus ?? 0));
   target.hp -= amount * (1 - armor);
+  target.lastDamageTick = world.tick;
   target.lastAttackerOwner = owner;
   target.lastAttackerId = null;
 }
@@ -40,9 +44,16 @@ function applyDamage(target, amount, owner) {
  * Qayta tiklanish: country.abilityCooldown (tiklarda). Muvaffaqiyatda 'abilityUsed' hodisasi.
  * @returns {{ok:boolean, reason?:string}}
  */
+export function activeAbility(world, owner) {
+  const config = world.countries[owner]?.config;
+  if (config?.strategicStrike && world.buildingsOf(owner).some(b =>
+    b.type === 'techCenter' && b.completed && b.hp > 0 && !b.selling)) return config.strategicStrike;
+  return config?.ability;
+}
+
 export function useAbility(world, owner, x, y) {
   const country = world.countries[owner];
-  const ability = country?.config?.ability;
+  const ability = activeAbility(world, owner);
   if (!country || !ability || !ABILITY_TEMPLATES[ability.type]) return { ok: false, reason: REJECT.UNKNOWN_COMMAND };
   // Shtab (qurib bo'lingan) yo'q — general kuchi yo'q (qonun 03, 10-band)
   if (!world.buildingsOf(owner).some((b) => b.type === 'hq' && b.completed && b.hp > 0)) {
@@ -104,7 +115,7 @@ export function useAbility(world, owner, x, y) {
       return { ok: false, reason: REJECT.UNKNOWN_COMMAND };
   }
   country.abilityCooldown = secondsToTicks(abilityCooldownSeconds(ability));
-  world.emit(EVENTS.ABILITY_USED, { owner, ability: ability.type, x, y });
+  world.emit(EVENTS.ABILITY_USED, { owner, ability: ability.type, x, y, ...(ability.name ? { name: ability.name, radius: ability.radius } : {}) });
   return { ok: true };
 }
 
@@ -120,7 +131,7 @@ export function updateAbilities(world) {
       const r = st.radius * TILE_SIZE;
       for (const e of world.entities.values()) {
         if (e.owner === st.owner || e.hp <= 0) continue;
-        if (distanceTo(st.x, st.y, e) <= r) applyDamage(e, st.damage, st.owner);
+        if (distanceTo(st.x, st.y, e) <= r) applyDamage(world, e, st.damage, st.owner);
       }
     }
   }

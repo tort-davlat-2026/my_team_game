@@ -1,6 +1,7 @@
 // Unit.js — birlik yaratish va harakati (egasi: Sardor).
+import { applyDamage } from './Combat.js';
 import { EVENTS } from '../core/Events.js';
-import { TILE_SIZE, TICKS_PER_SECOND, REPATH_SECONDS, UNIT_TUNING } from '../core/constants.js';
+import { HEALTH_STATES, TILE_SIZE, TICKS_PER_SECOND, REPATH_SECONDS, UNIT_TUNING } from '../core/constants.js';
 import { secondsToTicks } from '../core/World.js';
 import { getUnitStats } from './unitTypes.js';
 import { requestPath, processPathQueue, formationSlots } from './Pathfinding.js';
@@ -28,13 +29,19 @@ export function createUnit(world, owner, type, x, y) {
     y,
     hp: s.hp,
     maxHp: s.hp,
+    xp: 0,
+    veterancy: 0,
+    lastDamageTick: null,
     archetype: s.archetype,
+    crusher: type === 'tank' || s.heavyTank ? 2 : type === 'special' ? (world.countries[owner]?.config?.special?.crusher ?? 0) : 0,
+    crushable: s.archetype === 'infantry' ? 0 : 2,
+    airborne: !!s.airborne,
     naval: s.naval === true, // kema: faqat suvda yuradi (grid.layerFor)
     cost: s.cost,
     damage: s.damage,
     range: s.range,
     speed: s.speed,
-    order: null, // buyruq: null | {type:'move'|'attackMove', x, y} | {type:'attack', targetId}
+    order: null, // buyruq: null | {type:'move'|'attackMove'|'guard', x, y, waypoints?} | {type:'attack', targetId}
     path: null, // [{tx,ty}, ...] — null bo'lsa harakat tizimi qayta hisoblaydi
     targetId: null,
     cooldown: 0, // keyingi zarbagacha tiklar
@@ -75,7 +82,10 @@ const STUCK_MIN_MOVE_PX = STUCK_MIN_MOVE_TILES * TILE_SIZE;
 
 /** Harakat buyrug'imi (nuqtaga yurish). */
 function isMoveOrder(order) {
-  return order !== null && order !== undefined && (order.type === 'move' || order.type === 'attackMove');
+  if (!order) return false;
+  if (order.type === 'guard') return !order.posted;
+  if (order.type === 'forceFire' || order.type === 'capture') return !order.hold;
+  return order.type === 'move' || order.type === 'attackMove';
 }
 
 /**
@@ -104,7 +114,7 @@ function slowFactor(unit, tick) {
 
 /** Guruh kaliti: bir egasi va bir nuqtaga yuborilgan birliklar bitta guruh. */
 function groupKey(unit, order) {
-  return `${unit.owner}:${order.x}:${order.y}:${unit.naval ? 'n' : 'g'}`; // kema va quruqlik — alohida guruh
+  return `${unit.owner}:${order.x}:${order.y}:${unit.airborne ? 'a' : unit.naval ? 'n' : 'g'}`; // kema va quruqlik — alohida guruh
 }
 
 /** Birlik guruh joylashuvi doirasidami: nishondan (barcha joylar radiusi + 1 plitka) ichida. */
@@ -116,7 +126,13 @@ function insideFormation(unit) {
 /** Birlik maqsadiga yetdi: to'xtaydi va qaysi guruhda yetganini eslab qoladi (guruh a'zolari unga tegib to'xtaydi). */
 function arrive(unit) {
   const key = groupKey(unit, unit.order);
+  const { type, waypoints } = unit.order;
   makeIdle(unit);
+  if (waypoints?.length) {
+    unit.order = { type: 'move', ...waypoints.shift(), waypoints };
+    return;
+  }
+  if (type === 'guard') unit.order = { type, x: unit.x, y: unit.y, posted: true };
   unit.arrivedKey = key;
 }
 
@@ -136,7 +152,9 @@ function makeIdle(unit) {
 
 /** Bir tikda birlik nechta piksel yuradi. */
 function stepPx(unit, tick) {
-  return (unit.speed * TILE_SIZE * slowFactor(unit, tick)) / TICKS_PER_SECOND;
+  const critical = unit.hp / unit.maxHp < HEALTH_STATES.reallyDamaged;
+  const mobility = critical ? (unit.archetype === 'infantry' ? 0.5 : 0.8) : 1;
+  return (unit.speed * mobility * TILE_SIZE * slowFactor(unit, tick)) / TICKS_PER_SECOND;
 }
 
 /**
@@ -250,6 +268,7 @@ function followPath(world, unit, chase = false) {
   if (!Array.isArray(unit.path)) return; // yo'l hali navbatda
   const grid = world.grid.layerFor(unit);
   let budget = stepPx(unit, world.tick);
+  if (chase && unit.autoChase) budget = Math.min(budget, unit.autoChase.remaining);
   while (budget > 0) {
     if (unit.pathIndex >= unit.path.length) {
       if (chase) return;
@@ -308,7 +327,9 @@ function chase(world, unit) {
     unit.chaseGoal = goal;
     requestPath(world, unit, goal);
   }
+  const { x, y } = unit;
   followPath(world, unit, true);
+  if (unit.autoChase) unit.autoChase.remaining -= Math.hypot(unit.x - x, unit.y - y);
 }
 
 /**
@@ -339,19 +360,29 @@ function arriveByContact(mover, other) {
  * Birliklarni bir-biridan itarish: ustma-ust tushganlar ajratiladi (kim qancha surilishi — pushShare).
  * Juft (a, b) bir marta ko'riladi (a.id < b.id). Butunlay bir joyda turganlar id bo'yicha ajratiladi.
  */
-function separate(world, units, hash) {
+function separate(world, units, hash, advancing) {
   const grid = world.grid;
   const maxR = Math.max(...Object.values(UNIT_TUNING.RADIUS_PX));
   for (const a of units) {
     const ra = radiusOf(a);
     for (const b of hash.query(a.x, a.y, ra + maxR)) {
       if (b.id <= a.id) continue;
-      if (a.naval !== b.naval) continue; // kema va quruqlik birligi bir-birini itarmaydi (boshqa qatlam)
+      if (a.airborne !== b.airborne || a.naval !== b.naval) continue; // kema va quruqlik birligi bir-birini itarmaydi (boshqa qatlam)
       const minD = ra + radiusOf(b);
       let dx = b.x - a.x;
       let dy = b.y - a.y;
       let d = Math.hypot(dx, dy);
-      if (d >= minD) continue;
+      if (d >= minD || a.hp <= 0 || b.hp <= 0) continue;
+      if (a.owner !== b.owner) {
+        const heavy = a.crusher > b.crushable ? a : b;
+        const victim = heavy === a ? b : a;
+        const move = advancing.get(heavy);
+        if (move && heavy.crusher > victim.crushable &&
+            move.dx * (victim.x - heavy.x) + move.dy * (victim.y - heavy.y) > 0) {
+          applyDamage(world, victim, victim.hp * 2, heavy.id, heavy.owner, 'crush');
+          continue;
+        }
+      }
       if (d === 0) {
         // Aynan bir nuqtada: kichik id chapga, kattasi o'ngga (tasodif yo'q — determinizm).
         // Keyingi tiklarda ular orasida masofa paydo bo'ladi va oddiy itarilish ishlaydi.
@@ -414,15 +445,18 @@ export function updateMovement(world) {
   }
   planNewOrders(world, units);
   processPathQueue(world);
+  const advancing = new Map();
   for (const u of units) {
+    const { x, y } = u;
     if (isEngaged(u)) {
       if (!u.inRange) chase(world, u);
     } else if (isMoveOrder(u.order)) {
       followPath(world, u);
     }
+    if (u.crusher && (u.x !== x || u.y !== y)) advancing.set(u, { dx: u.x - x, dy: u.y - y });
   }
   if (!world.units.spatialHash) world.units.spatialHash = new SpatialHash();
   world.units.spatialHash.rebuild(units);
-  separate(world, units, world.units.spatialHash);
+  separate(world, units, world.units.spatialHash, advancing);
   for (const u of units) checkStuck(u);
 }

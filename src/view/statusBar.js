@@ -29,3 +29,15 @@ export function drawStatusBar(g, center, bottom, width, height, ratio, color, bg
     left += 8;
   }
 }
+
+export function drawVeterancy(g, x, y, level) {
+  for (let i = 0; i < level; i++) {
+    const top = y - i * 5;
+    g.lineStyle(4, 0x171e25, 0.95);
+    g.lineBetween(x - 4, top + 3, x, top);
+    g.lineBetween(x, top, x + 4, top + 3);
+    g.lineStyle(2, 0xffd36a, 1);
+    g.lineBetween(x - 4, top + 3, x, top);
+    g.lineBetween(x, top, x + 4, top + 3);
+  }
+}
