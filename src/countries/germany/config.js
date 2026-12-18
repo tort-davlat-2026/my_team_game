@@ -1,4 +1,4 @@
-import { ARSENAL, arsenalAt } from '../../sim/core/arsenal.js';
+import { ARSENAL, arsenalAt } from '../../sim/core/constants.js';
 
 export default {
   id: 'germany', superweapon: 'zalp',

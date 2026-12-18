@@ -37,7 +37,7 @@ export const REJECT = Object.freeze({
   COUNTRY_DEAD: 'countryDead', // davlat o'yindan chiqqan
   NO_UNITS: 'noUnits', // unitIds ichida o'zingizning tirik birligingiz yo'q
   OUT_OF_BOUNDS: 'outOfBounds', // nuqta yoki plitka xaritadan tashqarida
-  BAD_TARGET: 'badTarget', // nishon yo'q yoki o'zingizniki
+  BAD_TARGET: 'badTarget', // nishon yo'q, o'lgan, o'zingizniki yoki ko'rinmas
   BAD_BUILDING: 'badBuilding', // bino turi noma'lum, bino yo'q yoki sizniki emas
   BAD_UNIT_TYPE: 'badUnitType', // birlik turi noma'lum yoki bu bino chiqarmaydi
   NOT_ENOUGH_MONEY: 'notEnoughMoney',

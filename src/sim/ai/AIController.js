@@ -626,6 +626,7 @@ export class AIController {
       .filter((b) => b.completed && !b.selling && this.producible(view, b).length > 0)
       .sort((a, b) => a.queue.length - b.queue.length
         || this.unitCost(view, this.nextType(view, b)) - this.unitCost(view, this.nextType(view, a)) || a.id - b.id);
+    let savingForHeavy = false;
     let shipsPlanned = ctx.ships.length + this.queuedShips(ctx);
     for (const b of producers) {
       let queued = b.queue.length;
@@ -635,13 +636,21 @@ export class AIController {
         // Kemalar soni chegaralangan (DEFAULT_AI.MAX_SHIPS) — chegarada port bu safar hech narsa chiqarmaydi
         if (UNIT_STATS[type]?.naval && shipsPlanned >= DEFAULT_AI.MAX_SHIPS) break;
         const cost = this.unitCost(view, type);
-        if (ctx.money - cost < this.reserve + researchBudget) return;
+        const available = ctx.money - this.reserve - researchBudget;
+        // Keep one other idle line working while saving for costly aircraft or ships.
+        if (available < cost) {
+          if (available <= AI.MONEY_FLOAT || cost <= AI.MONEY_FLOAT) return;
+          savingForHeavy = true;
+          break;
+        }
+        if (savingForHeavy && (queued > 0 || available - cost < AI.MONEY_FLOAT)) break;
         cmds.push({ type: COMMANDS.PRODUCE, buildingId: b.id, unitType: type });
         if (UNIT_STATS[type]?.naval) shipsPlanned += 1;
         this.typeCursor.set(b.id, cursor + 1);
         ctx.money -= cost;
         queued += 1;
         units += 1;
+        if (savingForHeavy) return;
       }
     }
   }
