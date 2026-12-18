@@ -5,6 +5,7 @@ import { TICKS_PER_SECOND, UNIT_CAP, VIEW } from '../sim/core/constants.js';
 import { activeAbility } from '../sim/economy/Abilities.js';
 import { abilityCooldownSeconds } from '../sim/balance/costFormula.js';
 import { colorToNumber } from '../countries/index.js';
+import { steelFrame, commandKey } from './ui/germanCommand.js';
 import { MIL, MIL_TEXT, plate, headerStrip, buttonPlate, gauge, stencil } from './ui/military.js';
 import { EVENTS } from '../sim/core/Events.js';
 import { REJECT } from '../sim/core/Commands.js';
@@ -186,8 +187,13 @@ export class HUD {
     if (playing) h += 2 * (STYLE.ROW_H + 14) + 4;
     else if (c) h += 34;
     h += STYLE.BTN_H + 14;
-    plate(g, x0, y0, W, h, { texture: true, accent: null });
-    headerStrip(g, x0 + 1, y0 + 1, W - 2, STYLE.HEAD_H);
+    if (countryId === 'germany') {
+      steelFrame(g, x0, y0, W, h, STYLE.HEAD_H);
+      this.title.setColor('#fff1de');
+    } else {
+      plate(g, x0, y0, W, h, { texture: true, accent: null });
+      headerStrip(g, x0 + 1, y0 + 1, W - 2, STYLE.HEAD_H);
+    }
     g.fillStyle(this.teamColor, 1);
     g.fillRect(x0 + 1, y0 + STYLE.HEAD_H, W - 2, 2);
     this.title.setPosition(x0 + 16, y0 + 1 + STYLE.HEAD_H / 2);
@@ -237,7 +243,8 @@ export class HUD {
     this.buttons.forEach((b, i) => {
       b.x = bx0 + i * (STYLE.BTN_W + STYLE.BTN_GAP);
       b.y = y;
-      buttonPlate(g, b.x, b.y, STYLE.BTN_W, STYLE.BTN_H, b.active() ? 'active' : 'normal');
+      if (countryId === 'germany') commandKey(g, { x: b.x, y: b.y, w: STYLE.BTN_W, h: STYLE.BTN_H }, b.active() ? 'active' : 'normal');
+      else buttonPlate(g, b.x, b.y, STYLE.BTN_W, STYLE.BTN_H, b.active() ? 'active' : 'normal');
       b.text.setPosition(b.x + STYLE.BTN_W / 2, b.y + STYLE.BTN_H / 2);
       b.text.setColor(b.active() ? '#fff3cf' : MIL.TEXT);
     });

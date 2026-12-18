@@ -20,7 +20,7 @@ export class Camera3D {
     this.cam = s3.camera;
     this.target = new THREE.Vector3(MAP_TILES / 2, 0, MAP_TILES / 2);
     this.zoom = 1;
-    this.yaw = 0;
+    this.yaw = Math.PI / 6;
     this.pitch = STYLE3D.PITCH;
     this.keys = scene.input.keyboard.addKeys('W,A,S,D,Z,C,R,HOME');
     this.edgeScroll = true;
@@ -191,7 +191,7 @@ export class Camera3D {
     const sec = deltaMs / 1000;
     if (k.Z.isDown) this.yaw += STYLE3D.ROTATE_SPEED * sec;
     if (k.C.isDown) this.yaw -= STYLE3D.ROTATE_SPEED * sec;
-    if (k.R.isDown || k.HOME.isDown) this.yaw = 0;
+    if (k.R.isDown || k.HOME.isDown) this.yaw = Math.PI / 6;
     let fx = 0; // ekran bo'yicha: o'ng (+) / chap (−)
     let fy = 0; // ekran bo'yicha: yuqori (+) / past (−)
     if (k.A.isDown) fx -= 1;

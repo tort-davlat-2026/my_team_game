@@ -2,6 +2,7 @@
 // (yadro ko'rinishi; qonun 04-interfeys, 01 va 03 — Q2). Buyruqlar faqat ctx.sim.issueCommand(ctx.countryId, cmd) orqali.
 // Qoidani simulyatsiya tekshiradi — panel faqat oldindan ko'rsatadi (yashil/qizil soya, yopiq tugma va sababi),
 // rad etilgan buyruq sababini HUD yozadi. Bino eng yaqin bo'sh quruvchiga beriladi (BUILD builderId'siz).
+import { CommandPreview, commandLayout, commandKey, steelFrame } from './ui/germanCommand.js';
 import { arsenalAt } from '../sim/core/arsenal.js';
 import { BUILDING_TYPES, BUILDING_STATS, TILE_SIZE, TICKS_PER_SECOND, UPGRADES, CAPTURE_RESEARCH } from '../sim/core/constants.js';
 import { COMMANDS, REJECT } from '../sim/core/Commands.js';
@@ -102,6 +103,12 @@ export class BuildMenu {
     Object.keys(UPGRADES).forEach((type, i) => addButton({ kind: 'research', type, col: i * 2, row: 2 }));
     for (const t of TOOLS) addButton({ kind: 'tool', mode: t.mode, label: t.label, row: t.row, col: BUILD_ITEMS.length });
 
+    if (this.aviation) {
+      this.preview = new CommandPreview(scene, ctx);
+      for (const b of this.buttons) {
+        if (b.kind === 'unit' || b.kind === 'build') b.icon = this.preview.icon(b.type);
+      }
+    }
     this.shift = scene.input.keyboard.addKey('SHIFT');
     this.onDown = (p) => this.pointerDown(p);
     scene.input.on('pointerdown', this.onDown);
@@ -120,6 +127,20 @@ export class BuildMenu {
   /** Panel joyi (ekran pastida, o'rtada). */
   layout() {
     const cols = BUILD_ITEMS.length + 1;
+    if (this.aviation) {
+      const { width, height } = this.scene.scale;
+      const r = this.rect = commandLayout(width, height, this.showResearch);
+      const step = (r.w - 12) / cols;
+      for (const b of this.buttons) {
+        b.hidden = (b.row === 2 && !this.showResearch) || (b.plant && b.page !== this.arsenalPage);
+        const span = b.span ?? (b.kind === 'research' ? 2 : 1);
+        b.x = r.x + 7 + b.col * step;
+        b.w = step * span - 2;
+        b.h = b.row === 2 ? 39 : 48;
+        b.y = b.row === 2 ? r.y + 25 : height - 154 + (b.row === 3 ? 2 : b.row) * 50;
+      }
+      return;
+    }
     const available = this.scene.scale.width - STYLE.LABEL_W - (cols + 1) * STYLE.GAP - 8;
     const buttonWidth = Math.min(STYLE.BTN_W, Math.max(1, Math.floor(available / cols)));
     const width = STYLE.LABEL_W + cols * buttonWidth + (cols + 1) * STYLE.GAP;
@@ -175,14 +196,23 @@ export class BuildMenu {
     const g = this.panel;
     g.clear();
     if (!me.alive) {
-      for (const b of this.buttons) b.text.setVisible(false);
+      for (const b of this.buttons) {
+        b.text.setVisible(false);
+        b.icon?.setVisible(false);
+      }
+      this.preview?.draw(g, this.rect, null, me);
       for (const t of [this.title, this.hint, ...this.rowLabels]) t.setVisible(false);
       this.ghost.clear();
       return;
     }
     const r = this.rect;
-    plate(g, r.x, r.y, r.w, r.h, { texture: true, rivets: false });
-    headerStrip(g, r.x + 1, r.y + 1, r.w - 2, STYLE.HEAD_H - 2);
+    if (this.aviation) {
+      steelFrame(g, r.x, r.y, r.w, r.h);
+      this.title.setText('$ ' + Math.floor(me.money)).setColor('#fff3d2');
+    } else {
+      plate(g, r.x, r.y, r.w, r.h, { texture: true, rivets: false });
+      headerStrip(g, r.x + 1, r.y + 1, r.w - 2, STYLE.HEAD_H - 2);
+    }
     this.title.setVisible(true).setPosition(r.x + 16, r.y + STYLE.HEAD_H / 2);
     const hint = this.mode?.kind === 'place' ? 'CHAP — QO\'YISH · ESC — BEKOR · SHIFT — YANA'
       : this.mode?.kind === 'boost' ? 'STANSIYANI TANLANG · ESC — BEKOR'
@@ -195,7 +225,7 @@ export class BuildMenu {
     this.hint.setVisible(true).setPosition(r.x + r.w - 10, r.y + STYLE.HEAD_H / 2);
     // Chapdagi qator nomlari (tik), ostida ajratuvchi
     this.rowLabels.forEach((t, i) => {
-      if (i === 2 && !this.showResearch) return t.setVisible(false);
+      if (this.aviation || (i === 2 && !this.showResearch)) return t.setVisible(false);
       const row = this.showResearch ? (i + 1) % 3 : i;
       const ry = r.y + STYLE.HEAD_H + STYLE.GAP + row * (STYLE.BTN_H + STYLE.GAP);
       g.fillStyle(MIL.STEEL_DARK, 0.85);
@@ -210,6 +240,7 @@ export class BuildMenu {
     const buildings = this.world.buildingsOf(me.id);
     for (const b of this.buttons) {
       if (b.hidden) {
+        b.icon?.setVisible(false);
         b.text.setVisible(false);
         continue;
       }
@@ -261,11 +292,21 @@ export class BuildMenu {
       if (!b.enabled) state = 'disabled';
       if (active) state = 'active';
       // Asbob tugmalari (ta'mir, sotish) — pastda sariq chiziq; qolganlari oddiy plita
-      buttonPlate(g, b.x, b.y, b.w, b.h, state, b.kind === 'tool' ? MIL.AMBER : null);
+      if (this.aviation) {
+        commandKey(g, b, state);
+        b.description = label;
+        if (b.icon) label = label.split('\n')[0];
+      } else buttonPlate(g, b.x, b.y, b.w, b.h, state, b.kind === 'tool' ? MIL.AMBER : null);
       if (b.text.text !== label) b.text.setText(label);
       b.text.setScale(Math.min(1, Math.max(1, b.w - 6) / Math.max(1, b.text.width)));
-      b.text.setPosition(b.x + b.w / 2, b.y + b.h / 2).setVisible(true)
+      b.text.setPosition(b.x + b.w / 2, b.y + (b.icon ? b.h - 8 : b.h / 2)).setVisible(true)
         .setColor(!b.enabled ? MIL.TEXT_DIM : active ? '#fff3cf' : MIL.TEXT).setAlpha(b.enabled ? 1 : 0.75);
+    }
+    if (this.preview) {
+      const focus = this.buttonAt(pointer.x, pointer.y);
+      this.preview.draw(g, r, focus, me);
+      if (focus?.icon) this.hint.setText(focus.description.replace('\n', ' / '));
+      this.hint.setColor('#ffe5ce').setScale(Math.min(1, (r.w - this.title.width - 40) / Math.max(1,this.hint.width)));
     }
     this.drawGhost();
   }
@@ -420,13 +461,17 @@ export class BuildMenu {
   containsPoint(x, y) {
     if (this.mode) return true;
     const r = this.rect;
-    return Boolean(r) && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+    return Boolean(r) && x >= r.x && x < r.x + r.w + (r.preview ?? 0) && y >= r.y && y < r.y + r.h;
   }
 
   destroy() {
     this.scene.input.off('pointerdown', this.onDown);
     this.scene.input.keyboard.off('keydown-ESC', this.onEsc);
-    for (const b of this.buttons) b.text.destroy();
+    this.preview?.destroy();
+    for (const b of this.buttons) {
+      b.icon?.destroy();
+      b.text.destroy();
+    }
     for (const t of [this.title, this.hint, ...this.rowLabels]) t.destroy();
     this.panel.destroy();
     this.ghost.destroy();

@@ -11,8 +11,8 @@ import { DESIGN } from './media/library.js';
  * (tosh, bochka) QO'YILMAYDI — o'yinchi adashmasin; faqat tekis iz (tuproq dog'i).
  */
 const GROUND = Object.freeze({
-  GRASS: 'yer/grass',
-  GRASS_VARIANTS: Object.freeze(['yer/grass_01', 'yer/grass_02']),
+  GRASS: 'yer/sand',
+  GRASS_VARIANTS: Object.freeze(['yer/dirt_002', 'yer/grass_02']),
   SAND: 'yer/sand',
   DIRT: Object.freeze(['yer/dirt_001', 'yer/dirt_002']),
   TREES: Object.freeze(['daraxt/tree_01', 'daraxt/tree_03', 'daraxt/tree_04', 'daraxt/tree_05', 'daraxt/tree_07', 'daraxt/tree_10',
@@ -130,7 +130,7 @@ export class MapRenderer {
         const x = tx * T;
         const y = ty * T;
         // Asos — o't (shaxmat naqshi)
-        g.fillStyle((tx + ty) % 2 === 0 ? COLORS.GRASS : COLORS.GRASS_ALT, 1);
+        g.fillStyle((tx + ty) % 2 === 0 ? 0xbc9558 : 0xc19a5d, 1);
         g.fillRect(x, y, T, T);
         if (t === TERRAIN.WATER) {
           // Qirg'oqdagi suv biroz to'qroq
@@ -181,6 +181,8 @@ export class MapRenderer {
     const k = 1 / TEX_SCALE;
     c.fillStyle = c.createPattern(this.frameCanvas(GROUND.GRASS, k), 'repeat');
     c.fillRect(0, 0, size, size);
+    c.fillStyle = 'rgba(182,117,42,0.24)';
+    c.fillRect(0, 0, size, size);
     // O't varianti dog'i: chetlari radial gradient bilan yo'qoladi (to'rtburchak ko'rinmasin)
     const variants = GROUND.GRASS_VARIANTS.map((id) => {
       const src = this.frameCanvas(id, k);
@@ -210,7 +212,7 @@ export class MapRenderer {
           // O't variantlari: yumshoq dog' (yarim shaffof, aylana) — takrorlanuvchi naqsh sezilmasin
           if (h % GROUND.VARIANT_EVERY === 0) {
             c.save();
-            c.globalAlpha = 0.5;
+            c.globalAlpha = 0.23;
             c.drawImage(variants[(h >>> 8) % variants.length], x + T / 2 - T * 2, y + T / 2 - T * 2);
             c.restore();
           }
