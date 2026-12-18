@@ -2,6 +2,107 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 (2) · sardor/rossiya · Issue #73
+**Holat:** kutyapti (o'qituvchi javobi)
+**Qildim:** Sardor: "qiruvchi samolyotlar va ularni chiqaradigan alohida zavod qo'sh, juda kuchli bo'lsin". Yangi birlik va bino turi yadroda (`UNIT_TYPES`, `BUILDING_STATS`, CONTRACTS), qonunda havo — Q5 (02-jang, 1-band), shuning uchun o'zimiz yozmadik: SO'ROV Issue #73 — aerodrom, qiruvchi samolyot, havo hujumiga qarshi muvozanat, hamma uchun bir xil.
+**Fayllar:** PROGRESS.md, jurnal/sardor.md
+**Boshqalarga ta'siri:** o'qituvchi - Issue #73.
+**Keyingi qadam:** javob kelsa — config.js, AI'da aerodrom va samolyot, `zona.skin`.
+**Davom ettirish uchun:** https://github.com/tort-davlat-2026/my_team_game/issues/73
+**To'siq / savol:** o'qituvchi qarori.
+**O'rgandim:** (Claude yozdi) "Faqat menda juda kuchli" so'rovni "hamma uchun adolatli qoida + davlat farqi config orqali" qilib yozsak, qabul qilinish ehtimoli ko'proq.
+
+## 2026-12-18 · sardor/rossiya · PR (yangi)
+**Holat:** tayyor (review kutyapti)
+**Qildim:** Sardor: "raketali tanklar juda uzoqdan otsin, oddiy askar tezligida yursin". Zonada (config.js) mumkin bo'lgani qilindi: `special.range` 11 → 13, `speed` 0.8 → 1.6 (= `UNIT_STATS.infantry.speed`), `hp` 220 → 160 — kuch chegarasi (tank × 1.6) ichida qolish uchun. Kuch 1.461 → 1.519, narx avtomatik 305. Test: "sekin" o'rniga "piyoda tezligida". O'lchov (urug' 3000–3007, 15 daqiqa, hammasi standart AI): Rossiya 1-o'rin 1/8 → 4/8, o'rtacha o'rin 1.88 → 1.50, ochko ~31 700 → ~34 600.
+Qilinmadi (yadro, hamma uchun bir xil qoida — qonun): minora masofasi/zarari, ta'minot markazidan 3 mashina, faqat Rossiyaga ko'proq birlik limiti, bomba radiusi (bomba — AQShniki, PR #70; Rossiyada `zalp`), kemalar, raketa aniqligi (bunday ko'rsatkich yo'q).
+**Fayllar:** src/countries/russia/config.js, tests/units/russiaCountry.test.js, PROGRESS.md, jurnal/sardor.md
+**Boshqalarga ta'siri:** Salohiddin (balans) — Rossiya maxsus birligi tezroq va uzoqroq, validate o'tadi.
+**Keyingi qadam:** PR review; PR #70 merge bo'lgach `zalp` ni AI'da ishlatish.
+**Davom ettirish uchun:** kuchni `powerRatio` (src/sim/balance/costFormula.js) bilan hisoblang, 1.6 dan oshmasin.
+**To'siq / savol:** —
+**O'rgandim:** (Claude yozdi) Birlik tezroq va uzoqroq bo'lsa, formulaga ko'ra joni kamayadi va narxi oshadi — kuchli birlik "tekin" bo'lmaydi.
+
+## 2026-12-17 (6) · sardor/rossiya · o'lchov
+**Holat:** tugadi (kod o'zgarmadi)
+**Qildim:** Sardor: "Rossiyani kuchaytirishni davom ettir". Taxmin bilan o'zgartirmaslik uchun avval o'lchadik: vaqtinchalik skript Rossiyani standart AI bilan, boshqa 3 davlatni odatdagidek o'ynatdi (15 daqiqa, har xil urug'). (1) Baza tartibi, 12 o'yindan: hozirgi — o'rtacha o'rin 1.75, ochko ~32 600; "tez zavod" (kazarma → zavod → 2-kazarma → 1 minora) — 1.75, ~32 800; "zavod + 2 minora" — 1.75, ~32 200. (2) `aiPersonality`, 8 o'yindan: hozirgi (piyoda/artilleriya, hujum 1000) — 1.88; tank ustun (1500) — 1.88; aralash (1200) — 2.00; og'ir texnika (1400) — 2.13; quduqqa ko'proq (0.9) — 2.00. Farqlar shovqin darajasida, hozirgi sozlama eng yaxshilar qatorida — shuning uchun hech narsa o'zgartirilmadi. Skriptlar o'chirildi (repoga kirmadi).
+**Fayllar:** PROGRESS.md, jurnal/sardor.md
+**Boshqalarga ta'siri:** yo'q.
+**Keyingi qadam:** PR #70/#71 (strategik qurol, `zalp`) merge bo'lgach — main'ni olish, Rossiya rejasiga texnika markazi va strategik qurol; Issue #65/#69 javobi.
+**Davom ettirish uchun:** o'lchov g'oyasi: `new AIController('russia', personality, 'normal', base)` + qolganlari `createAI`, `new Simulation({ seed, controllers })`, 15 daqiqa `sim.step()`, `world.countries[id].score` bo'yicha o'rin.
+**To'siq / savol:** —
+**O'rgandim:** (Claude yozdi) "Kuchaytirish" dan oldin o'lchash kerak: chiroyli ko'ringan o'zgarish (tez zavod) amalda hech narsa bermasligi mumkin.
+
+## 2026-12-17 (5) · sardor/rossiya · Issue #69
+**Holat:** kutyapti (o'qituvchi javobi)
+**Qildim:** Sardor: "zamonaviyroq tank va uzoqdan otadigan raketa tankini ustozdan so'ra". Rasm va 3D model faqat o'qituvchi kutubxonasida (skill oyin-dizayni, 8/11-bo'lim), shuning uchun SO'ROV Issue #69: `zamonaviy` (tank) va `raketa-tank` (gusenitsali ko'p naychali raketa qurilmasi) ko'rinishlari. Haqiqiy texnika nomi yozilmadi.
+**Fayllar:** (kod yo'q)
+**Boshqalarga ta'siri:** o'qituvchi - Issue #69.
+**Keyingi qadam:** ko'rinishlar qo'shilsa — `zona.skin`: `tank: 'zamonaviy'`, `special: 'raketa-tank'`, `npx vitest run tests/view`.
+**Davom ettirish uchun:** https://github.com/tort-davlat-2026/my_team_game/issues/69
+**To'siq / savol:** o'qituvchi qarori.
+**O'rgandim:** (Claude yozdi) So'rovda "nima" va "nega" bilan birga "o'zimiz nima qilamiz"ni ham yozsak, ustoz qaror qilishi osonlashadi.
+
+## 2026-12-17 (4) · sardor/rossiya · Issue #65
+**Holat:** kutyapti (o'qituvchi javobi)
+**Qildim:** Sardor: "Rossiyada boshqalarning bazasini ko'rsatadigan bino bo'lsin, faqat Rossiyada". Bino turlari va tuman yadroda (o'qituvchi), shuning uchun o'zimiz yozmadik — Sardor roziligi bilan SO'ROV Issue #65: `intelCenter` ("Razvedka markazi"), davlat `config.js` da tanlaydi, qimmat, kech ochiladi, 1 ta limit; dushman bazasini vaqti-vaqti bilan ochadi.
+**Fayllar:** (kod yo'q)
+**Boshqalarga ta'siri:** o'qituvchi - Issue #65.
+**Keyingi qadam:** javob kelsa — `config.js` da tanlash, AI'da qurish, `zona.skin`.
+**Davom ettirish uchun:** https://github.com/tort-davlat-2026/my_team_game/issues/65
+**To'siq / savol:** o'qituvchi qarori.
+**O'rgandim:** (Claude yozdi) Yangi qoida kerak bo'lsa, uni hamma uchun adolatli qilib taklif qilish kerak: shunda qabul qilish osonroq.
+
+## 2026-12-17 (3) · sardor/rossiya · PR (hali ochilmagan)
+**Holat:** tayyor (ko'rinish)
+**Qildim:** Sardor: "Rossiya texnikasi boshqalardan farqli bo'lsin". Skill `oyin-dizayni` (8-bo'lim) bo'yicha o'zimiz rasm chizmadik — `zona.js` ga `skin` yozdik, kutubxonadan tanladik. Boshqa davlatlarning hech biri `skin` yozmagan (standart: AQSh zaytun, Britaniya/O'zbekiston qum). Rossiyaga hech kim ishlatmagan variantlar: kamuflyaj `c` (kulrang-ko'k, qishki) + tint 0xdce3ea, tank `orta-qosh`, maxsus `ogir-raketa` (Raketa qurilmasiga mos), quruvchi `kuzov` va yig'uvchi `sisterna` (boshqalarda aksincha), minora `platforma`. 3D da ham ishlaydi (`zona.skin`).
+**Fayllar:** src/countries/russia/zona.js, PROGRESS.md
+**Boshqalarga ta'siri:** yo'q (faqat ko'rinish, kuch config.js dan).
+**Keyingi qadam:** Rossiya AI'sini yangi iqtisodga qayta yozish.
+**Davom ettirish uchun:** variantlar ro'yxati — `src/view/media/library.js` (`UNIT_LOOKS`, `BUILDING_LOOKS`, `CAMO_VARIANTS`), tekshiruv `npx vitest run tests/view`.
+**To'siq / savol:** yo'q.
+**O'rgandim:** (Claude yozdi) Ajralib turish uchun yangi rasm shart emas: boshqalar tanlamagan variantni olish yetarli.
+
+## 2026-12-17 (2) · sardor/rossiya · PR (hali ochilmagan)
+**Holat:** davom etyapti
+**Qildim:** `origin/main` (45 commit: 3D ko'rinish, 256 xarita, daryolar va ko'priklar, devorsiz baza, Generals iqtisodi — quruvchi, energiya, zinapoya `requires`) birlashtirildi; konflikt faqat `PROGRESS.md` da (ikkala tomon saqlandi, sana bo'yicha). `npm install` (o'qituvchi qo'shgan `three`). Rossiya AI'si yangi iqtisodda `notUnlocked` bilan rad etilardi (zavodni zinapoyasiz qurmoqchi bo'ladi) — standart AI testlari yiqildi, shuning uchun `zona.createAI = null` (o'qituvchining Q2 AI'si ishlaydi); `ai.js` va uning testlari qoldi. Chiqish testi: kazarma yo'q (faqat shtab) → piyoda shtab yonidan, chiqish vaqti zona eni / tezlik × 1.5, nishon zonadan markaz tomonga 10 plitka (daryolardan oldin).
+**Fayllar:** src/countries/russia/zona.js, tests/units/russiaCountry.test.js, tests/units/russiaAI.test.js, PROGRESS.md
+**Boshqalarga ta'siri:** @Savron / o'qituvchi - `AIController` "determinizm" va `Simulation` "15000 tik" testlari to'liq to'plamda 5 s dan oshadi (sekin kompyuter), alohida o'tadi.
+**Keyingi qadam:** Rossiya AI'sini yangi iqtisodga qayta yozish: quruvchi bilan qurish, stansiya → kazarma → ta'minot → zavod zinapoyasi, energiya.
+**Davom ettirish uchun:** branch `sardor/rossiya`; qoidalar — CONTRACTS §6 BUILD, §8.2 `unlockProblem`, `BUILDING_STATS[type].requires`.
+**To'siq / savol:** yo'q.
+**O'rgandim:** (Claude yozdi) Yangilikni yuklagandan keyin testlar yiqilsa, avval o'z kodingni o'chirib ko'r: shunda aybdor kimligi darhol bilinadi.
+
+## 2026-12-17 · sardor/rossiya · PR (hali ochilmagan)
+**Holat:** davom etyapti (Rossiyani kuchaytirish, 2-qism: o'z AI)
+**Qildim:** `src/countries/russia/ai.js` — Rossiyaning o'z AI'si, `zona.js` dagi `createAI` ga ulandi. O'qituvchining PR #37 (`startWith: 'shtab'`: o'yin faqat shtab va 1090 pul bilan boshlanadi) uchun tayyor: base.js dagi qal'a rejasini o'zi quradi — kazarma, zavod, minoralar, ikkinchi kazarma, keyin ortiqcha puldan devorlar. Ishlab chiqarish: tarkibga eng ko'p yetishmayotgan birlik (piyoda 0.5, artilleriya 0.25, Raketa qurilmasi 0.15, tank 0.1), har binoda navbatda 2 ta. 4 piyodalik guruhlar eng yaqin begona quduqlarga (expandPriority × 3 guruh). Dushman shtabdan 14 plitkada — hamma bo'sh birlik mudofaaga. `attackWhenArmyValue` (qiyinlikka ko'ra ×1.3/×1/×0.8) — hujum: piyoda/tank nishonga, artilleriya/raketa 5 plitka orqada; qo'shin 35% gacha tushsa — chekinish. Muzlatish: kamida 4 dushman to'dasiga, o'z qo'shinimiz yaqin bo'lsa. Qaror har 10 tikda (normal). Math.random yo'q, faqat constants.js va o'z papkasidan import.
+**Fayllar:** src/countries/russia/ai.js, src/countries/russia/zona.js, tests/units/russiaAI.test.js
+**Boshqalarga ta'siri:** @Salohiddin - AI `BUILD`/`PRODUCE` yuboradi; `placeBuilding`/`queueUnit` stub bo'lgani uchun hozircha `notImplemented` bilan rad etiladi (#27). @Fozil - `zona.createAI` endi null emas: Rossiya umumiy AIController o'rniga o'z AI'si bilan o'ynaydi.
+**Keyingi qadam:** #27 tayyor bo'lgach turnirda boshqa davlatlarga qarshi sinash va AI raqamlarini (`AI_TUNING`) sozlash; PR #37 merge bo'lgach `homeWell` va kirish yo'llari yoniga minoralar.
+**Davom ettirish uchun:** branch `sardor/rossiya`. AI raqamlari: `ai.js` tepasidagi `AI_TUNING`, `ARMY_MIX`, `DIFFICULTY`.
+**To'siq / savol:** ishlab chiqarish va qurilish (Salohiddin, #27).
+**O'rgandim:** (Claude yozdi) AI'ni o'yinsiz ham tekshirsa bo'ladi: soxta "view" berib, qaytgan buyruqlarga qaraladi.
+
+## 2026-12-15 (kech, 3) · sardor/rossiya · PR (hali ochilmagan)
+**Holat:** davom etyapti (Rossiyani qoidalar ichida kuchaytirish, 1-qism)
+**Qildim:** Sardorning so'rovi: "Rossiya eng kuchli bo'lsin". Ishlatilmagan imkoniyatlar topildi: maxsus birlik kuchi 1.02 (chegara 1.6, AQSh 1.57), boshlang'ich binolar narxi 700 (chegara 790). (1) Raketa qurilmasi: zarar 50 → 95 (3 raketaga bo'linadi), vsInfantry 1.2 → 1.3, vsBuilding 1 → 1.1; hp 220, tezlik 0.8, masofa 11 o'zgarmadi (TZ: "jon kam, sekin, juda uzoq") — tavsiya formulasi bo'yicha 1.495. (2) Qal'a: ikkinchi qator — har darvoza oldida x=20 / y=20 chizig'ida 4 devorli voronka (6..7, 11..12), darvoza qarshisi ochiq; hujumchi 3 plitkali yo'lakka, minora o'qi ostiga majbur bo'ladi. 39 devor, narx 780. (3) Chiqish testi 128 xaritada yiqildi (markaz 66 plitka uzoqda, 40 s yetmadi — voronka emas, piyoda 10 s ichida chiqadi): endi "15 s da qal'adan chiqadi" + markazga yetish vaqti masofa/tezlikdan, qirg'oq `MAPGEN.LAKE_RADIUS` dan.
+**Fayllar:** src/countries/russia/config.js, src/countries/russia/base.js, tests/units/russiaCountry.test.js
+**Boshqalarga ta'siri:** @Salohiddin - `specialUnitCost`/`powerRatio` yozilganda Raketa qurilmasi kuchi 1.495 (tavsiya formulasi) — splash va 3 raketa hisobga olinmagan (Issue #15), narxi shunga qarab chiqsin.
+**Keyingi qadam:** 2-qism — Rossiyaning o'z AI'si (`zona.js` → `createAI`): ishlab chiqarish, quduq egallash, artilleriya orqada, armiya qiymati yetganda hujum. Ishlab chiqarish (Salohiddin, Issue #27) tayyor bo'lgach turnirda sinash.
+**Davom ettirish uchun:** branch `sardor/rossiya`. Kuch hisoblash: `tests/units/russiaCountry.test.js` dagi `powerRatio`.
+**To'siq / savol:** turnir uchun ishlab chiqarish (#27) va AI kerak.
+**O'rgandim:** (Claude yozdi) Test yiqilsa, avval sababini o'lchash kerak: bu safar aybdor yangi devor emas, kattalashgan xarita edi.
+
+## 2026-12-15 (kech, 2) · sardor/rossiya · PR (hali ochilmagan)
+**Holat:** davom etyapti (Issue #31 va #32 bajarildi, javob yozish kerak)
+**Qildim:** `sardor/unit-types` birlashtirildi (tuman, `drawWithZona`, binolar xeshi). Issue #31, 2-band: Rossiya testida `24` o'rniga `BASE_SIZE`; "devor ≤ 40" o'rniga yangi adolat qoidasi — shtab `BASE_RULES.HQ_COUNT`, shtabdan tashqari binolar + devorlar narxi 700 ≤ `START_BUILDINGS_BUDGET` (790), darvozalar soni ≥ `MIN_GATES`, eni ≥ `GATE_WIDTH`. unit-types'da: binolar xeshi har tik emas, faqat binolar ro'yxati o'zgarganda (soni + id yig'indisi) qayta quriladi; test: bino qo'shilsa/yo'qolsa (soni bir xil bo'lsa ham) yangilanadi — faqat sonni tekshiradigan versiyada yiqilishi tekshirildi. `validate`, `xarita`, lint o'tadi; 208 test.
+**Fayllar:** tests/units/russiaCountry.test.js (unit-types'da: src/sim/units/Combat.js, tests/units/Combat.test.js)
+**Boshqalarga ta'siri:** @Savron - `tests/core/Simulation.test.js` dagi "determinizm" (1000 tik × 2) va "25 daqiqa" (15000 tik) testlari 128 xarita + tuman bilan `main`da ham ~4.7 s; xotirasi kam kompyuterda 5 s chegaradan oshib yiqiladi (bizning qismimiz 15000 tikda ~0.3 s, tuman ~1.7 s). Bu testlarga alohida timeout kerak bo'lishi mumkin.
+**Keyingi qadam:** Issue #31/#32 ga javob (Sardor roziligi bilan); PR #18 merge → `tuning.js` → PR'lar; `russia/zona.js` (o'z rasmlari, qorli archalar).
+**Davom ettirish uchun:** branch `sardor/rossiya` (unit-types ustida, `main` bilan bir xil holatda).
+**To'siq / savol:** PR #18 (Savron).
+**O'rgandim:** (Claude yozdi) Tezlikni o'lchashda kompyuter holatiga qarash kerak: xotira kam bo'lsa, o'zgarmagan kod ham 2 barobar sekin ko'rinadi.
+
 ## 2026-12-15 (kech) · sardor/unit-types · PR (hali ochilmagan, #18 ni kutyapti)
 **Holat:** davom etyapti (o'qituvchining PR #29 zonalar va PR #35 xarita 128 + tuman ostiga moslash)
 **Qildim:** `main` birlashtirildi (PR #29, #35). Issue #32 (tuman): `UnitRenderer` o'yinchi rejimida dushman birligini faqat `isVisibleTo(world, ctx.countryId, e)` bo'lsa chizadi; dushman o'qi va o'lim tutuni ham faqat ko'rinadigan plitkada (`tileVisibleTo`); kuzatuvchida hammasi. `Selection.isEnemyTarget` tumandagi dushmanni nishon qilmaydi (o'ng tugma u yerga MOVE beradi). Issue #31 (1-band): infantry/tank/artillery avval `drawWithZona(owner, 'drawUnit', g, type, colors)` (tank — korpus yo'nalishida), `true` bo'lmasa standart rasm; maxsus birlik avvalgidek `drawSpecial`. Tezlik: minora va birliklar dushman binosini endi hamma binodan emas, binolar xeshidan qidiradi (radiusga eng katta binoning yarim diagonali qo'shiladi, chunki masofa bino chetigacha). 15000 tik: jang 705 → 219 ms; Vitest'da "25 daqiqa" testi bizda 4.76 s, toza `main`da 4.75 s. 2 yangi test: 200 tasodifiy joylashuvda xesh natijasi = hamma binoni ko'rib chiqish natijasi; katta bino cheti masofada, markazi uzoqda (radiussiz versiyada ikkala test yiqilishi tekshirildi). `Pathfinding.test.js` da xarita markazi va baza burchagi endi `MAP_TILES`/`baseOrigin` dan. Brauzerda (128 xarita, Rossiya o'yinchi): o'z zonasi ochiq, tumandagi AQSh tanki chizilmaydi va nishon bo'lmaydi; sinov `drawUnit` (sariq tank) chizildi.
@@ -11,6 +112,16 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 **Davom ettirish uchun:** branch `sardor/unit-types`. Tuman tekshiruvi faqat view'da (sim'da Yadro `badTarget` qiladi). PR: #18 merge → `tuning.js` → `UNIT_TUNING` → PR.
 **To'siq / savol:** PR #18 (Savron).
 **O'rgandim:** (Claude yozdi) Brauzerda ekran qora bo'lsa, avval kamera qayerga qarayotganini tekshirish kerak: sichqoncha ekran chetida tursa, kamera o'sha tomonga surilib ketadi.
+
+## 2026-12-15 · sardor/rossiya · PR (hali ochilmagan; sardor/unit-types ustiga qurilgan)
+**Holat:** davom etyapti (2-vazifa: 3 fayl tayyor, turnir Salohiddin va Fozil qismlarini kutadi)
+**Qildim:** Telegram botining 4 ishi: PR #11 izohlariga javob, PR #11 merge, PR #18 tasdiqlandi (o'z branch'im bilan birlashtirib 166/166 test), Issue #22 ga javob. Rossiya (o'qituvchi tasdiqlagan reja, Issue #16): `config.js` — 8 ball (piyoda cost −20, hp +10, speed +5; artilleriya range +15; tank hp −10), "Raketa qurilmasi" (vehicle, zavod, hp 220, damage 50, range 11, minRange 3, speed 0.8, 3 raketa, splash 1; tavsiya formulasi bo'yicha kuch ≈ 1.02), `freeze` radius 4 / 50% / 8 s, AI xarakteri. `base.js` "Qal'a": shtab orqa burchakda (3,3), kazarma (10,10) ikkala darvozaga yaqin, 31 devor (x=18 va y=18 chiziqlari), 2 darvoza 3 plitkadan, har darvozani bitta minora qoplaydi, archalar va qalqonli ustun. `special.js`: yuk mashinasi, kabina, 3 raketa trubasi. 12 test: ballar/chegaralar, kuch ≤ 1.6, qobiliyat oralig'i, baza ichida va ustma-ust yo'q, 2 darvoza (bittasi yopilsa ham chiqiladi), rasm 32×32 ichida, 20 piyoda 40 s ichida qal'adan chiqadi, maxsus birlik 3 raketa otadi. Brauzerda qal'a va rasm tekshirildi.
+**Fayllar:** src/countries/russia/config.js, src/countries/russia/base.js, src/countries/russia/special.js, tests/units/russiaCountry.test.js
+**Boshqalarga ta'siri:** @Salohiddin - `validateCountry` hali stub; yozganingizda Rossiya ham o'tishi kerak (testlarim §9 qoidalarini tekshiradi). Kuch formulasi `projectiles`/`splash` ni hisobga olsa, raketa kuchi 1.6 dan oshmasligini tekshiring (Issue #15). @Savron - TZ "qor bosgan archalar" deydi: `MapRenderer` dagi `tree` bezagiga davlatga qarab qor (oq) qo'shish mumkinmi? (shart emas)
+**Keyingi qadam:** PR #18 merge → unit-types: `UNIT_TUNING` ga o'tish va PR; keyin shu branch'dan Rossiya PR'i. Turnir (15–35%) Salohiddinning iqtisodi va Fozilning AI'si tayyor bo'lgach.
+**Davom ettirish uchun:** branch `sardor/rossiya` (`sardor/unit-types` ustida). Base rejasi `base.js` boshidagi izohda.
+**To'siq / savol:** PR #18; turnir uchun iqtisod va AI.
+**O'rgandim:** (Claude yozdi) JavaScript'da `-20 % 5` natijasi `-0`; Vitest `toBe(0)` uni `0` bilan teng deb hisoblamaydi.
 
 ## 2026-12-15 · sardor/unit-types · PR (hali ochilmagan, #18 ni kutyapti)
 **Holat:** 1-vazifa tugadi (1-6-qadam), PR ochish kutilmoqda
