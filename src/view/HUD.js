@@ -1,10 +1,10 @@
-// HUD.js — yuqori chap panel (harbiy asboblar paneli): vaqt, pul, energiya, birliklar, quduqlar, general kuchi,
-// tezlik tugmalari va ekran tepasidagi xabarlar lentasi (yadro ko'rinishi; qonun 04-interfeys; uslub — ui/military.js).
-// Faqat o'qiydi va scene.setSpeed / togglePause ni chaqiradi.
+// HUD.js — ekran tepasidagi harbiy holat paneli (status bar): davlat belgisi, birliklar, pul, energiya, quduqlar,
+// ochko, general kuchi (Q), vaqt va FPS, tezlik tugmalari; ostida xabarlar lentasi (yadro ko'rinishi; qonun 04-interfeys;
+// uslub — ui/military.js, skill oyin-dizayni 17-bo'lim). Faqat o'qiydi va scene.setSpeed / togglePause ni chaqiradi.
 import { TICKS_PER_SECOND, UNIT_CAP, VIEW } from '../sim/core/constants.js';
 import { abilityCooldownSeconds } from '../sim/balance/costFormula.js';
 import { colorToNumber } from '../countries/index.js';
-import { MIL, MIL_TEXT, plate, headerStrip, buttonPlate, gauge, stencil } from './ui/military.js';
+import { MIL, MIL_TEXT, plate, buttonPlate, gauge, hazard, stencil } from './ui/military.js';
 import { EVENTS } from '../sim/core/Events.js';
 import { REJECT } from '../sim/core/Commands.js';
 import { BUILDING_NAMES } from './BuildMenu.js';
@@ -39,24 +39,100 @@ const ABILITY_NAMES = Object.freeze({
 
 /** Panel joylashuvi (ekran pikseli). */
 const STYLE = Object.freeze({
-  MARGIN: 10,
-  W: 336,
-  PAD: 12,
-  HEAD_H: 22,
-  ROW_H: 30,
-  GAUGE_H: 7,
-  BTN_W: 44,
-  BTN_H: 24,
-  BTN_GAP: 5,
+  MARGIN: 8,
+  H: 48, // panel balandligi
+  PAD: 6, // panel ichki cheti
+  GAP: 5, // kataklar orasi
+  BADGE_W: 184, // chapdagi davlat belgisi
+  CELL_W: 112, // oddiy ko'rsatkich katagi
+  CELL_MIN_W: 84, // tor ekranda kichrayishi mumkin bo'lgan eng kichik eni
+  ABILITY_W: 176, // general kuchi katagi (nomi uzun)
+  CLOCK_W: 112,
+  STATUS_W: 380, // yengilgan davlat xabari
+  ICON_X: 15, // belgi markazi katak chetidan
+  TEXT_X: 30, // yozuv katak chetidan
+  GAUGE_H: 3,
+  BTN_W: 40,
+  BTN_H: 30,
+  BTN_GAP: 4,
+  ICON: 0xc9c2a3, // belgi rangi (qum-oq, MIL.TEXT ga yaqin)
   FEED_MAX: 5, // lentada eng ko'p xabar
   FEED_MS: 6000, // xabar shuncha ko'rinadi (haqiqiy vaqt)
   FEED_LINE_H: 30,
   FEED_PAD_X: 14,
+  FEED_TOP_GAP: 10, // lenta paneldan shuncha pastda
   WARN: MIL.TEXT_RED,
   GOOD: MIL.TEXT_GREEN,
 });
 /** Lenta xabari rangi → chap chiziq rangi. */
 const FEED_BAR = Object.freeze({ [MIL.TEXT_RED]: MIL.RED, [MIL.TEXT_GREEN]: MIL.GREEN });
+
+/**
+ * Kichik belgilar — faqat Graphics shakllari (fayl yo'q). Haqiqiy harbiy belgi, yulduz yoki gerb ishlatilmaydi
+ * (skill 12-bo'lim). (x, y) — belgi markazi.
+ */
+const ICONS = Object.freeze({
+  // Askar: bosh + gavda
+  units(g, x, y, c) {
+    g.fillStyle(c, 1);
+    g.fillCircle(x, y - 5, 3.5);
+    g.fillRect(x - 5, y - 1, 10, 8);
+  },
+  // Tanga
+  money(g, x, y) {
+    g.fillStyle(MIL.AMBER, 1);
+    g.fillCircle(x, y, 7);
+    g.fillStyle(MIL.AMBER_DARK, 1);
+    g.fillCircle(x, y, 4);
+  },
+  // Chaqmoq
+  power(g, x, y, c) {
+    g.fillStyle(c, 1);
+    g.fillTriangle(x + 3, y - 8, x - 5, y + 1, x + 1, y + 1);
+    g.fillTriangle(x - 1, y - 1, x + 5, y - 1, x - 3, y + 8);
+  },
+  // Neft tomchisi (quduq)
+  wells(g, x, y, c) {
+    g.fillStyle(c, 1);
+    g.fillCircle(x, y + 2, 5);
+    g.fillTriangle(x - 5, y + 1, x + 5, y + 1, x, y - 8);
+  },
+  // Unvon chiziqlari (ochko)
+  score(g, x, y, c) {
+    g.lineStyle(2.5, c, 1);
+    for (const dy of [-4, 2]) {
+      g.beginPath();
+      g.moveTo(x - 6, y + dy + 4);
+      g.lineTo(x, y + dy - 2);
+      g.lineTo(x + 6, y + dy + 4);
+      g.strokePath();
+    }
+  },
+  // Nishon (general kuchi)
+  ability(g, x, y, c) {
+    g.lineStyle(2, c, 1);
+    g.strokeCircle(x, y, 6);
+    g.lineBetween(x - 9, y, x - 3, y);
+    g.lineBetween(x + 3, y, x + 9, y);
+    g.lineBetween(x, y - 9, x, y - 3);
+    g.lineBetween(x, y + 3, x, y + 9);
+  },
+  // Soat
+  clock(g, x, y, c) {
+    g.lineStyle(2, c, 1);
+    g.strokeCircle(x, y, 7);
+    g.lineBetween(x, y, x, y - 5);
+    g.lineBetween(x, y, x + 4, y);
+  },
+  // Ogohlantirish (yengilgan davlat)
+  status(g, x, y) {
+    g.fillStyle(MIL.RED, 1);
+    g.fillTriangle(x, y - 8, x - 8, y + 6, x + 8, y + 6);
+    g.fillStyle(MIL.STEEL_DARK, 1);
+    g.fillRect(x - 1, y - 3, 2, 5);
+    g.fillRect(x - 1, y + 3, 2, 2);
+  },
+});
 
 export class HUD {
   /** @param {Phaser.Scene} scene  @param {object} ctx — GameScene.ctx */
@@ -72,19 +148,19 @@ export class HUD {
     };
     const c = ctx.countryId ? ctx.sim.world.countries[ctx.countryId] : null;
     this.teamColor = c ? colorToNumber(c.config.colors.primary) : MIL.AMBER;
-    this.title = text({ ...MIL_TEXT.HEAD, fontSize: '15px' }).setOrigin(0, 0.5);
-    this.title.setText(stencil(c ? `${c.config.name} · shtab` : 'Kuzatuv posti'));
-    this.clock = text({ fontFamily: MIL.FONT_MONO, fontSize: '14px', color: MIL.TEXT_AMBER }).setOrigin(1, 0.5);
-    // Ko'rsatkich kataklari: yorliq + qiymat (+ ixtiyoriy asbob chizig'i)
+    // Davlat belgisi: nomi va kichik izoh
+    this.title = text({ ...MIL_TEXT.HEAD, fontSize: '17px', color: MIL.TEXT }).setOrigin(0, 0.5);
+    this.title.setText(stencil(c ? c.config.name : 'Kuzatuv posti'));
+    this.subtitle = text({ ...MIL_TEXT.LABEL, fontSize: '11px' }).setOrigin(0, 0.5);
+    this.subtitle.setText(stencil(c ? 'Bosh shtab' : 'Butun xarita ochiq'));
+    // Ko'rsatkich kataklari: yorliq + qiymat (+ ixtiyoriy ingichka asbob chizig'i)
     this.cells = {};
-    const cell = (key) => {
-      this.cells[key] = {
-        label: text(MIL_TEXT.LABEL).setOrigin(0, 0),
+    for (const k of ['units', 'money', 'power', 'wells', 'score', 'ability', 'clock', 'status']) {
+      this.cells[k] = {
+        label: text({ ...MIL_TEXT.LABEL, fontSize: '10px' }).setOrigin(0, 0),
         value: text({ fontFamily: MIL.FONT_MONO, fontSize: '16px', color: MIL.TEXT }).setOrigin(0, 0),
       };
-    };
-    for (const k of ['money', 'power', 'units', 'wells', 'score', 'ability']) cell(k);
-    this.status = text({ ...MIL_TEXT.BODY, fontSize: '12px', color: MIL.TEXT_RED, wordWrap: { width: STYLE.W - 2 * STYLE.PAD } });
+    }
     this.abilityMax = 1;
     // Tezlik tugmalari: pauza + VIEW.SPEED_OPTIONS
     this.buttons = [{ label: 'II', action: () => scene.togglePause(), active: () => scene.paused }];
@@ -92,11 +168,9 @@ export class HUD {
       this.buttons.push({ label: `x${sp}`, action: () => scene.setSpeed(sp), active: () => !scene.paused && scene.speed === sp });
     }
     for (const b of this.buttons) {
-      b.text = scene.add.text(0, 0, b.label, { fontFamily: MIL.FONT_HEAD, fontSize: '14px', color: MIL.TEXT }).setOrigin(0.5);
+      b.text = scene.add.text(0, 0, b.label, { fontFamily: MIL.FONT_HEAD, fontSize: '15px', color: MIL.TEXT }).setOrigin(0.5);
       ctx.uiLayer.add(b.text);
     }
-    this.speedLabel = text(MIL_TEXT.LABEL).setOrigin(0, 0.5);
-    this.speedLabel.setText('TEZLIK');
     this.feedG = scene.add.graphics();
     ctx.uiLayer.add(this.feedG);
     this.feed = []; // {text: Phaser.Text, born: ms, bar: rang}
@@ -148,15 +222,34 @@ export class HUD {
     while (this.feed.length > STYLE.FEED_MAX) this.feed.shift().text.destroy();
   }
 
-  /** Bitta ko'rsatkich katagini joylaydi; gaugeRatio berilsa — ostida segmentli asbob. */
-  placeCell(key, x, y, w, label, value, color = MIL.TEXT, gaugeRatio = null, gaugeColor = MIL.GREEN) {
+  /**
+   * Bitta chuqurcha katak: qorong'i "o'yiq" fon, chapda belgi, tepada yorliq, ostida qiymat;
+   * gaugeRatio berilsa — katak tagida ingichka segmentli asbob chizig'i.
+   */
+  drawCell(key, x, y, w, h, label, value, color = MIL.TEXT, gaugeRatio = null, gaugeColor = MIL.GREEN) {
+    const g = this.g;
+    // O'yiq: tepasi va chapi qorong'i, pasti va o'ngi yorug' (yorug'lik chap-yuqoridan)
+    g.fillStyle(MIL.STEEL_DARK, 0.92);
+    g.fillRect(x, y, w, h);
+    g.fillStyle(0x000000, 0.55);
+    g.fillRect(x, y, w, 1);
+    g.fillRect(x, y, 1, h);
+    g.fillStyle(MIL.EDGE_LIGHT, 0.25);
+    g.fillRect(x, y + h - 1, w, 1);
+    g.fillRect(x + w - 1, y, 1, h);
+    const icon = ICONS[key];
+    if (icon) icon(g, x + STYLE.ICON_X, y + h / 2, color === MIL.TEXT ? STYLE.ICON : Number.parseInt(color.slice(1), 16));
     const c = this.cells[key];
-    c.label.setVisible(true).setPosition(x, y);
+    c.label.setVisible(true).setPosition(x + STYLE.TEXT_X, y + 4);
     if (c.label.text !== label) c.label.setText(label);
-    c.value.setVisible(true).setPosition(x, y + 12);
+    c.value.setVisible(true).setPosition(x + STYLE.TEXT_X, y + 16);
     if (c.value.text !== value) c.value.setText(value);
     c.value.setColor(color);
-    if (gaugeRatio !== null) gauge(this.g, x, y + 33, w - 10, STYLE.GAUGE_H - 2, gaugeRatio, gaugeColor);
+    // Tor katakda matn chegaradan chiqmasin
+    const maxW = w - STYLE.TEXT_X - 4;
+    c.label.setCrop(0, 0, maxW, 20);
+    c.value.setCrop(0, 0, maxW, 24);
+    if (gaugeRatio !== null) gauge(g, x + STYLE.TEXT_X, y + h - STYLE.GAUGE_H - 3, w - STYLE.TEXT_X - 6, STYLE.GAUGE_H, gaugeRatio, gaugeColor);
   }
 
   hideCells() {
@@ -171,76 +264,105 @@ export class HUD {
     const { sim, countryId } = this.ctx;
     const g = this.g;
     g.clear();
-    const secs = Math.floor(sim.tick / TICKS_PER_SECOND);
-    const time = `T+${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
-    const x0 = STYLE.MARGIN;
-    const y0 = STYLE.MARGIN;
-    const W = STYLE.W;
-    const P = STYLE.PAD;
+    this.hideCells();
     const c = countryId ? sim.world.countries[countryId] : null;
     const playing = c && c.alive;
 
-    // Panel balandligi: sarlavha + (o'yinchi: 2 qator ko'rsatkich + general kuchi) + tezlik
-    let h = STYLE.HEAD_H + 8;
-    if (playing) h += 2 * (STYLE.ROW_H + 14) + 4;
-    else if (c) h += 34;
-    h += STYLE.BTN_H + 14;
-    plate(g, x0, y0, W, h, { texture: true, accent: null });
-    headerStrip(g, x0 + 1, y0 + 1, W - 2, STYLE.HEAD_H);
-    g.fillStyle(this.teamColor, 1);
-    g.fillRect(x0 + 1, y0 + STYLE.HEAD_H, W - 2, 2);
-    this.title.setPosition(x0 + 16, y0 + 1 + STYLE.HEAD_H / 2);
-    this.clock.setPosition(x0 + W - 10, y0 + 1 + STYLE.HEAD_H / 2);
-    const clock = `${time}${this.scene.paused ? '  ■ PAUZA' : ''}`;
-    if (this.clock.text !== clock) this.clock.setText(clock);
-
-    let y = y0 + STYLE.HEAD_H + 10;
-    this.hideCells();
-    this.status.setVisible(false);
+    // 1) Kataklar ro'yxati (chapdan o'ngga). flex — tor ekranda kichrayadi.
+    const cells = [];
     if (playing) {
       let units = 0;
       for (const e of sim.world.entities.values()) if (e.kind === 'unit' && e.owner === countryId) units += 1;
       const p = c.power ?? { produced: 0, used: 0 };
       const low = p.used > p.produced;
-      const colW = (W - 2 * P) / 3;
-      this.placeCell('money', x0 + P, y, colW, "PUL", `${Math.floor(c.money)}`, MIL.TEXT_AMBER);
-      this.placeCell('power', x0 + P + colW, y, colW, `ENERGIYA${low ? ' ▲ KAM' : ''}`, `${p.produced}/${p.used}`,
-        low ? MIL.TEXT_RED : MIL.TEXT, p.produced > 0 ? Math.min(1, p.used / p.produced) : p.used > 0 ? 1 : 0, low ? MIL.RED : MIL.GREEN);
-      this.placeCell('units', x0 + P + 2 * colW, y, colW, 'BIRLIK', `${units}/${UNIT_CAP}`, MIL.TEXT, units / UNIT_CAP,
-        units >= UNIT_CAP ? MIL.RED : MIL.KHAKI);
-      y += STYLE.ROW_H + 14;
       const hq = sim.world.buildingsOf(countryId).some((b) => b.type === 'hq' && b.completed && b.hp > 0);
       const ab = c.config.ability;
       if (ab) this.abilityMax = Math.max(1, Math.round(abilityCooldownSeconds(ab) * TICKS_PER_SECOND));
       const ready = c.abilityCooldown <= 0;
       let cd = ready ? 'TAYYOR' : `${Math.ceil(c.abilityCooldown / TICKS_PER_SECOND)} s`;
       if (!hq) cd = "SHTAB YO'Q";
-      const abName = stencil(`Q · ${ABILITY_NAMES[ab?.type] ?? 'qobiliyat'}`);
-      this.placeCell('ability', x0 + P, y, colW * 2, abName, cd, ready && hq ? MIL.TEXT_GREEN : MIL.TEXT_DIM,
-        hq ? 1 - Math.max(0, c.abilityCooldown) / this.abilityMax : 0, ready && hq ? MIL.GREEN : MIL.AMBER);
-      this.placeCell('wells', x0 + P + 2 * colW, y, colW / 2, 'QUDUQ', `${c.wells}`);
-      this.placeCell('score', x0 + P + 2.5 * colW, y, colW / 2, 'OCHKO', `${c.score}`);
-      y += STYLE.ROW_H + 14;
+      cells.push(
+        { key: 'units', w: STYLE.CELL_W, flex: true, label: 'BIRLIK', value: `${units}/${UNIT_CAP}`,
+          gauge: units / UNIT_CAP, gaugeColor: units >= UNIT_CAP ? MIL.RED : MIL.KHAKI },
+        { key: 'money', w: STYLE.CELL_W, flex: true, label: 'PUL', value: `${Math.floor(c.money)}`, color: MIL.TEXT_AMBER },
+        { key: 'power', w: STYLE.CELL_W, flex: true, label: low ? 'ENERGIYA ▲ KAM' : 'ENERGIYA', value: `${p.produced}/${p.used}`,
+          color: low ? MIL.TEXT_RED : MIL.TEXT,
+          gauge: p.produced > 0 ? Math.min(1, p.used / p.produced) : p.used > 0 ? 1 : 0, gaugeColor: low ? MIL.RED : MIL.GREEN },
+        { key: 'wells', w: STYLE.CELL_W, flex: true, label: 'QUDUQ', value: `${c.wells}` },
+        { key: 'score', w: STYLE.CELL_W, flex: true, label: 'OCHKO', value: `${c.score}` },
+        { key: 'ability', w: STYLE.ABILITY_W, flex: true, label: stencil(`Q · ${ABILITY_NAMES[ab?.type] ?? 'qobiliyat'}`), value: cd,
+          color: ready && hq ? MIL.TEXT_GREEN : MIL.TEXT_DIM,
+          gauge: hq ? 1 - Math.max(0, c.abilityCooldown) / this.abilityMax : 0, gaugeColor: ready && hq ? MIL.GREEN : MIL.AMBER },
+      );
     } else if (c) {
-      this.status.setVisible(true).setPosition(x0 + P, y);
-      const msg = "Davlatingiz yengildi — endi kuzatuvchisiz (butun xarita ochiq)";
-      if (this.status.text !== msg) this.status.setText(msg);
-      y += 34;
+      cells.push({ key: 'status', w: STYLE.STATUS_W, flex: true, label: "DAVLATINGIZ YENGILDI",
+        value: 'Endi kuzatuvchisiz', color: MIL.TEXT_RED });
+    }
+    const secs = Math.floor(sim.tick / TICKS_PER_SECOND);
+    const time = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+    const fps = Math.round(this.scene.game.loop.actualFps);
+    cells.push({ key: 'clock', w: STYLE.CLOCK_W, flex: false, label: `VAQT · FPS ${fps}`,
+      value: this.scene.paused ? 'PAUZA' : `T+${time}`, color: this.scene.paused ? MIL.TEXT_RED : MIL.TEXT_AMBER });
+
+    // 2) Eni: kerakli eni ekranga sig'masa, flex kataklar kichrayadi (CELL_MIN_W gacha)
+    const btnsW = this.buttons.length * STYLE.BTN_W + (this.buttons.length - 1) * STYLE.BTN_GAP;
+    const fixedW = 2 * STYLE.PAD + STYLE.BADGE_W + btnsW + cells.length * STYLE.GAP + STYLE.GAP;
+    const flexW = cells.filter((x) => x.flex).reduce((s, x) => s + x.w, 0);
+    const staticW = cells.filter((x) => !x.flex).reduce((s, x) => s + x.w, 0);
+    const avail = this.scene.scale.width - 2 * STYLE.MARGIN;
+    const k = flexW > 0 ? Math.min(1, Math.max(0, (avail - fixedW - staticW) / flexW)) : 1;
+    for (const cell of cells) if (cell.flex) cell.w = Math.max(STYLE.CELL_MIN_W, Math.floor(cell.w * k));
+    const W = fixedW + staticW + cells.filter((x) => x.flex).reduce((s, x) => s + x.w, 0);
+
+    // 3) Panel plitasi: metall, tagida davlat rangi chizig'i, chap chetida ogohlantirish tasmasi
+    const x0 = STYLE.MARGIN;
+    const y0 = STYLE.MARGIN;
+    const H = STYLE.H;
+    plate(g, x0, y0, W, H, { texture: true, rivets: false });
+    g.fillStyle(this.teamColor, 1);
+    g.fillRect(x0 + 1, y0 + H - 3, W - 2, 2);
+
+    // 4) Davlat belgisi: rangli qalqon (gerb emas — oddiy shakl) + nom
+    const bx = x0 + STYLE.PAD;
+    const by = y0 + STYLE.PAD;
+    const bh = H - 2 * STYLE.PAD - 3;
+    g.fillStyle(MIL.STEEL_DARK, 0.92);
+    g.fillRect(bx, by, STYLE.BADGE_W, bh);
+    hazard(g, bx, by, 8, bh, 6, 0.9);
+    const sx = bx + 26;
+    const sy = by + bh / 2;
+    g.fillStyle(MIL.EDGE_DARK, 1);
+    g.fillRect(sx - 9, sy - 11, 18, 14);
+    g.fillTriangle(sx - 9, sy + 3, sx + 9, sy + 3, sx, sy + 12);
+    g.fillStyle(this.teamColor, 1);
+    g.fillRect(sx - 7, sy - 9, 14, 12);
+    g.fillTriangle(sx - 7, sy + 3, sx + 7, sy + 3, sx, sy + 10);
+    g.fillStyle(0xffffff, 0.18);
+    g.fillRect(sx - 7, sy - 9, 14, 3);
+    this.title.setPosition(bx + 42, sy - 7);
+    this.subtitle.setPosition(bx + 42, sy + 10);
+    this.title.setCrop(0, 0, STYLE.BADGE_W - 46, 30);
+
+    // 5) Kataklar
+    let x = bx + STYLE.BADGE_W + STYLE.GAP;
+    for (const cell of cells) {
+      this.drawCell(cell.key, x, by, cell.w, bh, cell.label, cell.value, cell.color ?? MIL.TEXT, cell.gauge ?? null, cell.gaugeColor);
+      x += cell.w + STYLE.GAP;
     }
 
-    // Tezlik tugmalari
-    this.speedLabel.setPosition(x0 + P, y + STYLE.BTN_H / 2);
-    const bx0 = x0 + P + 52;
+    // 6) Tezlik tugmalari (o'ng chetda)
+    const btnY = y0 + (H - 3 - STYLE.BTN_H) / 2;
     this.buttons.forEach((b, i) => {
-      b.x = bx0 + i * (STYLE.BTN_W + STYLE.BTN_GAP);
-      b.y = y;
-      buttonPlate(g, b.x, b.y, STYLE.BTN_W, STYLE.BTN_H, b.active() ? 'active' : 'normal');
+      b.x = x + i * (STYLE.BTN_W + STYLE.BTN_GAP);
+      b.y = btnY;
+      const on = b.active();
+      buttonPlate(g, b.x, b.y, STYLE.BTN_W, STYLE.BTN_H, on ? 'active' : 'normal');
       b.text.setPosition(b.x + STYLE.BTN_W / 2, b.y + STYLE.BTN_H / 2);
-      b.text.setColor(b.active() ? '#fff3cf' : MIL.TEXT);
+      b.text.setColor(on ? '#fff3cf' : MIL.TEXT);
     });
-    this.rect = { x: x0 - 1, y: y0 - 1, w: W + 2, h: h + 2 };
+    this.rect = { x: x0 - 1, y: y0 - 1, w: W + 2, h: H + 2 };
 
-    // Lenta: ekran tepasida, o'rtada — har xabar o'z plitasida, chapda holat rangi chizig'i
+    // 7) Lenta: panel ostida, ekran o'rtasida — har xabar o'z plitasida, chapda holat rangi chizig'i
     const now = this.scene.time.now;
     this.feed = this.feed.filter((f) => {
       if (now - f.born < STYLE.FEED_MS) return true;
@@ -250,8 +372,9 @@ export class HUD {
     const fg = this.feedG;
     fg.clear();
     const cx = this.scene.scale.width / 2;
+    const feedTop = y0 + H + STYLE.FEED_TOP_GAP;
     this.feed.forEach((f, i) => {
-      const fy = STYLE.MARGIN + i * STYLE.FEED_LINE_H;
+      const fy = feedTop + i * STYLE.FEED_LINE_H;
       const fw = f.text.width + 2 * STYLE.FEED_PAD_X + 6;
       const fh = STYLE.FEED_LINE_H - 6;
       const age = (now - f.born) / STYLE.FEED_MS;
@@ -289,8 +412,6 @@ export class HUD {
     this.g.destroy();
     this.feedG.destroy();
     this.title.destroy();
-    this.clock.destroy();
-    this.status.destroy();
-    this.speedLabel.destroy();
+    this.subtitle.destroy();
   }
 }

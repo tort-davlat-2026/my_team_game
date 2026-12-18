@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-18 | Fozil | HUD — ekran tepasida keng harbiy holat paneli (o'qituvchi namunalari uslubida): davlat belgisi, belgili kataklar (birlik, pul, energiya, quduq, ochko, Q), vaqt + FPS, tezlik tugmalari. 374 test | PR #70 taymerlari bilan joylashuvni kelishish |
 | 2026-12-18 | Savron | PR #18 va #26 main bilan yangilandi (346 test); #36 Approve, #70/#71 kontraktiga izoh, Issue #45/#40 javob; PR #23 — dizayn kutubxonasi tufayli yopish taklif qilindi | #23 bo'yicha o'qituvchi qarori |
 | 2026-12-18 | Sardor | SO'ROV Issue #73: qiruvchi samolyot va aerodrom (qonun 02-1: havo — Q5), hamma davlat uchun bir xil qoida bilan | O'qituvchi qarori (yadro: yangi birlik va bino turi) |
 | 2026-12-18 | Sardor | Rossiya "Raketa qurilmasi": masofa 11 → 13 plitka (o'yindagi eng uzoq), tezlik 0.8 → 1.6 (piyoda tezligi), jon 220 → 160; kuch 1.52 ≤ 1.6, narx formulaga ko'ra 290 → 305. O'lchov (8 o'yin, 15 daq): 1-o'rin 1/8 → 4/8, o'rtacha o'rin 1.88 → 1.50. validate, 141 test | Minora, ta'minot, birlik limiti, bomba — yadro (o'qituvchi) |
