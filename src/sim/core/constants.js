@@ -283,6 +283,9 @@ export const UNIT_TUNING = Object.freeze({
   ARTILLERY_PROJECTILE_SPEED: 7, // artilleriya snaryadi tezligi, plitka/soniya
   ARRIVE_DISTANCE_PX: 6, // nuqtaga shuncha yaqinlashsa "yetdi" hisoblanadi
   AUTO_ACQUIRE_BONUS: 1, // bo'sh turgan birlik nishonni range + shuncha plitkada sezadi
+  STUCK_MIN_MOVE_TILES: 0.3, // REPATH_SECONDS ichida shundan kam yurgan birlik "tiqilgan"
+  STUCK_MAX_REPATHS: 2, // ketma-ket shuncha qayta hisoblashdan keyin ham yurmasa — idle
+  SPATIAL_CELL_TILES: 4, // itarilish uchun spatial hash katagi, plitka
 });
 
 /** Sinov rejimi (?test=stress): 4 davlat × 60 birlik = 240 birlik — unumdorlikni tekshirish uchun. */
