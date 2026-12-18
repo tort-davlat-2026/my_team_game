@@ -470,6 +470,62 @@ export const COLORS = Object.freeze({
   WELL: 0x1b1b1b,
   WELL_NEUTRAL: 0x9ca3af,
   TEXT: 0xe5e7eb,
+  // Xarita uslubi (MapRenderer)
+  GRASS_DARK: 0x3f6e2f, // o't: shovqin bo'yicha shu ikki rang orasida
+  GRASS_LIGHT: 0x6a9a45,
+  GRASS_BLADE_DARK: 0x355e27, // o't tolalari
+  GRASS_BLADE_LIGHT: 0x86b35a,
+  FLOWER_A: 0xf4e285, // mayda gullar
+  FLOWER_B: 0xf8fafc,
+  SAND: 0xcdb682, // ko'l qirg'og'i
+  SAND_DARK: 0xb39c66,
+  WATER_SHALLOW: 0x3f8fc4, // sayoz suv (qirg'oqda)
+  WATER_DEEP: 0x1d4f86, // chuqur suv (markazda)
+  WATER_FOAM: 0xd8eef8, // qirg'oqdagi ko'pik
+  WATER_SPARKLE: 0xffffff, // suvdagi yaltirash
+  FOREST_FLOOR: 0x2f5426, // daraxt ostidagi yer
+  TREE_SHADOW: 0x10240e,
+  TREE_LIGHT: 0x4f8a3a, // daraxt tojidagi yorug'lik
+  BASE_GROUND: 0x8a8058, // baza ichidagi oyoq osti yer
+  WELL_DIRT: 0x3b2f22, // quduq atrofidagi neftli tuproq
+  WELL_GLOW: 0xfbbf24, // quduq "yonib-o'chishi"
+  MAP_FRAME: 0x0b0f16, // xarita chegarasi
+  BANNER_POLE: 0xcbd5e1, // bayroq ustuni
+  BANNER_POLE_TOP: 0xfacc15, // ustun uchidagi shar
+});
+
+/** Xarita chizish uslubi (MapRenderer). Faqat ko'rinish: o'yin qoidalariga ta'sir qilmaydi. */
+export const MAP_STYLE = Object.freeze({
+  NOISE_SCALE_TILES: 7, // o't rangi dog'larining kattaligi (plitka)
+  GROUND_SUBDIV: 4, // plitka shuncha × shuncha kichik katakka bo'linib bo'yaladi (silliq dog'lar)
+  FOREST_FLOOR_MIX: 0.35, // o'rmon ostidagi yer qancha to'qlashadi (0..1)
+  BLADES_PER_TILE: 3, // bitta plitkadagi o't tolalari
+  FLOWER_CHANCE: 0.02, // plitkada gul bo'lish ehtimoli
+  SHORE_DEPTH_TILES: 3, // shu chuqurlikdan keyin suv eng to'q rangda
+  TREES_PER_TILE: 2, // o'rmon plitkasidagi daraxtlar
+  BASE_GROUND_MIX: 0.3, // baza ichida yer rangi qancha aralashadi (0..1)
+  BASE_CORNER_TILES: 3, // baza burchak belgilarining uzunligi
+  SPARKLE_CHANCE: 0.3, // suv plitkasida yaltirash bo'lish ehtimoli
+  SPARKLE_SPEED: 0.0025, // yaltirash tezligi (radian/ms)
+  WELL_PULSE_SPEED: 0.004, // quduq yonib-o'chish tezligi (radian/ms)
+  FRAME_WIDTH: 6, // xarita chegara chizig'i (px)
+  // Davlat bayroqlari (o'yinning o'z bayroqlari: davlat ranglari + emblem; haqiqiy bayroq emas)
+  BANNER_INSET_TILES: 1.5, // baza burchagidan ichkariga
+  BANNER_POLE_HEIGHT: 64, // ustun balandligi (px)
+  BANNER_WIDTH: 40, // mato eni (px)
+  BANNER_HEIGHT: 26, // mato bo'yi (px)
+  BANNER_SEGMENTS: 8, // mato bo'laklari (hilpirash silliqligi)
+  BANNER_WAVE_AMPLITUDE: 3, // hilpirash balandligi (px)
+  BANNER_WAVE_SPEED: 0.006, // hilpirash tezligi (radian/ms)
+  BANNER_WAVE_LENGTH: 0.25, // mato bo'ylab to'lqin qisqaligi (radian/px)
+  // Baza ustidagi davlat nomi (Issue #24)
+  NAME_FONT_SIZE: 34, // px
+  NAME_FONT: 'Arial Black, Arial, sans-serif', // tizim shrifti (tashqi shrift fayli yo'q)
+  NAME_STROKE: 7, // matn atrofidagi to'q chiziq qalinligi (px)
+  NAME_INSET_TILES: 1.6, // bazaning markazga qaragan chetidan ichkariga
+  NAME_ALPHA: 0.92,
+  // Emblem ustuni (base.js decor 'emblemPole') kattaligi
+  EMBLEM_POLE_SCALE: 2.2,
 });
 
 /** Tepalik qoyasi va xaroba binolar rangi (RelyefRenderer, o'qituvchi). */
