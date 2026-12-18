@@ -11,6 +11,7 @@ import { resolveSkin, DESIGN } from '../media/library.js';
 import { STYLE3D, CAMO_COLORS, U } from './style3d.js';
 import { vertexMat, flatMat, withFog } from './materials.js';
 import { unitModel } from './models.js';
+import { JetTrails3D } from './JetTrails3D.js';
 
 const HULL_TYPES = new Set(['tank', 'artillery', 'special', 'builder', 'collector', 'ship', 'sachsen', 'gepard', 'ch53']);
 const MIN_MOVE = 0.05; // korpus burilishi uchun eng kam siljish (px/tik)
@@ -39,6 +40,12 @@ export class Units3D {
     this.wreckMat = withFog(new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 1, flatShading: true }));
     this.wrecks = [];
     this.offKilled = ctx.sim.events.on(EVENTS.UNIT_KILLED, (e) => this.onKilled(e));
+    // Reaktiv samolyot: oq iz va yerdagi soya (JetFlight; o'qituvchi qarori 2026-12-18)
+    this.trails = new JetTrails3D(this.group);
+    this.jetShadowGeo = new THREE.CircleGeometry(0.34, 20);
+    this.jetShadowGeo.rotateX(-Math.PI / 2);
+    this.jetShadowGeo.scale(1.4, 1, 0.8);
+    this.jetShadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false });
   }
 
   /** Davlat ranglari va terisi (kamuflyaj × tint). */
@@ -103,6 +110,16 @@ export class Units3D {
     this.group.add(ring);
     this.group.add(root);
     v = { root, legs, hull, turret, ring, model, heading: e.angle, hp: e.hp, hitMs: 0, shot: e.lastShotTick ?? null, bob: e.id * 0.37 };
+    if (e.jet) {
+      // Burilishda qiyshayish uchun: avval yo'nalish (Y), keyin o'z o'qi atrofida (X) aylanadi
+      root.rotation.order = 'YXZ';
+      v.jet = true;
+      v.alt = e.flight?.mode === 'rearm' ? STYLE3D.JET_LANDED : STYLE3D.JET_ALT;
+      v.bank = 0;
+      v.prevHeading = e.angle;
+      v.shadow = new THREE.Mesh(this.jetShadowGeo, this.jetShadowMat);
+      this.group.add(v.shadow);
+    }
     this.views.set(e.id, v);
     return v;
   }
@@ -110,6 +127,7 @@ export class Units3D {
   dropView(v) {
     this.group.remove(v.root);
     this.group.remove(v.ring);
+    if (v.shadow) this.group.remove(v.shadow);
   }
 
   /** O'yinchi shu nuqtadagi `owner` narsasini ko'radimi. */
@@ -127,6 +145,7 @@ export class Units3D {
     if (!v || e.archetype === 'infantry') return;
     const wreck = new THREE.Group();
     wreck.position.copy(v.root.position);
+    if (v.jet) wreck.position.y = 0.05; // urib tushirilgan samolyot yerga qulaydi
     const hull = new THREE.Mesh(v.model.hull, this.wreckMat);
     hull.rotation.copy(v.hull.rotation);
     hull.castShadow = true;
@@ -166,6 +185,7 @@ export class Units3D {
       const visible = isVisibleTo(world, viewer, e);
       v.root.visible = visible;
       v.ring.visible = visible && selected.has(e.id);
+      if (v.shadow) v.shadow.visible = false;
       if (!visible) continue;
       const x = (e.prevX + (e.x - e.prevX) * alpha) * U;
       const z = (e.prevY + (e.y - e.prevY) * alpha) * U;
@@ -183,6 +203,7 @@ export class Units3D {
       // Kema suv sathida, to'lqinda sekin chayqaladi
       if (e.naval) bob = STYLE3D.WATER_LEVEL + Math.sin(this.scene.time.now / 700 + v.bob) * 0.012;
       if (e.airborne) bob = (e.type === 'ch53' ? 1.3 : 1.8) + Math.sin(this.scene.time.now / 440 + v.bob) * 0.05;
+      if (v.jet) bob = this.flyJet(e, v, x, z, deltaMs);
       if (v.legs) {
         const phase = this.scene.time.now * 0.013 + v.bob;
         const stride = moving ? 0.44 * Math.sin(phase) : 0;
@@ -195,6 +216,7 @@ export class Units3D {
       v.root.position.set(x, bob, z);
       if (e.naval) v.root.rotation.x = Math.sin(this.scene.time.now / 900 + v.bob) * 0.03;
       v.root.rotation.y = -v.heading;
+      if (v.jet) v.root.rotation.x = v.bank;
       if (v.turret) v.turret.rotation.y = e.type === 'ch53' ? this.scene.time.now * 0.022 : -wrap(e.angle - v.heading);
       if (viewer === 'germany') {
         v.ring.position.y = e.naval ? STYLE3D.WATER_LEVEL + 0.025 : 0.025;
@@ -213,11 +235,15 @@ export class Units3D {
       const shotTick = e.lastShotTick ?? null;
       if (shotTick !== null && shotTick !== v.shot) {
         v.shot = shotTick;
-        if (world.tick - shotTick < 2) this.ctx.fx?.shot?.(e.type, this.muzzleOf(v), e.angle, e.owner);
+        if (world.tick - shotTick < 2) {
+          this.ctx.fx?.shot?.(e.type, this.muzzleOf(v), e.angle, e.owner);
+          if (v.jet) this.ctx.sound?.play('samolyot', e.x, e.y); // sho'ng'ish shovqini
+        }
       }
       // Shikastlangan texnika tutaydi (DESIGN.SMOKE_HP_RATIO)
       if (e.archetype === 'vehicle' && e.hp / e.maxHp < DESIGN.SMOKE_HP_RATIO) this.ctx.fx?.smokeAt?.(`u${e.id}`, x, bob + v.model.height, z);
     }
+    this.trails.update(this.scene.time.now);
     for (const [id, v] of this.views) {
       if (!seen.has(id)) {
         this.dropView(v);
@@ -234,6 +260,30 @@ export class Units3D {
       else keep.push(w);
     }
     this.wrecks = keep;
+  }
+
+  /**
+   * Reaktiv samolyot: balandlik (qo'nganda past, hujumda sho'ng'iydi), burilishda qiyshayish, soya va oq iz.
+   * @returns {number} shu kadrdagi balandlik
+   */
+  flyJet(e, v, x, z, deltaMs) {
+    const dt = Math.max(1, deltaMs) / 1000;
+    const mode = e.flight?.mode;
+    const target = mode === 'rearm' ? STYLE3D.JET_LANDED : e.inRange ? STYLE3D.JET_ALT * 0.65 : STYLE3D.JET_ALT;
+    v.alt += (target - v.alt) * (1 - Math.exp(-STYLE3D.JET_CLIMB * dt));
+    const rate = wrap(v.heading - v.prevHeading) / dt;
+    v.prevHeading = v.heading;
+    const bankTo = mode === 'rearm' ? 0 : Math.max(-STYLE3D.JET_BANK_MAX, Math.min(STYLE3D.JET_BANK_MAX, rate * STYLE3D.JET_BANK_GAIN));
+    v.bank += (bankTo - v.bank) * (1 - Math.exp(-6 * dt));
+    v.shadow.visible = true;
+    v.shadow.position.set(x, 0.03, z);
+    v.shadow.rotation.y = -v.heading;
+    const y = v.alt + (mode === 'rearm' ? 0 : Math.sin(this.scene.time.now / 520 + v.bob) * 0.04);
+    if (mode !== 'rearm' && v.alt > 1) {
+      const t = STYLE3D.JET_TAIL;
+      this.trails.push(e.id, x - Math.cos(v.heading) * t, y, z - Math.sin(v.heading) * t, this.scene.time.now);
+    }
+    return y;
   }
 
   /** Stvol uchi dunyo koordinatasida (THREE.Vector3). */
@@ -260,6 +310,9 @@ export class Units3D {
     }
     this.ringGeo.dispose();
     this.wreckMat.dispose();
+    this.trails.dispose();
+    this.jetShadowGeo.dispose();
+    this.jetShadowMat.dispose();
   }
 }
 

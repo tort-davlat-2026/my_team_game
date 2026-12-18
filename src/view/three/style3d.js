@@ -46,6 +46,18 @@ export const STYLE3D = Object.freeze({
   // Birliklar
   SELECT_RING: 0xf8fafc,
   HIT_FLASH_MS: 90,
+  // Reaktiv samolyot (JetFlight): balandlik, qo'nish, qiyshayish va oq iz
+  JET_ALT: 2.6, // parvoz balandligi (plitka)
+  JET_LANDED: 0.32, // aerodromda turganda
+  JET_CLIMB: 2.2, // balandlik o'zgarish silliqligi (1/soniya)
+  JET_BANK_MAX: 0.75, // burilishda eng katta qiyshayish (radian)
+  JET_BANK_GAIN: 0.55, // burilish tezligi (rad/s) → qiyshayish
+  JET_TAIL: 0.42, // dum (iz chiqadigan joy) markazdan orqaga
+  TRAIL_LIFE_MS: 1800, // iz qancha turadi
+  TRAIL_SAMPLE_MS: 35, // iz nuqtalari oralig'i
+  TRAIL_WIDTH: 0.07, // izning boshlang'ich yarim eni
+  TRAIL_SPREAD: 2.2, // iz eskirgan sari shuncha baravar kengayadi
+  TRAIL_ALPHA: 0.55,
   WRECK_SINK: 0.25, // qoldiq so'nayotganda shuncha pastga cho'kadi
   // Effektlar: sprite o'lchami (plitka) = kadr px × FX_PX × fx.scale
   FX_PX: 1 / 26,

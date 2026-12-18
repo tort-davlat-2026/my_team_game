@@ -342,6 +342,8 @@ export const SOUNDS = Object.freeze({
   'portlash-kichik': { files: ['portlash_kichik_1', 'portlash_kichik_2', 'portlash_kichik_3'], bus: 'combat', volume: 0.6, maxVoices: 4, gapMs: 60, detune: 100, positional: true },
   'portlash-katta': { files: ['portlash_katta_1', 'portlash_katta_2', 'portlash_past', 'portlash_uzoq'], bus: 'combat', volume: 0.75, maxVoices: 3, gapMs: 120, detune: 60, positional: true },
   'portlash-bino': { files: ['portlash_bino', 'bino_qulash', 'portlash_katta_2'], bus: 'combat', volume: 0.85, maxVoices: 2, gapMs: 200, detune: 40, positional: true },
+  // Reaktiv samolyot raketasi (JetFlight; o'qituvchi qarori 2026-12-18) — kutubxonadagi mavjud fayl
+  'otish-raketa': { files: ['raketa_start'], bus: 'combat', volume: 0.55, maxVoices: 3, gapMs: 120, detune: 120, positional: true },
   samolyot: { files: ['samolyot'], bus: 'combat', volume: 0.5, maxVoices: 1, gapMs: 1500, detune: 0, positional: true },
   // Interfeys (joyga bog'liq emas, faqat o'yinchining o'z harakati)
   'ui-tugma': { files: ['ui_tugma'], bus: 'ui', volume: 0.5, maxVoices: 2, gapMs: 40, detune: 0 },
@@ -369,6 +371,8 @@ export const SOUNDS = Object.freeze({
 /** O'q/qurol turi → otish ovozi. */
 export const SHOT_SOUND = Object.freeze({
   infantry: 'otish-piyoda', tank: 'otish-tank', artillery: 'otish-artilleriya', tower: 'otish-minora', special: 'otish-maxsus',
+  // Reaktiv samolyotlar — raketa
+  typhoon: 'otish-raketa', f22: 'otish-raketa', f35: 'otish-raketa', su57: 'otish-raketa', j20: 'otish-raketa', b21: 'otish-raketa',
 });
 
 /** Ovoz fayli kutubxonada bormi (testlar uchun). */
