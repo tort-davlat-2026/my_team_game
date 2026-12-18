@@ -9,6 +9,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 | 2026-12-18 | Fozil | Interfeys: taktik xarita qurilish panelini yopmaydi, status bar chizig'i yozuvga tegmaydi, 1024 px ga sig'adi; 14 yangi test | 3D maydon oyna kattalashganda o'smaydi (o'qituvchi fayli) |
 | 2026-12-18 | Fozil | O'zbekiston binolari va texnikasiga o'z shakli: qal'a uslubi (burj, gumbaz, peshtoq), 3D va 2D; 628 test | Avval PR #88 merge bo'lishi kerak |
 | 2026-12-18 | Fozil | O'zbekiston strategik quroli `nur` → `bomba` (1750 zarar, radius 6, 6 daqiqa); test qatori moslandi | Keyingi: O'zbekistonga o'z bino shakli; AI nishoni "eng qimmat nuqta" |
+| 2026-12-18 | Sardor | QONUN-TAKLIF Issue #96: strategik qurol raqibning strategik qurol binosini 1 zarbada yo'q qilsin (hozir qonun 03-7: bino 2 000 jon, atayin yiqilmaydi); zonada o'zgarish yo'q | O'qituvchi qarori (yadro, hamma uchun bir xil) |
 | 2026-12-18 | O'qituvchi | Reaktiv samolyotlar real parvoz qiladi (qonun 02, 15-band): baland uchadi, to'xtamaydi, sho'ng'ib 2 raketa uradi, o'tib ketib qaytadi, o'q-dori tugasa Aviazavod/Fordga qo'nib to'ldiradi; oq iz, qiyshayish, raketa ovozi. `?test=havo`. 620 test. | — |
 | 2026-12-18 | O'qituvchi | Germaniyani odam o'ynasa birlik soni cheksiz (qonun 01, 21-band, `unitCapOf`), AI Germaniyaga 60 qoladi (cheksiz AI ~1200 birlik bilan o'yinni qotirardi). 610 test o'tdi. | — |
 | 2026-12-18 | O'qituvchi | Yopiq tugmada sabab: "Hozir yopiq" o'rniga "Aviazavod quring", "... qurilmoqda", "Kerak: ...", "Pul yetmaydi" (Germaniya paneli). 606 test o'tdi. | Brauzerda ko'rib chiqilmagan |
