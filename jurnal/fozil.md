@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 (4) · fozil/hud-tuzatish · PR (yangi)
+**Holat:** tugadi (review kutyapti; #88 va #90 ga bog'liq emas)
+**Qildim:** (1) Taktik xarita kichik ekranda qurilish panelining o'ng chetini ("Ta'mir", "Sotish") yopardi — endi panel ustiga ko'tariladi, keng ekranda burchakda qoladi (`minimapOrigin`). (2) Status barda asbob chizig'i "TAYYOR" yozuviga tegardi — panel 48 → 53 px, chiziq yozuvdan pastda. 8 ta yangi test. Brauzerda 1280, 1024 va 1920 px da ko'rildi.
+**Fayllar:** src/view/Minimap.js, src/view/HUD.js, tests/view/HudLayout.test.js, PROGRESS.md, jurnal/fozil.md
+**Boshqalarga ta'siri:** @Salohiddin — `BuildMenu.rect` endi xarita joyi uchun ham o'qiladi (nomi o'zgarmasin). Germaniya paneliga tegilmadi.
+**Keyingi qadam:** 1024 px ekranda status bardagi x5 va x10 tugmalari ekrandan chiqib ketadi — kataklarni ixchamlash.
+**Davom ettirish uchun:** `HUD.js` `update()` dagi 2-qism (eni hisobi): `BADGE_W` va `CELL_MIN_W` tor ekranda kichrayishi kerak.
+**To'siq / savol:** `three/Scene3D.js` (o'qituvchi fayli): oyna kattalashganda 3D maydon eski o'lchamda qoladi, `scene.scale` hodisasi faqat Germaniya uchun ulangan.
+**O'rgandim:** (Fozil o'zi yozadi)
+
 ## 2026-12-18 · fozil/uzbekistan-kuch · PR (yangi)
 **Holat:** tugadi (review kutyapti)
 **Qildim:** O'zbekiston kuchaytirildi (TZ 2-vazifa, uslub "mustahkam mudofaa va qarshi hujum"), faqat `config.js`: 8 ballning hammasi ishlatildi (avval 0) — piyoda hp +20, piyoda masofa +10, tank narxi −15, artilleriya zarari −5. Maxsus birlik "Tog' otryadi" (piyoda, kazarmada; 750 jon, 35 zarar, piyodaga qarshi ×1.6; kuch ≈ 1.45 × tank, narx ≈ 290). Qobiliyat `fortify` (ta'mir 40%, zirh +30%, tiklanish ≈ 95 s). AI xarakteri: aggression 0.4, expandPriority 0.7, hujum 1800 dan. `npm run validate` o'tdi, 346 test. Shu kuni: PR #20 conflict hal qilindi, PR #26 Approve, PR #70/#71 kontraktiga izoh, Issue #45 "o'qidim".
