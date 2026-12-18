@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 (3) · fozil/uzbekistan-shakl · PR (yangi)
+**Holat:** tugadi (review kutyapti; avval PR #88 merge bo'lishi kerak)
+**Qildim:** O'zbekistonga o'z shakli (qonun 07 "Zona erkinligi"): qal'a uslubi — dumaloq g'isht burjlar, kungurali devor, peshtoq, feruza gumbazlar. 11 bino turining hammasi (`detail3D`) va 5 texnika (`vehicleDetail3D`: yonilg'i bochkalari, minorada dumaloq qalqon, yuk savati). 2D uchun `architecture`. Faqat ko'rinish, kuch o'zgarmadi. 29 ta yangi test, jami 628 o'tdi. Brauzerda ko'rildi: 3D va 2D da shtab; qolgan binolar va texnika — alohida model suratida.
+**Fayllar:** src/countries/uzbekistan/rasm3d.js, src/countries/uzbekistan/zona.js, tests/zona/uzbekistan3d.test.js, PROGRESS.md, jurnal/fozil.md
+**Boshqalarga ta'siri:** yo'q (faqat O'zbekiston zonasi).
+**Keyingi qadam:** 1280 px ekranda taktik xarita qurilish panelining o'ng chetini yopadi; HUD'da qobiliyat chizig'i "TAYYOR" yozuviga tegib turibdi — tuzatish.
+**Davom ettirish uchun:** shakllar `rasm3d.js` da: `bastion`, `dome`, `portal`, `rampart` yordamchilari va har bino uchun bitta funksiya.
+**To'siq / savol:** ko'p bino bilan FPS o'lchanmadi.
+**O'rgandim:** (Fozil o'zi yozadi)
+
 ## 2026-12-18 (2) · fozil/uzbekistan-bomba · PR (yangi)
 **Holat:** tugadi (review kutyapti)
 **Qildim:** O'zbekiston strategik quroli `nur` → `bomba` (Fozil so'rovi): markazda 1750 zarar, 6 plitkada 150 gacha, har 6 daqiqada (qonun 03, 7-band). Raqamlar yadroda, o'zgarmadi. `Superweapon.test.js` dagi O'zbekiston qatori moslandi. Shu kuni PR #82 va #83 o'qituvchining PR #87 orqali main'ga qo'shildi.
