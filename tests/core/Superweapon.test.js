@@ -65,7 +65,7 @@ it('construction reveals the site, completion starts a public timer and power lo
   expect(fire().reason).toBe(REJECT.BAD_BUILDING);
 });
 
-it.each([['germany', 'zalp', 300], ['usa', 'bomba', 360], ['russia', 'zalp', 300], ['britain', 'nur', 240], ['uzbekistan', 'nur', 240]])(
+it.each([['germany', 'zalp', 300], ['usa', 'bomba', 360], ['russia', 'zalp', 300], ['britain', 'nur', 240], ['uzbekistan', 'bomba', 360]])(
   '%s uses one %s and recharges', (owner, weapon, seconds) => {
     const { sim, w, target, events, fire } = setup(owner);
     const slot = w.superweapons[0];
