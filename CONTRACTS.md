@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.6** · 2026-12-17 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.6.1** · 2026-12-18 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -80,6 +80,7 @@ const sim = new Simulation({ seed, countries, controllers });
 | `units` | `object` | **Sardorning** ichki joyi (masalan `world.units.pathQueue`, `world.units.spatialHash`). Boshqalar tegmaydi |
 | `economy` | `object` | **Salohiddinning** ichki joyi (masalan faol qobiliyatlar ro'yxati). Boshqalar tegmaydi |
 | `events` | `EventBus` | Hodisalar |
+| `nextId` | number | Keyingi id. Entity uchun `addEntity` o'zi oladi; o'q kabi entity bo'lmagan narsalar `world.nextId++` bilan oladi (id'lar hech qachon takrorlanmaydi) |
 | `over`, `winner` | bool, string\|null | Natija |
 
 Metodlar: `addEntity(fields) → entity` (id, prevX, prevY, effects, lastAttacker* ni o'zi qo'yadi), `getEntity(id)`, `removeEntity(id)` (faqat Yadro va eliminate), `unitsOf(owner)`, `buildingsOf(owner)`, `emit(name, payload)` (`tick` ni o'zi qo'shadi).
@@ -356,7 +357,7 @@ Ro'yxatda yo'q nom bilan `on`/`emit` — xato.
 | `Combat.js` | `updateCombat(world)` | Nishon tanlash, zarar (soniyasiga ÷ 10 har tik yoki cooldown bilan), ko'paytuvchilar, minoralar, `lastAttacker*` |
 | `Projectile.js` | `updateProjectiles(world)` | O'qlarni siljitish, yetganda zarar (splash) |
 
-Raqamlar: `UNIT_STATS`, `DAMAGE_MULTIPLIERS`, `UNIT_CAP`, `REPATH_SECONDS`, `UNIT_TUNING` (`PATHS_PER_TICK`, `RADIUS_PX`, `ATTACK_INTERVAL_SECONDS`, `PROJECTILE_SPEED`, `ARTILLERY_PROJECTILE_SPEED`, `ARRIVE_DISTANCE_PX`, `AUTO_ACQUIRE_BONUS`). Yangisi kerak bo'lsa — SO'ROV.
+Raqamlar: `UNIT_STATS`, `DAMAGE_MULTIPLIERS`, `UNIT_CAP`, `REPATH_SECONDS`, `UNIT_TUNING` (`PATHS_PER_TICK`, `RADIUS_PX`, `ATTACK_INTERVAL_SECONDS`, `PROJECTILE_SPEED`, `ARTILLERY_PROJECTILE_SPEED`, `ARRIVE_DISTANCE_PX`, `AUTO_ACQUIRE_BONUS`, `STUCK_MIN_MOVE_TILES`, `STUCK_MAX_REPATHS`, `SPATIAL_CELL_TILES`). Yangisi kerak bo'lsa — SO'ROV.
 Minoralar otishi ham Sardorda (`updateCombat`, `BUILDING_STATS.tower.damage/range`).
 
 Zarar ko'paytuvchilari: `DAMAGE_MULTIPLIERS` (tank→piyoda ×1.5, piyoda→texnika ×0.5, artilleriya→bino ×1.5), maxsus birlikda `vsInfantry/vsVehicle/vsBuilding`. 
@@ -695,6 +696,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 | generals-zona (o'qituvchi, 2026-12-15) | §5.2 `startWith`, `plateau`, `cliffDistance`, `cliffThickness`, `ramps`, `rampWidth`, `homeWell`, `ruins`, `zoneBorders`; §5.4 yangi: tepalik va kirish yo'llari, uy qudug'i (`well.home`), xarobalar, faqat shtab bilan boshlanish (`START_MONEY` 1090); `TERRAIN.CLIFF`, `TERRAIN.RUIN`; §5.3 o'z hududi boshidan ma'lum, o'z qudug'i ko'radi (`FOG.WELL_SIGHT`); §9.2 base.js dan faqat shtab; §10 `RelyefRenderer` | O'qituvchi: zona haqiqiy Generals'dagidek bo'lsin |
 | tuman (o'qituvchi, 2026-12-15) | Xarita 128×128; §5.2 `zoneOffset` (zona joyi), mayda ko'llar, yakka daraxtlar, bulutlar, `fogOfWar`; §5.3 tuman (`Vision.js`, `world.vision`, `isVisibleTo`), §2.1 8-bosqichda `updateVision`, §8.5 `view.fog` va dushman faqat ko'rinsa, ATTACK tumandagiga — `badTarget`; §10 `CloudRenderer`, `FogRenderer` | O'qituvchi: Generals'dagidek — davlatlar bir-birining zonasini ko'rmasin |
 | zona (o'qituvchi, 2026-12-15) | §5.2 xarita rejasi `src/xarita/xarita.js` (o'qituvchi): kattalik, zona, ko'l, o'rmon, quduqlar; `MAP_CONFIG`, `mapConfig.js`, `npm run xarita`. §9 davlat papkasi — erkin zona, §9.4 `zona.js` (o'z AI, bino/birlik/bezak rasmlari), `createAI`, `drawWithZona`. §9.2 baza: bino soni erkin, `START_BUILDINGS_BUDGET` 790; `BARRACKS_COUNT`, `TOWER_COUNT`, `MAX_WALLS` olib tashlandi. ESLint sim qoidalari `src/countries` va `src/xarita` ga ham | O'qituvchi: har kim o'z zonasida mustaqil ishlasin, xaritani o'qituvchi boshqaradi |
+| 1.6.1 | `UNIT_TUNING`: `STUCK_MIN_MOVE_TILES`, `STUCK_MAX_REPATHS`, `SPATIAL_CELL_TILES`; §3 da `world.nextId`; `BAD_TARGET` izohi (o'lgan yoki ko'rinmas nishon ham) | Sardor (Issue #21), PR #6 |
 | 1.6 | §10: interfeys mavzusi `src/view/ui/military.js`; FPS yozuvi chap-pastda | O'qituvchi qarori (2026-12-17): butun UI harbiy uslubda |
 | 1.5 | `TERRAIN.BRIDGE`, `grid.navalView()/layerFor(unit)`, `unit.naval`; `port` bino va `ship` birlik; `notShore`; `riverWidth`, `bridges` (§5.2); kema port yonidagi suvda paydo bo'ladi; `plateau: false` | O'qituvchi qarori (2026-12-17): qoya halqasi yo'q, katta daryolar, port va kemalar |
 | 1.4 | Xarita 256×256 (§5.2 `mapTiles` 64..256), `baseWalls` / `BASE_WALLS`; o'ng tugma bilan sudrash — kamera, o'ng tugma buyrug'i qo'yib yuborilganda (§10) | O'qituvchi qarori (2026-12-17): katta xarita, devorsiz baza, sichqoncha bilan surish |

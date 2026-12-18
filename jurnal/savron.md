@@ -2,12 +2,31 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 · savron/kontrakt-izoh, savron/aqsh-kuch · PR #18, #26 (yangilash) + review'lar
+**Holat:** ko'rib chiqishda
+**Qildim:** Bot hisobotidagi ishlar. PR #26 va #18 ga main qo'shildi, conflict'lar hal qilindi (PROGRESS — ikkala tomon; #18 da Simulation testi — main'ning `homeScore` testlari + `LONG_SIM_TIMEOUT_MS`; kontrakt 1.3 qatori 3D bilan to'qnashgani uchun **1.6.1** bo'ldi). Ikkalasida lint va 346 test, #26 da validate o'tadi, push qilindi. PR #23 (chiroyli xarita): main'dagi `MapRenderer` endi yagona dizayn kutubxonasida — PR shu qoidaga zid, birlashtirish to'xtatildi, yopish taklif qilindi (o'qituvchi javobini kutyapti). Review: #36 Approve (taklif: `BOT_ONLY` da `ALIASES`), #70 va #71 kontraktiga izoh (getView `superweapons`, §2.1, §3, §5.3, §12, `USE_POWER` nomi; #71: `ws` paketiga roziman — aniq versiya bilan, Germaniya joyi va quduqlari adolati, sehrli raqamlar). Issue #45 — "o'qidim", Issue #40 — javob. PR #68 review hali yuborilmagan.
+**Fayllar:** CONTRACTS.md, PROGRESS.md, tests/core/Simulation.test.js (merge), jurnal/savron.md
+**Boshqalarga ta'siri:** O'qituvchi: #70/#71 izohlari, #23 bo'yicha qaror, #68 review. Sardor: #18 da `LONG_SIM_TIMEOUT_MS` sizning eslatmangiz bo'yicha.
+**Keyingi qadam:** #23 bo'yicha javob; #68 merge bo'lgach `oqituvchi/vertolyot` (stash + Desktop/vertolyot-zaxira) — commit, push, PR.
+**Davom ettirish uchun:** vertolyot ishi `git stash list` da ("vertolyot ...") va `Desktop/vertolyot-zaxira/`.
+**To'siq / savol:** —
+
 ## 2026-12-15 · savron/aqsh-kuch · PR (yangi)
 **Holat:** tugadi (review kutyapti)
 **Qildim:** AQSh byudjeti to'liq ishlatildi (3 → 8 ball): tank hp +20, damage +20 (o'zgarmadi), tank narxi +15 → +5, piyoda hp 0 → +10, piyoda tezligi −10 → −5. Havo zarbasi shablonning eng kuchlisi: radius 3 → 4, zarar 180 → 250 (qayta tayyorlanish vaqti formulaga ko'ra uzoqroq bo'ladi). TZ uslubi saqlangan (tank qimmatroq, piyoda sekinroq). Yashirin ustunlik yoki faqat AQShga tekin birlik QO'SHILMADI — qoidalar hamma davlat uchun teng.
 **Fayllar:** src/countries/usa/config.js, PROGRESS.md, jurnal/savron.md
 **Boshqalarga ta'siri:** @Salohiddin — validator AQShni 8/8 ball bilan tekshiradi. @Sardor — `getUnitStats` AQSh tanki narxi endi 210 (Issue #19 testi PR #18 da narxni qotirmaydi).
 **Keyingi qadam:** 3-hafta turnirida g'alaba ulushi 15–35% bo'lmasa, faqat modifierlarni sozlash.
+**Davom ettirish uchun:** —
+**To'siq / savol:** —
+**O'rgandim:** (Savron o'zi yozadi)
+
+## 2026-12-14 · savron/kontrakt-izoh · PR (yangi)
+**Holat:** tugadi
+**Qildim:** PR #3 va #12 merge bo'lgach main'ni oldim, PROGRESS.md conflict'ini hal qildim (ikkala qator), CI birinchi marta yashil. O'qituvchi va Sardor tasdiqlagach **PR #6 ni merge qildim** — 0-bosqich tugadi. Issue #2 yopildi. Sardorning mayda izohi: `REJECT.BAD_TARGET` izohiga "ko'rinmas" qo'shildi. Issue #19 tuzatildi: `Simulation.test.js` dagi ochko testi tank narxini (200) qotirmaydi, `killer.cost + victim.cost` ishlatadi — modifierlar qo'shilganda buzilmaydi. Issue #21: `Contract11.test.js` eski yo'l tashlanganini tekshiradi (null emas); `UNIT_TUNING` ga `STUCK_MIN_MOVE_TILES`, `STUCK_MAX_REPATHS`, `SPATIAL_CELL_TILES`; CONTRACTS v1.3 (§3 `nextId`).
+**Fayllar:** src/sim/core/Commands.js (faqat izoh), tests/core/Simulation.test.js, tests/core/Contract11.test.js, src/sim/core/constants.js, CONTRACTS.md, PROGRESS.md, jurnal/savron.md
+**Boshqalarga ta'siri:** @Hamma — kontrakt main'da: `git pull`, o'z TZ'ingizning 1-qadamini boshlang. @Sardor — Issue #19 shu PR'da (#18) tuzatildi; u merge bo'lgach `git merge origin/main` va CI yashil bo'ladi. @Fozil — CI'da "skript yo'q → o'tkazib yuborish" endi xato bo'lishi kerak (o'qituvchining PR #3 dagi izohi), `public/tournament-results.json` sizniki.
+**Keyingi qadam:** sheriklarning PR'larini ko'rib chiqish va birlashtirish; 3-hafta — AQSh turniri (15–35%).
 **Davom ettirish uchun:** —
 **To'siq / savol:** —
 **O'rgandim:** (Savron o'zi yozadi)
