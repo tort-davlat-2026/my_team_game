@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 (2) · sardor/rossiya · Issue #73
+**Holat:** kutyapti (o'qituvchi javobi)
+**Qildim:** Sardor: "qiruvchi samolyotlar va ularni chiqaradigan alohida zavod qo'sh, juda kuchli bo'lsin". Yangi birlik va bino turi yadroda (`UNIT_TYPES`, `BUILDING_STATS`, CONTRACTS), qonunda havo — Q5 (02-jang, 1-band), shuning uchun o'zimiz yozmadik: SO'ROV Issue #73 — aerodrom, qiruvchi samolyot, havo hujumiga qarshi muvozanat, hamma uchun bir xil.
+**Fayllar:** PROGRESS.md, jurnal/sardor.md
+**Boshqalarga ta'siri:** o'qituvchi - Issue #73.
+**Keyingi qadam:** javob kelsa — config.js, AI'da aerodrom va samolyot, `zona.skin`.
+**Davom ettirish uchun:** https://github.com/tort-davlat-2026/my_team_game/issues/73
+**To'siq / savol:** o'qituvchi qarori.
+**O'rgandim:** (Claude yozdi) "Faqat menda juda kuchli" so'rovni "hamma uchun adolatli qoida + davlat farqi config orqali" qilib yozsak, qabul qilinish ehtimoli ko'proq.
+
 ## 2026-12-18 · sardor/rossiya · PR (yangi)
 **Holat:** tayyor (review kutyapti)
 **Qildim:** Sardor: "raketali tanklar juda uzoqdan otsin, oddiy askar tezligida yursin". Zonada (config.js) mumkin bo'lgani qilindi: `special.range` 11 → 13, `speed` 0.8 → 1.6 (= `UNIT_STATS.infantry.speed`), `hp` 220 → 160 — kuch chegarasi (tank × 1.6) ichida qolish uchun. Kuch 1.461 → 1.519, narx avtomatik 305. Test: "sekin" o'rniga "piyoda tezligida". O'lchov (urug' 3000–3007, 15 daqiqa, hammasi standart AI): Rossiya 1-o'rin 1/8 → 4/8, o'rtacha o'rin 1.88 → 1.50, ochko ~31 700 → ~34 600.
