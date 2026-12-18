@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 (7) · oqituvchi/reaktiv-samolyot
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: samolyotlar haqiqiydek baland uchsin, aylanib manevr qilib dushmanni yo'q qilsin, iz qoldirsin, ovoz chiqarsin, tez yursin. Tanlov: faqat reaktivlar (CH-53 muallaq qoladi), o'q-dori tugasa aerodromga qaytadi. Sim: `JET` raqamlari, `jet`/`flight` maydonlari, `JetFlight.js` (burilish tezligi bilan uchish, orbita, extend, rtb, rearm, 4 o'rinli aerodrom), `Combat.js` `updateJetCombat` (burun konusi, bir o'tishda 2 raketa, zarar × 2,5). Ko'rinish: 2,6 balandlik, hujumda sho'ng'ish, qo'nganda pastda, burilishda qiyshayish, yerda soya, `JetTrails3D` oq iz, `otish-raketa` ovozi (kutubxonadagi `raketa_start`). `?test=havo` sinov sahnasi. Qonun 02, 15-band; CONTRACTS. Testlar: `tests/units/JetFlight.test.js` (8), `tests/view/JetTrails3D.test.js` (2). 620 test, lint. AI o'yini: eng sekin tik 74 ms. Brauzerda `?test=havo` ko'rildi: 6 tank yo'q qilindi, konsolda xato yo'q.
+**Fayllar:** src/sim/core/{arsenal,constants,debug}.js, src/sim/units/{JetFlight,Unit,Combat}.js, src/view/GameScene.js, src/view/media/library.js, src/view/three/{Units3D,JetTrails3D,style3d}.js, tests/units/JetFlight.test.js, tests/view/JetTrails3D.test.js, docs/qonun/02-jang.md, CONTRACTS.md
+**Boshqalarga ta'siri:** Sardor (birliklar): reaktiv samolyot yo'l topish va `separate` dan chiqarildi, harakati `JetFlight.js` da. AI: samolyotlar endi aerodromga qaytadi — Aviazavodsiz samolyot o'q-dorisiz qoladi.
+**Keyingi qadam:** havoga otadigan qurol farqi (⏳ 15-band oxiri).
+**Davom ettirish uchun:** `JET` (constants.js), `updateJetMovement`, `updateJetCombat`.
+**To'siq / savol:** —
+
 ## 2026-12-18 (6) · oqituvchi/germaniya-cheksiz-birlik
 **Holat:** ko'rib chiqishda
 **Qildim:** O'qituvchi: "birlikni ham cheksiz qil Germaniyaga". O'lchov: to'liq cheksiz bo'lsa AI Germaniya 25 daqiqada 1219 birlik chiqardi, eng sekin tik 228 ms (100 ms bo'lishi kerak) — o'yin qotadi. O'qituvchi tanlovi: faqat odam o'ynaganda cheksiz. `constants.js`: `UNLIMITED_UNITS`, `unitCapOf(owner, human)`; `queueUnit`, ta'minot markazi yig'uvchisi, Ford samolyoti, safarbarlik shu funksiyadan; standart AI har doim `UNIT_CAP`. HUD va Germaniya paneli "N/∞". Qonun 01, 21-band; CONTRACTS. Test `tests/economy/UnlimitedUnits.test.js` (4 ta). Qayta o'lchov: AI Germaniya max 60, eng sekin tik 82 ms. 610 test, lint.

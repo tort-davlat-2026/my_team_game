@@ -1,4 +1,5 @@
 // Unit.js — birlik yaratish va harakati (egasi: Sardor).
+import { newFlight, updateJetMovement } from './JetFlight.js';
 import { applyDamage } from './Combat.js';
 import { EVENTS } from '../core/Events.js';
 import { HEALTH_STATES, TILE_SIZE, TICKS_PER_SECOND, REPATH_SECONDS, UNIT_TUNING } from '../core/constants.js';
@@ -36,6 +37,8 @@ export function createUnit(world, owner, type, x, y) {
     crusher: type === 'tank' || s.heavyTank ? 2 : type === 'special' ? (world.countries[owner]?.config?.special?.crusher ?? 0) : 0,
     crushable: s.archetype === 'infantry' ? 0 : 2,
     airborne: !!s.airborne,
+    jet: !!s.jet, // reaktiv samolyot: JetFlight.js uchiradi (qonun 02, 15-band)
+    flight: s.jet ? newFlight(x, y) : null, // parvoz holati (faqat reaktivda)
     naval: s.naval === true, // kema: faqat suvda yuradi (grid.layerFor)
     cost: s.cost,
     damage: s.damage,
@@ -431,10 +434,15 @@ function checkStuck(unit) {
  * targetId va inRange ni jang tizimi (Combat.js) oldingi tikda yozgan.
  */
 export function updateMovement(world) {
-  const units = [];
+  const all = [];
+  const units = []; // yerdagi, suvdagi va vertolyot — yo'l topish bilan
+  const jets = []; // reaktiv samolyotlar — o'z parvozi bilan (JetFlight.js)
   for (const e of world.entities.values()) {
-    if (e.kind === 'unit' && e.hp > 0) units.push(e);
+    if (e.kind !== 'unit' || e.hp <= 0) continue;
+    all.push(e);
+    (e.jet ? jets : units).push(e);
   }
+  updateJetMovement(world, jets, stepPx);
   for (const u of units) {
     ejectFromBlocked(world, u);
     if (!isEngaged(u) && u.chaseGoal) {
@@ -456,7 +464,7 @@ export function updateMovement(world) {
     if (u.crusher && (u.x !== x || u.y !== y)) advancing.set(u, { dx: u.x - x, dy: u.y - y });
   }
   if (!world.units.spatialHash) world.units.spatialHash = new SpatialHash();
-  world.units.spatialHash.rebuild(units);
+  world.units.spatialHash.rebuild(all);
   separate(world, units, world.units.spatialHash, advancing);
   for (const u of units) checkStuck(u);
 }

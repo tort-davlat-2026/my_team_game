@@ -174,7 +174,14 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
 - **Generals'da:** samolyotda kichik o'qdon bor, u faqat **o'z aerodromiga** qo'nib to'ldiriladi; aerodromda
   4 o'rin, u yerda ta'mirlanadi. Vertolyot o'rin talab qilmaydi. Havoga faqat "havoga otadigan" qurollar tegadi
   (uzoq masofali). [T]
-- **Bizda:** ⏳ Q5 (ixtiyoriy). Unga qadar hamma qurol yerga otadi, havo yo'q.
+- **Bizda (o'qituvchi qarori, 2026-12-18):** reaktiv samolyotlar (`jet: true` — Typhoon, F-22, F-35, Su-57, J-20, B-21)
+  havoda to'xtamaydi: burun yo'nalishi soniyasiga ko'pi bilan `JET.TURN_DEG_PER_SEC` buriladi, buyruqsiz o'z nuqtasi
+  atrofida aylanadi. Zarba **o'tish** bilan: nishon burun oldidagi `FIRE_CONE_DEG` ichida bo'lsa, bir o'tishda
+  `SHOTS_PER_PASS` raketa, so'ng `EXTEND_TILES` o'tib ketib qaytadi. O'q-dori `JET.AMMO`; tugasa eng yaqin o'z
+  **Aviazavodi yoki Ford** kemasiga qaytadi (`PAD_SLOTS` = 4 o'rin), qo'nib to'ldiradi va ta'mirlanadi; aerodrom
+  bo'lmasa — otmasdan aylanib kutadi. Raketa zarari × `STRIKE_MULT` (o'q-dori kamligi o'rniga). Vertolyot (CH-53)
+  o'rin talab qilmaydi va avvalgidek muallaq turadi. Havoga otadigan qurol farqi — hali yo'q (hamma qurol tegadi).
+- **Holat:** ✅ reaktivlar (`src/sim/units/JetFlight.js`, `Combat.js` `updateJetCombat`); ⏳ havo/yer qurol farqi.
 
 ### 16-band. Davlatning o'ziga xos birligi
 - **Generals'da:** har fraksiyada 1–2 tizimli o'ziga xoslik va bitta qahramon (bir vaqtda 1 ta, ko'rinmas, 1 500). [T]

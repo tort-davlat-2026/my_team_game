@@ -1,5 +1,6 @@
 // debug.js — sinov rejimlari uchun yordamchilar (egasi: Savron). O'yin qoidalarida ishlatilmaydi.
-import { STRESS_TEST, BASE_SIZE, MAP_PX } from './constants.js';
+import { createBuilding } from '../economy/Building.js';
+import { STRESS_TEST, BASE_SIZE, MAP_PX, TILE_SIZE } from './constants.js';
 import { createUnit } from '../units/Unit.js';
 
 /**
@@ -26,4 +27,26 @@ export function spawnStressArmy(world) {
     created += n;
   }
   return created;
+}
+
+/**
+ * ?test=havo — reaktiv samolyotlarni ko'rish sinovi (o'qituvchi, 2026-12-18): Germaniyaga Aviazavod (aerodrom) va
+ * 4 ta reaktiv samolyot, 18 plitka narida AQShning 6 ta tanki. Samolyotlar tanklarga hujum qilib boradi.
+ * @returns {number} yaratilgan samolyotlar soni (Germaniya yo'q bo'lsa 0)
+ */
+export function spawnAirShow(world) {
+  if (!world.countries.germany || !world.countries.usa) return 0;
+  const home = world.grid.baseOrigin('germany');
+  const pad = createBuilding(world, 'germany', 'techCenter', home.tx + 4, home.ty + 10, true);
+  if (!pad) return 0;
+  const T = TILE_SIZE;
+  const ex = Math.min(MAP_PX - 3 * T, Math.max(3 * T, pad.x + 18 * T));
+  const ey = Math.min(MAP_PX - 3 * T, Math.max(3 * T, pad.y + 6 * T));
+  for (let i = 0; i < 6; i++) createUnit(world, 'usa', 'tank', ex + (i % 3) * T, ey + Math.floor(i / 3) * T);
+  const types = ['typhoon', 'f22', 'su57', 'b21'];
+  types.forEach((type, i) => {
+    const jet = createUnit(world, 'germany', type, pad.x + (i - 1.5) * 2 * T, pad.y - 3 * T);
+    jet.order = { type: 'attackMove', x: ex, y: ey };
+  });
+  return types.length;
 }
