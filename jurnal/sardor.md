@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 (3) · sardor/rossiya · Issue #74
+**Holat:** kutyapti (o'qituvchi javobi)
+**Qildim:** PR #72 merge bo'ldi (ustoz tasdiqladi; CI `zona.test.js` dagi `skin` kaliti ustoz tomonidan tuzatildi), `main` branch'ga olindi. Sardor: "loyihaga status bar qo'sh". Qonun 04-1: pastki panelda tanlangan obyekt "portreti va joni" — hali yo'q; panel yadro UI, shuning uchun SO'ROV Issue #74: rasm (kutubxona + `zona.skin`), jon chizig'i, ko'rsatkichlar, buyruq/unvon, ko'p tanlovda sonlar.
+**Fayllar:** PROGRESS.md, jurnal/sardor.md
+**Boshqalarga ta'siri:** o'qituvchi - Issue #74; `Selection` tanlanganlar ro'yxatini panelga moslab beradi.
+**Keyingi qadam:** javob kelsa — `Selection` dan kerakli ma'lumot.
+**Davom ettirish uchun:** https://github.com/tort-davlat-2026/my_team_game/issues/74
+**To'siq / savol:** o'qituvchi qarori.
+**O'rgandim:** (Claude yozdi) So'rovni qonundagi bandga bog'lasak ("04-1: portret va joni"), u yangi g'oya emas, rejadagi ishni eslatish bo'ladi.
+
 ## 2026-12-18 (2) · sardor/rossiya · Issue #73
 **Holat:** kutyapti (o'qituvchi javobi)
 **Qildim:** Sardor: "qiruvchi samolyotlar va ularni chiqaradigan alohida zavod qo'sh, juda kuchli bo'lsin". Yangi birlik va bino turi yadroda (`UNIT_TYPES`, `BUILDING_STATS`, CONTRACTS), qonunda havo — Q5 (02-jang, 1-band), shuning uchun o'zimiz yozmadik: SO'ROV Issue #73 — aerodrom, qiruvchi samolyot, havo hujumiga qarshi muvozanat, hamma uchun bir xil.
