@@ -1,43 +1,51 @@
-// zona.js — DAVLATNING ERKIN ZONASI (egasi: shu papka egasi — CONTRACTS.md §12).
+// zona.js — Britaniyaning ERKIN ZONASI (egasi: Salohiddin). Shartnoma: CONTRACTS.md §9.4.
 //
-// Bu fayl va shu papkadagi har qanday yangi fayl — faqat sizniki. Boshqa hech kim tegmaydi,
-// siz ham boshqaning papkasini kutmaysiz. Quyidagilarning HAR BIRI IXTIYORIY:
-// null qoldirsangiz, umumiy (standart) versiya ishlaydi.
+// Ko'rinish faqat o'yinning dizayn kutubxonasidan tanlanadi (skill oyin-dizayni, 8-bo'lim):
+// o'zimiz rasm chizmaymiz va fayl qo'shmaymiz. Ko'rinish — faqat ko'rinish: kuch config.js dan.
+// Rasm ilgaklari (drawUnit/drawBuilding/drawDecor) ishlatilmaydi: ular faqat 2D da va kutubxona uslubiga mos emas.
 //
-// Papkada xohlagancha fayl yaratishingiz mumkin (masalan, ai.js, rasmlar.js) va ularni
-// shu yerga import qilasiz: import { MyAI } from './ai.js';
-// Faqat o'z papkangizdan import qiling (yoki src/sim/core/constants.js, src/sim/core/Rng.js dan).
-//
-// Qoidalar (CONTRACTS.md §9.4):
-// - Math.random(), Date.now() TAQIQLANADI (turnir har safar bir xil natija berishi kerak).
-//   Tasodif kerak bo'lsa: new Rng(urug') (src/sim/core/Rng.js).
-// - Rasm funksiyalari faqat g.fillStyle(color, alpha), g.fillRect, g.fillCircle, g.fillTriangle chaqiradi.
-//   (0,0) — markaz. colors — {primary, secondary} SON ko'rinishida (0x3b82f6).
-//   true qaytarsa — "men chizdim"; false yoki hech narsa — standart rasm chiziladi.
+// Nega aynan shu tanlov — boshqa 3 davlatdan farq qilsin (2026-12-18 holati):
+// | Narsa       | AQSh      | Rossiya         | O'zbekiston | BRITANIYA            |
+// | kamuflyaj   | zaytun '' | kulrang-ko'k 'c'| qum 'b'     | jigarrang 'd' (yolg'iz) |
+// | tank        | orta      | orta-qosh       | orta        | orta (Salohiddin rasmidagidek: bitta uzun stvol) |
+// | artilleriya | raketa    | raketa          | kichik      | kichik               |
+// | maxsus      | ogir      | ogir-raketa     | ogir        | ogir                 |
+// | quruvchi    | sisterna  | kuzov           | sisterna    | kuzov                |
+// | yig'uvchi   | kuzov     | sisterna        | kuzov       | kuzov (ikkalasi bir xil) |
+// | kazarma     | bunker    | bunker          | uy          | uy                   |
+// | minora      | bunker    | platforma       | bunker      | platforma            |
+// Binolar bo'yalmaydi, shuning uchun bino birikmasi (uy + platforma) ham faqat Britaniyada.
+// Tank shakli AQSh/O'zbekistonniki bilan bir xil, lekin jigarrang kamuflyaj uni ajratib turadi (Salohiddin qarori, 2026-12-18).
+
+import { createBritainAI } from './ai.js';
+import { vehicleDetail3D, detail3D } from './rasm3d.js';
 
 export default {
-  /**
-   * O'z AI'ingiz. (countryId, personality, difficulty) → { onTick(view) → buyruqlar[] }.
-   * view shakli — CONTRACTS.md §8.5, buyruqlar — §6. null — umumiy AIController ishlaydi.
-   */
-  createAI: null,
+  /** O'z AI'si (ai.js): kuchli iqtisod, "Chaqmoq" reydlari, orqa eshikdan hujum + kamuflyaj. */
+  createAI: createBritainAI,
 
-  /**
-   * O'z binolaringiz rasmi. (g, type, colors, wPx, hPx) → true/false.
-   * type: 'hq' | 'barracks' | 'factory' | 'tower' | 'wall'. wPx×hPx — bino o'lchami pikselda.
-   */
+  // 3D shakl (rasm3d.js): ponasimon minorali tank, sovutish minorali stansiya, mo'rili zavod, antennali shtab —
+  // har davlatning shakli boshqacha bo'lishi shart (skill oyin-dizayni, 8-bo'lim)
+  vehicleDetail3D,
+  detail3D,
+
   drawBuilding: null,
-
-  /**
-   * O'z birliklaringiz rasmi. (g, type, colors) → true/false.
-   * type: 'infantry' | 'tank' | 'artillery' (maxsus birlik — special.js da). ~32×32, o'ngga (+x) qaragan.
-   */
   drawUnit: null,
-
-  /**
-   * O'z bezaklaringiz. (g, kind, colors, wPx, hPx) → true/false.
-   * kind — base.js dagi decor turi. Standart ro'yxatda (DECOR_KINDS) yo'q yangi tur o'ylab topsangiz,
-   * uni shu yerda chizasiz (masalan, 'snowTree', 'fountain').
-   */
   drawDecor: null,
+
+  skin: {
+    camo: 'd', // jigarrang kamuflyaj — boshqa hech kimda yo'q
+    tint: 0xe4e0d2, // yengil "o'rmon-tuproq" siljishi (och rang — rasmni loy qilmaydi)
+    units: {
+      tank: 'orta', // bitta uzun stvolli zamonaviy tank — Salohiddin rasmidagidek (2026-12-18)
+      artillery: 'kichik', // ixcham zambarak
+      special: 'ogir', // "Chaqmoq": og'ir korpus, katta qurol
+      builder: 'kuzov',
+      collector: 'kuzov',
+    },
+    buildings: {
+      barracks: 'uy',
+      tower: 'platforma', // uch stvolli minora quroli
+    },
+  },
 };
