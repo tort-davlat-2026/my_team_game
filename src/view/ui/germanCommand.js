@@ -257,7 +257,7 @@ export class CommandPreview {
       line(focus.description.split('\n')[1]??'',1);
       const stats=BUILDING_STATS[type]??getUnitStats(this.ctx.world,'germany',type);
       line('Jon   '+stats.hp,2);
-      line(focus.queued?'Navbat   '+focus.queued:focus.enabled?'Buyruq tayyor':'Hozir yopiq',3,focus.enabled?gold:dim);
+      line(focus.queued?'Navbat   '+focus.queued:focus.enabled?'Buyruq tayyor':(focus.reason??'Hozir yopiq'),3,focus.enabled?gold:dim);
     }else if(obj){
       line('Jon  '+Math.ceil(obj.hp)+' / '+obj.maxHp,0);
       meter(c,right,py+ph*0.253,space,4*u,obj.hp/obj.maxHp,obj.hp<obj.maxHp*0.3?hot:'#97ad72');
