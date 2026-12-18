@@ -1,11 +1,89 @@
-// Economy.js — daromad va quduqlarni egallash (egasi: Salohiddin).
+// Economy.js — energiya, yig'uvchilar, daromad va quduqlarni egallash (yadro; qonun 01-iqtisod, Q2).
+// Pul: yig'uvchi ombordan tashiydi (01, 7–9-band); quduq egallanganda bir martalik WELL_CAPTURE_BONUS va har
+// WELL_PAYOUT_SECONDS da WELL_PAYOUT (01, 10-band); shtab pul bermaydi — HQ_INCOME_PER_SEC = 0 (01, 11-band).
+import { EVENTS } from '../core/Events.js';
+import {
+  TILE_SIZE, TICKS_PER_SECOND, HQ_INCOME_PER_SEC, WELL_CAPTURE_RADIUS, WELL_CAPTURE_SECONDS,
+  WELL_CAPTURE_BONUS, WELL_PAYOUT, WELL_PAYOUT_SECONDS,
+} from '../core/constants.js';
+import { secondsToTicks, earn } from '../core/World.js';
+import { updatePower } from './Building.js';
+import { updateCollectors } from './Workers.js';
 
 /**
- * Har tik: shtab va quduqlardan daromad (soniyasiga), quduq egallash jarayoni
+ * Har tik: shtab va quduqlardan daromad, quduq egallash jarayoni
  * (well.captureOwner, well.captureProgress → well.owner, 'wellCaptured' hodisasi).
  * country.wells sonini Yadro o'zi hisoblaydi — bu yerda faqat well.owner o'zgartiriladi.
  */
 export function updateEconomy(world) {
-  // STUB: Salohiddin almashtiradi
-  void world;
+  updatePower(world);
+  updateCollectors(world);
+  updateWellCapture(world);
+  // Shtab puli (Q2 dan 0) har soniyada, quduq to'lovi har WELL_PAYOUT_SECONDS da (butun son, kasr to'planmaydi)
+  if (world.tick % TICKS_PER_SECOND === 0) payHqIncome(world);
+  if (world.tick > 0 && world.tick % secondsToTicks(WELL_PAYOUT_SECONDS) === 0) payWells(world);
+}
+
+/** Har egallangan quduq egasiga WELL_PAYOUT. */
+function payWells(world) {
+  for (const w of world.wells) {
+    const c = w.owner ? world.countries[w.owner] : null;
+    if (c && c.alive) earn(c, WELL_PAYOUT);
+  }
+}
+
+/** Har soniya: shtabi (qurib bo'lingan) bor davlatga HQ_INCOME_PER_SEC (Q2 dan 0 — qonun 01, 11-band). */
+function payHqIncome(world) {
+  if (HQ_INCOME_PER_SEC === 0) return;
+  const hasHq = new Set();
+  for (const e of world.entities.values()) {
+    if (e.kind === 'building' && e.type === 'hq' && e.completed && e.hp > 0) hasHq.add(e.owner);
+  }
+  for (const [id, c] of Object.entries(world.countries)) {
+    if (!c.alive) continue;
+    if (hasHq.has(id)) earn(c, HQ_INCOME_PER_SEC);
+  }
+}
+
+/**
+ * Quduq egallash: o'z PIYODAng quduqdan WELL_CAPTURE_RADIUS ichida WELL_CAPTURE_SECONDS tursa va o'sha doirada
+ * boshqa davlatning birligi bo'lmasa — quduq sizniki. Doira bo'shasa yoki talash bo'lsa — jarayon noldan.
+ */
+function updateWellCapture(world) {
+  const radiusPx = WELL_CAPTURE_RADIUS * TILE_SIZE;
+  const need = secondsToTicks(WELL_CAPTURE_SECONDS);
+  for (const w of world.wells) {
+    const wx = (w.tx + 0.5) * TILE_SIZE;
+    const wy = (w.ty + 0.5) * TILE_SIZE;
+    const infantryOwners = new Set(); // piyodasi bor davlatlar
+    const anyOwners = new Set(); // har qanday birligi bor davlatlar
+    for (const e of world.entities.values()) {
+      if (e.kind !== 'unit' || e.hp <= 0) continue;
+      if (Math.hypot(e.x - wx, e.y - wy) > radiusPx) continue;
+      anyOwners.add(e.owner);
+      if (e.archetype === 'infantry') infantryOwners.add(e.owner);
+    }
+    const candidate = infantryOwners.size === 1 ? [...infantryOwners][0] : null;
+    const contested = anyOwners.size > 1;
+    if (!candidate || contested || candidate === w.owner) {
+      w.captureOwner = null;
+      w.captureProgress = 0;
+      continue;
+    }
+    if (w.captureOwner !== candidate) {
+      w.captureOwner = candidate;
+      w.captureProgress = 0;
+    }
+    w.captureProgress += 1;
+    if (w.captureProgress >= need) {
+      const prevOwner = w.owner;
+      w.owner = candidate;
+      w.captureOwner = null;
+      w.captureProgress = 0;
+      // Bir martalik pul (qonun 01, 10-band)
+      const c = world.countries[candidate];
+      if (c && c.alive) earn(c, WELL_CAPTURE_BONUS);
+      world.emit(EVENTS.WELL_CAPTURED, { wellId: w.id, owner: candidate, prevOwner });
+    }
+  }
 }

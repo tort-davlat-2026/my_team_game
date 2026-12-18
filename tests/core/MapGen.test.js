@@ -21,13 +21,15 @@ describe('MapGen', () => {
   it.each(SEEDS)('urug\' %i: xarita 4 tomonga simmetrik', (seed) => {
     const m = generateMap(seed);
     const last = MAP_TILES - 1;
+    // Katta xaritada (256²) har plitkaga expect sekin — farqlar yig'iladi, bitta tekshiruv
+    const diff = [];
     for (let y = 0; y < MAP_TILES; y++) {
       for (let x = 0; x < MAP_TILES; x++) {
         const v = at(m, x, y);
-        expect(at(m, last - x, y)).toBe(v);
-        expect(at(m, x, last - y)).toBe(v);
+        if (at(m, last - x, y) !== v || at(m, x, last - y) !== v) diff.push([x, y]);
       }
     }
+    expect(diff.slice(0, 5)).toEqual([]);
     // Quduqlar ham simmetrik
     const key = (w) => `${w.tx},${w.ty}`;
     const set = new Set(m.wells.map(key));

@@ -22,7 +22,7 @@ const fns = [
   [unitTypes, 'getUnitStats', 3],
   [Economy, 'updateEconomy', 1],
   [Building, 'createBuilding', 5], [Building, 'placeBuilding', 5], [Building, 'queueUnit', 4],
-  [Building, 'cancelUnit', 3], [Building, 'updateProduction', 1],
+  [Building, 'cancelUnit', 4], [Building, 'updateProduction', 1],
   [buildingTypes, 'getBuildingStats', 1],
   [Abilities, 'useAbility', 4], [Abilities, 'updateAbilities', 1],
   [validate, 'validateCountry', 2],
