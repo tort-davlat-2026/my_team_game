@@ -105,7 +105,7 @@ describe('Rossiya config.js', () => {
     expect(s.projectiles).toBe(3);
     expect(s.splash).toBe(1);
     expect(s.range).toBeGreaterThan(UNIT_STATS.artillery.range); // juda uzoq
-    expect(s.speed).toBeLessThan(UNIT_STATS.tank.speed); // sekin
+    expect(s.speed).toBe(UNIT_STATS.infantry.speed); // piyoda tezligida yuradi
     expect(s.hp).toBeLessThan(UNIT_STATS.tank.hp); // joni kam
     expect(powerRatio(s)).toBeLessThanOrEqual(BALANCE.SPECIAL_POWER_MAX_RATIO);
   });

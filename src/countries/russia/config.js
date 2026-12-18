@@ -24,16 +24,17 @@ export default {
     artillery: { hp: 0, damage: 0, speed: 0, range: 15, cost: 0 },
   },
 
-  // "Raketa qurilmasi": juda uzoqqa otadi, bir zarbada 3 ta raketa (har biri 1 plitka splash), sekin, joni kam.
-  // Kuch (CONTRACTS §8.3 tavsiya formulasi): ≈ 1.02 × tank (chegara 1.6).
+  // "Raketa qurilmasi": o'yindagi eng uzoq masofa (13 plitka), piyoda tezligida yuradi, bir zarbada 3 ta raketa
+  // (har biri 1 plitka splash), joni kam — yaqin jangga kirmasligi kerak.
+  // Kuch (costFormula.powerRatio): ≈ 1.52 × tank (chegara 1.6) → narx ≈ 305, kuchli bo'lgani uchun qimmatroq.
   special: {
     name: 'Raketa qurilmasi',
     archetype: 'vehicle',
     producedAt: 'factory',
-    hp: 220,
+    hp: 160, // juda uzoq va tez — evaziga joni kam
     damage: 95, // soniyasiga, 3 raketaga bo'linadi (salvo — asosiy kuchi shu)
-    range: 11, // plitka
-    speed: 0.8, // plitka/soniya
+    range: 13, // plitka (artilleriya 9, minora 6)
+    speed: 1.6, // plitka/soniya — oddiy piyoda tezligi (UNIT_STATS.infantry.speed)
     buildTime: 18, // soniya
     vsInfantry: 1.3, // piyoda to'dasiga eng xavfli
     vsVehicle: 0.8, // tankka qarshi zaifroq (tanklar uni quvib yetadi)

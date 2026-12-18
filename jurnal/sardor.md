@@ -2,6 +2,17 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 · sardor/rossiya · PR (yangi)
+**Holat:** tayyor (review kutyapti)
+**Qildim:** Sardor: "raketali tanklar juda uzoqdan otsin, oddiy askar tezligida yursin". Zonada (config.js) mumkin bo'lgani qilindi: `special.range` 11 → 13, `speed` 0.8 → 1.6 (= `UNIT_STATS.infantry.speed`), `hp` 220 → 160 — kuch chegarasi (tank × 1.6) ichida qolish uchun. Kuch 1.461 → 1.519, narx avtomatik 305. Test: "sekin" o'rniga "piyoda tezligida". O'lchov (urug' 3000–3007, 15 daqiqa, hammasi standart AI): Rossiya 1-o'rin 1/8 → 4/8, o'rtacha o'rin 1.88 → 1.50, ochko ~31 700 → ~34 600.
+Qilinmadi (yadro, hamma uchun bir xil qoida — qonun): minora masofasi/zarari, ta'minot markazidan 3 mashina, faqat Rossiyaga ko'proq birlik limiti, bomba radiusi (bomba — AQShniki, PR #70; Rossiyada `zalp`), kemalar, raketa aniqligi (bunday ko'rsatkich yo'q).
+**Fayllar:** src/countries/russia/config.js, tests/units/russiaCountry.test.js, PROGRESS.md, jurnal/sardor.md
+**Boshqalarga ta'siri:** Salohiddin (balans) — Rossiya maxsus birligi tezroq va uzoqroq, validate o'tadi.
+**Keyingi qadam:** PR review; PR #70 merge bo'lgach `zalp` ni AI'da ishlatish.
+**Davom ettirish uchun:** kuchni `powerRatio` (src/sim/balance/costFormula.js) bilan hisoblang, 1.6 dan oshmasin.
+**To'siq / savol:** —
+**O'rgandim:** (Claude yozdi) Birlik tezroq va uzoqroq bo'lsa, formulaga ko'ra joni kamayadi va narxi oshadi — kuchli birlik "tekin" bo'lmaydi.
+
 ## 2026-12-17 (6) · sardor/rossiya · o'lchov
 **Holat:** tugadi (kod o'zgarmadi)
 **Qildim:** Sardor: "Rossiyani kuchaytirishni davom ettir". Taxmin bilan o'zgartirmaslik uchun avval o'lchadik: vaqtinchalik skript Rossiyani standart AI bilan, boshqa 3 davlatni odatdagidek o'ynatdi (15 daqiqa, har xil urug'). (1) Baza tartibi, 12 o'yindan: hozirgi — o'rtacha o'rin 1.75, ochko ~32 600; "tez zavod" (kazarma → zavod → 2-kazarma → 1 minora) — 1.75, ~32 800; "zavod + 2 minora" — 1.75, ~32 200. (2) `aiPersonality`, 8 o'yindan: hozirgi (piyoda/artilleriya, hujum 1000) — 1.88; tank ustun (1500) — 1.88; aralash (1200) — 2.00; og'ir texnika (1400) — 2.13; quduqqa ko'proq (0.9) — 2.00. Farqlar shovqin darajasida, hozirgi sozlama eng yaxshilar qatorida — shuning uchun hech narsa o'zgartirilmadi. Skriptlar o'chirildi (repoga kirmadi).
