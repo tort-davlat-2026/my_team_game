@@ -42,7 +42,7 @@ const ABILITY_NAMES = Object.freeze({
 /** Panel joylashuvi (ekran pikseli). */
 const STYLE = Object.freeze({
   MARGIN: 8,
-  H: 48, // panel balandligi
+  H: 53, // panel balandligi (katakda: yorliq, qiymat, ostida asbob chizig'i)
   PAD: 6, // panel ichki cheti
   GAP: 5, // kataklar orasi
   BADGE_W: 184, // chapdagi davlat belgisi
@@ -54,6 +54,7 @@ const STYLE = Object.freeze({
   ICON_X: 15, // belgi markazi katak chetidan
   TEXT_X: 30, // yozuv katak chetidan
   GAUGE_H: 3,
+  GAUGE_BOTTOM: 2, // chiziq katak tagidan shuncha yuqorida
   BTN_W: 40,
   BTN_H: 30,
   BTN_GAP: 4,
@@ -67,6 +68,8 @@ const STYLE = Object.freeze({
   WARN: MIL.TEXT_RED,
   GOOD: MIL.TEXT_GREEN,
 });
+/** Ko'rsatkich katagining balandligi (panel ichida, tagida 3 px davlat rangi chizig'i). */
+export const CELL_H = STYLE.H - 2 * STYLE.PAD - 3;
 /** Lenta xabari rangi → chap chiziq rangi. */
 const FEED_BAR = Object.freeze({ [MIL.TEXT_RED]: MIL.RED, [MIL.TEXT_GREEN]: MIL.GREEN });
 
@@ -260,7 +263,7 @@ export class HUD {
     const maxW = w - STYLE.TEXT_X - 4;
     c.label.setCrop(0, 0, maxW, 20);
     c.value.setCrop(0, 0, maxW, 24);
-    if (gaugeRatio !== null) gauge(g, x + STYLE.TEXT_X, y + h - STYLE.GAUGE_H - 3, w - STYLE.TEXT_X - 6, STYLE.GAUGE_H, gaugeRatio, gaugeColor);
+    if (gaugeRatio !== null) gauge(g, x + STYLE.TEXT_X, y + h - STYLE.GAUGE_H - STYLE.GAUGE_BOTTOM, w - STYLE.TEXT_X - 6, STYLE.GAUGE_H, gaugeRatio, gaugeColor);
   }
 
   hideCells() {
@@ -337,7 +340,7 @@ export class HUD {
     // 4) Davlat belgisi: rangli qalqon (gerb emas — oddiy shakl) + nom
     const bx = x0 + STYLE.PAD;
     const by = y0 + STYLE.PAD;
-    const bh = H - 2 * STYLE.PAD - 3;
+    const bh = CELL_H;
     g.fillStyle(MIL.STEEL_DARK, 0.92);
     g.fillRect(bx, by, STYLE.BADGE_W, bh);
     hazard(g, bx, by, 8, bh, 6, 0.9);
