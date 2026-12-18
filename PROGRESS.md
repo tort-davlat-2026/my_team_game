@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-18 | Sardor | QONUN-TAKLIF Issue #96: strategik qurol raqibning strategik qurol binosini 1 zarbada yo'q qilsin (hozir qonun 03-7: bino 2 000 jon, atayin yiqilmaydi); zonada o'zgarish yo'q | O'qituvchi qarori (yadro, hamma uchun bir xil) |
 | 2026-12-18 | Sardor | PR #72 (Rossiya zonasi) merge bo'ldi. SO'ROV Issue #74: tanlangan obyekt holat paneli (rasm, jon, ko'rsatkichlar — qonun 04-1) | O'qituvchi (yadro UI) |
 | 2026-12-18 | Savron | PR #18 va #26 main bilan yangilandi (346 test); #36 Approve, #70/#71 kontraktiga izoh, Issue #45/#40 javob; PR #23 — dizayn kutubxonasi tufayli yopish taklif qilindi | #23 bo'yicha o'qituvchi qarori |
 | 2026-12-18 | Sardor | SO'ROV Issue #73: qiruvchi samolyot va aerodrom (qonun 02-1: havo — Q5), hamma davlat uchun bir xil qoida bilan | O'qituvchi qarori (yadro: yangi birlik va bino turi) |

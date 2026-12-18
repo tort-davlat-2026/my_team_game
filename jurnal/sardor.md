@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 (4) · sardor/rossiya · Issue #96
+**Holat:** kutyapti (o'qituvchi javobi)
+**Qildim:** Sardor: "yadro qurolim juda kuchsiz, 1 zarbada raqib yadro qurolini yo'q qilsin". Strategik qurol (Rossiya — `zalp`) hali main'da yo'q (PR #70). Qonun 03-texnologiya 7-band: bino joni 2 000, eng kuchli zarba ham bir o'zi yiqitolmaydi — yadro qoidasi, hamma uchun bir xil. Kod o'zgartirilmadi; QONUN-TAKLIF Issue #96 ochildi (o'qituvchiga), muqobil: bino jonini kamaytirish yoki `vsBuilding` — hamma uchun.
+**Fayllar:** PROGRESS.md, jurnal/sardor.md
+**Boshqalarga ta'siri:** o'qituvchi - Issue #96 (strategik qurol balansi).
+**Keyingi qadam:** javob kelsa va PR #70 merge bo'lsa — Rossiya AI'siga `zalp` ishlatishni qo'shish.
+**Davom ettirish uchun:** https://github.com/tort-davlat-2026/my_team_game/issues/96
+**To'siq / savol:** o'qituvchi qarori.
+**O'rgandim:** (Claude yozdi) Qonunda "atayin" deb yozilgan qoida o'yin muvozanati uchun: raqib taymerni ko'rib, otilishdan oldin hujum qilishga ulguradi.
+
 ## 2026-12-18 (3) · sardor/rossiya · Issue #74
 **Holat:** kutyapti (o'qituvchi javobi)
 **Qildim:** PR #72 merge bo'ldi (ustoz tasdiqladi; CI `zona.test.js` dagi `skin` kaliti ustoz tomonidan tuzatildi), `main` branch'ga olindi. Sardor: "loyihaga status bar qo'sh". Qonun 04-1: pastki panelda tanlangan obyekt "portreti va joni" — hali yo'q; panel yadro UI, shuning uchun SO'ROV Issue #74: rasm (kutubxona + `zona.skin`), jon chizig'i, ko'rsatkichlar, buyruq/unvon, ko'p tanlovda sonlar.
