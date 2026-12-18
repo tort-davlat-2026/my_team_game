@@ -2,6 +2,21 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 (2) · salohiddin/britaniya-balans · PR yo'q (kod o'zgarmadi)
+**Holat:** to'xtab qoldi (qaror kerak) — tahlil tugadi, AI/config o'zgarishi foyda bermadi
+**Qildim:** PR #77 main'ga qo'shilgani tekshirildi, eski branch o'chirildi, main'dan `salohiddin/britaniya-balans` ochildi. Britaniya ochkosi nega past — o'lchov (main 4f0f969, 6 o'yin × 15 daq, urug' 1000–1005, ochko = qo'shin + o'ldirish + quduq×50):
+- Asos: Rossiya 45 591, O'zbekiston 25 200, Germaniya 23 843, **Britaniya 22 847** (tirik 6/6), AQSh 13 656. Britaniya pulni eng ko'p yig'adi (32 029), lekin 100 birlik yo'qotib 68 o'ldiradi (Rossiya 65 / 122).
+- Qayerda o'ladi (3 o'yin, 248 birlik): 163 tasi hujum bosqichida, 121 tasi bazadan 80+ plitka uzoqda; turlar — piyoda 74, raketachi 65, tank 30, "Chaqmoq" 31, yig'uvchi 27. Strategik qurol quriladi (194 s), dushman buzadi.
+- Boshqa Claude sessiyasi tahlili (o'sha urug'lar): Britaniyani asosan **Germaniya** uradi (9 457 qiymat), Britaniya ham asosan Germaniyani uradi (10 479); Rossiyaga deyarli hech kim tegmaydi va u hujumchilarni uyda o'ldirib ochko yig'adi.
+- Tajribalar (har biri 6 o'yin, keyin QAYTARILDI): (1) hujum faqat dushman qo'shinidan 1.2× kuchli bo'lsa — **12 777** (kam hujum → kam o'ldirish, Germaniya baribir uradi); (2) ur-qoch 0.3 → 0.5 — 20 735; (3) ortiqcha puldan 6 tagacha minora — 22 712. Oldingi 4 tajriba (jurnal 2026-12-18) bilan birga: 7 tadan hech biri foyda bermadi.
+- Xulosa: farq AI raqamlarida emas — joylashuvda: Britaniya cheksiz pulli Germaniya (qonun 01, 20-band, o'qituvchi qarori) bilan doimiy urushda. Bu ataylab qilingan istisno, uni zonadan o'zgartirib bo'lmaydi.
+**Fayllar:** jurnal/salohiddin.md (kod o'zgarmadi; o'lchov skriptlari scratchpad'da)
+**Boshqalarga ta'siri:** @O'qituvchi — turnirda (`npm run tournament`, 15–35% me'yori) Germaniyaning qo'shnisi har doim zarar ko'radi; me'yorni Germaniyasiz hisoblash yoki Germaniyani turnirdan chiqarish haqida qaror kerak bo'lishi mumkin (Salohiddin roziligi bilan QONUN-TAKLIF).
+**Keyingi qadam:** Salohiddin tanlaydi: (a) QONUN-TAKLIF — turnir me'yori Germaniyasiz; (b) AI'da mudofaa mikro: uyga kelgan dushmanni minora + orqa saf artilleriya bilan kutib olish (Rossiya uslubi); (c) balansni qoldirib, o'yinni brauzerda sinash.
+**Davom ettirish uchun:** branch `salohiddin/britaniya-balans` (main bilan bir xil + shu yozuv). O'lchov: 6 o'yin × 15 daq bitta o'yinga ~40 s; natijalar shovqinli (bir o'yinda 16 650 dan 30 310 gacha) — 6 o'yindan kam bilan xulosa qilmang.
+**To'siq / savol:** Germaniya qo'shnichiligi — o'qituvchi qarori.
+**O'rgandim:** (Salohiddin o'zi yozadi)
+
 ## 2026-12-18 · salohiddin/britaniya-zona · PR (hali ochilmagan)
 **Holat:** tugadi (2-qadam: Britaniyaning o'z AI'si); keyingi qadam — balans (config) va reyd masofasini turnir bilan sozlash
 **Qildim:** Salohiddin: "yangiliklar va qurollar qo'sh, ko'p pul yig'ishni bilmayman". Yangi birlik/qurol — yadro (Q3/Q4, o'qituvchi sessiyasi), shuning uchun zonada Britaniyaning o'z AI'si yozildi; yadro o'zgarmadi.
