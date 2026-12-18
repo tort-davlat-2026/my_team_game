@@ -4,7 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
-| 2026-12-18 | Fozil | Interfeys: taktik xarita qurilish panelini yopmaydi, status bar chizig'i yozuvga tegmaydi; 8 yangi test | 1024 px da x5/x10 tugmalari ekrandan chiqadi; 3D maydon oyna kattalashganda o'smaydi (o'qituvchi fayli) |
+| 2026-12-18 | Fozil | Interfeys: taktik xarita qurilish panelini yopmaydi, status bar chizig'i yozuvga tegmaydi, 1024 px ga sig'adi; 14 yangi test | 3D maydon oyna kattalashganda o'smaydi (o'qituvchi fayli) |
 | 2026-12-18 | O'qituvchi | Reaktiv samolyotlar real parvoz qiladi (qonun 02, 15-band): baland uchadi, to'xtamaydi, sho'ng'ib 2 raketa uradi, o'tib ketib qaytadi, o'q-dori tugasa Aviazavod/Fordga qo'nib to'ldiradi; oq iz, qiyshayish, raketa ovozi. `?test=havo`. 620 test. | — |
 | 2026-12-18 | O'qituvchi | Germaniyani odam o'ynasa birlik soni cheksiz (qonun 01, 21-band, `unitCapOf`), AI Germaniyaga 60 qoladi (cheksiz AI ~1200 birlik bilan o'yinni qotirardi). 610 test o'tdi. | — |
 | 2026-12-18 | O'qituvchi | Yopiq tugmada sabab: "Hozir yopiq" o'rniga "Aviazavod quring", "... qurilmoqda", "Kerak: ...", "Pul yetmaydi" (Germaniya paneli). 606 test o'tdi. | Brauzerda ko'rib chiqilmagan |

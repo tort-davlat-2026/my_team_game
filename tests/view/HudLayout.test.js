@@ -5,7 +5,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('phaser', () => ({ default: { GameObjects: { Container: class {} } } }));
 
 const { minimapOrigin } = await import('../../src/view/Minimap.js');
-const { HUD, CELL_H } = await import('../../src/view/HUD.js');
+const { HUD, CELL_H, fitPanel } = await import('../../src/view/HUD.js');
 
 const SIZE = 192;
 const FRAME = 8;
@@ -40,13 +40,30 @@ describe('taktik xarita joyi', () => {
   });
 });
 
+describe('status bar eni', () => {
+  // O'yinchi paneli: 5 oddiy katak, general kuchi, soat va 5 ta tugma
+  const cells = [...Array(5).fill({ w: 112, flex: true }), { w: 176, flex: true }, { w: 112, flex: false }];
+
+  it.each([1024, 1100, 1280, 1366, 1920])('%i px: hamma tezlik tugmasi ekranda', (width) => {
+    const avail = width - 16;
+    const fit = fitPanel(avail, cells, 5);
+    expect(fit.total).toBeLessThanOrEqual(avail);
+    expect(fit.widths.every((w) => w >= 72)).toBe(true);
+  });
+
+  it("keng ekranda hech narsa kichraymaydi; onlayn o'yinda (tugmasiz) ham sig'adi", () => {
+    expect(fitPanel(1904, cells, 5)).toMatchObject({ badge: 184, widths: cells.map((c) => c.w) });
+    expect(fitPanel(1008, cells, 0).total).toBeLessThanOrEqual(1008);
+  });
+});
+
 describe('status bar katagi', () => {
   it("asbob chizig'i qiymat yozuviga tegmaydi va katakdan chiqmaydi", () => {
     const rects = [];
     const g = new Proxy({}, { get: (_t, k) => (k === 'fillRect' ? (x, y, w, h) => rects.push({ x, y, w, h }) : () => g) });
     let valueY = 0;
     const text = (onPos = () => {}) => {
-      const t = { text: '', setText: () => t, setColor: () => t, setCrop: () => t, setVisible: () => t, setPosition: (_x, y) => { onPos(y); return t; } };
+      const t = { text: '', width: 50, setScale: () => t, setText: () => t, setColor: () => t, setCrop: () => t, setVisible: () => t, setPosition: (_x, y) => { onPos(y); return t; } };
       return t;
     };
     const cells = { ability: { label: text(), value: text((y) => { valueY = y; }) } };
