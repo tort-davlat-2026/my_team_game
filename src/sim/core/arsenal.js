@@ -8,7 +8,7 @@ function vehicle(name, plant, cost, hp, damage, range, speed, buildTime, extra =
   });
 }
 const tank = (name, ...stats) => vehicle(name, 'factory', ...stats, { heavyTank: true });
-const aircraft = (name, ...stats) => vehicle(name, 'techCenter', ...stats, { damageType: 'missile' });
+const aircraft = (name, ...stats) => vehicle(name, 'techCenter', ...stats, { damageType: 'missile', jet: true });
 const submarine = (name, ...stats) => vehicle(name, 'port', ...stats, { submarine: true, damageType: 'missile' });
 
 export const ARSENAL = Object.freeze({
@@ -31,7 +31,7 @@ export const ARSENAL = Object.freeze({
   su57: aircraft('Su-57 Felon', 790, 420, 78, 8, 4.2, 30),
   j20: aircraft('Chengdu J-20', 820, 340, 76, 10, 4.1, 32),
   b21: vehicle('B-21 Raider', 'techCenter', 1150, 500, 115, 7, 2.9, 42,
-    { splash: 2.4, damageType: 'explosion' }),
+    { splash: 2.4, damageType: 'explosion', jet: true }),
 });
 
 export const arsenalAt = plant => Object.keys(ARSENAL).filter(id => ARSENAL[id].plant === plant);
