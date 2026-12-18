@@ -17,6 +17,12 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 **Fayllar:** src/sim/core/Commands.js (faqat izoh), tests/core/Simulation.test.js, tests/core/Contract11.test.js, src/sim/core/constants.js, CONTRACTS.md, PROGRESS.md, jurnal/savron.md
 **Boshqalarga ta'siri:** @Hamma — kontrakt main'da: `git pull`, o'z TZ'ingizning 1-qadamini boshlang. @Sardor — Issue #19 shu PR'da (#18) tuzatildi; u merge bo'lgach `git merge origin/main` va CI yashil bo'ladi. @Fozil — CI'da "skript yo'q → o'tkazib yuborish" endi xato bo'lishi kerak (o'qituvchining PR #3 dagi izohi), `public/tournament-results.json` sizniki.
 **Keyingi qadam:** sheriklarning PR'larini ko'rib chiqish va birlashtirish; 3-hafta — AQSh turniri (15–35%).
+## 2026-12-15 · savron/xarita-chiroyli · PR (yangi)
+**Holat:** tugadi (review kutyapti)
+**Qildim:** Xarita ko'rinishi yangilandi (o'yin qoidalari o'zgarmadi): har bazada davlat nomi (Issue #24) va kattalashgan emblem ustuni, 3 ta hilpiraydigan davlat bayrog'i (o'yinning o'z bayrog'i: davlat ranglari + emblem, haqiqiy bayroq emas — CLAUDE.md 9-qoida); o't — silliq shovqin dog'lari (plitka 4×4 katakka bo'linadi), o't tolalari va mayda gullar; ko'l — yumaloq qatlamlar (qum → ko'pik → sayoz → chuqur, qirg'oqdan BFS chuqurligi); daraxtlar — soya, toj, yorug'lik; baza — yengil rangli maydon va burchak "qavslari"; quduq — neftli tuproq dog'i va yonib-o'chishi; suvda yaltirash animatsiyasi; xarita ramkasi. "Tasodif" — plitka koordinatasidan xesh, bir xil urug'da bir xil ko'rinish. Raqamlar va ranglar `constants.js` da (`COLORS`, yangi `MAP_STYLE`). Headless brauzerda skrinshot bilan tekshirildi, konsol toza.
+**Fayllar:** src/view/MapRenderer.js, src/sim/core/constants.js, PROGRESS.md, jurnal/savron.md
+**Boshqalarga ta'siri:** @Fozil — Minimap uchun `COLORS.GRASS_DARK/GRASS_LIGHT/WATER_DEEP` ishlatsangiz, xarita bilan bir xil ko'rinadi. @Salohiddin — binolar hozir stub to'rtburchak; `BuildingRenderer` da devor/bino chizganda yangi xarita ranglariga mos keladi.
+**Keyingi qadam:** PR #18 merge; sheriklarning PR'lari.
 **Davom ettirish uchun:** —
 **To'siq / savol:** —
 **O'rgandim:** (Savron o'zi yozadi)
