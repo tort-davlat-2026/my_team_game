@@ -9,13 +9,17 @@ import { specialUnitCost } from '../../src/sim/balance/costFormula.js';
 import { BritainAI, BRITAIN_AI, canPlace, isUnlocked, unitUnlocked } from '../../src/countries/britain/ai.js';
 import zona from '../../src/countries/britain/zona.js';
 import config from '../../src/countries/britain/config.js';
-import { COUNTRY_IDS, BUILDING_TYPES, TILE_SIZE } from '../../src/sim/core/constants.js';
+import { COUNTRY_IDS, BUILDING_TYPES, TILE_SIZE, START_MONEY } from '../../src/sim/core/constants.js';
 
 /** 4 ta AI bilan o'yin (har biri zona.js dagi o'z AI'si yoki umumiy AI). */
 function aiGame(seed, ticks) {
   const controllers = {};
   for (const id of COUNTRY_IDS) controllers[id] = createAI(id, 'normal');
   const sim = new Simulation({ seed, controllers });
+  // Bu testlar Britaniya AI uslubini tekshiradi: Germaniyaning cheksiz puli (qonun 01, 20-band) o'yinni
+  // boshqa yo'lga burib yubormasligi uchun bu yerda Germaniyaga oddiy pul qoidasi qo'llanadi (o'qituvchi, 2026-12-18)
+  const de = sim.world.countries.germany;
+  if (de) Object.assign(de, { unlimitedMoney: false, money: START_MONEY });
   const rejected = [];
   sim.events.on(EVENTS.COMMAND_REJECTED, (e) => { if (e.countryId === 'britain') rejected.push(e); });
   for (let i = 0; i < ticks && !sim.isOver; i++) sim.step();
