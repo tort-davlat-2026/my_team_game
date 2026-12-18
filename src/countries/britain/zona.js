@@ -16,9 +16,11 @@
 // | minora      | bunker    | platforma       | bunker      | platforma            |
 // Binolar bo'yalmaydi, shuning uchun bino birikmasi (uy + platforma) ham faqat Britaniyada.
 
+import { createBritainAI } from './ai.js';
+
 export default {
-  /** O'z AI'si hali yo'q: umumiy AIController base.js tartibi bilan quradi (CONTRACTS §8.4). */
-  createAI: null,
+  /** O'z AI'si (ai.js): kuchli iqtisod, "Chaqmoq" reydlari, orqa eshikdan hujum + kamuflyaj. */
+  createAI: createBritainAI,
 
   drawBuilding: null,
   drawUnit: null,

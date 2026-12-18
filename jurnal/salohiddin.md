@@ -2,6 +2,21 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 · salohiddin/britaniya-zona · PR (hali ochilmagan)
+**Holat:** tugadi (2-qadam: Britaniyaning o'z AI'si); keyingi qadam — balans (config) va reyd masofasini turnir bilan sozlash
+**Qildim:** Salohiddin: "yangiliklar va qurollar qo'sh, ko'p pul yig'ishni bilmayman". Yangi birlik/qurol — yadro (Q3/Q4, o'qituvchi sessiyasi), shuning uchun zonada Britaniyaning o'z AI'si yozildi; yadro o'zgarmadi.
+- `main` birlashtirildi (PROGRESS conflict — ikkala tomon qatorlari qoldi). `zona.test.js` dagi `skin` muammosi main'da hal bo'lgan (`checkSkin`) — SO'ROV kerak emas.
+- `src/countries/britain/ai.js` — `BritainAI` (`zona.createAI`). Qonun 06 qoidalari umumiy AI bilan bir xil (2 s qurish, 30 s qayta qurish, xavfsiz joy, kengayish formulasi, dushman 5 s, nishon usuli, MONEY_FLOAT). Uslub (`BRITAIN_AI`): IQTISOD — har markazga 3 yig'uvchi, zavoddan keyin 2-markaz, har quduqqa 2 piyoda; REYD — 3 "Chaqmoq" 90 plitka ichidagi ko'rilgan dushman ta'minot markazini va yig'uvchilarini ovlaydi; AYYOR HUJUM — yo'l tartibi orqa eshik → qanot → markaz, kirishda kamuflyaj; UR-QOCH — qo'shin 30% ga tushsa yoki bazaga 8+ dushman kelsa qaytadi; pul 400 dan oshsa har tikda sarflaydi. Port/flot qurmaydi.
+- Zona `Building.js`/`geometry.js`/`Commands.js` dan import qila olmaydi (§9) — `canPlace`, `isUnlocked`, `distanceTo`, `rectGap` ai.js da qayta yozildi; test ularni yadro funksiyalari bilan solishtiradi (1000+ joy).
+- `tests/zona/britainAI.test.js`: 11 test (ulanish, yadro bilan bir xil tekshiruv, "Chaqmoq" narxi taxmini, 5 daqiqalik o'yin: rad yo'q, 2 markaz, >4 yig'uvchi, quduqlar; determinizm; reyd nishoni). Hammasi: 395 test, lint toza, validate ✔.
+- O'lchov (8 o'yin, 15 daqiqa, urug' 1000–1007, ochko = qo'shin + o'ldirish + quduq×50): umumiy AI bilan Britaniya 22 722 (tirik 8/8); yangi AI 21 881–22 046 (variantlar). Ya'ni kuch bo'yicha teng (8 o'yin shovqini ichida), ustun EMAS. Birinchi versiya (chekinmasdan qirilardi) 4/8 tirik edi — ur-qoch va uyga qaytish tuzatdi. Reyd bu o'yinlarda deyarli ishga tushmadi (90 plitka ichida dushman markazi ko'rinmaydi; xarita 256).
+**Fayllar:** src/countries/britain/ai.js (yangi), src/countries/britain/zona.js, tests/zona/britainAI.test.js (yangi), PROGRESS.md, jurnal/salohiddin.md
+**Boshqalarga ta'siri:** turnirda Britaniyani endi `ai.js` boshqaradi. `tests/ai/AIController.test.js` (MONEY_FLOAT) Britaniyani ham tekshiradi — o'tadi. @O'qituvchi: SO'ROV matnlari tayyor (xaritada pul manbalari belgisi; kutubxonaga yangi ko'rinishlar), QONUN-TAKLIF (minalar Q4 ga, kamuflyajga qarshi aniqlovchi) — Issue ochish Salohiddin roziligi bilan.
+**Keyingi qadam:** 25 daqiqalik turnir (`npm run tournament`); Britaniya ochkosi oxirgi o'rinda — `config.js` ballarini qayta ko'rish (artilleriya −10 jon), `RAID_MAX_TILES` ni oshirib sinash.
+**Davom ettirish uchun:** uslub raqamlari `BRITAIN_AI` da. Yadroda AI qoidasi o'zgarsa (`AI.*`, BUILDING_STATS, yangi bino) — `canPlace`/`isUnlocked` testi yiqiladi, shunga moslang.
+**To'siq / savol:** Salohiddin ChatGPT'da chizilgan rasmlar va panel maketini (Germaniya, Leopard, Eurofighter...) qo'shishni so'radi — AI bilan chizilgan rasm kutubxonaga kirmaydi (skill oyin-dizayni), haqiqiy bayroq/qurol nomlari va 5-davlat — qonunga zid; g'oyalar SO'ROV/QONUN-TAKLIF orqali.
+**O'rgandim:** (Salohiddin o'zi yozadi)
+
 ## 2026-12-17 · salohiddin/britaniya-zona · PR (hali ochilmagan)
 **Holat:** tugadi (1-qadam: zona); keyingi qadam — o'z AI'si
 **Qildim:** Salohiddin: "zonam boshqalarnikiga o'xshamasin, kuchli harbiy zona bo'lsin". Hammasi faqat `src/countries/britain/` da, yadro o'zgarmadi.
