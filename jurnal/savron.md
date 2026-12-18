@@ -2,6 +2,25 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 · savron/kontrakt-izoh, savron/aqsh-kuch · PR #18, #26 (yangilash) + review'lar
+**Holat:** ko'rib chiqishda
+**Qildim:** Bot hisobotidagi ishlar. PR #26 va #18 ga main qo'shildi, conflict'lar hal qilindi (PROGRESS — ikkala tomon; #18 da Simulation testi — main'ning `homeScore` testlari + `LONG_SIM_TIMEOUT_MS`; kontrakt 1.3 qatori 3D bilan to'qnashgani uchun **1.6.1** bo'ldi). Ikkalasida lint va 346 test, #26 da validate o'tadi, push qilindi. PR #23 (chiroyli xarita): main'dagi `MapRenderer` endi yagona dizayn kutubxonasida — PR shu qoidaga zid, birlashtirish to'xtatildi, yopish taklif qilindi (o'qituvchi javobini kutyapti). Review: #36 Approve (taklif: `BOT_ONLY` da `ALIASES`), #70 va #71 kontraktiga izoh (getView `superweapons`, §2.1, §3, §5.3, §12, `USE_POWER` nomi; #71: `ws` paketiga roziman — aniq versiya bilan, Germaniya joyi va quduqlari adolati, sehrli raqamlar). Issue #45 — "o'qidim", Issue #40 — javob. PR #68 review hali yuborilmagan.
+**Fayllar:** CONTRACTS.md, PROGRESS.md, tests/core/Simulation.test.js (merge), jurnal/savron.md
+**Boshqalarga ta'siri:** O'qituvchi: #70/#71 izohlari, #23 bo'yicha qaror, #68 review. Sardor: #18 da `LONG_SIM_TIMEOUT_MS` sizning eslatmangiz bo'yicha.
+**Keyingi qadam:** #23 bo'yicha javob; #68 merge bo'lgach `oqituvchi/vertolyot` (stash + Desktop/vertolyot-zaxira) — commit, push, PR.
+**Davom ettirish uchun:** vertolyot ishi `git stash list` da ("vertolyot ...") va `Desktop/vertolyot-zaxira/`.
+**To'siq / savol:** —
+
+## 2026-12-14 · savron/kontrakt-izoh · PR (yangi)
+**Holat:** tugadi
+**Qildim:** PR #3 va #12 merge bo'lgach main'ni oldim, PROGRESS.md conflict'ini hal qildim (ikkala qator), CI birinchi marta yashil. O'qituvchi va Sardor tasdiqlagach **PR #6 ni merge qildim** — 0-bosqich tugadi. Issue #2 yopildi. Sardorning mayda izohi: `REJECT.BAD_TARGET` izohiga "ko'rinmas" qo'shildi. Issue #19 tuzatildi: `Simulation.test.js` dagi ochko testi tank narxini (200) qotirmaydi, `killer.cost + victim.cost` ishlatadi — modifierlar qo'shilganda buzilmaydi. Issue #21: `Contract11.test.js` eski yo'l tashlanganini tekshiradi (null emas); `UNIT_TUNING` ga `STUCK_MIN_MOVE_TILES`, `STUCK_MAX_REPATHS`, `SPATIAL_CELL_TILES`; CONTRACTS v1.3 (§3 `nextId`).
+**Fayllar:** src/sim/core/Commands.js (faqat izoh), tests/core/Simulation.test.js, tests/core/Contract11.test.js, src/sim/core/constants.js, CONTRACTS.md, PROGRESS.md, jurnal/savron.md
+**Boshqalarga ta'siri:** @Hamma — kontrakt main'da: `git pull`, o'z TZ'ingizning 1-qadamini boshlang. @Sardor — Issue #19 shu PR'da (#18) tuzatildi; u merge bo'lgach `git merge origin/main` va CI yashil bo'ladi. @Fozil — CI'da "skript yo'q → o'tkazib yuborish" endi xato bo'lishi kerak (o'qituvchining PR #3 dagi izohi), `public/tournament-results.json` sizniki.
+**Keyingi qadam:** sheriklarning PR'larini ko'rib chiqish va birlashtirish; 3-hafta — AQSh turniri (15–35%).
+**Davom ettirish uchun:** —
+**To'siq / savol:** —
+**O'rgandim:** (Savron o'zi yozadi)
+
 ## 2026-12-13 · savron/skeleton · PR #6
 **Holat:** tugadi (review kutyapti)
 **Qildim:** CONTRACTS.md v1.2 — Sardorning 8 bandi: tugmalar jadvali (F + chap = ATTACK_MOVE, X = STOP, 1..9 / Shift+1..9 guruhlar, A va S kamerada), `findPath` (yo'l yo'q → null, from === to → []), o'qda `sourceType`, yagona zirh formulasi (`ARMOR_MAX` 0.9), `distanceTo` (binogacha eng yaqin chetigacha), `isHidden` va ko'rinmas birlik qoidalari (ATTACK → badTarget, getView ko'rsatmaydi), `grid.nearestPassable`, paydo bo'lish joyi va rally, UNIT_CAP chaqiruvchilari. Turnir fayli `.gitignore` dan chiqarildi (o'qituvchining savoli, variant a). CODEOWNERS: o'qituvchi fayllari, jurnallar. ESLint `.github/jamoa-bot/` ni tekshirmaydi. 101 test. PR #6 dagi barcha izohlarga javob yozildi. Review: PR #12 (qo'riqchi testlari, mening kompyuterimda 25/25) va PR #3 (CI/deploy, 5 eslatma bilan) — ikkalasi Approve.
