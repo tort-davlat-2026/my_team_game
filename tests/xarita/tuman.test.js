@@ -12,6 +12,19 @@ const hqOf = (sim, id) => [...sim.world.entities.values()].find((e) => e.type ==
 const describeFog = FOG.ENABLED ? describe : describe.skip;
 
 describeFog('Tuman (xarita.js: fogOfWar: true)', () => {
+  it('piyoda 9 katakni ochadi, ko‘rish va qurol masofasi o‘zgarmaydi', () => {
+    const { world } = new Simulation({ seed: 2 });
+    const tx = Math.floor(world.grid.width / 2);
+    const ty = Math.floor(world.grid.height / 2);
+    const u = createUnit(world, 'usa', 'infantry', (tx + 0.5) * TILE_SIZE, (ty + 0.5) * TILE_SIZE);
+    const range = u.range;
+    updateVision(world);
+    expect(sightOf(u)).toBe(6);
+    expect(u.range).toBe(range);
+    expect(tileVisibleTo(world, 'usa', tx + 9, ty)).toBe(true);
+    expect(tileVisibleTo(world, 'usa', tx + 10, ty)).toBe(false);
+    expect(tileVisibleTo(world, 'usa', tx + 9, ty + 1)).toBe(false);
+  });
   it("boshida har davlat o'z shtabini ko'radi, dushmanlarnikini — yo'q", () => {
     const sim = new Simulation({ seed: 2 });
     for (const me of COUNTRY_IDS) {

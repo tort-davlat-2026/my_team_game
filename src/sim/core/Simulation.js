@@ -1,5 +1,6 @@
 // Simulation.js — simulyatsiya sikli (egasi: Savron).
 // Har step() = 1 tik (100 ms o'yin vaqti). Tizimlar CONTRACTS.md dagi qat'iy tartibda chaqiriladi.
+import { updateSuperweapons } from '../economy/Superweapon.js';
 import {
   COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE, START_WITH, BASE_WALLS, WORKER_TYPES,
 } from './constants.js';
@@ -15,6 +16,7 @@ import { updateProduction, createBuilding, spawnPoint, hasRadar } from '../econo
 import { createUnit } from '../units/Unit.js';
 import { updateAbilities } from '../economy/Abilities.js';
 import { updateMovement } from '../units/Unit.js';
+import { creditVeterancy } from '../units/Veterancy.js';
 import { updateCombat } from '../units/Combat.js';
 import { updateProjectiles } from '../units/Projectile.js';
 import { validateCountry } from '../balance/validateCountry.js';
@@ -173,6 +175,7 @@ export class Simulation {
     updateEconomy(world);
     updateProduction(world);
     updateAbilities(world);
+    updateSuperweapons(world);
     // 5) Harakat → 6) jang → 7) o'qlar
     updateMovement(world);
     updateCombat(world);
@@ -195,6 +198,7 @@ export class Simulation {
     for (const e of dead) {
       if (!world.entities.has(e.id)) continue; // davlat chiqib ketganda allaqachon o'chgan
       const killerOwner = e.lastAttackerOwner;
+      creditVeterancy(world, e);
       if (e.kind === 'unit') {
         const value = e.cost ?? 0;
         world.removeEntity(e.id);
@@ -318,6 +322,7 @@ export class Simulation {
     const countries = {};
     for (const [id, c] of Object.entries(world.countries)) {
       countries[id] = {
+        upgrades: new Set(c.upgrades), research: c.research && { ...c.research },
         id, money: c.money, alive: c.alive, score: c.score, wells: c.wells,
         armyValue: c.armyValue, killValue: c.killValue, abilityCooldown: c.abilityCooldown,
         power: { ...(c.power ?? { produced: 0, used: 0 }) },
@@ -330,6 +335,7 @@ export class Simulation {
       if (e.owner !== countryId && isHidden(e, world.tick)) continue;
       if (!isVisibleTo(world, countryId, e)) continue;
       const copy = { ...e };
+      if (e.upgrades) copy.upgrades = new Set(e.upgrades);
       if (e.queue) copy.queue = [...e.queue];
       if (e.order) copy.order = { ...e.order };
       if (e.task) copy.task = { ...e.task };
@@ -345,6 +351,7 @@ export class Simulation {
       config: world.countries[countryId]?.config ?? null,
       countries,
       entities,
+      superweapons: world.superweapons.map(s => ({ ...s })),
       wells: world.wells.map((w) => ({ ...w })),
       supplies: world.supplies.map((s) => ({ ...s })),
       approaches: this.approachesView(), // AI yo'llari (qonun 05, 8-band): id → {center, side1, side2} // ta'minot omborlari (xarita obyekti, tumanda ham ko'rinadi)

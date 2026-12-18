@@ -30,6 +30,7 @@ export const CAMO = Object.freeze({
   usa: [96, 100, 66], // zaytun
   russia: [92, 104, 96], // yashil-kulrang
   britain: [160, 142, 102], // qum
+  germany: [82, 97, 111],
   uzbekistan: [136, 128, 86], // xaki
 });
 export const DEFAULT_CAMO = [104, 110, 112];
@@ -159,7 +160,7 @@ export function rocketTurret(p, ang, camo, team) {
 }
 
 /** Piyoda askar (yuqori-qiya ko'rinish): oyoqlar, gavda, ryukzak, dubulg'a, miltiq, davlat rangidagi bilak bog'ichi. */
-export function infantry(p, ang, camo, team) {
+export function infantry(p, ang, camo, team, launcher = false) {
   const P = (base, z0, z1, at = [0, 0]) => p.prism(base, z0, z1, ang, rotZ(ang, [at[0], at[1], 0]));
   const legs = [P(rect(-1, -2.2, 1.2, -0.5), 0, 3.5), P(rect(-1, 0.5, 1.2, 2.2), 0, 3.5)];
   const torso = P(ngon(8, 2.6, 0.8), 3.3, 7);
@@ -167,7 +168,7 @@ export function infantry(p, ang, camo, team) {
   const head = P(ngon(8, 1.5), 7, 8.6);
   const helmet = P(ngon(8, 1.9), 8.3, 9.6);
   const arm = P(rect(-0.6, -2.9, 0.9, -2), 5.6, 6.6);
-  const rifle = P(rect(0.5, 1.2, 8, 1.9), 5.6, 6.4);
+  const rifle = launcher ? P(rect(-5, 1.1, 9, 3.4), 6, 8) : P(rect(0.5, 1.2, 8, 1.9), 5.6, 6.4);
   p.shadow([torso, head]);
   legs.forEach((l) => p.part(l, tone(camo, 0.8)));
   p.part(pack, ART.STOWAGE);
@@ -243,7 +244,22 @@ export function collector(p, ang, camo, team, loaded) {
 // ---------------------------------------------------------------------------
 
 /** Binolarning eng baland nuqtasi (rasm kattaligi uchun, piksel). */
-export const BUILDING_TOP = Object.freeze({ hq: 80, powerPlant: 70, barracks: 30, factory: 64, supplyCenter: 36, tower: 30, wall: 14 });
+export const BUILDING_TOP = Object.freeze({ techCenter: 66, incomeBuilding: 36, superweapon: 42, hq: 80, powerPlant: 70, barracks: 30, factory: 64, supplyCenter: 36, tower: 30, wall: 14 });
+
+
+export function incomeBuilding(p, W, H, camo, team) {
+  const vault = p.prism(rect(9, 9, W - 9, H - 30), 1.5, 23);
+  const roof = p.prism(rect(7, 7, W - 7, H - 28), 23, 27);
+  p.shadow([vault, roof]);
+  slab(p, W, H);
+  p.part(vault, camo);
+  p.part(roof, team);
+  for (const x of [14, 40, 66]) {
+    p.part(p.prism(rect(x, 16, x + 16, 55), 27, 32), [218, 162, 56]);
+    p.part(p.prism(rect(x, H - 30, x + 16, H - 28), 2, 18), ART.DARK);
+    hazard(p, x, x + 16, H - 22, H - 17, 1.6);
+  }
+}
 
 function slab(p, W, H, pad = 2) {
   const s = p.prism(rect(pad, pad, W - pad, H - pad), 0, 1.5);
@@ -258,6 +274,31 @@ function hazard(p, x0, x1, y0, y1, z) {
 }
 
 /** Shtab: beton qo'mondonlik binosi, ikkinchi qavat, radar, antennalar, vertolyot maydonchasi. */
+export function techCenter(p, W, H, camo, team) {
+  const lab = p.prism(rect(8, 12, W - 8, H - 12), 1.5, 25);
+  const deck = p.prism(rect(14, 18, W - 14, H - 18), 25, 36);
+  p.shadow([lab, deck]);
+  slab(p, W, H);
+  p.part(lab, camo);
+  p.part(deck, '#527788');
+  p.part(p.prism(rect(12, 16, W - 12, H - 16), 36, 39), team);
+  p.part(p.prism(ngon(12, 12), 39, 46, 0, [W / 2, H / 2]), '#c7d3d9');
+}
+
+export function superweapon(p, W, H, camo, team) {
+  const center = [W / 2, H / 2];
+  const silo = p.prism(ngon(24, W * 0.4), 1.5, 16, 0, center);
+  p.shadow([silo]);
+  slab(p, W, H);
+  p.part(silo, camo);
+  p.part(p.prism(ngon(24, W * 0.37), 16, 19, 0, center), team);
+  p.part(p.prism(ngon(24, W * 0.32), 19, 23, 0, center), '#354454');
+  for (const x of [12, W - 12]) for (const y of [12, H - 12]) {
+    p.part(p.prism(rect(x - 6, y - 6, x + 6, y + 6), 1.5, 35), camo);
+    p.part(p.prism(rect(x - 6, y - 6, x + 6, y + 6), 35, 39), team);
+  }
+}
+
 export function hq(p, W, H, camo, team) {
   const wall = tone(camo, 1.05);
   const main = p.prism(rect(14, 26, W - 30, H - 30), 1.5, 30);

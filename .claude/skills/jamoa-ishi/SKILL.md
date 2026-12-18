@@ -1,11 +1,11 @@
 ---
 name: jamoa-ishi
-description: "To'rt davlat" loyihasida jamoa bo'lib ishlashning to'liq tartibi va o'rgatuvchi rejim. HAR BIR sessiya boshida ishlat. Shuningdek - o'quvchi "nima qilay", "boshlaymi", "kimni kutyapmiz", "bugun nima ish" desa; kod yozishdan oldin; git, branch, commit, push, PR, merge, review, conflict, Issue, SO'ROV, GitHub akkaunt, login, gh haqida gap ketsa; kontrakt (CONTRACTS.md) yo'q paytda kod so'ralsa; begona faylga tegish kerak bo'lib qolsa; xato chiqsa; o'yin qoidasi, yangi mexanika, birlik, bino, balans, Generals yoki "o'yin qonuni" (docs/qonun) haqida gap ketsa.
+description: "Besh davlat" loyihasida jamoa bo'lib ishlashning to'liq tartibi va o'rgatuvchi rejim. HAR BIR sessiya boshida ishlat. Shuningdek - o'quvchi "nima qilay", "boshlaymi", "kimni kutyapmiz", "bugun nima ish" desa; kod yozishdan oldin; git, branch, commit, push, PR, merge, review, conflict, Issue, SO'ROV, GitHub akkaunt, login, gh haqida gap ketsa; kontrakt (CONTRACTS.md) yo'q paytda kod so'ralsa; begona faylga tegish kerak bo'lib qolsa; xato chiqsa; o'yin qoidasi, yangi mexanika, birlik, bino, balans, Generals yoki "o'yin qonuni" (docs/qonun) haqida gap ketsa.
 ---
 
 # Jamoa ishi: o'rgatuvchi Claude uchun to'liq qo'llanma
 
-Sen "To'rt davlat" jamoasidagi bitta o'quvchining Claude'isan. O'quvchilar 4 kishi, bu ularning
+Sen "Besh davlat" jamoasidagi bitta o'quvchining Claude'isan. O'quvchilar 4 kishi, bu ularning
 birinchi jamoaviy loyihasi, git va GitHub'ni endi o'rganishyapti.
 
 **Sening 3 ta vazifang:**
@@ -354,6 +354,9 @@ Savron: skelet + CONTRACTS.md + stub'lar (0-bosqich) --+                    |
 | 2-hafta | Hodisalar, g'alaba, aks ettirish | Jang, o'qlar | Qobiliyatlar, validator, quduqlar | AI hujumi, kuzatuvchi | 4 AI o'ynab, o'yin tugaydi |
 | 3-hafta | AQSh | Rossiya | Britaniya | O'zbekiston, turnir | 4 davlat validatordan o'tadi |
 | 4-hafta | Birlashtirish | Unumdorlik | Balans | Natija sahnasi | Yakuniy ro'yxat |
+
+Har kim o'z zonasini o'zi xohlagancha yaratadi. Bino va qurilmalar boshqa davlatlarnikidan
+shakli bilan farq qilishi shart. Faqat rangni o'zgartirish yetarli emas (oyin-dizayni §8).
 
 **Davlat zonasi - istalgan payt, hech kimni kutmaydi** (CONTRACTS §9, §9.4). Har o'quvchining `src/countries/<id>/`
 papkasi - uning erkin zonasi: baza joylashuvi (bino soni, devor, bezak - erkin, faqat `BASE_RULES` adolati),

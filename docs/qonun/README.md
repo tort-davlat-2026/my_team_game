@@ -1,4 +1,7 @@
-# O'yin qonuni — "To'rt davlat" (Generals uslubi)
+# O'yin qonuni — "Besh davlat" (Generals uslubi)
+
+**Har kim o'z zonasini o'zi yaratadi.** Turli davlatlarning binolari va qurilmalari
+bir-biridan tuzilishi bilan farq qilishi shart. [Zona erkinligi](07-bosqichlar.md#zona-erkinligi).
 
 Muallif: o'qituvchi Mashrab · versiya 1.1 · 2026-12-16
 

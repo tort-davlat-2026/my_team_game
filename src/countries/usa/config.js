@@ -14,6 +14,7 @@
 // Turnir natijasiga qarab faqat shu modifierlar sozlanadi (g'alaba ulushi 15–35%).
 
 export default {
+  superweapon: 'bomba',
   id: 'usa',
   name: 'AQSh',
   colors: { primary: '#3b82f6', secondary: '#1e3a8a' },

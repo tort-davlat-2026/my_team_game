@@ -1,10 +1,13 @@
+import { UNIT_TYPES } from '../sim/core/constants.js';
+import { drawStatusBar, drawVeterancy } from './statusBar.js';
+import { drawDamage } from './damageFx.js';
 // UnitRenderer.js — birliklar, o'qlar, jon chizig'i, chaqnash va o'lim tutunini chizish (egasi: Sardor).
 // Faqat CHIZADI: sim.world ni o'qiydi, hech narsani o'zgartirmaydi (CONTRACTS.md §10).
 // Hurmat qoidasi: qon yo'q — halok bo'lganda kulrang tutun.
 // Rasm tartibi: zona.drawUnit → dizayn kutubxonasi (ctx.media, zona.skin; maxsus birlik ham) → drawSpecial →
 // eski soxta 3D. Kutubxona rasmlari OLDI YUQORIGA qaragan: burilish = burchak + 90° (skill: oyin-dizayni).
 import { COUNTRIES, colorToNumber, drawWithZona } from '../countries/index.js';
-import { UNIT_TUNING, TILE_SIZE } from '../sim/core/constants.js';
+import { HEALTH_STATES, UNIT_TUNING, TILE_SIZE } from '../sim/core/constants.js';
 import { EVENTS } from '../sim/core/Events.js';
 import { isVisibleTo, tileVisibleTo } from '../sim/core/Vision.js';
 import { dirIndex, ART_RES } from './art/ArtCache.js';
@@ -21,6 +24,7 @@ const UNIT_ART = Object.freeze({
   tank: { frame: VEHICLE_FRAME, hull: M.tankHull, turret: M.tankTurret },
   artillery: { frame: VEHICLE_FRAME, hull: M.wheeledHull, turret: M.artilleryTurret },
   special: { frame: VEHICLE_FRAME, hull: M.wheeledHull, turret: M.rocketTurret },
+  rocket: { frame: Object.freeze({ w: 32, h: 32, ox: 16, oy: 22 }), hull: (p, a, camo, team) => M.infantry(p, a, camo, team, true) },
   infantry: { frame: Object.freeze({ w: 32, h: 32, ox: 16, oy: 22 }), hull: M.infantry },
   builder: { frame: Object.freeze({ w: 48, h: 48, ox: 24, oy: 30 }), hull: M.builder },
   collector: { frame: Object.freeze({ w: 48, h: 48, ox: 24, oy: 30 }), hull: M.collector },
@@ -76,10 +80,6 @@ const PALETTE = Object.freeze({
   ROCKET: 0xf97316,
   SMOKE: 0x6b7280,
 });
-
-/** Jon ulushi chegaralari (rang almashadi). */
-const HP_MID_RATIO = 0.6;
-const HP_LOW_RATIO = 0.3;
 
 export class UnitRenderer {
   /** @param {Phaser.Scene} scene  @param {object} ctx — GameScene.ctx */
@@ -152,12 +152,13 @@ export class UnitRenderer {
       let lift = 0; // model balandligi (ekranda px) — jon chizig'i undan yuqorida
       let muzzle = null;
       // Davlat o'z rasmini bersa — o'shasi (drawUnit false qaytarsa — standart rasm, CONTRACTS §9.4)
-      const own = this.usesOwnArt(e)
+      const german = e.owner === 'germany' && this.ctx.countryId === 'germany' && this.scene.textures.exists('de-directions');
+      const own = !german && this.usesOwnArt(e)
         && (e.type === 'special' ? (this.drawSpecialUnit(g, x, y, e, colors), true) : this.drawZonaUnit(g, x, y, e, colors));
       if (own) {
         this.hideSprite(e.id);
       } else {
-        const out = this.placeLibrarySprite(e, x, y) ?? this.placeSprite(e, x, y);
+        const out = german ? this.placeGermanSprite(e,x,y) : this.placeLibrarySprite(e, x, y) ?? this.placeSprite(e, x, y);
         lift = out.lift;
         muzzle = out.muzzle;
       }
@@ -174,7 +175,11 @@ export class UnitRenderer {
         }
       }
       if (!this.ctx.fx?.enabled && shotTick !== null && world.tick - shotTick < STYLE.FLASH_TICKS) this.drawFlash(g, x, y, e, r, muzzle);
-      if (e.hp < e.maxHp) this.drawHpBar(g, x, y - lift, r, e.hp / e.maxHp);
+      if (e.hp < e.maxHp) {
+        drawDamage(g, e, x + r * 0.4, y - lift * 0.4, 0.8, world.tick + alpha);
+        this.drawHpBar(g, x, y - lift, r, e.hp / e.maxHp);
+      }
+      if (e.veterancy) drawVeterancy(g, x - 26, y - lift - r - STYLE.HP_BAR.gap - 5, e.veterancy);
     }
     // O'chirilgan birliklarning korpus burchagini unutamiz (xotira o'smasin)
     for (const id of this.hull.keys()) if (!seen.has(id)) this.hull.delete(id);
@@ -294,6 +299,24 @@ export class UnitRenderer {
    * Birlik rasmini joylash (soxta 3D, 16 yo'nalish). Qaytaradi: {lift, muzzle} — model balandligi (ekran px) va
    * stvol uchi (chaqnash uchun, ekran koordinatasida).
    */
+  placeGermanSprite(e,x,y) {
+    let s = this.sprites.get(e.id);
+    if (!s) {
+      const hull = this.scene.add.image(0,0,'de-directions');
+      const shadow = this.scene.add.image(0,0,'de-directions').setTint(0x101310).setAlpha(0.31);
+      this.ctx.objectLayer.add(hull);
+      this.ctx.shadowLayer.add(shadow);
+      s = { hull, shadow };
+      this.sprites.set(e.id,s);
+    }
+    const frame = UNIT_TYPES.indexOf(e.type)*16 + (Math.round(e.angle*8/Math.PI)%16+16)%16;
+    const factor = e.naval ? 0.96 : e.airborne ? 0.88 : e.archetype === 'infantry' ? 0.32 : 0.62;
+    const lift = e.airborne ? 28 : 6;
+    s.hull.setVisible(true).setFrame(frame).setPosition(x,y-lift).setScale(factor).setDepth(y+lift);
+    s.shadow.setVisible(true).setFrame(frame).setPosition(x+3,y+2).setScale(factor);
+    return {lift, muzzle:null};
+  }
+
   placeSprite(e, x, y) {
     const art = UNIT_ART[e.type] ?? UNIT_ART.tank;
     const { camo, team } = this.ctx.art.colorsOf(e.owner);
@@ -416,13 +439,8 @@ export class UnitRenderer {
 
   drawHpBar(g, x, y, r, ratio) {
     const { w, h, gap } = STYLE.HP_BAR;
-    const left = x - w / 2;
-    const top = y - r - gap - h;
-    g.fillStyle(PALETTE.HP_BG, 1);
-    g.fillRect(left - 1, top - 1, w + 2, h + 2);
-    const color = ratio > HP_MID_RATIO ? PALETTE.HP_HIGH : ratio > HP_LOW_RATIO ? PALETTE.HP_MID : PALETTE.HP_LOW;
-    g.fillStyle(color, 1);
-    g.fillRect(left, top, w * Math.max(0, ratio), h);
+    const color = ratio > HEALTH_STATES.damaged ? PALETTE.HP_HIGH : ratio >= HEALTH_STATES.reallyDamaged ? PALETTE.HP_MID : PALETTE.HP_LOW;
+    drawStatusBar(g, x, y - r - gap, w, h, ratio, color, PALETTE.HP_BG);
   }
 
   /** O'q turi sourceType bo'yicha: tank/minora — o'q, artilleriya — snaryad, maxsus — raketa. */

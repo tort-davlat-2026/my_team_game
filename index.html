@@ -3,10 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>To'rt davlat</title>
+    <title>Besh davlat</title>
     <style>
       html, body { margin: 0; padding: 0; height: 100%; background: #10141c; overflow: hidden; }
       #game { width: 100%; height: 100%; }
+      .lobby { color:#edf3e9; background:#1a262e; border:1px solid #738077; border-top:4px solid #efb548;
+        padding:26px; width:min(370px,80vw); font:16px/1.5 system-ui; box-shadow:0 20px 90px #0009; overflow-wrap:anywhere }
+      .lobby::backdrop { background:#080f17cf }
+      .lobby small { color:#efb548; letter-spacing:.18em }
+      .lobby h2 { margin:6px 0 16px }
+      .lobby :is(input,select,button) { width:100%; padding:12px; border:1px solid #536471; background:#101a22;
+        color:inherit; margin:6px 0 14px; box-sizing:border-box; font:inherit }
+      .lobby button { background:#efb548; color:#191e23; font-weight:700; cursor:pointer }
+      .lobby button:disabled { opacity:.45; cursor:default }
+      .lobby :is(.solo,.back) { background:transparent; color:#edf3e9; margin:2px 0 }
+      .lobby :is(p,ul):empty { display:none }
+      .lobby input { text-transform:uppercase }
+      .lobby input::placeholder { text-transform:none }
+      .lobby .back { color:#eef4ec; background:transparent; margin-bottom:0 }
     </style>
   </head>
   <body>

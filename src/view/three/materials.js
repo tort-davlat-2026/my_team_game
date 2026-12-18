@@ -57,6 +57,46 @@ export function vertexMat(key = 'v', opts = {}) {
   const m = withFog(new THREE.MeshStandardMaterial({
     vertexColors: true, roughness: 0.82, metalness: 0.12, flatShading: true, ...opts,
   }));
+  if (key === 'de-site' || key === 'de-unit') {
+    // One packed repeating surface per material: red and green encode the normal,
+    // blue carries roughness, alpha carries the metal wear mask.
+    const n = 128;
+    const packed = new Uint8Array(n*n*4);
+    for (let y=0; y<n; y++) for (let x=0; x<n; x++) {
+      const i=4*(y*n+x);
+      const noise=((x*3877 ^ y*7393 ^ (x*y)*139) & 255)/255;
+      const seam=x%64===0||y%32===0;
+      packed[i]=128+(noise-0.5)*14+(x%64===0?19:0);
+      packed[i+1]=128+(noise-0.5)*11+(y%32===0?21:0);
+      packed[i+2]=seam?198:128+noise*73;
+      packed[i+3]=seam?179:44+noise*47;
+    }
+    const surface = new THREE.DataTexture(packed,n,n);
+    surface.wrapS=surface.wrapT=THREE.RepeatWrapping;
+    surface.generateMipmaps=true;
+    surface.minFilter=THREE.LinearMipmapLinearFilter;
+    surface.magFilter=THREE.LinearFilter;
+    surface.needsUpdate=true;
+    m.addEventListener('dispose',()=>surface.dispose());
+    const fog = m.onBeforeCompile;
+    m.customProgramCacheKey = () => 'german-surface';
+    m.onBeforeCompile = shader => {
+      fog(shader);
+      shader.uniforms.deSurface={value:surface};
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLocal;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLocal;\nuniform sampler2D deSurface;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          vec4 finishMap = texture2D(deSurface, vLocal.xz + vec2(0.37,1.0)*vLocal.y);
+          vec3 grain = floor(vLocal * 96.0);
+          float patina = fract(52.982 * fract(dot(grain, vec3(0.0671, 0.0058, 0.083))));
+          diffuseColor.rgb *= (0.94 + 0.12 * patina) * (0.77 + 0.23 * smoothstep(0.0, 0.27, vLocal.y));
+        `)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor,finishMap.b,0.47);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor,finishMap.a,0.52);')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + vec3(finishMap.rg - 0.502, 0.0));');
+    };
+  }
   cache.set(key, m);
   return m;
 }

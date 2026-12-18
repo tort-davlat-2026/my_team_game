@@ -92,7 +92,11 @@ export function validateMapConfig(cfg) {
   if (cfg.forestClusterMax < cfg.forestClusterMin) {
     errors.push("xarita.js: 'forestClusterMax' 'forestClusterMin' dan kichik bo'lmasin");
   }
-  const known = new Set([...Object.keys(MAP_CONFIG_LIMITS), ...MAP_CONFIG_FLAGS, ...Object.keys(MAP_CONFIG_CHOICES)]);
+  if (cfg.fifthBase !== undefined && typeof cfg.fifthBase !== 'boolean') errors.push('fifthBase: true yoki false');
+  if (cfg.fifthBase && (cfg.mapTiles / 4 < cfg.zoneOffset + cfg.zoneSize + 24 + cfg.riverWidth / 2)) {
+    errors.push('Beshinchi baza uchun xaritani kengaytiring yoki fifthBase ni false qiling');
+  }
+  const known = new Set(['fifthBase', ...Object.keys(MAP_CONFIG_LIMITS), ...MAP_CONFIG_FLAGS, ...Object.keys(MAP_CONFIG_CHOICES)]);
   for (const key of Object.keys(cfg)) {
     if (!known.has(key)) errors.push(`xarita.js: noma'lum sozlama '${key}' (bor sozlamalar: ${[...known].join(', ')})`);
   }

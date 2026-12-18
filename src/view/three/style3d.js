@@ -10,7 +10,7 @@ export const STYLE3D = Object.freeze({
   // Kamera (Generals'dagidek qiya RTS kamerasi, lekin aylantirsa bo'ladi)
   FOV: 38,
   DIST_AT_ZOOM1: 30, // zoom 1 da kamera nishondan shuncha uzoqda (plitka)
-  PITCH: 0.98, // qiyalik (radian, ~56°): 0 — gorizont, π/2 — tik tepadan. O'zgarmaydi (qonun 04, 4-band)
+  PITCH: 0.78, // qiyalik (radian, ~45°): 0 — gorizont, π/2 — tik tepadan. O'zgarmaydi (qonun 04, 4-band)
   ROTATE_SPEED: 1.6, // Z/C tugmasi bilan aylanish (radian/soniya)
   DRAG_ROTATE: 0.006, // o'rta tugma bilan sudrash (radian/px)
   // LOD: kamera shu zoomdan yaqin bo'lsa — to'liq detal, uzoqroq bo'lsa — soddalashgan model (ikki chegara: titramasin)
@@ -24,15 +24,15 @@ export const STYLE3D = Object.freeze({
   SUN_COLOR: 0xfff1dc,
   SUN_INTENSITY: 2.6,
   SKY_COLOR: 0xbcd3e6, // yarim shar yorug'ligi: osmon
-  GROUND_COLOR: 0x4a5236, // ... va yer aksi
+  GROUND_COLOR: 0x94734a, // ... va yer aksi
   HEMI_INTENSITY: 1.15,
   SHADOW_MAP: 2048,
   SHADOW_MARGIN: 6, // soya kamerasi ko'rinish maydonidan shuncha katta (plitka)
   // Havo: uzoqdagi narsa biroz xira (chuqurlik hissi), xarita tashqarisi to'q yer
-  HAZE_COLOR: 0xa9bccb,
+  HAZE_COLOR: 0xd9c7a5,
   HAZE_NEAR: 70,
   HAZE_FAR: 260,
-  OUTSIDE_GROUND: 0x4a6332, // xarita tashqarisidagi yer — o't rangida (chegara ko'rinmasin)
+  OUTSIDE_GROUND: 0xb99356, // xarita tashqarisidagi yer — o't rangida (chegara ko'rinmasin)
   OUTSIDE_FOREST_TILES: 14, // xarita atrofidagi o'rmon kengligi (plitka)
   OUTSIDE_FOREST_DENSITY: 0.55, // chetdagi o'rmon zichligi (plitkada daraxt ehtimoli)
   OUTSIDE_RIVER_TILES: 120, // daryo xarita chetidan tashqariga shuncha davom etadi (cheksiz ko'rinsin)

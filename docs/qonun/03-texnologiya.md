@@ -31,7 +31,7 @@ general kuchlarini **tanlash**da: hammasini olishga ochko yetmaydi.
   talab bajarilmasa `notUnlocked` bilan rad etadi; BuildMenu yopiq tugmani kulrang ko'rsatadi va nima kerakligini yozadi.
   Shtab hammaga bitta; qayta qurish — faqat eskisi yo'q bo'lsa.
 - **Holat:** ✅ Q2: energiya stansiyasi, ta'minot markazi, kazarma, zavod, minora va talablar (`requires`);
-  texnologiya markazi, daromad binosi, strategik qurol ⏳ Q4.
+  ✅ Q4 texnologiya markazi (600, 1 200 jon, 3×3) va strategik qurol. Daromad binosi ⏳ Q4.
 
 ### 2-band. Birliklar qayerda chiqadi va nimani talab qiladi
 - **Generals'da:** shtab — quruvchi; kazarma — piyodalar; zavod — texnika; ba'zi kuchli birliklar texnologiya
@@ -134,8 +134,8 @@ general kuchlarini **tanlash**da: hammasini olishga ochko yetmaydi.
   Generals'dagidek "kuchliroq = sekinroq" bilan tenglashtirilgan). Davlatga **1 ta**. Narx 1 250, energiya 10, jon 2 000.
 - **Boshlang'ich qiymat (bizning miqyos):** nur — 4:00, 10 s, 200/s, radius 1,5 plitka (Q5 gacha yurgizilmaydi);
   zalp — 5:00, 9 raketa radius 6 plitkaga, har biri 250 (r 1) + 75 (r 5); bomba — 6:00, markazda 1 750, r 6 plitkada 150.
-  Ishlatish — USE_POWER bilan, o'z taymeri bilan.
-- **Holat:** ⏳ Q4.
+  Ishlatish — kursorni nishonga olib borib R bosing (USE_POWER). Har zarbadan keyin taymer qayta boshlanadi.
+- **Holat:** ✅ Q4.
 
 ### 8-band. Strategik qurol hamma uchun ochiq
 - **Generals'da:** qurol **atayin ochiq**: bino atrofi hamma o'yinchiga tumandan ochiladi; **har o'yinchi uning
@@ -147,12 +147,12 @@ general kuchlarini **tanlash**da: hammasini olishga ochko yetmaydi.
   beriladi; bino atrofi `SUPERWEAPON_REVEAL` plitka hamma uchun `VISIBLE`; xabarlar `superweaponBuilt`,
   `superweaponReady`, `superweaponFired` hodisalari orqali (04, 8-band). Energiya kamomadida taymer **to'xtaydi**.
 - **Boshlang'ich qiymat:** `SUPERWEAPON_REVEAL` 3 plitka.
-- **Holat:** ⏳ Q4.
+- **Holat:** ✅ Q4.
 
 ### 9-band. Turga chegara
 - **Generals'da:** texnologiya markazi 1 ta; (Zero Hour opsiyasi bilan) strategik qurol 1 ta; qahramon 1 ta. [T]
 - **Bizda:** shtab 1 ta, texnologiya markazi 1 ta, strategik qurol 1 ta (`BUILDING_STATS[type].limit`), rad sababi `limitReached`.
-- **Holat:** ✅ Q2 (shtab — `limit: 1`), ⏳ Q4 (qolganlari).
+- **Holat:** ✅ Q2 (shtab), ✅ Q4 (texnologiya markazi va strategik qurol).
 
 ### 10-band. G'alaba va mag'lubiyat
 - **Generals'da:** o'yinchi **"g'alaba uchun hisobga olinadigan" binolari qolmaganda** yengiladi (birliklari bo'lsa

@@ -15,7 +15,7 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
 - **Bizda:** sinf = `archetype` (`infantry` | `vehicle`) + `armorType` + qurol (`damageType`, zarar, masofa...).
   Rollar ro'yxati (hamma davlatda bir xil): piyoda, **raketachi** (tankka qarshi piyoda), tank, artilleriya,
   quruvchi, yig'uvchi, maxsus birlik (davlatniki, `config.special`). Havo — Q5.
-- **Holat:** 🟡 piyoda, tank, artilleriya, maxsus ✅; raketachi ⏳ Q3; quruvchi, yig'uvchi ⏳ Q2.
+- **Holat:** ✅ Raketachi kazarmada tayyorlanadi. Boshlang'ich qiymatlar: narx 100, jon 80, zarar 24/s, masofa 5, tezlik 1,4, tayyorlash 8 s.
 
 ### 2-band. Zarar turi × zirh jadvali
 - **Generals'da:** har qurolda **bitta zarar turi**, har obyektda **bitta zirh turi**. Zirh — har zarar turiga foiz;
@@ -40,10 +40,10 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
     minora — `armorPiercing`; maxsus birlik — `config.special.damageType` (ro'yxatdan biri).
   - zirhlar: piyoda va raketachi — `infantry`; tank — `tank`; artilleriya, quruvchi, yig'uvchi — `lightVehicle`;
     binolar — `structure`; shtab — `hqStructure`; minora — `defense`.
-  Hozirgi `DAMAGE_MULTIPLIERS` (tank→piyoda ×1.5 va h.k.) shu jadval bilan **almashtiriladi**. Fortify zirhi
+  Maxsus birlik damageType bermasa eski vs* sozlamalari saqlanadi. Fortify zirhi
   (`effects.armor`) jadvaldan keyin qo'llanadi (kontrakt §8.1 formulasi).
 - **Farq:** asl o'yinda 30+ zarar turi bor; bizga 6 tasi yetadi. Raqamlar asl jadvaldan o'zgarmasdan.
-- **Holat:** ⏳ Q3 (raketachi va ezish bilan birga — ularsiz tank piyodaga qarshi ojiz qoladi). Balans turnir bilan tekshiriladi.
+- **Holat:** ✅ Jadval ishlaydi. Balansni to'liq turnirda tekshirish qolgan.
 
 ### 3-band. Qurol parametrlari
 - **Generals'da:** qurolning asosiy maydonlari: zarar va zarar turi; asosiy va ikkinchi splash radiusi; masofa va
@@ -52,7 +52,7 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   (≈ 15 katak). [T]
 - **Bizda:** qurol = `{damage (soniyasiga), damageType, range, minRange?, splash?, projectiles?}` (kontrakt §4.2,
   §9.1). Zarba oralig'i `UNIT_TUNING.ATTACK_INTERVAL_SECONDS`. Klip va tarqalish — yo'q (soddalashtirish).
-- **Holat:** ✅ (+ `damageType` ⏳ Q3).
+- **Holat:** ✅ Zarar turi manba qurolidan olinadi.
 
 ### 4-band. Nishon tanlash va buyruqlar
 - **Generals'da:** bo'sh turgan birlik ko'rish radiusidagi dushmanga o'zi hujum qiladi. Buyruqlar: yurish, hujum,
@@ -60,10 +60,10 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   himoya qiladi), tarqalish, yo'l nuqtalari (waypoint). AI birliklari ko'rish radiusining 1,1 baravarida jangga
   kiradi, 1,33 baravarigacha quvadi, ko'pi bilan 10 s; hujumchini 200 birlikdan (≈ 20 katak) uzoq quvmaydi
   ("artilleriya ortidan quvib ketmasin"). [T]
-- **Bizda:** avtomatik nishon (`AUTO_ACQUIRE_BONUS`), MOVE, ATTACK, ATTACK_MOVE, STOP ✅. Qo'shiladi: quvish
+- **Bizda:** avtomatik nishon (`AUTO_ACQUIRE_BONUS`), MOVE, ATTACK, ATTACK_MOVE, STOP ✅. Avtomatik quvish
   chegarasi `CHASE_MAX_SECONDS` 10 va `CHASE_MAX_TILES` 8 (ATTACK buyrug'isiz o'zi topgan nishon uchun);
-  GUARD (joyni qo'riqlash) va yo'l nuqtalari — Q3.
-- **Holat:** 🟡 asosiy buyruqlar ✅; quvish chegarasi, GUARD, yo'l nuqtalari ⏳ Q3.
+  GUARD joyga borib, jangdan keyin qaytadi. Shift + o'ng tugma yo'lga nuqta qo'shadi.
+- **Holat:** 🟡 asosiy buyruqlar ✅; quvish chegarasi, GUARD, yo'l nuqtalari ✅. Alt + o'ng tugma bilan nuqtaga majburiy otish ✅. O'z kuchlariga ham zarar tegadi.
 
 ### 5-band. Tajriba (veteranlik)
 - **Generals'da:** 4 daraja: **oddiy → tajribali → saralangan → qahramon**. Tajriba **faqat o'ldirib** olinadi:
@@ -86,7 +86,7 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   Binolar: shtab, zavod, minora 50; kazarma va boshqalar 25; devor 0. `unit.veterancy` (0..3), `unit.xp`.
   Hodisa `unitPromoted {unitId, owner, level}`. Bonuslar va o'zi tuzalish — jadvaldagidek.
 - **Farq:** Generals'da har tur qiymati qo'lda yozilgan; bizda narxdan formula (davlatlar narxni o'zgartiradi, adolat saqlanadi).
-- **Holat:** ⏳ Q3.
+- **Holat:** ✅ Darajalar, bonuslar, tuzalish va 2D/3D belgilar ishlaydi.
 
 ### 6-band. Holat chegaralari (shikast)
 - **Generals'da:** 4 holat: **butun** (jon > 70%), **shikastlangan** (35–70%), **og'ir shikast** (< 35%), vayron (0).
@@ -95,7 +95,7 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   vaqt (≈ 1,5 s) bezak "qoldiq" bo'lib qoladi. [T]
 - **Bizda:** `HEALTH_STATES = {damaged: 0.7, reallyDamaged: 0.35}`; og'ir shikastda tezlik: piyoda ×0,5, texnika ×0,8.
   Ko'rinishda: shikastlangan — tutun, og'ir — olov va ko'proq tutun (UnitRenderer, BuildingRenderer).
-- **Holat:** ⏳ Q3.
+- **Holat:** ✅ Q3. Tezlik va 2D/3D jon ranglari tayyor. Texnika va bitgan binolarda (devordan tashqari) 35–70% da tutun, 35% dan pastda olov va quyuq tutun ko'rinadi.
 
 ### 7-band. Ezish
 - **Generals'da:** "ezuvchi daraja" > "eziladigan daraja" bo'lsa, ezadi. Oddiy piyoda 0, tank va boshqa texnika 2
@@ -104,7 +104,7 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
 - **Bizda:** `crusher` (texnika: tank 2, maxsus texnika config bo'yicha 2 yoki 3) va `crushable` (piyoda 0,
   texnika 2). Ezuvchi dushman piyoda ustidan o'tsa — piyoda o'ladi (`crush` zarari, killer — ezuvchi).
   Artilleriya o'zi ezmaydi.
-- **Holat:** ⏳ Q3.
+- **Holat:** ✅ Tank dushman piyodasiga qarab harakatlanib, unga tekkanda ezadi.
 
 ### 8-band. Garnizon va pana
 - **Generals'da:** fuqaro binolariga (odatda 10 tagacha) piyoda kiradi va ichidan masofa/zarar bonusi bilan otadi;
@@ -119,7 +119,7 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   yoniga borib ~25 s "egallash" qiladi; muvaffaqiyatda tajriba oladi. Neytral texno-binolar (quduq va h.k.) va
   dushman binolari egallanadi. [T]
 - **Bizda:** CAPTURE buyrug'i — neft quduqlari va (Q5 da) dushman binolari uchun. Yaxshilash 250, 30 s.
-- **Holat:** hozir quduq 8 s turish bilan ✅ (01, 10-band); Generals usuli ⏳ Q3.
+- **Holat:** quduqlar ✅ Q3 (01, 10-band). Dushman binolari ⏳ Q5.
 
 ### 10-band. Ko'rinmaslik va aniqlash
 - **Generals'da:** ko'rinmaslik — birlikning moduli: (a) tug'ma yoki yaxshilash bilan; (b) qaysi harakat uni
@@ -153,7 +153,7 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   faqat o'zini ochadi; (5) xarita boshidan `EXPLORED` (o'qituvchi `xarita.js` da `startExplored`);
   (6) yengilgan davlatga hamma ochiq.
 - **Boshlang'ich qiymat:** `LINGER_SECONDS` 5; `CLEAR_FACTOR` 1,5 (xaritamiz Generals'dan kichik, 2 juda keng).
-- **Holat:** ✅ 3 holat, (1) 5 s kechikish, (2) arvohlar, (4) qurilayotgan bino, (5), (6) yengilganga ochiq (Q2); (3) ⏳ Q3.
+- **Holat:** ✅ 3 holat, (1) 5 s kechikish, (2) arvohlar, (4) qurilayotgan bino, (5), (6) yengilganga ochiq (Q2); (3) ✅ Q3. Birliklar, qurib bitkazilgan binolar va o'z quduqlari tumanni 1,5 baravar kengroq ochadi.
 
 ### 13-band. Radar (minimap)
 - **Generals'da:** radar o'z-o'zidan berilmaydi: bir fraksiyada shtab bilan bepul, boshqasida shtabda yaxshilash

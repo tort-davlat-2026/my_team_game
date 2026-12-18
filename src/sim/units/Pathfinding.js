@@ -183,7 +183,7 @@ function astar(grid, from, goal) {
  * @returns {{label:Int32Array, bridgeOf:Int32Array, bridges:{tx:number, ty:number, regions:number[]}[]}|null}
  */
 function islands(grid) {
-  if (grid.naval === grid || typeof grid.terrainAt !== 'function' || !grid.terrain) return null; // kema qatlami yoki soxta grid
+  if (grid.air === grid || grid.naval === grid || typeof grid.terrainAt !== 'function' || !grid.terrain) return null; // kema qatlami yoki soxta grid
   if (Object.prototype.hasOwnProperty.call(grid, 'islandCache')) return grid.islandCache;
   const w = grid.width;
   const n = w * grid.height;

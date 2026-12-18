@@ -2,18 +2,19 @@
 // O'q shakli (kontrakt §4.4): {id, owner, sourceId, sourceType, x, y, prevX, prevY, targetId|null, tx, ty, speed, damage, splash}
 import { TILE_SIZE, TICKS_PER_SECOND } from '../core/constants.js';
 import { distanceTo } from '../core/geometry.js';
-import { applyDamage } from './Combat.js';
+import { applyDamage, hitPoint } from './Combat.js';
 
 /** O'q tekkanda: splash bo'lsa — radiusdagi barcha dushmanlarga (ko'rinmaslarga ham), aks holda — faqat nishonga. */
 function impact(world, p) {
   if (p.splash > 0) {
     const r = p.splash * TILE_SIZE;
     for (const e of world.entities.values()) {
-      if (e.hp <= 0 || e.owner === p.owner) continue; // o'zlariga zarar yo'q
-      if (distanceTo(p.x, p.y, e) <= r) applyDamage(world, e, p.damage, p.sourceId, p.owner, p.sourceType);
+      if (e.hp <= 0 || (!p.forced && e.owner === p.owner)) continue;
+      if (distanceTo(p.x, p.y, e) <= r) applyDamage(world, e, p.damage, p.sourceId, p.owner, p.sourceType, p.forced);
     }
     return;
   }
+  if (p.forced) return hitPoint(world, p.x, p.y, p.damage, p.sourceId, p.owner, p.sourceType);
   const t = p.targetId !== null ? world.getEntity(p.targetId) : null;
   if (t && t.hp > 0) applyDamage(world, t, p.damage, p.sourceId, p.owner, p.sourceType);
   // Nishon o'q yetguncha o'lgan bo'lsa — o'q bekorga ketadi

@@ -1,7 +1,7 @@
 // zona.test.js — davlatlarning erkin zonasi (zona.js): o'z AI'si va rasmlari, xavfsiz chaqirish.
 import { describe, it, expect, vi } from 'vitest';
 import { checkSkin } from '../../src/view/media/library.js';
-import { COUNTRY_IDS } from '../../src/sim/core/constants.js';
+import { COUNTRY_IDS, BUILDING_TYPES } from '../../src/sim/core/constants.js';
 import { COUNTRIES, TEMPLATE_COUNTRY, drawWithZona } from '../../src/countries/index.js';
 import { createAI } from '../../src/countries/createAI.js';
 import { AIController } from '../../src/sim/ai/AIController.js';
@@ -16,9 +16,25 @@ function withZona(id, zona) {
 }
 
 describe('zona.js shakli', () => {
-  it.each(all)('%s: faqat ma\'lum kalitlar, har biri funksiya yoki null', (_id, c) => {
+  it.each(all)('%s: faqat ma\'lum kalitlar, funksiyalar va bino qismlari', (_id, c) => {
     expect(c.zona).toBeTypeOf('object');
-    for (const key of Object.keys(c.zona)) expect([...ZONA_KEYS, 'skin']).toContain(key);
+    for (const key of Object.keys(c.zona)) expect([...ZONA_KEYS, 'skin', 'architecture', 'detail3D', 'vehicleDetail3D']).toContain(key);
+    if (c.zona.vehicleDetail3D) expect(c.zona.vehicleDetail3D).toBeTypeOf('function');
+    for (const [type, draw] of Object.entries(c.zona.detail3D ?? {})) {
+      expect(BUILDING_TYPES).toContain(type);
+      expect(draw).toBeTypeOf('function');
+    }
+    for (const parts of Object.values(c.zona.architecture ?? {})) {
+      expect(Array.isArray(parts)).toBe(true);
+      for (const part of parts) {
+        expect(part).toHaveLength(5);
+        expect(part.every(Number.isFinite)).toBe(true);
+        const [x, z, w, h, height] = part;
+        expect(w > 0 && h > 0 && height > 0).toBe(true);
+        expect(Math.abs(x) + w / 2).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(z) + h / 2).toBeLessThanOrEqual(0.5);
+      }
+    }
     if ('skin' in c.zona) expect(checkSkin(c.zona.skin)).toEqual([]);
     for (const key of ZONA_KEYS) {
       const v = c.zona[key];

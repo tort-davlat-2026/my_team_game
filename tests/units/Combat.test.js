@@ -9,7 +9,7 @@ import { createBuilding } from '../../src/sim/economy/Building.js';
 import { Rng } from '../../src/sim/core/Rng.js';
 import { distanceTo } from '../../src/sim/core/geometry.js';
 import {
-  MAP_TILES, TILE_SIZE, UNIT_STATS, DAMAGE_MULTIPLIERS, ARMOR_MAX, UNIT_TUNING, BUILDING_STATS, TICKS_PER_SECOND,
+  MAP_TILES, TILE_SIZE, UNIT_STATS, ARMOR_MAX, UNIT_TUNING, BUILDING_STATS, TICKS_PER_SECOND,
 } from '../../src/sim/core/constants.js';
 
 /** Bo'sh xaritali dunyo. `configs` — davlat sozlamalari (maxsus birlik uchun). */
@@ -40,18 +40,62 @@ const ROCKET = {
   },
 };
 
+describe('Q3: raketachi va zirh', () => {
+  it('raketa tankga to‘liq, minoraga chorak zarar beradi', () => {
+    const world = makeWorld();
+    expect(BUILDING_STATS.barracks.produces).toContain('rocket');
+    const rocket = createUnit(world, 'usa', 'rocket', px(10), px(10));
+    const tank = createUnit(world, 'russia', 'tank', px(13), px(10));
+    run(world, TICKS_PER_SECOND);
+    expect(tank.maxHp - tank.hp).toBeCloseTo(rocket.damage);
+    expect(damageMultiplier(world, 'usa', 'rocket', { kind: 'building', type: 'tower' })).toBe(0.25);
+    expect(damageMultiplier(world, 'usa', 'rocket', rocket)).toBe(0.1);
+  });
+
+  it('shtab portlashga qarshi, fortify jadvaldan keyin hisoblanadi', () => {
+    const world = makeWorld();
+    const hq = createBuilding(world, 'usa', 'hq', 10, 10, true);
+    hq.armor = 0.1;
+    hq.effects.armor = { bonus: 0.2, untilTick: 100 };
+    expect(applyDamage(world, hq, 100, 1, 'russia', 'artillery')).toBeCloseTo(56);
+  });
+
+  it('maxsus qurol turi eski ko‘paytuvchilardan ustun', () => {
+    const world = makeWorld({ russia: { special: { ...ROCKET.special, damageType: 'flame' } } });
+    const inf = createUnit(world, 'usa', 'infantry', 0, 0);
+    expect(damageMultiplier(world, 'russia', 'special', inf)).toBe(1.5);
+  });
+
+  it.each([
+    ['tank', 'russia', 'infantry', true, true],
+    ['tank', 'russia', 'rocket', true, true],
+    ['tank', 'usa', 'infantry', true, false],
+    ['tank', 'russia', 'infantry', false, false],
+    ['tank', 'russia', 'tank', true, false],
+    ['artillery', 'russia', 'infantry', true, false],
+  ])('%s / %s / %s harakat=%s ezish=%s', (type, owner, target, moving, killed) => {
+    const world = makeWorld();
+    const victim = createUnit(world, owner, target, px(10) + 19, px(10));
+    const vehicle = createUnit(world, 'usa', type, px(10), px(10));
+    if (moving) vehicle.order = { type: 'move', x: px(20), y: px(10) };
+    updateMovement(world);
+    expect(victim.hp <= 0).toBe(killed);
+    if (killed) expect(victim.lastAttackerId).toBe(vehicle.id);
+  });
+});
+
 describe("Zarar ko'paytuvchilari", () => {
-  it("tank → piyoda ×1.5, piyoda → texnika ×0.5, artilleriya → bino ×1.5, qolgani ×1", () => {
+  it("Q3: qurol va zirh jadvali", () => {
     const world = makeWorld();
     const inf = createUnit(world, 'usa', 'infantry', 0, 0);
     const tank = createUnit(world, 'usa', 'tank', 0, 0);
     const bld = { kind: 'building' };
-    expect(damageMultiplier(world, 'russia', 'tank', inf)).toBe(DAMAGE_MULTIPLIERS.TANK_VS_INFANTRY);
-    expect(damageMultiplier(world, 'russia', 'infantry', tank)).toBe(DAMAGE_MULTIPLIERS.INFANTRY_VS_VEHICLE);
-    expect(damageMultiplier(world, 'russia', 'artillery', bld)).toBe(DAMAGE_MULTIPLIERS.ARTILLERY_VS_BUILDING);
+    expect(damageMultiplier(world, 'russia', 'tank', inf)).toBe(0.1);
+    expect(damageMultiplier(world, 'russia', 'infantry', tank)).toBe(0.25);
+    expect(damageMultiplier(world, 'russia', 'artillery', bld)).toBe(1);
     expect(damageMultiplier(world, 'russia', 'tank', tank)).toBe(1);
     expect(damageMultiplier(world, 'russia', 'infantry', inf)).toBe(1);
-    expect(damageMultiplier(world, 'russia', 'tower', inf)).toBe(1);
+    expect(damageMultiplier(world, 'russia', 'tower', inf)).toBe(0.1);
   });
 
   it('maxsus birlik — config.special dagi vs* qiymatlari', () => {
@@ -217,7 +261,7 @@ describe("Tank o'qi va quvish", () => {
     tank.cooldown = 1e9;
     inf.order = { type: 'move', x: px(14), y: px(30) }; // qochadi
     run(world, 2 * TICKS_PER_SECOND);
-    expect(1000 - inf.hp).toBeCloseTo(UNIT_STATS.tank.damage * DAMAGE_MULTIPLIERS.TANK_VS_INFANTRY);
+    expect(1000 - inf.hp).toBeCloseTo(UNIT_STATS.tank.damage * 0.1);
   });
 
   it("'attack' buyrug'i: uzoqdagi nishonni quvadi, o'ldirgach buyruq tugaydi", () => {
@@ -226,7 +270,9 @@ describe("Tank o'qi va quvish", () => {
     const enemy = createUnit(world, 'russia', 'infantry', px(30), px(10));
     me.order = { type: 'attack', targetId: enemy.id };
     me.targetId = enemy.id;
-    for (let i = 0; i < 40 * TICKS_PER_SECOND && enemy.hp > 0; i++) run(world, 1);
+    const travel = Math.ceil((enemy.x - me.x) / TILE_SIZE / me.speed);
+    const firing = Math.ceil(enemy.hp / (me.damage * 0.1));
+    for (let i = 0; i < (travel + firing) * TICKS_PER_SECOND && enemy.hp > 0; i++) run(world, 1);
     expect(enemy.hp).toBeLessThanOrEqual(0);
     run(world, 1);
     expect(me.order).toBeNull();

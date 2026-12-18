@@ -237,7 +237,8 @@ describe('Sotish va bekor qilish (qonun 01, 6-, 14-, 15-band)', () => {
     const b = ready(w, 'usa', 'factory');
     w.countries.usa.money = 10000;
     queueUnit(w, 'usa', b.id, 'tank');
-    queueUnit(w, 'usa', b.id, 'artillery');
+    ready(w, 'usa', 'techCenter');
+    expect(queueUnit(w, 'usa', b.id, 'artillery').ok).toBe(true);
     queueUnit(w, 'usa', b.id, 'tank');
     expect(cancelUnit(w, 'usa', b.id, 1)).toEqual({ ok: true });
     expect(b.queue).toEqual(['tank', 'tank']);

@@ -3,6 +3,23 @@
 Hamma o'qiydi. Qonun — maqsad; bu bob — unga **qaysi tartibda** boramiz. Hammasi birdan yozilmaydi: har bosqich
 o'yinni ishlaydigan holatda qoldiradi.
 
+## Zona erkinligi
+
+Har bir ishtirokchi o'z davlatining zonasini xohlagancha loyihalaydi. Baza rejasi, yo'llar,
+mudofaa chiziqlari, bezaklar, binolar arxitekturasi, texnika ko'rinishi va AI taktikasi
+zona egasining tanlovidir.
+
+- Har bir davlatning binolari va qurilmalari boshqa davlatlarnikidan farq qilishi shart.
+  Ikki davlatning shtabi, zavodi yoki minorasini bir xil qilib, faqat rangini, nomini
+  yoki bayrog'ini almashtirish yetarli emas. Kontur, tom, tayanchlar yoki hajmlarni o'zgartiring.
+- Bir xil vazifani turli me'moriy usulda bajaring. Masalan, bir davlat kuzatuv minorasini
+  ochiq metall karkasda, boshqasi beton bunker ustida qurishi mumkin.
+- Zona egasi `base.js` da reja, `zona.js` da `architecture` yoki o'z chizish funksiyalarini
+  belgilaydi. Yangi ko'rinishni 2D va 3D rejimlarida tekshiring. Tayyor bo'lmagan qismlarda
+  vaqtincha standart model ishlaydi.
+- Umumiy narx, kuch, qurilish maydoni, resurs, tuman va g'alaba qoidalari saqlanadi.
+  Bezaklar qo'shimcha zirh yoki resurs bermaydi. Boshqa ishtirokchi zonasini o'zgartirmang.
+
 ## Asosiy tamoyil: hech kim hech kimni kutmaydi
 
 O'yin ikki qismdan iborat — xuddi xarita va zona kabi:
@@ -15,7 +32,7 @@ O'yin ikki qismdan iborat — xuddi xarita va zona kabi:
 
 Qoidalar:
 1. **Yadro qonunni o'zi bajaradi.** Mexanika yadroga kirgan zahoti hamma davlatga birdan ishlaydi (masalan, Q2 da shtab
-   pul bermaydi — 4 davlatda bir vaqtda). O'quvchi uni o'z zonasida qayta yozmaydi va o'zgartirmaydi.
+   pul bermaydi — barcha davlatlarda bir vaqtda). O'quvchi uni o'z zonasida qayta yozmaydi va o'zgartirmaydi.
 2. **Bermasa — standart.** Zona hali qilinmagan bo'lsa, standart ishlaydi va o'yin to'xtamaydi: AI bermasa — umumiy AI,
    rasm bermasa — umumiy rasm, baza tartibini o'zgartirmasa — eskisi. (Xarita ham shunday: o'qituvchi o'zgartirmasa,
    eskisi qoladi.)
@@ -103,7 +120,7 @@ minalar (02-11), neytral shifoxona va ta'mirxona (05-6), nur strategik qurolini 
 ## TZ bilan munosabat
 
 `docs/TZ.md` dagi o'yin qoidalari — **Q1 holati**. Har bosqich yadroga kirganda TZ'dagi tegishli qator eskiradi,
-qonun va kontrakt to'g'ri hisoblanadi. Doim o'zgarmaydigan farqlar (Generals'dan ataylab): 4 davlat bir xil qoida bilan,
+qonun va kontrakt to'g'ri hisoblanadi. Doim o'zgarmaydigan farqlar (Generals'dan ataylab): barcha davlatlar bir xil qoida bilan,
 `UNIT_CAP` 60, 25 daqiqa va ochko, 3D ko'rinish (burish bor, qiyalik o'zgarmas; 2D — zaxira), tugmalar (04-3), rasm va ovoz — faqat o'yinning dizayn kutubxonasidan (skill `oyin-dizayni`).
 
 ## Ish jadvaliga ta'siri

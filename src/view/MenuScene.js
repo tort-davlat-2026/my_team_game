@@ -1,5 +1,6 @@
 // MenuScene.js — bosh menyu (harbiy shtab stoli uslubida): davlatni tanlab "O'ynash" yoki "Kuzatish", qiyinlik
 // (yadro ko'rinishi; uslub — src/view/ui/military.js). GameScene ma'lumoti: {mode, countryId?, difficulty?, seed?} (§10).
+import { lobby } from './Online.js';
 import Phaser from 'phaser';
 import { COUNTRY_IDS, AI_DIFFICULTIES } from '../sim/core/constants.js';
 import { COUNTRIES, colorToNumber } from '../countries/index.js';
@@ -27,11 +28,14 @@ const CONTROLS = Object.freeze([
   ["O'ng tugma", 'yurish / hujum'],
   ["O'ng tugmani sudrash", 'kamerani surish'],
   ['F + chap', "yo'lda hujum"],
+  ["Alt + o'ng", "majburiy otish"],
+  ['G + chap', "qo'riqlash"],
+  ["Shift + o'ng", "yo'l nuqtasi"],
   ['X', "to'xta"],
-  ['Q', 'general kuchi'],
+  ['V / Q', 'radius / general kuchi'],
   ['W A S D', 'kamera'],
   ["G'ildirak", 'zoom'],
-  ['Z / C / R', 'burish / qaytarish'],
+  ['Z / C / Home', 'burish / qaytarish'],
   ['Space', 'pauza'],
   [', .', 'tezlik'],
   ['Shift', 'ketma-ket qurish'],
@@ -42,11 +46,12 @@ export class MenuScene extends Phaser.Scene {
     super('MenuScene');
   }
 
-  create() {
+  create(data = {}) {
     this.difficulty = 'normal';
     this.build();
+    if (data.online || new URLSearchParams(location.search).has('room')) lobby(this);
     // Oyna o'lchami o'zgarsa — menyu qayta chiziladi (fon ekranga moslanadi)
-    this.onResize = () => this.scene.restart();
+    this.onResize = () => { if (!document.querySelector('.lobby')) this.scene.restart(); };
     this.scale.on('resize', this.onResize);
     this.events.once('shutdown', () => this.scale.off('resize', this.onResize));
   }
@@ -64,8 +69,8 @@ export class MenuScene extends Phaser.Scene {
     hazard(frame, 0, H - 8, W, 8, 14);
 
     // Sarlavha: shablon yozuvi va "maxfiy" muhri
-    let y = Math.max(70, H * 0.11);
-    this.add.text(cx, y, stencil("To'rt davlat"), MIL_TEXT.TITLE).setOrigin(0.5).setLetterSpacing?.(4);
+    let y = Math.max(45, Math.min(H - 560, H * 0.11));
+    this.add.text(cx, y, stencil(COUNTRY_IDS.length === 5 ? 'Besh davlat' : "To'rt davlat"), MIL_TEXT.TITLE).setOrigin(0.5).setLetterSpacing?.(4);
     y += 46;
     this.add.text(cx, y, stencil('Harbiy strategiya · operatsiya shtabi'), { ...MIL_TEXT.HEAD, fontSize: '17px' })
       .setOrigin(0.5).setLetterSpacing?.(3);
@@ -91,22 +96,23 @@ export class MenuScene extends Phaser.Scene {
 
     // 1) Davlat (o'ynash)
     let ry = y + 44;
-    this.add.text(px + 16, ry, stencil("O'ynash — davlatingiz"), MIL_TEXT.LABEL).setOrigin(0, 0.5);
+    this.add.text(px + 16, ry, stencil("Davlatni tanlang · keyin o‘yin rejimi"), MIL_TEXT.LABEL).setOrigin(0, 0.5);
     ry += 14;
     const colW = (panelW - 32 - LAYOUT.GAP) / 2;
     COUNTRY_IDS.forEach((id, i) => {
       const cfg = COUNTRIES[id].config;
-      const bx = px + 16 + (i % 2) * (colW + LAYOUT.GAP) + colW / 2;
+      const single = i === COUNTRY_IDS.length - 1 && i % 2 === 0;
+      const bx = single ? cx : px + 16 + (i % 2) * (colW + LAYOUT.GAP) + colW / 2;
       const by = ry + Math.floor(i / 2) * (LAYOUT.COUNTRY_BTN_H + LAYOUT.GAP) + LAYOUT.COUNTRY_BTN_H / 2;
-      new MilButton(this, bx, by, cfg.name, () => this.start({ mode: 'play', countryId: id }), {
-        w: colW, h: LAYOUT.COUNTRY_BTN_H, accent: colorToNumber(cfg.colors.primary), size: '22px',
+      new MilButton(this, bx, by, cfg.name, () => lobby(this, id), {
+        w: single ? panelW - 32 : colW, h: LAYOUT.COUNTRY_BTN_H, accent: colorToNumber(cfg.colors.primary), size: '22px',
         sub: cfg.special?.name && cfg.special.name !== 'Maxsus birlik' ? `maxsus: ${cfg.special.name}` : 'davlat qo\'shini',
       });
     });
     ry += countryRows * (LAYOUT.COUNTRY_BTN_H + LAYOUT.GAP) + 10;
 
     // 2) Qiyinlik
-    this.add.text(px + 16, ry, stencil('Raqiblar qiyinligi'), MIL_TEXT.LABEL).setOrigin(0, 0.5);
+    this.add.text(px + 16, ry, stencil('Yakka o‘yin qiyinligi'), MIL_TEXT.LABEL).setOrigin(0, 0.5);
     ry += 14 + LAYOUT.DIFF_BTN_H / 2;
     const dW = (panelW - 32 - 2 * LAYOUT.GAP) / 3;
     this.diffButtons = AI_DIFFICULTIES.map((d, i) => {
@@ -122,8 +128,11 @@ export class MenuScene extends Phaser.Scene {
     // 3) Kuzatish
     this.add.text(px + 16, ry, stencil('Yoki'), MIL_TEXT.LABEL).setOrigin(0, 0.5);
     ry += 14 + 26;
-    new MilButton(this, cx, ry, "Kuzatish: 4 ta AI o'zaro jang", () => this.start({ mode: 'observe' }), {
-      w: panelW - 32, h: 52, size: '20px', sub: "butun xarita ochiq · tezlikni x10 gacha oshiring",
+    new MilButton(this, cx - (colW + LAYOUT.GAP) / 2, ry, 'Onlayn · 5 jamoa', () => lobby(this), {
+      w: colW, h: 52, size: '19px', sub: 'xona yaratish yoki kod bilan kirish', accent: MIL.AMBER,
+    });
+    new MilButton(this, cx + (colW + LAYOUT.GAP) / 2, ry, 'Kuzatish', () => this.start({ mode: 'observe' }), {
+      w: colW, h: 52, size: '19px', sub: '5 ta AI o‘zaro jang qiladi',
     });
 
     // Boshqaruv eslatmasi — pastki panel
@@ -131,7 +140,8 @@ export class MenuScene extends Phaser.Scene {
     const cols = 3;
     const rows = Math.ceil(CONTROLS.length / cols);
     const hintH = 34 + rows * 20;
-    const hy = Math.min(H - hintH - 22, y + panelH + 26);
+    const hy = y + panelH + 14;
+    if (hy + hintH > H - 20) return;
     const hx = cx - hintW / 2;
     const hg = this.add.graphics();
     plate(hg, hx, hy, hintW, hintH, { fill: MIL.STEEL, alpha: 0.88 });

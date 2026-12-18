@@ -96,10 +96,9 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
   1 000, 30 s) bilan ochiladi, egallash ~25 s davom etadi (3 s tayyorlanish + 20 s + 2 s). Egallaganda **+1 000
   bir marta**, keyin **har 12 s +200** — cheksiz. Quduqni dushman qayta egallashi mumkin. [T]
 - **Bizda:** `world.wells` — egallanadigan quduq. Egallanganda bir martalik pul va doimiy daromad.
-- **Farq (Q1 da):** hozir egallash — o'z piyodang 2 plitka ichida 8 s turadi, yaqinda dushman yo'q
-  (CONTRACTS §3.2). Generals usuli (yaxshilash + 25 s "egallash" harakati) — Q3.
-- **Boshlang'ich qiymat:** bir martalik 250; har 12 s +50 (≈ 4,2/s). Hozirgi qiymat: +2/s, bir martalik yo'q.
-- **Holat:** ✅ egallash, bir martalik +250 va 12 s'lik +50 (Q2); egallash yaxshilashi ⏳ Q3.
+- **Egallash:** kazarmada Y bilan 250 pulga 30 s tadqiqot. Oddiy piyodani tanlab quduqqa o'ng tugmani bosing.
+  Piyoda 2 katak ichida 25 s turadi. Dushman shu hududga kirsa jarayon noldan boshlanadi.
+- **Holat:** ✅ Q3. Egallaganda +250, keyin har 12 s +50.
 
 ### 11-band. Shtab pul bermaydi
 - **Generals'da:** shtab daromad bermaydi. Pul faqat ombor, quduq va ikkilamchi daromaddan (12-band). [T]
@@ -158,7 +157,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
 - **Bizda:** REPAIR buyrug'i: quruvchi binoni 2%/s bepul ta'mirlaydi. Texnika zavod yoniga (`REPAIR_REACH`)
   kelsa, piyoda kazarma yoniga kelsa — soniyasiga 2% tuzaladi (bino ichiga kirish yo'q — 2D soddalashtirish).
 - **Boshlang'ich qiymat:** `REPAIR_RATE` 0,02/s; `REPAIR_REACH` 2 plitka.
-- **Holat:** ✅ Q2 (quruvchi ta'miri, 2%/s, bepul), ⏳ Q3 (zavod/kazarma ta'miri).
+- **Holat:** ✅ Q2 (quruvchi ta'miri, 2%/s, bepul), ✅ Q3 (zavod/kazarma ta'miri). Masofa bino chetidan o'lchanadi. Zavod quruqlik texnikasiga xizmat qiladi. Bir nechta bino ta'siri qo'shilmaydi.
 
 ### 17-band. Birlik chegarasi
 - **Generals'da:** **umumiy birlik chegarasi yo'q.** Faqat ba'zi turlarga: qahramon 1 ta, ba'zi binolar 1 ta,

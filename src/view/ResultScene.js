@@ -104,7 +104,8 @@ export class ResultScene extends Phaser.Scene {
 
     // Tugmalar
     const by = y + panelH + 46;
-    new MilButton(this, cx - 130, by, "Yana o'ynash", () => this.scene.start('GameScene', {
+    new MilButton(this, cx - 130, by, data.online ? 'Yangi xona' : "Yana o'ynash", () => data.online
+      ? this.scene.start('MenuScene', { online: true }) : this.scene.start('GameScene', {
       mode: data.mode, countryId: data.countryId, difficulty: data.difficulty,
     }), { w: 240, h: 50, size: '20px' });
     new MilButton(this, cx + 130, by, 'Bosh menyu', () => this.scene.start('MenuScene'), { w: 240, h: 50, size: '20px' });

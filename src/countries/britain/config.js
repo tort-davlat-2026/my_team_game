@@ -2,6 +2,7 @@
 // Qoidalar: docs/TZ.md "Balans tizimi" va CONTRACTS.md "Davlat sxemasi".
 
 export default {
+  superweapon: 'nur',
   id: 'britain',
   name: "Britaniya",
   colors: { primary: '#a855f7', secondary: '#4c1d95' },

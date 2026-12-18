@@ -1,15 +1,15 @@
+import { drawStatusBar, drawVeterancy } from '../statusBar.js';
 // Overlay3D.js — 3D dunyo ustidagi yordamchilar (egasi: o'qituvchi, yadro ko'rinishi):
 // (1) jon va qurilish chiziqlari — interfeys qatlamida (2D, aniq), 3D modelning ustki nuqtasi ekranga proyeksiya qilinadi;
 // (2) buyruq belgilari (Selection.markers) — yerda kichrayadigan halqa;
 // (3) BuildMenu: joylanayotgan bino "arvohi" (yashil/qizil quti), sotish/ta'mir nishoni — ramka.
 // Selection va BuildMenu holatini faqat O'QIYDI.
 import * as THREE from 'three';
-import { BUILDING_STATS } from '../../sim/core/constants.js';
+import { HEALTH_STATES, BUILDING_STATS } from '../../sim/core/constants.js';
+import { drawDamage } from '../damageFx.js';
 import { isVisibleTo } from '../../sim/core/Vision.js';
 import { STYLE3D, U } from './style3d.js';
 
-const HP_MID = 0.6;
-const HP_LOW = 0.3;
 const COLORS = Object.freeze({ BG: 0x111827, HIGH: 0x22c55e, MID: 0xeab308, LOW: 0xef4444, BUILD: 0x38bdf8 });
 const MARKER_MS = 600;
 
@@ -39,15 +39,11 @@ export class Overlay3D {
 
   /** Jon chizig'i (ekran px). */
   bar(x, y, w, h, ratio, color = null) {
-    const g = this.g;
-    g.fillStyle(COLORS.BG, 0.9);
-    g.fillRect(x - w / 2 - 1, y - 1, w + 2, h + 2);
-    const c = color ?? (ratio > HP_MID ? COLORS.HIGH : ratio > HP_LOW ? COLORS.MID : COLORS.LOW);
-    g.fillStyle(c, 1);
-    g.fillRect(x - w / 2, y, w * Math.max(0, Math.min(1, ratio)), h);
+    const c = color ?? (ratio > HEALTH_STATES.damaged ? COLORS.HIGH : ratio >= HEALTH_STATES.reallyDamaged ? COLORS.MID : COLORS.LOW);
+    drawStatusBar(this.g, x, y, w, h, ratio, c, COLORS.BG);
   }
 
-  drawBars() {
+  drawBars(alpha = 0) {
     const cam = this.ctx.camera;
     const world = this.ctx.world;
     const viewer = this.ctx.countryId;
@@ -60,15 +56,18 @@ export class Overlay3D {
       const isB = e.kind === 'building';
       const showHp = e.hp < e.maxHp || selected.has(e.id);
       const building = isB && !e.completed;
-      if (!showHp && !building) continue;
+      if (!showHp && !building && !e.veterancy) continue;
       if (viewer && e.owner !== viewer && !isVisibleTo(world, viewer, e)) continue;
       const top = isB ? this.buildings.topOf(e.id) : this.units.topOf(e.id);
       if (!top) continue;
       const p = cam.toScreen(top.x, top.y, top.h);
       if (!p || p.x < -60 || p.y < -30 || p.x > W + 60 || p.y > H + 30) continue;
       const size = isB ? STYLE3D.HP_BAR_BUILDING : STYLE3D.HP_BAR;
-      if (showHp) this.bar(p.x, p.y, size.w * k, size.h, e.hp / e.maxHp);
-      if (building) this.bar(p.x, p.y + size.h + 3, size.w * k, 3, e.buildProgress ?? 0, COLORS.BUILD);
+      drawDamage(this.g, e, p.x + (isB ? 12 : 4) * k, p.y + (isB ? 18 : 10) * k,
+        (isB ? 1.5 : 0.8) * k, world.tick + alpha);
+      if (showHp) this.bar(p.x, p.y - (building ? 20 : 0), size.w * k, size.h, e.hp / e.maxHp);
+      if (e.veterancy) drawVeterancy(this.g, p.x - Math.max(34, size.w * k) / 2 - 9, p.y - 5, e.veterancy);
+      if (building) this.bar(p.x, p.y, size.w * k, 3, e.buildProgress ?? 0, COLORS.BUILD);
     }
   }
 
@@ -99,11 +98,25 @@ export class Overlay3D {
     const bm = this.scene.buildMenu;
     const mode = bm?.mode;
     this.ghost.visible = false;
+    if (this.blueprint) this.blueprint.visible = false;
     if (!mode) return;
     if (mode.kind === 'place') {
       const a = bm.ghostArea(mode.type);
       const ok = bm.canPlace(mode.type, a);
       const col = ok ? 0x22c55e : 0xef4444;
+      if (this.ctx.countryId === 'germany') {
+        const model = this.buildings.modelFor('germany', mode.type);
+        if (!this.blueprint) {
+          this.blueprint = new THREE.Mesh(model.body, this.ghostMat);
+          this.group.add(this.blueprint);
+        }
+        this.blueprint.geometry = model.body;
+        this.blueprint.position.set(a.tx + a.w / 2, 0.024, a.ty + a.h / 2);
+        this.blueprint.visible = true;
+        this.ghostMat.color.set(ok ? 0xb7cb93 : 0xe63946);
+        this.ghostMat.opacity = 0.56;
+        return;
+      }
       const hgt = mode.type === 'wall' ? 0.6 : 0.9;
       this.ghost.visible = true;
       this.ghost.scale.set(a.w, hgt, a.h);
@@ -113,7 +126,7 @@ export class Overlay3D {
       return;
     }
     const b = bm.ownBuildingAtPointer?.();
-    if (!b) return;
+    if (!b || (mode.kind === 'boost' && !bm.canResearchAt(b, 'boost'))) return;
     const s = BUILDING_STATS[b.type];
     this.ghost.visible = true;
     this.ghost.scale.set(s.w + 0.1, 1.2, s.h + 0.1);
@@ -123,9 +136,9 @@ export class Overlay3D {
     this.ghostEdge.material.color.set(col);
   }
 
-  update(_alpha, deltaMs = 16) {
+  update(alpha, deltaMs = 16) {
     this.g.clear();
-    this.drawBars();
+    this.drawBars(alpha);
     this.drawMarkers(deltaMs);
     this.drawGhost();
   }
