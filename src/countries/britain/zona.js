@@ -18,10 +18,16 @@
 // Tank shakli AQSh/O'zbekistonniki bilan bir xil, lekin jigarrang kamuflyaj uni ajratib turadi (Salohiddin qarori, 2026-12-18).
 
 import { createBritainAI } from './ai.js';
+import { vehicleDetail3D, detail3D } from './rasm3d.js';
 
 export default {
   /** O'z AI'si (ai.js): kuchli iqtisod, "Chaqmoq" reydlari, orqa eshikdan hujum + kamuflyaj. */
   createAI: createBritainAI,
+
+  // 3D shakl (rasm3d.js): ponasimon minorali tank, sovutish minorali stansiya, mo'rili zavod, antennali shtab —
+  // har davlatning shakli boshqacha bo'lishi shart (skill oyin-dizayni, 8-bo'lim)
+  vehicleDetail3D,
+  detail3D,
 
   drawBuilding: null,
   drawUnit: null,
