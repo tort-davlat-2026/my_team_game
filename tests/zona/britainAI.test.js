@@ -6,7 +6,7 @@ import { EVENTS } from '../../src/sim/core/Events.js';
 import { createAI } from '../../src/countries/createAI.js';
 import { placementProblem, unlockProblem } from '../../src/sim/economy/Building.js';
 import { specialUnitCost } from '../../src/sim/balance/costFormula.js';
-import { BritainAI, BRITAIN_AI, canPlace, isUnlocked } from '../../src/countries/britain/ai.js';
+import { BritainAI, BRITAIN_AI, canPlace, isUnlocked, unitUnlocked } from '../../src/countries/britain/ai.js';
 import zona from '../../src/countries/britain/zona.js';
 import config from '../../src/countries/britain/config.js';
 import { COUNTRY_IDS, BUILDING_TYPES, TILE_SIZE } from '../../src/sim/core/constants.js';
@@ -62,6 +62,17 @@ describe('Britaniya AI: yadro qoidasi bilan bir xil tekshiruv', () => {
     for (const type of BUILDING_TYPES) {
       expect(isUnlocked(view, 'britain', type), type).toBe(unlockProblem(view.entities, 'britain', type) === null);
     }
+  });
+
+  it('unitUnlocked: talabi bor birlik (masalan artilleriya → texnologiya markazi) faqat bino qurib bo\'lingach ochiq', () => {
+    const stats = { artillery: { requires: ['techCenter'] }, infantry: {} };
+    const tech = { kind: 'building', type: 'techCenter', owner: 'britain', hp: 100, completed: false };
+    const v = { entities: [...view.entities, tech] };
+    expect(unitUnlocked(v, 'britain', 'infantry', stats)).toBe(true);
+    expect(unitUnlocked(v, 'britain', 'artillery', stats)).toBe(false); // hali qurilmoqda
+    tech.completed = true;
+    expect(unitUnlocked(v, 'britain', 'artillery', stats)).toBe(true);
+    expect(unitUnlocked(v, 'russia', 'artillery', stats)).toBe(false); // boshqaning binosi hisob emas
   });
 
   it('"Chaqmoq" narxi taxmini haqiqiy narxdan kam emas (pul hech qachon kam hisoblanmaydi)', () => {

@@ -17,8 +17,30 @@ import {
   AI, AI_DIFFICULTIES, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS, UNIT_STATS,
   PRODUCTION_QUEUE_MAX, UNIT_CAP, COUNTRY_IDS, WORKER_TYPES, SUPPLY_CENTER_GAP, BASE_WALLS, TERRAIN, FOG, BALANCE,
 } from '../../sim/core/constants.js';
+// Q3/Q4 dagi yangi narsalar (tadqiqot) hali hamma versiyada yo'q: nomli import xato beradi, shuning uchun to'plam
+// sifatida o'qiymiz — bor bo'lsa ishlatiladi, yo'q bo'lsa AI eski qoida bilan o'ynayveradi (qonun 07: hech kim kutmaydi).
+import * as K from '../../sim/core/constants.js';
 import { Rng } from '../../sim/core/Rng.js';
 import base from './base.js';
+
+/** Yuqori pog'ona binolari (qonun 03, 1-band; Q4): yadroda bo'lsa — rejaga qo'shiladi. */
+const UPPER_TIER = Object.freeze(['techCenter', 'incomeBuilding', 'superweapon']);
+/** Tadqiqot tartibi (qonun 03, 3-band): "egallash"dan keyin — kuchli o'q, zirh, tajriba. */
+const RESEARCH_ORDER = Object.freeze(['ammunition', 'composite', 'training']);
+
+/**
+ * Birlik turi ochiqmi (qonun 03, 2-band: masalan artilleriya — texnologiya markazi). Talab — qurib bo'lingan o'z binosi.
+ * @param {object} [stats=UNIT_STATS] — test uchun
+ */
+export function unitUnlocked(view, owner, type, stats = UNIT_STATS) {
+  const reqs = stats[type]?.requires ?? [];
+  if (reqs.length === 0) return true;
+  const have = new Set();
+  for (const e of view.entities) {
+    if (e.kind === 'building' && e.owner === owner && e.completed && e.hp > 0) have.add(e.type);
+  }
+  return reqs.every((r) => have.has(r));
+}
 
 // ---------------------------------------------------------------------------
 // Britaniya AI'sining o'z uslub raqamlari (qoida emas — uslub; qoidalar constants.js → AI)
@@ -179,10 +201,12 @@ export class BritainAI {
         this.chooseEnemy(view);
       }
       this.produce(view, ctx, cmds);
+      this.research(view, ctx, cmds);
       this.captureWells(view, ctx, cmds);
       this.commandRaid(view, ctx, cmds);
       this.commandArmy(view, ctx, cmds);
       this.useAbility(view, ctx, cmds);
+      this.fireSuperweapon(view, ctx, cmds);
     } else if (ctx.money > AI.MONEY_FLOAT) {
       // Qonun 06, 10-band: pul MONEY_FLOAT dan oshsa — kutmasdan sarflaymiz (birlik o'lib, o'rin bo'shagan bo'lishi mumkin)
       this.produce(view, ctx, cmds);
@@ -252,6 +276,8 @@ export class BritainAI {
     push({ type: 'supplyCenter', auto: true });
     for (const b of base.buildings) if (b.type !== 'hq') at(b.type, b.tx, b.ty);
     for (const type of ['barracks', 'factory']) if (!out.some((s) => s.type === type)) push({ type, auto: true });
+    // Q4: texnologiya markazi (artilleriyani ochadi), daromad binosi (ko'proq pul), strategik qurol — yadroda bo'lsa
+    for (const type of UPPER_TIER) if (BUILDING_STATS[type] && !out.some((s) => s.type === type)) push({ type, auto: true });
     if (BASE_WALLS) for (const [lx, ly] of base.walls ?? []) at('wall', lx, ly);
     this.buildPlan = out;
     return out;
@@ -499,10 +525,43 @@ export class BritainAI {
 
   /** Bino chiqaradigan jangovar turlar (ishchilar va kemalarsiz). */
   producible(view, b) {
-    if (b.type === 'factory') return BRITAIN_AI.FACTORY_CYCLE.filter((t) => t !== 'special' || view.config?.special?.producedAt === 'factory');
-    const list = (BUILDING_STATS[b.type]?.produces ?? []).filter((t) => !WORKER_TYPES.includes(t) && t !== 'ship');
+    const open = (t) => unitUnlocked(view, this.countryId, t); // yopiq tur (masalan texnologiya markazisiz artilleriya) — yo'q
+    if (b.type === 'factory') {
+      return BRITAIN_AI.FACTORY_CYCLE.filter((t) => (t !== 'special' || view.config?.special?.producedAt === 'factory') && open(t));
+    }
+    // Kazarma: piyoda va (Q3 dan) raketachi. Ishchilar va kemalar — alohida
+    const list = (BUILDING_STATS[b.type]?.produces ?? [])
+      .filter((t) => !WORKER_TYPES.includes(t) && !UNIT_STATS[t]?.naval && t !== 'ship' && open(t));
     if (view.config?.special?.producedAt === b.type) list.push('special');
     return list;
+  }
+
+  /**
+   * Tadqiqot (qonun 03, 3-band; yadroda bo'lsa). "Egallash" — captureWells da. Qolganlari birinchi to'lqindan keyin,
+   * faqat ortiqcha puldan (qo'shin pulini yemaydi).
+   */
+  research(view, ctx, cmds) {
+    const upgrades = view.me.upgrades;
+    if (!K.UPGRADES || !upgrades?.has?.('capture') || view.me.research) return;
+    if (this.wave === 0 && this.phase !== 'attacking') return;
+    for (const name of RESEARCH_ORDER) {
+      const spec = K.UPGRADES[name];
+      if (!spec || upgrades.has(name)) continue;
+      const site = ctx.ownBuildings.find((b) => b.type === spec.building && b.completed && !b.selling);
+      if (!site) continue;
+      if (ctx.money - this.reserve < spec.cost + AI.MONEY_FLOAT / 2) return;
+      cmds.push({ type: 'RESEARCH', buildingId: site.id, upgrade: name });
+      ctx.money -= spec.cost;
+      return;
+    }
+  }
+
+  /** Strategik qurol (qonun 03, 7-band; yadroda bo'lsa): tayyor bo'lsa — dushman strategik quroli, shtabi yoki birinchi ko'ringan nishon. */
+  fireSuperweapon(view, ctx, cmds) {
+    if (!view.superweapons?.some((s) => s.ownerId === this.countryId && s.ready && !s.paused)) return;
+    const target = ctx.enemies.find((e) => e.type === 'superweapon') ?? ctx.enemies.find((e) => e.type === 'hq')
+      ?? ctx.enemies.find((e) => e.kind === 'building') ?? ctx.enemies[0];
+    if (target) cmds.push({ type: 'USE_POWER', x: target.x, y: target.y });
   }
 
   nextType(view, b) {
@@ -599,24 +658,41 @@ export class BritainAI {
   captureWells(view, ctx, cmds) {
     const alive = new Map(ctx.ownUnits.map((u) => [u.id, u]));
     const targets = this.targetWells(view, ctx);
+    // Q3 (qonun 02, 9-band): egallash uchun kazarmada "egallash" tadqiqoti kerak — yadroda bo'lsa, avval shu (IQTISOD)
+    const capture = K.UPGRADES?.capture;
+    if (capture && view.me.upgrades && !view.me.upgrades.has('capture')) {
+      const b = ctx.ownBuildings.find((x) => x.type === capture.building && x.completed && !x.selling);
+      if (b && targets.length && !view.me.research && ctx.money >= capture.cost) {
+        cmds.push({ type: 'RESEARCH', buildingId: b.id, upgrade: 'capture' });
+        ctx.money -= capture.cost;
+      }
+      return;
+    }
     const targetIds = new Set(targets.map((t) => t.well.id));
     for (const [uid, wid] of [...this.wellGuards]) {
       if (!alive.has(uid) || !targetIds.has(wid)) this.wellGuards.delete(uid);
     }
     const busy = new Set([...this.wellGuards.keys(), ...this.raiders]);
+    // Q3 yadrosida (tadqiqot bor) — CAPTURE buyrug'i, egallay oladigani faqat oddiy piyoda; aks holda yonida turish (MOVE)
+    const byCommand = Boolean(capture);
+    const canCapture = (u) => (byCommand ? u.type === 'infantry' : u.archetype === 'infantry');
+    const send = (u, t) => (byCommand
+      ? { type: 'CAPTURE', unitIds: [u.id], wellId: t.well.id }
+      : { type: 'MOVE', unitIds: [u.id], x: t.x, y: t.y });
     for (const t of targets) {
       const guards = [...this.wellGuards].filter(([, wid]) => wid === t.well.id).map(([uid]) => alive.get(uid));
       for (const g of guards) {
-        if (!g.order && tilesBetween(g.x, g.y, t.x, t.y) > 1) cmds.push({ type: 'MOVE', unitIds: [g.id], x: t.x, y: t.y });
+        // Yetib bormagan va to'xtab qolgan qo'riqchini qayta yuboramiz
+        if (!g.order && (byCommand || tilesBetween(g.x, g.y, t.x, t.y) > 1)) cmds.push(send(g, t));
       }
       for (let i = guards.length; i < BRITAIN_AI.WELL_GUARDS; i++) {
         const free = ctx.ownUnits
-          .filter((u) => u.archetype === 'infantry' && !busy.has(u.id) && !u.order)
+          .filter((u) => canCapture(u) && !busy.has(u.id) && !u.order)
           .sort((a, b) => tilesBetween(a.x, a.y, t.x, t.y) - tilesBetween(b.x, b.y, t.x, t.y) || a.id - b.id)[0];
         if (!free) return;
         this.wellGuards.set(free.id, t.well.id);
         busy.add(free.id);
-        cmds.push({ type: 'MOVE', unitIds: [free.id], x: t.x, y: t.y });
+        cmds.push(send(free, t));
       }
     }
   }
