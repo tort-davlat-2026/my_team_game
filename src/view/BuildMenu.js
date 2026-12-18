@@ -8,6 +8,7 @@ import { BUILDING_TYPES, BUILDING_STATS, TILE_SIZE, TICKS_PER_SECOND, UPGRADES, 
 import { COMMANDS, REJECT } from '../sim/core/Commands.js';
 import { missingUnitRequirement, placementProblem, unlockProblem, producesOf } from '../sim/economy/Building.js';
 import { getUnitStats } from '../sim/units/unitTypes.js';
+import { unitLockReason } from './ui/lockReason.js';
 import { MIL, MIL_TEXT, plate, headerStrip, buttonPlate, stencil } from './ui/military.js';
 
 export const BUILDING_NAMES = Object.freeze({
@@ -167,14 +168,15 @@ export class BuildMenu {
     const s = BUILDING_STATS[type];
     const lock = unlockProblem(this.world.entities.values(), this.ctx.countryId, type);
     // Shtab bitta: bor bo'lsa tugma yopiq; yo'q qilinsa quruvchi uni qayta quradi (qonun 03, 9-, 10-band)
-    if (lock === REJECT.LIMIT_REACHED) return { enabled: false, label: `${BUILDING_NAMES[type]}\nbor` };
+    if (lock === REJECT.LIMIT_REACHED) return { enabled: false, label: `${BUILDING_NAMES[type]}\nbor`, reason: 'Allaqachon bor' };
     if (lock === REJECT.NOT_UNLOCKED) {
       const need = s.requires.map((r) => BUILDING_NAMES[r]).join(', ');
-      return { enabled: false, label: `${BUILDING_NAMES[type]}\nkerak: ${need}` };
+      return { enabled: false, label: `${BUILDING_NAMES[type]}\nkerak: ${need}`, reason: 'Kerak: ' + need };
     }
-    if (!builder) return { enabled: false, label: `${BUILDING_NAMES[type]}\nquruvchi yo'q` };
+    if (!builder) return { enabled: false, label: `${BUILDING_NAMES[type]}\nquruvchi yo'q`, reason: "Quruvchi yo'q" };
     const power = s.power > 0 ? ` +${s.power}⚡` : s.power < 0 ? ` ${s.power}⚡` : '';
-    return { enabled: me.money >= s.cost, label: `${BUILDING_NAMES[type]}\n${s.cost}${power}` };
+    const rich = me.money >= s.cost;
+    return { enabled: rich, label: `${BUILDING_NAMES[type]}\n${s.cost}${power}`, reason: rich ? null : 'Pul yetmaydi' };
   }
 
   /** Har kadr: tugmalar holati va joylash soyasi. */
@@ -247,6 +249,8 @@ export class BuildMenu {
         const done = me.upgrades.has(b.type);
         active = me.research?.upgrade === b.type || (b.type === 'boost' && this.mode?.kind === 'boost');
         b.enabled = !done && !me.research && Boolean(site) && me.money >= spec.cost;
+        b.reason = done ? 'Tadqiqot tugagan' : !site ? 'Kerak: ' + BUILDING_NAMES[spec.building]
+          : me.research ? 'Boshqa tadqiqot ketyapti' : me.money < spec.cost ? 'Pul yetmaydi' : null;
         const detail = done ? 'Tayyor' : me.research?.upgrade === b.type
           ? Math.ceil(me.research.remaining / TICKS_PER_SECOND) + ' s'
           : !site ? 'Kerak: ' + BUILDING_NAMES[spec.building] : spec.cost + ' · ' + spec.seconds + ' s';
@@ -254,6 +258,7 @@ export class BuildMenu {
       } else if (b.kind === 'build') {
         const st = this.buildState(b.type, me, builder);
         b.enabled = st.enabled;
+        b.reason = st.reason && this.aviation ? st.reason.replace('Tex. markaz', 'Aviazavod') : st.reason;
         if (this.aviation) {
           const site = buildings.find(site => site.type === b.type && !site.completed && !site.selling);
           b.progress = site?.buildProgress;
@@ -273,6 +278,8 @@ export class BuildMenu {
         }
         const missing = missingUnitRequirement(buildings, me.id, b.type);
         b.enabled = producers.length > 0 && !missing;
+        b.reason = b.enabled ? null
+          : unitLockReason(this.world, me.id, b.type, { plant: b.plant, missing, names: BUILDING_NAMES, aviation: this.aviation });
         const name = me.config.unitNames?.[b.type] ?? b.label ?? me.config.special?.name ?? 'Maxsus';
         label = `${name}${queued ? ` (${queued})` : ''}\n${this.unitCost(b.type)}`;
         if (b.plant) label += ' / ' + b.plant + (b.type === 'ford' ? ' + F-35' : '');
