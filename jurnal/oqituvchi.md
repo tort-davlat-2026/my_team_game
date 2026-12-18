@@ -2,6 +2,33 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 (7) · oqituvchi/reaktiv-samolyot
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: samolyotlar haqiqiydek baland uchsin, aylanib manevr qilib dushmanni yo'q qilsin, iz qoldirsin, ovoz chiqarsin, tez yursin. Tanlov: faqat reaktivlar (CH-53 muallaq qoladi), o'q-dori tugasa aerodromga qaytadi. Sim: `JET` raqamlari, `jet`/`flight` maydonlari, `JetFlight.js` (burilish tezligi bilan uchish, orbita, extend, rtb, rearm, 4 o'rinli aerodrom), `Combat.js` `updateJetCombat` (burun konusi, bir o'tishda 2 raketa, zarar × 2,5). Ko'rinish: 2,6 balandlik, hujumda sho'ng'ish, qo'nganda pastda, burilishda qiyshayish, yerda soya, `JetTrails3D` oq iz, `otish-raketa` ovozi (kutubxonadagi `raketa_start`). `?test=havo` sinov sahnasi. Qonun 02, 15-band; CONTRACTS. Testlar: `tests/units/JetFlight.test.js` (8), `tests/view/JetTrails3D.test.js` (2). 620 test, lint. AI o'yini: eng sekin tik 74 ms. Brauzerda `?test=havo` ko'rildi: 6 tank yo'q qilindi, konsolda xato yo'q.
+**Fayllar:** src/sim/core/{arsenal,constants,debug}.js, src/sim/units/{JetFlight,Unit,Combat}.js, src/view/GameScene.js, src/view/media/library.js, src/view/three/{Units3D,JetTrails3D,style3d}.js, tests/units/JetFlight.test.js, tests/view/JetTrails3D.test.js, docs/qonun/02-jang.md, CONTRACTS.md
+**Boshqalarga ta'siri:** Sardor (birliklar): reaktiv samolyot yo'l topish va `separate` dan chiqarildi, harakati `JetFlight.js` da. AI: samolyotlar endi aerodromga qaytadi — Aviazavodsiz samolyot o'q-dorisiz qoladi.
+**Keyingi qadam:** havoga otadigan qurol farqi (⏳ 15-band oxiri).
+**Davom ettirish uchun:** `JET` (constants.js), `updateJetMovement`, `updateJetCombat`.
+**To'siq / savol:** —
+
+## 2026-12-18 (6) · oqituvchi/germaniya-cheksiz-birlik
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "birlikni ham cheksiz qil Germaniyaga". O'lchov: to'liq cheksiz bo'lsa AI Germaniya 25 daqiqada 1219 birlik chiqardi, eng sekin tik 228 ms (100 ms bo'lishi kerak) — o'yin qotadi. O'qituvchi tanlovi: faqat odam o'ynaganda cheksiz. `constants.js`: `UNLIMITED_UNITS`, `unitCapOf(owner, human)`; `queueUnit`, ta'minot markazi yig'uvchisi, Ford samolyoti, safarbarlik shu funksiyadan; standart AI har doim `UNIT_CAP`. HUD va Germaniya paneli "N/∞". Qonun 01, 21-band; CONTRACTS. Test `tests/economy/UnlimitedUnits.test.js` (4 ta). Qayta o'lchov: AI Germaniya max 60, eng sekin tik 82 ms. 610 test, lint.
+**Fayllar:** src/sim/core/constants.js, src/sim/economy/{Building,Abilities}.js, src/sim/ai/AIController.js, src/view/HUD.js, src/view/ui/germanCommand.js, tests/economy/UnlimitedUnits.test.js, docs/qonun/01-iqtisod.md, CONTRACTS.md
+**Boshqalarga ta'siri:** Hamma: odam o'ynagan Germaniya 60 dan ko'p birlik chiqara oladi (240 dan oshsa brauzer FPS tushadi).
+**Keyingi qadam:** reaktiv samolyotlar: baland uchish, sho'ng'ib zarba, aylanib qaytish, iz, ovoz, aerodromga qaytib to'ldirish.
+**Davom ettirish uchun:** `unitCapOf`.
+**To'siq / savol:** —
+
+## 2026-12-18 (5) · oqituvchi/yopiq-sababi
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi skrinshoti: Germaniya panelida CH-53G "Hozir yopiq". Sabab — Aviazavod qurilmagan (birlikni faqat o'z binosi chiqaradi), qoida to'g'ri, lekin yozuv chalg'itardi. Yangi `src/view/ui/lockReason.js` (`unitLockReason`, Phaser'siz): "Kerak: X", "X qurilmoqda", "X quring". BuildMenu har tugmaga `reason` yozadi (bino: "Allaqachon bor", "Kerak: ...", "Quruvchi yo'q", "Pul yetmaydi"; tadqiqot: "Kerak: ...", "Boshqa tadqiqot ketyapti" va h.k.). germanCommand: `focus.reason ?? 'Hozir yopiq'`. Test `tests/view/YopiqSababi.test.js` (3 ta). 606 test, lint, build.
+**Fayllar:** src/view/ui/lockReason.js (yangi), src/view/BuildMenu.js, src/view/ui/germanCommand.js, tests/view/YopiqSababi.test.js
+**Boshqalarga ta'siri:** Fozil (interfeys): `button.reason` — yopiq tugma sababi, boshqa panellarda ham ishlatsa bo'ladi.
+**Keyingi qadam:** brauzerda Germaniya bilan ko'rish.
+**Davom ettirish uchun:** `unitLockReason`, `BuildMenu.buildState().reason`.
+**To'siq / savol:** —
+
 ## 2026-12-18 (4) · oqituvchi/germaniya-hammasi-ochiq
 **Holat:** ko'rib chiqishda
 **Qildim:** O'qituvchi: "hali yopiq texnika va binolarni och" (Germaniya uchun). Qonunga istisno: 03-texnologiya, 12-band. `constants.js`: `UNLOCK_ALL = {countries: ['germany']}`. `Building.unlockProblem` va `missingUnitRequirement` shu davlat uchun `requires` ni tekshirmaydi; `limit` (shtab, tex. markaz, strategik qurol bittadan) va qaysi bino nimani chiqarishi o'zgarmadi. BuildMenu va AI shu funksiyalardan foydalanadi — avtomatik ochildi. Testlar: `tests/economy/UnlockAll.test.js` (4 ta); Superweapon va GermanForces testlaridagi "Germaniya tex. markazsiz yopiq" tekshiruvi yangi qoidaga moslandi. 603 test, lint, validate, build.

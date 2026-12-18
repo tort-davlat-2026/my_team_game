@@ -4,9 +4,8 @@
 // odam bilan bir xil buyruqlar. AI ALDAMAYDI: qiyinlik pul, jon, zarar yoki tezlik qo'shmaydi — faqat nishon usuli.
 import {
   AI, AI_DIFFICULTIES, DEFAULT_AI, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS, UNIT_STATS,
-  PRODUCTION_QUEUE_MAX, UNIT_CAP, COUNTRY_IDS, WORKER_TYPES, SUPPLY_CENTER_GAP,
-  BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH,
-} from '../core/constants.js';
+  PRODUCTION_QUEUE_MAX, COUNTRY_IDS, WORKER_TYPES, SUPPLY_CENTER_GAP,
+  BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH, UNIT_CAP } from '../core/constants.js';
 import { Rng } from '../core/Rng.js';
 import { COMMANDS } from '../core/Commands.js';
 import { distanceTo } from '../core/geometry.js';

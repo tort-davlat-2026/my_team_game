@@ -317,7 +317,7 @@ export const UNIT_STATS = Object.freeze({
   // Jangovar kema (o'qituvchi qarori, 2026-12-17): faqat suvda (daryo, ko'l) yuradi, qirg'oqqa va kemaga otadi
   gepard: Object.freeze({ cost: 320, hp: 380, damage: 22, range: 7, speed: 1.6, buildTime: 14, archetype: 'vehicle' }),
   ch53: Object.freeze({ cost: 470, hp: 510, damage: 24, range: 5, speed: 2.4, buildTime: 20, archetype: 'vehicle', airborne: true }),
-  typhoon: Object.freeze({ cost: 690, hp: 290, damage: 72, range: 8, speed: 4, buildTime: 26, archetype: 'vehicle', airborne: true }),
+  typhoon: Object.freeze({ cost: 690, hp: 290, damage: 72, range: 8, speed: 4, buildTime: 26, archetype: 'vehicle', airborne: true, jet: true }),
   sachsen: Object.freeze({ cost: 720, hp: 980, damage: 65, range: 10, speed: 1.2, buildTime: 30, archetype: 'vehicle', naval: true, requires: Object.freeze(['techCenter']) }),
   ship: Object.freeze({ cost: 300, hp: 600, damage: 30, range: 7, speed: 1.5, buildTime: 15, archetype: 'vehicle', naval: true }),
 });
@@ -346,12 +346,48 @@ export const ARMOR_MAX = 0.9;
 
 /** Bir davlatda bir vaqtda eng ko'p birlik. */
 export const UNIT_CAP = 60;
+/**
+ * Birlik chegarasi yo'q davlatlar — faqat ularni ODAM boshqarganda (o'qituvchi qarori, 2026-12-18; qonun 01, 21-band).
+ * AI boshqarsa UNIT_CAP qoladi: cheksiz AI 25 daqiqada ~1200 birlik chiqarib o'yinni qotiradi.
+ */
+export const UNLIMITED_UNITS = Object.freeze({ countries: Object.freeze(['germany']) });
+/**
+ * Davlatning birlik chegarasi.
+ * @param {string} owner
+ * @param {boolean} human — davlatni odam boshqaradimi (country.controller === null)
+ */
+export function unitCapOf(owner, human) {
+  return human && UNLIMITED_UNITS.countries.includes(owner) ? Infinity : UNIT_CAP;
+}
 /** Tiqilib qolgan birlik shuncha soniyadan keyin yo'lni qayta hisoblaydi. */
 export const REPATH_SECONDS = 3;
 
 /** Birliklar tizimi sozlamalari (Sardor ishlatadi; o'zgartirish — Savronga SO'ROV). */
 export const CHASE_MAX_SECONDS = 10;
 export const CHASE_MAX_TILES = 8;
+
+/**
+ * Reaktiv samolyot parvozi (o'qituvchi qarori 2026-12-18; qonun 02, 15-band). Samolyot to'xtamaydi: burilish tezligi
+ * cheklangan, nishonga sho'ng'ib zarba beradi, o'tib ketib aylanib qaytadi; o'q-dori tugasa aerodromga
+ * (o'z Aviazavodi yoki Ford kemasi) qo'nib to'ldiradi va ta'mirlanadi.
+ */
+export const JET = Object.freeze({
+  TURN_DEG_PER_SEC: 120, // burilish tezligi
+  AMMO: 4, // bir parvozdagi raketalar
+  SHOTS_PER_PASS: 2, // bir o'tishda ko'pi bilan
+  SHOT_GAP_SECONDS: 0.4, // bir o'tishdagi raketalar orasi
+  STRIKE_MULT: 2.5, // raketa zarari = damage × ATTACK_INTERVAL × shu (o'q-dori kam — zarba kuchli)
+  FIRE_CONE_DEG: 30, // nishon burun oldidagi shu burchakda bo'lsa otadi
+  SIGHT_BONUS_TILES: 4, // nishonni masofa + shuncha plitkadan sezadi
+  BREAK_TILES: 1.5, // nishonga shuncha yaqinlashsa o'tib ketadi
+  EXTEND_TILES: 4, // nishondan o'tib, shuncha uchib keyin qaytadi
+  ORBIT_TILES: 3, // buyruqsiz — nuqta atrofida shu radiusda aylanadi
+  LAND_TILES: 1, // aerodromga shuncha yaqin — qo'ndi
+  PAD_SLOTS: 4, // bitta aerodromda bir vaqtda nechta samolyot
+  REARM_SECONDS_PER_SHOT: 2, // bitta raketani to'ldirish vaqti
+  REPAIR_PER_SECOND: 0.05, // qo'nganda soniyasiga maxHp ulushi tiklanadi
+  EDGE_MARGIN_TILES: 1, // xarita chetidan chiqmaydi
+});
 
 export const UNIT_TUNING = Object.freeze({
   PATHS_PER_TICK: 20, // bir tikda ko'pi bilan nechta A* yo'l hisoblanadi (navbat)
