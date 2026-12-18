@@ -1,7 +1,7 @@
 // HUD.js — ekran tepasidagi harbiy holat paneli (status bar): davlat belgisi, birliklar, pul, energiya, quduqlar,
 // ochko, general kuchi (Q), vaqt va FPS, tezlik tugmalari; ostida xabarlar lentasi (yadro ko'rinishi; qonun 04-interfeys;
 // uslub — ui/military.js, skill oyin-dizayni 17-bo'lim). Faqat o'qiydi va scene.setSpeed / togglePause ni chaqiradi.
-import { TICKS_PER_SECOND, UNIT_CAP, VIEW } from '../sim/core/constants.js';
+import { TICKS_PER_SECOND, UNIT_CAP, VIEW, unitCapOf } from '../sim/core/constants.js';
 import { activeAbility } from '../sim/economy/Abilities.js';
 import { abilityCooldownSeconds } from '../sim/balance/costFormula.js';
 import { colorToNumber } from '../countries/index.js';
@@ -23,7 +23,7 @@ const REASON_TEXT = Object.freeze({
   [REJECT.NOTHING_TO_REPAIR]: "Bino butun — ta'mir kerak emas",
   [REJECT.ALREADY_SELLING]: "Bino allaqachon sotilyapti",
   [REJECT.BLOCKED]: "Joy band yoki o'tib bo'lmaydi",
-  [REJECT.UNIT_CAP]: `Birliklar soni chegarada (${UNIT_CAP})`,
+  [REJECT.UNIT_CAP]: `Birliklar soni chegarada (${UNIT_CAP})`, // Germaniyaga bu xabar chiqmaydi (cheksiz)
   [REJECT.QUEUE_FULL]: "Navbat to'la",
   [REJECT.QUEUE_EMPTY]: "Navbat bo'sh",
   [REJECT.NOT_COMPLETED]: "Bino hali qurilmagan",
@@ -287,6 +287,7 @@ export class HUD {
     if (playing) {
       let units = 0;
       for (const e of sim.world.entities.values()) if (e.kind === 'unit' && e.owner === countryId) units += 1;
+      const cap = unitCapOf(countryId, !c.controller); // odam Germaniya — cheksiz (UNLIMITED_UNITS)
       const p = c.power ?? { produced: 0, used: 0 };
       const low = p.used > p.produced;
       const hq = sim.world.buildingsOf(countryId).some((b) => b.type === 'hq' && b.completed && b.hp > 0);
@@ -296,8 +297,8 @@ export class HUD {
       let cd = ready ? 'TAYYOR' : `${Math.ceil(c.abilityCooldown / TICKS_PER_SECOND)} s`;
       if (!hq) cd = "SHTAB YO'Q";
       cells.push(
-        { key: 'units', w: STYLE.CELL_W, flex: true, label: 'BIRLIK', value: `${units}/${UNIT_CAP}`,
-          gauge: units / UNIT_CAP, gaugeColor: units >= UNIT_CAP ? MIL.RED : MIL.KHAKI },
+        { key: 'units', w: STYLE.CELL_W, flex: true, label: 'BIRLIK', value: `${units}/${cap === Infinity ? '∞' : cap}`,
+          gauge: cap === Infinity ? 0 : units / cap, gaugeColor: units >= cap ? MIL.RED : MIL.KHAKI },
         { key: 'money', w: STYLE.CELL_W, flex: true, label: 'PUL', value: c.unlimitedMoney ? '∞' : `${Math.floor(c.money)}`, color: MIL.TEXT_AMBER },
         { key: 'power', w: STYLE.CELL_W, flex: true, label: low ? 'ENERGIYA ▲ KAM' : 'ENERGIYA', value: `${p.produced}/${p.used}`,
           color: low ? MIL.TEXT_RED : MIL.TEXT,

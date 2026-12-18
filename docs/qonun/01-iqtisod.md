@@ -203,3 +203,13 @@ Qurilish vaqti bizda formula bilan (5-band), shuning uchun jadvalda faqat narx.
   Energiya, qurilish vaqti, birlik chegarasi (17-band) va boshqa cheklovlar Germaniya uchun ham o'zgarmaydi.
 - **Boshqa davlatlar:** bu band ularga taalluqli emas; o'quvchi o'z zonasida cheksiz pul qo'sha olmaydi.
 - **Holat:** ✅
+
+### 21-band. Germaniyaning cheksiz birlik soni (o'qituvchi qarori 2026-12-18)
+- **Generals'da:** yo'q (birlik chegarasi hammaga bir xil). Bu **o'qituvchi qarori** bilan qo'shilgan istisno
+  (20-band — cheksiz pul bilan birga).
+- **Bizda:** `UNLIMITED_UNITS.countries` dagi davlatni (`germany`) **odam** boshqarganda 17-banddagi birlik chegarasi
+  (`UNIT_CAP`, 60) **yo'q**: `unitCapOf(owner, human)` → `Infinity`. **AI** boshqarsa 60 qoladi (cheksiz AI 25 daqiqada
+  ~1200 birlik chiqarib, bir tik 228 ms gacha cho'ziladi — o'yin qotadi). Navbatga qo'yish, yig'uvchi, Ford bilan keladigan samolyot va safarbarlik
+  shu funksiyadan foydalanadi. Ekranda "Birlik N/∞". Boshqa davlatlarga 60 chegarasi o'zgarmaydi.
+- **O'zgarmaydi:** navbat uzunligi (`PRODUCTION_QUEUE_MAX`), qurilish vaqti — birliklar baribir bittadan chiqadi.
+- **Holat:** ✅

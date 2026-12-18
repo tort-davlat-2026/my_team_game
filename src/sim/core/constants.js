@@ -346,6 +346,19 @@ export const ARMOR_MAX = 0.9;
 
 /** Bir davlatda bir vaqtda eng ko'p birlik. */
 export const UNIT_CAP = 60;
+/**
+ * Birlik chegarasi yo'q davlatlar — faqat ularni ODAM boshqarganda (o'qituvchi qarori, 2026-12-18; qonun 01, 21-band).
+ * AI boshqarsa UNIT_CAP qoladi: cheksiz AI 25 daqiqada ~1200 birlik chiqarib o'yinni qotiradi.
+ */
+export const UNLIMITED_UNITS = Object.freeze({ countries: Object.freeze(['germany']) });
+/**
+ * Davlatning birlik chegarasi.
+ * @param {string} owner
+ * @param {boolean} human — davlatni odam boshqaradimi (country.controller === null)
+ */
+export function unitCapOf(owner, human) {
+  return human && UNLIMITED_UNITS.countries.includes(owner) ? Infinity : UNIT_CAP;
+}
 /** Tiqilib qolgan birlik shuncha soniyadan keyin yo'lni qayta hisoblaydi. */
 export const REPATH_SECONDS = 3;
 
