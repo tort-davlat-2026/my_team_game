@@ -1,7 +1,7 @@
 // Combat.js — jang: nishon tanlash, zarar, minoralar otishi (egasi: Sardor).
 // Shartnoma: CONTRACTS.md §8.1 (updateCombat, zarar ko'paytuvchilari, zirh, masofa, ko'rinmas birliklar), §4.4 (o'q).
 import {
-  TILE_SIZE, UNIT_TUNING, ARMOR_TABLE, DAMAGE_TYPES, ARMOR_MAX, BUILDING_STATS, VETERANCY, CHASE_MAX_SECONDS, CHASE_MAX_TILES,
+  UPGRADES, TILE_SIZE, UNIT_STATS, UNIT_TUNING, ARMOR_TABLE, DAMAGE_TYPES, ARMOR_MAX, BUILDING_STATS, VETERANCY, CHASE_MAX_SECONDS, CHASE_MAX_TILES,
 } from '../core/constants.js';
 import { secondsToTicks } from '../core/World.js';
 import { distanceTo, isHidden } from '../core/geometry.js';
@@ -32,7 +32,7 @@ function armorType(target) {
     return target.type === 'tower' ? 'defense' : 'structure';
   }
   if (target.archetype === 'infantry') return 'infantry';
-  return ['tank', 'special', 'ship'].includes(target.type) ? 'tank' : 'lightVehicle';
+  return target.naval || UNIT_STATS[target.type]?.heavyTank || ['tank', 'special', 'ship', 'sachsen'].includes(target.type) ? 'tank' : 'lightVehicle';
 }
 
 export function damageMultiplier(world, sourceOwner, sourceType, target) {
@@ -61,7 +61,11 @@ function armorOf(target) {
  */
 export function applyDamage(world, target, baseDamage, sourceId, sourceOwner, sourceType, forced = false) {
   if (target.hp <= 0 || (!forced && target.owner === sourceOwner)) return 0;
-  const dmg = Math.max(0, baseDamage) * damageMultiplier(world, sourceOwner, sourceType, target) * (1 - armorOf(target));
+  const strong = (sourceType === 'infantry' || sourceType === 'tower') && world.countries[sourceOwner]?.upgrades?.has('ammunition');
+  const armored = sourceType !== 'crush' && target.kind === 'unit' && target.archetype === 'vehicle' &&
+    world.countries[target.owner]?.upgrades?.has('composite');
+  const factor = (strong ? UPGRADES.ammunition.damage : 1) * (armored ? UPGRADES.composite.damageTaken : 1);
+  const dmg = factor * Math.max(0, baseDamage) * damageMultiplier(world, sourceOwner, sourceType, target) * (1 - armorOf(target));
   if (dmg <= 0) return 0;
   target.hp -= dmg;
   target.lastDamageTick = world.tick;
@@ -117,7 +121,10 @@ export function hitPoint(world, x, y, damage, sourceId, owner, type) {
  * snaryadlar nishon atrofida splash radiusidagi aylanaga teng tarqaladi (har biri markazni ham qamraydi).
  */
 function fire(world, shooter, target, w, forced = false) {
-  const damage = w.damage * UNIT_TUNING.ATTACK_INTERVAL_SECONDS; // damage — soniyasiga
+  const bonus = shooter.type === 'gepard' && target.airborne ? 4
+    : UNIT_STATS[shooter.type]?.submarine && target.naval ? 1.6
+    : shooter.type === 'b21' && target.kind === 'building' ? 1.5 : 1;
+  const damage = w.damage * UNIT_TUNING.ATTACK_INTERVAL_SECONDS * bonus; // damage — soniyasiga
   shooter.lastShotTick = world.tick; // UnitRenderer uchun (otishda chaqnash)
   if (w.sourceType === 'infantry') {
     if (forced) hitPoint(world, target.x, target.y, damage, shooter.id, shooter.owner, w.sourceType);

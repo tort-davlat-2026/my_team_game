@@ -333,6 +333,7 @@ export class Simulation {
       if (e.owner !== countryId && isHidden(e, world.tick)) continue;
       if (!isVisibleTo(world, countryId, e)) continue;
       const copy = { ...e };
+      if (e.upgrades) copy.upgrades = new Set(e.upgrades);
       if (e.queue) copy.queue = [...e.queue];
       if (e.order) copy.order = { ...e.order };
       if (e.task) copy.task = { ...e.task };

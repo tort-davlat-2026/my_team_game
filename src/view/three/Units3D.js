@@ -11,7 +11,7 @@ import { STYLE3D, CAMO_COLORS, U } from './style3d.js';
 import { vertexMat, flatMat, withFog } from './materials.js';
 import { unitModel } from './models.js';
 
-const HULL_TYPES = new Set(['tank', 'artillery', 'special', 'builder', 'collector', 'ship']);
+const HULL_TYPES = new Set(['tank', 'artillery', 'special', 'builder', 'collector', 'ship', 'sachsen', 'gepard', 'ch53']);
 const MIN_MOVE = 0.05; // korpus burilishi uchun eng kam siljish (px/tik)
 const TURN_RATE = 9; // korpus burilish silliqligi (1/soniya)
 
@@ -60,7 +60,8 @@ export class Units3D {
     const key = `${e.type}|${look}|${e.owner}|${loaded ? 1 : 0}|${this.lod}`;
     let m = this.models.get(key);
     if (!m) {
-      m = unitModel(e.type, look, { camo: p.camo, team: p.team }, loaded, this.lod);
+      const detail = COUNTRIES[e.owner]?.zona?.vehicleDetail3D;
+      m = unitModel(e.type, look, { camo: p.camo, team: p.team, detail }, loaded, this.lod);
       m.key = key;
       this.models.set(key, m);
     }
@@ -164,7 +165,7 @@ export class Units3D {
       const dx = e.x - e.prevX;
       const dy = e.y - e.prevY;
       const moving = Math.hypot(dx, dy) > MIN_MOVE;
-      if (HULL_TYPES.has(e.type)) {
+      if (e.naval || e.crusher || e.type === 'himars' || HULL_TYPES.has(e.type)) {
         if (moving) v.heading += wrap(Math.atan2(dy, dx) - v.heading) * k;
       } else {
         v.heading += wrap(e.angle - v.heading) * k;
@@ -173,10 +174,11 @@ export class Units3D {
       let bob = e.archetype === 'infantry' && moving ? Math.abs(Math.sin(this.scene.time.now / 110 + v.bob)) * 0.03 : 0;
       // Kema suv sathida, to'lqinda sekin chayqaladi
       if (e.naval) bob = STYLE3D.WATER_LEVEL + Math.sin(this.scene.time.now / 700 + v.bob) * 0.012;
+      if (e.airborne) bob = (e.type === 'ch53' ? 1.3 : 1.8) + Math.sin(this.scene.time.now / 440 + v.bob) * 0.05;
       v.root.position.set(x, bob, z);
       if (e.naval) v.root.rotation.x = Math.sin(this.scene.time.now / 900 + v.bob) * 0.03;
       v.root.rotation.y = -v.heading;
-      if (v.turret) v.turret.rotation.y = -wrap(e.angle - v.heading);
+      if (v.turret) v.turret.rotation.y = e.type === 'ch53' ? this.scene.time.now * 0.022 : -wrap(e.angle - v.heading);
       v.ring.position.x = x;
       v.ring.position.z = z;
       // Zarba olganda qisqa iliq yorug'lanish (skill 7-bo'lim)
@@ -193,7 +195,7 @@ export class Units3D {
         if (world.tick - shotTick < 2) this.ctx.fx?.shot?.(e.type, this.muzzleOf(v), e.angle, e.owner);
       }
       // Shikastlangan texnika tutaydi (DESIGN.SMOKE_HP_RATIO)
-      if (e.archetype === 'vehicle' && e.hp / e.maxHp < DESIGN.SMOKE_HP_RATIO) this.ctx.fx?.smokeAt?.(`u${e.id}`, x, v.model.height, z);
+      if (e.archetype === 'vehicle' && e.hp / e.maxHp < DESIGN.SMOKE_HP_RATIO) this.ctx.fx?.smokeAt?.(`u${e.id}`, x, bob + v.model.height, z);
     }
     for (const [id, v] of this.views) {
       if (!seen.has(id)) {
@@ -224,7 +226,7 @@ export class Units3D {
   topOf(id) {
     const v = this.views.get(id);
     if (!v || !v.root.visible) return null;
-    return { x: v.root.position.x / U, y: v.root.position.z / U, h: v.model.height + 0.15 };
+    return { x: v.root.position.x / U, y: v.root.position.z / U, h: v.root.position.y + v.model.height + 0.15 };
   }
 
   destroy() {

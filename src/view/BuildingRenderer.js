@@ -15,6 +15,7 @@ import * as M from './art/models.js';
 /** Bino turi → soxta 3D modeli (art/models.js). */
 const BUILDING_ART = Object.freeze({
   hq: M.hq, powerPlant: M.powerPlant, barracks: M.barracks, factory: M.factory,
+  techCenter: M.techCenter, incomeBuilding: M.incomeBuilding,
   supplyCenter: M.supplyCenter, tower: M.towerBase, wall: M.wall,
 });
 /** Rasm chegaralari (dunyo px): soya o'ngga-pastga tushadi, balandlik yuqoriga chiqadi. */

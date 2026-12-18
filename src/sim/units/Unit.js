@@ -33,8 +33,9 @@ export function createUnit(world, owner, type, x, y) {
     veterancy: 0,
     lastDamageTick: null,
     archetype: s.archetype,
-    crusher: type === 'tank' ? 2 : type === 'special' ? (world.countries[owner]?.config?.special?.crusher ?? 0) : 0,
+    crusher: type === 'tank' || s.heavyTank ? 2 : type === 'special' ? (world.countries[owner]?.config?.special?.crusher ?? 0) : 0,
     crushable: s.archetype === 'infantry' ? 0 : 2,
+    airborne: !!s.airborne,
     naval: s.naval === true, // kema: faqat suvda yuradi (grid.layerFor)
     cost: s.cost,
     damage: s.damage,
@@ -113,7 +114,7 @@ function slowFactor(unit, tick) {
 
 /** Guruh kaliti: bir egasi va bir nuqtaga yuborilgan birliklar bitta guruh. */
 function groupKey(unit, order) {
-  return `${unit.owner}:${order.x}:${order.y}:${unit.naval ? 'n' : 'g'}`; // kema va quruqlik — alohida guruh
+  return `${unit.owner}:${order.x}:${order.y}:${unit.airborne ? 'a' : unit.naval ? 'n' : 'g'}`; // kema va quruqlik — alohida guruh
 }
 
 /** Birlik guruh joylashuvi doirasidami: nishondan (barcha joylar radiusi + 1 plitka) ichida. */
@@ -366,7 +367,7 @@ function separate(world, units, hash, advancing) {
     const ra = radiusOf(a);
     for (const b of hash.query(a.x, a.y, ra + maxR)) {
       if (b.id <= a.id) continue;
-      if (a.naval !== b.naval) continue; // kema va quruqlik birligi bir-birini itarmaydi (boshqa qatlam)
+      if (a.airborne !== b.airborne || a.naval !== b.naval) continue; // kema va quruqlik birligi bir-birini itarmaydi (boshqa qatlam)
       const minD = ra + radiusOf(b);
       let dx = b.x - a.x;
       let dy = b.y - a.y;

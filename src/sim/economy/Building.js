@@ -14,7 +14,7 @@ import { createUnit } from '../units/Unit.js';
 import { findPath } from '../units/Pathfinding.js';
 import { secondsToTicks } from '../core/World.js';
 import {
-  TILE_SIZE, MAP_PX, BUILD_TIME_DIVISOR, CANCEL_REFUND_RATIO, PRODUCTION_QUEUE_MAX, UNIT_CAP, FOG,
+  UPGRADES, UNIT_STATS, TILE_SIZE, MAP_PX, BUILD_TIME_DIVISOR, CANCEL_REFUND_RATIO, PRODUCTION_QUEUE_MAX, UNIT_CAP, FOG,
   SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, REPAIR_REACH, TICKS_PER_SECOND, POWER, TERRAIN, PORT_SHORE_MIN_WATER,
 } from '../core/constants.js';
 import { assignBuilderTask, approachTile, updateBuilders } from './Workers.js';
@@ -39,6 +39,7 @@ export function createBuilding(world, owner, type, tx, ty, completed = false) {
     // Qurilish 1 jondan boshlanadi (qonun 01, 5-band)
     hp: completed ? s.hp : 1, maxHp: s.hp,
     completed, buildProgress: completed ? 1 : 0,
+    upgrades: new Set(),
     queue: [], produceProgress: 0,
     rallyX: null, rallyY: null,
     armor: 0, cooldown: 0, targetId: null,
@@ -230,7 +231,9 @@ function refundQueue(world, b) {
 /** Bu bino shu davlat uchun qaysi birliklarni chiqaradi (maxsus birlik — config.special.producedAt). */
 export function producesOf(world, building) {
   const list = [...(getBuildingStats(building.type)?.produces ?? [])];
-  const special = world.countries[building.owner]?.config?.special;
+  const config = world.countries[building.owner]?.config;
+  const special = config?.special;
+  list.push(...(config?.extraProduction?.[building.type] ?? []));
   if (special && special.producedAt === building.type) list.push('special');
   return list;
 }
@@ -246,6 +249,13 @@ function unitsWithQueued(world, owner) {
   return n;
 }
 
+export function missingUnitRequirement(buildings, owner, unitType) {
+  const requirements = UNIT_STATS[unitType]?.requires;
+  if (!requirements) return null;
+  return requirements.find(type => !buildings.some(b => b.kind === 'building' && b.owner === owner &&
+    b.type === type && b.completed && b.hp > 0 && !b.selling)) ?? null;
+}
+
 /**
  * PRODUCE buyrug'i: bino qurilgan va sotilmayapti, bu turni chiqaradi, navbat to'lmagan, 60 chegarasi, pul →
  * navbatga, pul yechiladi.
@@ -257,6 +267,7 @@ export function queueUnit(world, owner, buildingId, unitType) {
   if (!b || b.kind !== 'building' || b.owner !== owner || !country || b.selling) return { ok: false, reason: REJECT.BAD_BUILDING };
   if (!b.completed) return { ok: false, reason: REJECT.NOT_COMPLETED };
   if (!producesOf(world, b).includes(unitType)) return { ok: false, reason: REJECT.BAD_UNIT_TYPE };
+  if (missingUnitRequirement(world.buildingsOf(owner), owner, unitType)) return { ok: false, reason: REJECT.NOT_UNLOCKED };
   if (b.queue.length >= PRODUCTION_QUEUE_MAX) return { ok: false, reason: REJECT.QUEUE_FULL };
   if (unitsWithQueued(world, owner) >= UNIT_CAP) return { ok: false, reason: REJECT.UNIT_CAP };
   const { cost } = getUnitStats(world, owner, unitType);
@@ -332,7 +343,7 @@ export function updatePower(world) {
   for (const b of world.entities.values()) {
     if (b.kind !== 'building' || !b.completed || b.hp <= 0 || !sums[b.owner]) continue;
     const p = getBuildingStats(b.type)?.power ?? 0;
-    if (p > 0) sums[b.owner].produced += p;
+    if (p > 0) sums[b.owner].produced += p + (b.upgrades?.has('boost') ? UPGRADES.boost.power : 0);
     else sums[b.owner].used -= p;
   }
   for (const [id, c] of Object.entries(world.countries)) {
@@ -445,4 +456,9 @@ function advanceQueue(world, b, rate) {
   if (b.rallyX !== null && b.rallyY !== null) unit.order = { type: 'move', x: b.rallyX, y: b.rallyY };
   b.queue.shift();
   b.produceProgress = 0;
+  // Ford carries one fighter. Respect slots reserved by other production queues.
+  if (unitType === 'ford' && unitsWithQueued(world, b.owner) < UNIT_CAP) {
+    const fighter = createUnit(world, b.owner, 'f35', p.x, p.y);
+    if (unit.order) fighter.order = { ...unit.order };
+  }
 }

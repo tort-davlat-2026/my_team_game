@@ -1,3 +1,4 @@
+import { facade } from '../architecture.js';
 // Buildings3D.js — binolarning 3D ko'rinishi (egasi: o'qituvchi, yadro ko'rinishi). Faqat CHIZADI.
 // Holatlar (skill 7-bo'lim): qurilmoqda — pastdan o'sadi + iskala; sotilmoqda — to'q sariq ramka; energiya yo'q —
 // minora xira va to'xtaydi; jon < 35% — tutun; vayron — portlash (Effects3D) va xaroba (DESIGN.RUIN_MS).
@@ -46,7 +47,7 @@ export class Buildings3D {
     if (!m) {
       const s = BUILDING_STATS[type];
       const cfg = this.world.countries[owner]?.config ?? COUNTRIES[owner]?.config;
-      m = buildingModel(type, look, s.w, s.h, { team: cfg ? colorToNumber(cfg.colors.primary) : 0x9ca3af }, this.lod);
+      m = buildingModel(type, look, s.w, s.h, { detail: COUNTRIES[owner]?.zona?.detail3D?.[type], architecture: facade(owner, COUNTRIES[owner]?.zona, type), team: cfg ? colorToNumber(cfg.colors.primary) : 0x9ca3af }, this.lod);
       this.models.set(key, m);
     }
     return m;

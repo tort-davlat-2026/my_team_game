@@ -4,7 +4,7 @@
 import { EVENTS } from '../core/Events.js';
 import {
   TILE_SIZE, TICKS_PER_SECOND, HQ_INCOME_PER_SEC, WELL_CAPTURE_RADIUS, WELL_CAPTURE_SECONDS,
-  WELL_CAPTURE_BONUS, WELL_PAYOUT, WELL_PAYOUT_SECONDS,
+  UPGRADES, INCOME_BUILDING_INTERVAL, INCOME_BUILDING_PAYOUT, WELL_CAPTURE_BONUS, WELL_PAYOUT, WELL_PAYOUT_SECONDS,
 } from '../core/constants.js';
 import { secondsToTicks, earn } from '../core/World.js';
 import { updatePower } from './Building.js';
@@ -16,15 +16,27 @@ import { updateCollectors } from './Workers.js';
  * country.wells sonini Yadro o'zi hisoblaydi — bu yerda faqat well.owner o'zgartiriladi.
  */
 export function updateEconomy(world) {
-  updatePower(world);
-  updateCollectors(world);
   for (const c of Object.values(world.countries)) {
     if (!c.research) continue;
     const b = world.entities.get(c.research.buildingId);
     if (!c.alive || !b || b.hp <= 0 || b.selling || b.owner !== c.id) c.research = null;
     else if (--c.research.remaining <= 0) {
-      c.upgrades.add(c.research.upgrade);
+      const scope = UPGRADES[c.research.upgrade].local ? b : c;
+      scope.upgrades.add(c.research.upgrade);
       c.research = null;
+    }
+  }
+  updatePower(world);
+  updateCollectors(world);
+  // Har bir bino qurib bitganidan keyin to'liq davr uchun to'laydi.
+  for (const b of world.entities.values()) {
+    if (b.type !== 'incomeBuilding' || !b.completed || b.selling || b.hp <= 0) continue;
+    const owner = world.countries[b.owner];
+    if (!owner?.alive) continue;
+    b.incomeTicks = (b.incomeTicks ?? 0) + 1;
+    if (b.incomeTicks >= secondsToTicks(INCOME_BUILDING_INTERVAL)) {
+      earn(owner, INCOME_BUILDING_PAYOUT);
+      b.incomeTicks = 0;
     }
   }
   updateWellCapture(world);

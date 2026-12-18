@@ -2,6 +2,7 @@
 // tezlik tugmalari va ekran tepasidagi xabarlar lentasi (yadro ko'rinishi; qonun 04-interfeys; uslub — ui/military.js).
 // Faqat o'qiydi va scene.setSpeed / togglePause ni chaqiradi.
 import { TICKS_PER_SECOND, UNIT_CAP, VIEW } from '../sim/core/constants.js';
+import { activeAbility } from '../sim/economy/Abilities.js';
 import { abilityCooldownSeconds } from '../sim/balance/costFormula.js';
 import { colorToNumber } from '../countries/index.js';
 import { MIL, MIL_TEXT, plate, headerStrip, buttonPlate, gauge, stencil } from './ui/military.js';
@@ -129,7 +130,7 @@ export class HUD {
       else if (e.prevOwner === countryId) this.push("Quduq qo'ldan ketdi!", STYLE.WARN);
     });
     on(EVENTS.ABILITY_USED, (e) => {
-      if (e.owner !== countryId) this.push(`${name(e.owner)}: ${ABILITY_NAMES[e.ability] ?? e.ability}!`);
+      if (e.owner !== countryId) this.push(`${name(e.owner)}: ${e.name ?? ABILITY_NAMES[e.ability] ?? e.ability}!`);
     });
     on(EVENTS.BUILDING_SOLD, (e) => {
       if (e.owner === countryId) this.push(`${BUILDING_NAMES[e.type]} sotildi: +${Math.floor(e.refund)}`, STYLE.GOOD);
@@ -210,12 +211,12 @@ export class HUD {
         units >= UNIT_CAP ? MIL.RED : MIL.KHAKI);
       y += STYLE.ROW_H + 14;
       const hq = sim.world.buildingsOf(countryId).some((b) => b.type === 'hq' && b.completed && b.hp > 0);
-      const ab = c.config.ability;
+      const ab = activeAbility(sim.world, countryId);
       if (ab) this.abilityMax = Math.max(1, Math.round(abilityCooldownSeconds(ab) * TICKS_PER_SECOND));
       const ready = c.abilityCooldown <= 0;
       let cd = ready ? 'TAYYOR' : `${Math.ceil(c.abilityCooldown / TICKS_PER_SECOND)} s`;
       if (!hq) cd = "SHTAB YO'Q";
-      const abName = stencil(`Q · ${ABILITY_NAMES[ab?.type] ?? 'qobiliyat'}`);
+      const abName = stencil(`Q · ${ab?.name ?? ABILITY_NAMES[ab?.type] ?? 'qobiliyat'}`);
       this.placeCell('ability', x0 + P, y, colW * 2, abName, cd, ready && hq ? MIL.TEXT_GREEN : MIL.TEXT_DIM,
         hq ? 1 - Math.max(0, c.abilityCooldown) / this.abilityMax : 0, ready && hq ? MIL.GREEN : MIL.AMBER);
       this.placeCell('wells', x0 + P + 2 * colW, y, colW / 2, 'QUDUQ', `${c.wells}`);

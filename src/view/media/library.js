@@ -250,6 +250,11 @@ export const DEFAULT_SKINS = Object.freeze({
   usa: Object.freeze({ camo: '', tint: 0xffffff, units: DEFAULT_UNITS, buildings: DEFAULT_BUILDINGS }),
   russia: Object.freeze({ camo: '', tint: 0xc4d0cc, units: { ...DEFAULT_UNITS, tank: 'orta-qosh' }, buildings: DEFAULT_BUILDINGS }),
   britain: Object.freeze({ camo: 'b', tint: 0xffffff, units: { ...DEFAULT_UNITS, tank: 'yengil' }, buildings: DEFAULT_BUILDINGS }),
+  germany: Object.freeze({
+    camo: 'c', tint: 0xe5edf5,
+    units: { ...DEFAULT_UNITS, tank: 'yengil-qosh', special: 'ogir-raketa' },
+    buildings: { ...DEFAULT_BUILDINGS, tower: 'platforma' },
+  }),
   uzbekistan: Object.freeze({ camo: 'b', tint: 0xf2d6b8, units: { ...DEFAULT_UNITS, artillery: 'kichik' }, buildings: { ...DEFAULT_BUILDINGS, barracks: 'uy' } }),
 });
 export const FALLBACK_SKIN = DEFAULT_SKINS.usa;

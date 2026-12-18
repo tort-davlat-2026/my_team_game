@@ -112,7 +112,7 @@ export class Overlay3D {
       return;
     }
     const b = bm.ownBuildingAtPointer?.();
-    if (!b) return;
+    if (!b || (mode.kind === 'boost' && !bm.canResearchAt(b, 'boost'))) return;
     const s = BUILDING_STATS[b.type];
     this.ghost.visible = true;
     this.ghost.scale.set(s.w + 0.1, 1.2, s.h + 0.1);

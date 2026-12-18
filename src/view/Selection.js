@@ -36,6 +36,7 @@ const STYLE = Object.freeze({
 
 const DIGIT_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
 
+import { activeAbility } from '../sim/economy/Abilities.js';
 export class Selection {
   /** @param {Phaser.Scene} scene  @param {object} ctx — GameScene.ctx (countryId — o'yinchi davlati) */
   constructor(scene, ctx) {
@@ -390,6 +391,7 @@ export class Selection {
         return menu.canPlace(type, menu.ghostArea(type)) ? 'copy' : 'not-allowed';
       }
       const b = menu.ownBuildingAtPointer();
+      if (menu.mode.kind === 'boost') return menu.canResearchAt(b, 'boost') ? 'pointer' : 'not-allowed';
       return b && !b.selling && (menu.mode.kind === 'sell' || !b.completed || b.hp < b.maxHp)
         ? 'pointer' : 'not-allowed';
     }
@@ -412,7 +414,7 @@ export class Selection {
   // V faqat ko'rsatadi. Q avvalgidek darhol buyruq beradi.
   drawAbilityRadius(p, g) {
     const me = this.world.countries[this.ctx.countryId];
-    const radius = me?.config?.ability?.radius;
+    const radius = activeAbility(this.world, this.ctx.countryId)?.radius;
     if (!this.keys.V.isDown || !me?.alive || !radius || !p || this.ctx.isPointerOverUI(p)) return;
     const { x, y } = this.toWorld(p.x, p.y);
     const r = radius * TILE_SIZE;

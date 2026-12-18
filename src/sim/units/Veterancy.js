@@ -1,4 +1,4 @@
-import { VETERANCY, WORKER_TYPES } from '../core/constants.js';
+import { UPGRADES, VETERANCY, WORKER_TYPES } from '../core/constants.js';
 import { EVENTS } from '../core/Events.js';
 
 function reward(victim) {
@@ -15,7 +15,7 @@ export function creditVeterancy(world, victim) {
   if (u?.kind !== 'unit' || u.hp <= 0 || u.owner !== victim.lastAttackerOwner ||
       !world.countries[victim.owner] || u.owner === victim.owner ||
       WORKER_TYPES.includes(u.type) || !(u.cost > 0)) return;
-  const gain = reward(victim);
+  const gain = reward(victim) * (world.countries[u.owner]?.upgrades?.has('training') ? UPGRADES.training.xp : 1);
   if (!(gain > 0)) return;
   // Narx modifikatorlaridan qoladigan kasr xatosi chegaraga yetishni kechiktirmasin.
   u.xp = Math.round((u.xp + gain) * 1000) / 1000;

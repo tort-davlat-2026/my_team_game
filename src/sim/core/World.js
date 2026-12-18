@@ -62,7 +62,7 @@ export class World {
       const c = CORNERS[id] ?? { flipX: false, flipY: false };
       const flip = (p) => ({ tx: c.flipX ? last - p.tx : p.tx, ty: c.flipY ? last - p.ty : p.ty });
       this.approaches[id] = {};
-      for (const [name, a] of Object.entries(ref ?? map.approaches[id])) {
+      for (const [name, a] of Object.entries(c.shift ? map.approaches[id] : (ref ?? map.approaches[id]))) {
         const fix = (p) => flip(this.grid.nearestPassable(p.tx, p.ty) ?? p);
         this.approaches[id][name] = { entry: fix(a.entry), gather: fix(a.gather) };
       }

@@ -3,6 +3,7 @@
 // O'zgartirish faqat Savronning PR'i orqali (balans raqamlari — jamoa kelishuvi bilan).
 // ISTISNO: xarita o'lchami va relyefi o'qituvchining src/xarita/xarita.js faylidan olinadi.
 
+import { ARSENAL } from './arsenal.js';
 import MAP_PLAN from '../../xarita/xarita.js';
 import { assertMapConfig } from './mapConfig.js';
 
@@ -11,10 +12,12 @@ import { assertMapConfig } from './mapConfig.js';
 // ---------------------------------------------------------------------------
 
 /** Davlat ID'lari. Tartib muhim: buyruqlar va hisob-kitob shu tartibda yuradi. */
-export const COUNTRY_IDS = Object.freeze(['usa', 'russia', 'britain', 'uzbekistan']);
+const cornerIds = ['usa', 'russia', 'britain', 'uzbekistan'];
+export const COUNTRY_IDS = Object.freeze(MAP_PLAN.fifthBase ? [...cornerIds, 'germany'] : cornerIds);
 
 /** Har davlat bazasining burchagi: o'ngdagilar x bo'yicha, pastdagilar y bo'yicha aks ettiriladi. */
 export const CORNERS = Object.freeze({
+  germany: Object.freeze({ flipX: false, flipY: false, shift: Math.floor(MAP_PLAN.mapTiles / 4) }),
   usa: Object.freeze({ flipX: false, flipY: false }), // shimoli-g'arb (chap-yuqori)
   russia: Object.freeze({ flipX: true, flipY: false }), // shimoli-sharq (o'ng-yuqori)
   britain: Object.freeze({ flipX: false, flipY: true }), // janubi-g'arb (chap-past)
@@ -127,7 +130,7 @@ export const FOG = Object.freeze({
   START_EXPLORED: MAP_CONFIG.startExplored, // true — butun xarita boshidan EXPLORED (qonun 05, 9-band)
   UNIT_SIGHT_BONUS: 2,
   UNIT_SIGHT_MIN: 6,
-  BUILDING_SIGHT: Object.freeze({ hq: 9, barracks: 5, factory: 5, tower: 8, wall: 2, powerPlant: 5, supplyCenter: 5, port: 6 }),
+  BUILDING_SIGHT: Object.freeze({ techCenter: 6, incomeBuilding: 5, hq: 9, barracks: 5, factory: 5, tower: 8, wall: 2, powerPlant: 5, supplyCenter: 5, port: 6 }),
   WELL_SIGHT: 4, // o'z qudug'i atrofini ko'rsatadi (plitka)
   HIDDEN: 0, // hali ko'rilmagan
   EXPLORED: 1, // ilgari ko'rilgan, hozir ko'rinmaydi (relyef va quduqlar ko'rinadi, dushman yo'q)
@@ -137,7 +140,7 @@ export const FOG = Object.freeze({
 });
 
 /** Jami neft quduqlari (uy quduqlari bilan). */
-export const WELL_COUNT = (MAPGEN.WELLS_PER_QUADRANT + (MAPGEN.HOME_WELL ? 1 : 0)) * 4;
+export const WELL_COUNT = MAPGEN.WELLS_PER_QUADRANT * 4 + (MAPGEN.HOME_WELL ? COUNTRY_IDS.length : 0);
 
 // ---------------------------------------------------------------------------
 // Iqtisod
@@ -155,6 +158,9 @@ export const START_MONEY = 300 + (START_WITH === 'shtab' ? START_BUILDINGS_BUDGE
 export const HQ_INCOME_PER_SEC = 0;
 /** Quduq egallanganda bir martalik pul (qonun 01, 10-band). */
 export const WELL_CAPTURE_BONUS = 250;
+/** Daromad binosi uchun to'lov davri (soniya) va miqdori. */
+export const INCOME_BUILDING_INTERVAL = 10;
+export const INCOME_BUILDING_PAYOUT = 25;
 /** Egallangan quduq har WELL_PAYOUT_SECONDS soniyada shuncha pul beradi (qonun 01, 10-band). */
 export const WELL_PAYOUT = 50;
 export const WELL_PAYOUT_SECONDS = 12;
@@ -162,7 +168,15 @@ export const WELL_PAYOUT_SECONDS = 12;
 export const WELL_CAPTURE_RADIUS = 2;
 /** Quduqni egallash uchun shuncha soniya turish kerak (yaqinda dushman bo'lmasa). */
 export const WELL_CAPTURE_SECONDS = 25;
-export const CAPTURE_RESEARCH = Object.freeze({ cost: 250, seconds: 30 });
+// Q4, 03-3. Faqat stansiya kuchaytirishi bino bilan birga yo'qoladi.
+export const UPGRADES = Object.freeze({
+  capture: Object.freeze({ building: 'barracks', cost: 250, seconds: 30 }),
+  boost: Object.freeze({ building: 'powerPlant', cost: 125, seconds: 30, local: true, power: 5 }),
+  ammunition: Object.freeze({ building: 'factory', cost: 400, seconds: 45, damage: 1.25 }),
+  training: Object.freeze({ building: 'techCenter', cost: 375, seconds: 60, xp: 2 }),
+  composite: Object.freeze({ building: 'techCenter', cost: 500, seconds: 60, damageTaken: 0.8 }),
+});
+export const CAPTURE_RESEARCH = UPGRADES.capture;
 /** Quruvchi binodan shu masofada (plitka, bino chetidan) tursa quradi/ta'mirlaydi; yig'uvchi ham shu masofada yuklaydi. */
 export const BUILDER_REACH = 2;
 /** Ta'minot markazi ombor chetidan kamida shuncha plitka uzoqda quriladi (qonun 01, 3-band). */
@@ -208,7 +222,7 @@ export const POWER = Object.freeze({
 // Binolar (asosiy qiymatlar). w,h — plitkalarda.
 // ---------------------------------------------------------------------------
 
-export const BUILDING_TYPES = Object.freeze(['hq', 'powerPlant', 'barracks', 'supplyCenter', 'factory', 'tower', 'wall', 'port']);
+export const BUILDING_TYPES = Object.freeze(['hq', 'powerPlant', 'barracks', 'supplyCenter', 'factory', 'tower', 'wall', 'port', 'techCenter', 'incomeBuilding']);
 
 // power — energiya: musbat — beradi, manfiy — yeydi (qonun 01, 13-band). requires — qurish uchun kerakli
 // (qurib bo'lingan) binolar, limit — turga chegara (qonun 03, 1- va 9-band).
@@ -223,6 +237,12 @@ export const BUILDING_STATS = Object.freeze({
   }),
   factory: Object.freeze({
     cost: 300, hp: 900, w: 4, h: 3, produces: Object.freeze(['tank', 'artillery']), power: -1, requires: Object.freeze(['supplyCenter']),
+  }),
+  techCenter: Object.freeze({
+    cost: 600, hp: 1200, w: 3, h: 3, produces: NONE, power: -2, requires: Object.freeze(['factory']), limit: 1,
+  }),
+  incomeBuilding: Object.freeze({
+    cost: 600, hp: 900, w: 3, h: 3, produces: NONE, power: -2, requires: Object.freeze(['techCenter']),
   }),
   tower: Object.freeze({
     cost: 120, hp: 500, w: 2, h: 2, produces: NONE, damage: 12, range: 6, power: -3, requires: Object.freeze(['powerPlant']),
@@ -257,16 +277,17 @@ export const VETERANCY = Object.freeze({
 // buildTime — soniyada. archetype: 'infantry' (piyoda) yoki 'vehicle' (texnika).
 // ---------------------------------------------------------------------------
 
-export const UNIT_TYPES = Object.freeze(['infantry', 'rocket', 'tank', 'artillery', 'special', 'builder', 'collector', 'ship']);
+export const UNIT_TYPES = Object.freeze(['infantry', 'rocket', 'tank', 'artillery', 'special', 'builder', 'collector', 'ship', 'gepard', 'ch53', 'typhoon', 'sachsen', ...Object.keys(ARSENAL)]);
 /** Ishchi birliklar: qurolsiz, armiyaga kirmaydi, balans modifierlari tegmaydi (qonun 01, 2- va 8-band). */
 export const WORKER_TYPES = Object.freeze(['builder', 'collector']);
 
 export const UNIT_STATS = Object.freeze({
+  ...ARSENAL,
   rocket: Object.freeze({ cost: 100, hp: 80, damage: 24, range: 5, speed: 1.4, buildTime: 8, archetype: 'infantry' }),
   infantry: Object.freeze({ cost: 50, hp: 100, damage: 10, range: 4, speed: 1.6, buildTime: 5, archetype: 'infantry' }),
   tank: Object.freeze({ cost: 200, hp: 450, damage: 35, range: 5, speed: 1.2, buildTime: 12, archetype: 'vehicle' }),
   artillery: Object.freeze({
-    cost: 250, hp: 200, damage: 60, range: 9, speed: 0.9, buildTime: 15, archetype: 'vehicle',
+    requires: Object.freeze(['techCenter']), cost: 250, hp: 200, damage: 60, range: 9, speed: 0.9, buildTime: 15, archetype: 'vehicle',
     minRange: 3, // 3 plitkadan yaqinga otolmaydi
     splash: 1, // 1 plitka radiusga zarar
   }),
@@ -275,6 +296,10 @@ export const UNIT_STATS = Object.freeze({
   // Yig'uvchi (qonun 01, 8-band): ta'minot markazida chiqadi. buildTime 8 s — o'qituvchi tasdiqlagan (2026-12-16), turnirda sozlanadi
   collector: Object.freeze({ cost: 150, hp: 300, damage: 0, range: 0, speed: 1.3, buildTime: 8, archetype: 'vehicle' }),
   // Jangovar kema (o'qituvchi qarori, 2026-12-17): faqat suvda (daryo, ko'l) yuradi, qirg'oqqa va kemaga otadi
+  gepard: Object.freeze({ cost: 320, hp: 380, damage: 22, range: 7, speed: 1.6, buildTime: 14, archetype: 'vehicle' }),
+  ch53: Object.freeze({ cost: 470, hp: 510, damage: 24, range: 5, speed: 2.4, buildTime: 20, archetype: 'vehicle', airborne: true }),
+  typhoon: Object.freeze({ cost: 690, hp: 290, damage: 72, range: 8, speed: 4, buildTime: 26, archetype: 'vehicle', airborne: true }),
+  sachsen: Object.freeze({ cost: 720, hp: 980, damage: 65, range: 10, speed: 1.2, buildTime: 30, archetype: 'vehicle', naval: true, requires: Object.freeze(['techCenter']) }),
   ship: Object.freeze({ cost: 300, hp: 600, damage: 30, range: 7, speed: 1.5, buildTime: 15, archetype: 'vehicle', naval: true }),
 });
 
@@ -292,8 +317,9 @@ export const ARMOR_TABLE = Object.freeze({
 });
 
 export const DAMAGE_TYPES = Object.freeze({
+  ...Object.fromEntries(Object.entries(ARSENAL).map(([id, spec]) => [id, spec.damageType])),
   infantry: 'bullet', rocket: 'missile', tank: 'armorPiercing', tower: 'armorPiercing',
-  ship: 'armorPiercing', artillery: 'explosion', crush: 'crush',
+  gepard: 'armorPiercing', ch53: 'bullet', typhoon: 'explosion', sachsen: 'armorPiercing', ship: 'armorPiercing', artillery: 'explosion', crush: 'crush',
 });
 
 /** Zirhning eng katta ulushi: zarar × (1 − min(ARMOR_MAX, armor + effects.armor.bonus)). */

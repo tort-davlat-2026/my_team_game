@@ -1,7 +1,7 @@
 // Commands.js — buyruqlarni tekshirish va bajarish (egasi: Savron).
 // Simulyatsiyani o'zgartirishning yagona yo'li: sim.issueCommand(countryId, cmd) → shu yerda bajariladi.
 // Noto'g'ri buyruq rad etiladi va 'commandRejected' hodisasi chiqadi (sabab bilan).
-import { TILE_SIZE, TICKS_PER_SECOND, CAPTURE_RESEARCH, MAP_PX, BUILDING_TYPES, UNIT_TYPES, WORKER_TYPES } from './constants.js';
+import { TILE_SIZE, TICKS_PER_SECOND, UPGRADES, MAP_PX, BUILDING_TYPES, UNIT_TYPES, WORKER_TYPES } from './constants.js';
 import { EVENTS } from './Events.js';
 import { isHidden } from './geometry.js';
 import { isVisibleTo } from './Vision.js';
@@ -13,6 +13,7 @@ import { useAbility } from '../economy/Abilities.js';
 /** Buyruq turlari. */
 export const COMMANDS = Object.freeze({
   RESEARCH: 'RESEARCH',
+  CANCEL_RESEARCH: 'CANCEL_RESEARCH',
   CAPTURE: 'CAPTURE',
   FORCE_FIRE: 'FORCE_FIRE',
   GUARD: 'GUARD', // {type, unitIds, x, y}
@@ -109,14 +110,26 @@ function execute(world, countryId, cmd) {
   switch (cmd.type) {
     case COMMANDS.RESEARCH: {
       const b = world.entities.get(cmd.buildingId);
-      if (cmd.upgrade !== 'capture') return { ok: false, reason: REJECT.UNKNOWN_COMMAND };
-      if (b?.kind !== 'building' || b.type !== 'barracks' || b.owner !== countryId || b.hp <= 0 || b.selling)
+      if (typeof cmd.upgrade !== 'string' || !Object.hasOwn(UPGRADES, cmd.upgrade)) return { ok: false, reason: REJECT.UNKNOWN_COMMAND };
+      const spec = UPGRADES[cmd.upgrade];
+      if (b?.kind !== 'building' || b.type !== spec.building || b.owner !== countryId || b.hp <= 0 || b.selling)
         return { ok: false, reason: REJECT.BAD_BUILDING };
       if (!b.completed) return { ok: false, reason: REJECT.NOT_COMPLETED };
-      if (country.research || country.upgrades.has('capture')) return { ok: false, reason: REJECT.LIMIT_REACHED };
-      if (country.money < CAPTURE_RESEARCH.cost) return { ok: false, reason: REJECT.NOT_ENOUGH_MONEY };
-      country.money -= CAPTURE_RESEARCH.cost;
-      country.research = { buildingId: b.id, upgrade: 'capture', remaining: CAPTURE_RESEARCH.seconds * TICKS_PER_SECOND };
+      const scope = spec.local ? b : country;
+      if (country.research || scope.upgrades.has(cmd.upgrade)) return { ok: false, reason: REJECT.LIMIT_REACHED };
+      if (country.money < spec.cost) return { ok: false, reason: REJECT.NOT_ENOUGH_MONEY };
+      country.money -= spec.cost;
+      country.research = { buildingId: b.id, upgrade: cmd.upgrade, remaining: spec.seconds * TICKS_PER_SECOND };
+      return { ok: true };
+    }
+    case COMMANDS.CANCEL_RESEARCH: {
+      const job = country.research;
+      if (!job || job.buildingId !== cmd.buildingId || job.upgrade !== cmd.upgrade)
+        return { ok: false, reason: REJECT.QUEUE_EMPTY };
+      const b = world.entities.get(job.buildingId);
+      if (!b || b.hp <= 0 || b.owner !== countryId || b.selling) return { ok: false, reason: REJECT.BAD_BUILDING };
+      country.money += UPGRADES[job.upgrade].cost;
+      country.research = null;
       return { ok: true };
     }
     case COMMANDS.CAPTURE: {

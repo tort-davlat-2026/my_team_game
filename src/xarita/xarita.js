@@ -16,6 +16,7 @@ export default {
   // Xarita tomoni, plitkada (1 plitka = 32 px). Juft son, 64..256.
   // 256 — katta xarita: davlatlar bir-birini tez topmaydi, razvedka kerak (o'qituvchi qarori, 2026-12-17).
   mapTiles: 256,
+  fifthBase: true, // shimoliy sanoat zonasi
 
   // Har davlat zonasi (boshlang'ich baza hududi) tomoni, plitkada. 16..xarita yarmi−16.
   zoneSize: 24,

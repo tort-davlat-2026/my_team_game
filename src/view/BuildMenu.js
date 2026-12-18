@@ -2,16 +2,17 @@
 // (yadro ko'rinishi; qonun 04-interfeys, 01 va 03 — Q2). Buyruqlar faqat ctx.sim.issueCommand(ctx.countryId, cmd) orqali.
 // Qoidani simulyatsiya tekshiradi — panel faqat oldindan ko'rsatadi (yashil/qizil soya, yopiq tugma va sababi),
 // rad etilgan buyruq sababini HUD yozadi. Bino eng yaqin bo'sh quruvchiga beriladi (BUILD builderId'siz).
-import { BUILDING_STATS, TILE_SIZE, TICKS_PER_SECOND, CAPTURE_RESEARCH } from '../sim/core/constants.js';
+import { arsenalAt } from '../sim/core/arsenal.js';
+import { BUILDING_TYPES, BUILDING_STATS, TILE_SIZE, TICKS_PER_SECOND, UPGRADES, CAPTURE_RESEARCH } from '../sim/core/constants.js';
 import { COMMANDS, REJECT } from '../sim/core/Commands.js';
-import { placementProblem, unlockProblem, producesOf } from '../sim/economy/Building.js';
+import { missingUnitRequirement, placementProblem, unlockProblem, producesOf } from '../sim/economy/Building.js';
 import { getUnitStats } from '../sim/units/unitTypes.js';
 import { MIL, MIL_TEXT, plate, headerStrip, buttonPlate, stencil } from './ui/military.js';
 
 export const BUILDING_NAMES = Object.freeze({
-  hq: 'Shtab', powerPlant: 'Stansiya', barracks: 'Kazarma', supplyCenter: "Ta'minot", factory: 'Zavod', tower: 'Minora', wall: 'Devor', port: 'Port',
+  hq: 'Shtab', powerPlant: 'Stansiya', barracks: 'Kazarma', supplyCenter: "Ta'minot", factory: 'Zavod', tower: 'Minora', wall: 'Devor', port: 'Port', techCenter: 'Tex. markaz', incomeBuilding: 'Daromad',
 });
-const BUILD_ITEMS = Object.freeze(['hq', 'powerPlant', 'barracks', 'supplyCenter', 'factory', 'tower', 'wall', 'port']);
+const BUILD_ITEMS = BUILDING_TYPES;
 const UNIT_ITEMS = Object.freeze([
   { type: 'builder', label: 'Quruvchi' },
   { type: 'collector', label: "Yig'uvchi" },
@@ -23,6 +24,10 @@ const UNIT_ITEMS = Object.freeze([
   { type: 'ship', label: 'Kema' },
 ]);
 // Bino ustida bajariladigan amallar: tugma bosiladi, keyin o'z binosi tanlanadi
+const UPGRADE_NAMES = {
+  capture: 'Egallash', boost: 'Stansiya +5', ammunition: 'Kuchli o‘q +25%',
+  training: 'Tajriba ×2', composite: 'Zirh · zarar −20%',
+};
 const TOOLS = Object.freeze([
   { mode: 'repair', label: "Ta'mir", row: 0 },
   { mode: 'sell', label: 'Sotish', row: 1 },
@@ -41,7 +46,7 @@ const STYLE = Object.freeze({
   GHOST_ALPHA: 0.35,
   TARGET: MIL.AMBER, // sotish/ta'mir uchun tanlanadigan bino
   FONT: { ...MIL_TEXT.SMALL_BTN, fontSize: '12px', lineSpacing: 1 },
-  ROW_LABELS: ['BINO', 'ASKAR'],
+  ROW_LABELS: ['BINO', 'ASKAR', 'ILM'],
 });
 
 export class BuildMenu {
@@ -73,12 +78,34 @@ export class BuildMenu {
     };
     BUILD_ITEMS.forEach((type, col) => addButton({ kind: 'build', type, row: 0, col }));
     UNIT_ITEMS.forEach((item, col) => addButton({ kind: 'unit', type: item.type, label: item.label, row: 1, col }));
+    this.aviation = ctx.countryId === 'germany';
+    if (this.aviation) {
+      this.arsenalPage = 0;
+      const pages = [
+        ['Germaniya', ['gepard', 'ch53', 'typhoon', 'sachsen']],
+        ['Quruqlik', arsenalAt('factory'), 'Zavod'],
+        ['Suv', arsenalAt('port'), 'Port'],
+        ['Havo', arsenalAt('techCenter'), 'Aviazavod'],
+      ];
+      pages.forEach(([label, types, site], page) => {
+        addButton({ kind: 'page', label, page, row: 3, col: page });
+        const span = 7 / types.length;
+        types.forEach((type, i) => {
+          const plant = site ?? ['Zavod', 'Aviazavod', 'Aviazavod', 'Port'][i];
+          addButton({ kind: 'unit', type, plant, page, span, row: 3, col: 4 + span * i });
+        });
+      });
+    }
+    addButton({ kind: 'toggle', col: 8, row: 1 });
+    addButton({ kind: 'cancelResearch', col: 9, row: 1 });
+    this.showResearch = false;
+    Object.keys(UPGRADES).forEach((type, i) => addButton({ kind: 'research', type, col: i * 2, row: 2 }));
     for (const t of TOOLS) addButton({ kind: 'tool', mode: t.mode, label: t.label, row: t.row, col: BUILD_ITEMS.length });
 
     this.shift = scene.input.keyboard.addKey('SHIFT');
     this.onDown = (p) => this.pointerDown(p);
     scene.input.on('pointerdown', this.onDown);
-    this.onEsc = () => this.cancelMode();
+    this.onEsc = () => { if (!this.mode) this.showResearch = false; this.cancelMode(); };
     scene.input.keyboard.on('keydown-ESC', this.onEsc);
   }
 
@@ -93,14 +120,21 @@ export class BuildMenu {
   /** Panel joyi (ekran pastida, o'rtada). */
   layout() {
     const cols = BUILD_ITEMS.length + 1;
-    const width = STYLE.LABEL_W + cols * STYLE.BTN_W + (cols + 1) * STYLE.GAP;
-    const height = STYLE.HEAD_H + 2 * STYLE.BTN_H + 3 * STYLE.GAP;
+    const available = this.scene.scale.width - STYLE.LABEL_W - (cols + 1) * STYLE.GAP - 8;
+    const buttonWidth = Math.min(STYLE.BTN_W, Math.max(1, Math.floor(available / cols)));
+    const width = STYLE.LABEL_W + cols * buttonWidth + (cols + 1) * STYLE.GAP;
+    const rows = 2 + Number(this.showResearch) + Number(this.aviation);
+    const height = STYLE.HEAD_H + rows * STYLE.BTN_H + (rows + 1) * STYLE.GAP;
     const left = Math.round((this.scene.scale.width - width) / 2);
     const top = this.scene.scale.height - height - STYLE.MARGIN_BOTTOM;
     this.rect = { x: left, y: top, w: width, h: height };
     for (const b of this.buttons) {
-      b.x = left + STYLE.LABEL_W + STYLE.GAP + b.col * (STYLE.BTN_W + STYLE.GAP);
-      b.y = top + STYLE.HEAD_H + STYLE.GAP + b.row * (STYLE.BTN_H + STYLE.GAP);
+      b.hidden = (b.row === 2 && !this.showResearch) || (b.plant && b.page !== this.arsenalPage);
+      const span = b.span ?? (b.kind === 'research' ? 2 : 1);
+      b.w = buttonWidth * span + STYLE.GAP * (span - 1);
+      b.x = left + STYLE.LABEL_W + STYLE.GAP + b.col * (buttonWidth + STYLE.GAP);
+      const row = b.row === 3 ? rows - 1 : this.showResearch ? (b.row + 1) % 3 : b.row;
+      b.y = top + STYLE.HEAD_H + STYLE.GAP + row * (STYLE.BTN_H + STYLE.GAP);
     }
   }
 
@@ -151,15 +185,19 @@ export class BuildMenu {
     headerStrip(g, r.x + 1, r.y + 1, r.w - 2, STYLE.HEAD_H - 2);
     this.title.setVisible(true).setPosition(r.x + 16, r.y + STYLE.HEAD_H / 2);
     const hint = this.mode?.kind === 'place' ? 'CHAP — QO\'YISH · ESC — BEKOR · SHIFT — YANA'
+      : this.mode?.kind === 'boost' ? 'STANSIYANI TANLANG · ESC — BEKOR'
       : this.mode ? 'BINONI TANLANG · ESC — BEKOR'
-      : me.research ? 'EGALLASH · ' + Math.ceil(me.research.remaining / TICKS_PER_SECOND) + ' s'
+      : me.research ? UPGRADE_NAMES[me.research.upgrade] + ' · ' + Math.ceil(me.research.remaining / TICKS_PER_SECOND) + ' s'
+      : this.showResearch ? 'TADQIQOTNI TANLANG · ESC — YOPISH'
       : me.upgrades.has('capture') ? 'PIYODA · QUDUQQA O‘NG TUGMA'
       : 'Y · EGALLASH · KAZARMA · ' + CAPTURE_RESEARCH.cost + ' · ' + CAPTURE_RESEARCH.seconds + ' s';
     if (this.hint.text !== hint) this.hint.setText(hint);
     this.hint.setVisible(true).setPosition(r.x + r.w - 10, r.y + STYLE.HEAD_H / 2);
     // Chapdagi qator nomlari (tik), ostida ajratuvchi
     this.rowLabels.forEach((t, i) => {
-      const ry = r.y + STYLE.HEAD_H + STYLE.GAP + i * (STYLE.BTN_H + STYLE.GAP);
+      if (i === 2 && !this.showResearch) return t.setVisible(false);
+      const row = this.showResearch ? (i + 1) % 3 : i;
+      const ry = r.y + STYLE.HEAD_H + STYLE.GAP + row * (STYLE.BTN_H + STYLE.GAP);
       g.fillStyle(MIL.STEEL_DARK, 0.85);
       g.fillRect(r.x + 4, ry, STYLE.LABEL_W - 2, STYLE.BTN_H);
       g.fillStyle(MIL.AMBER, 0.8);
@@ -169,20 +207,49 @@ export class BuildMenu {
     const pointer = this.scene.input.activePointer;
 
     const builder = this.hasBuilder();
+    const buildings = this.world.buildingsOf(me.id);
     for (const b of this.buttons) {
+      if (b.hidden) {
+        b.text.setVisible(false);
+        continue;
+      }
       let label;
       let active = false;
-      if (b.kind === 'build') {
+      if (b.kind === 'page') {
+        label = b.label;
+        b.enabled = true;
+        active = b.page === this.arsenalPage;
+      } else if (b.kind === 'toggle') {
+        label = this.showResearch ? 'Yopish' : 'Tadqiqot';
+        b.enabled = true;
+        active = this.showResearch;
+      } else if (b.kind === 'cancelResearch') {
+        b.enabled = Boolean(me.research);
+        label = me.research ? 'Bekor qilish\n+' + UPGRADES[me.research.upgrade].cost : 'Tadqiqot\nyo‘q';
+      } else if (b.kind === 'research') {
+        const spec = UPGRADES[b.type];
+        const site = buildings.find(site => this.canResearchAt(site, b.type));
+        const done = me.upgrades.has(b.type);
+        active = me.research?.upgrade === b.type || (b.type === 'boost' && this.mode?.kind === 'boost');
+        b.enabled = !done && !me.research && Boolean(site) && me.money >= spec.cost;
+        const detail = done ? 'Tayyor' : me.research?.upgrade === b.type
+          ? Math.ceil(me.research.remaining / TICKS_PER_SECOND) + ' s'
+          : !site ? 'Kerak: ' + BUILDING_NAMES[spec.building] : spec.cost + ' · ' + spec.seconds + ' s';
+        label = UPGRADE_NAMES[b.type] + '\n' + detail;
+      } else if (b.kind === 'build') {
         const st = this.buildState(b.type, me, builder);
         b.enabled = st.enabled;
-        label = st.label;
+        label = this.aviation ? st.label.replace('Tex. markaz', 'Aviazavod') : st.label;
         active = this.mode?.kind === 'place' && this.mode.type === b.type;
       } else if (b.kind === 'unit') {
         const producers = this.producersOf(b.type);
         const queued = producers.reduce((s, x) => s + x.queue.filter((q) => q === b.type).length, 0);
-        b.enabled = producers.length > 0;
-        const name = b.label ?? me.config.special?.name ?? 'Maxsus';
+        const missing = missingUnitRequirement(buildings, me.id, b.type);
+        b.enabled = producers.length > 0 && !missing;
+        const name = me.config.unitNames?.[b.type] ?? b.label ?? me.config.special?.name ?? 'Maxsus';
         label = `${name}${queued ? ` (${queued})` : ''}\n${this.unitCost(b.type)}`;
+        if (b.plant) label += ' / ' + b.plant + (b.type === 'ford' ? ' + F-35' : '');
+        if (missing) label = name + '\nkerak: ' + (this.aviation && missing === 'techCenter' ? 'Aviazavod' : BUILDING_NAMES[missing]);
       } else {
         b.enabled = b.mode !== 'repair' || builder;
         label = b.label;
@@ -196,6 +263,7 @@ export class BuildMenu {
       // Asbob tugmalari (ta'mir, sotish) — pastda sariq chiziq; qolganlari oddiy plita
       buttonPlate(g, b.x, b.y, b.w, b.h, state, b.kind === 'tool' ? MIL.AMBER : null);
       if (b.text.text !== label) b.text.setText(label);
+      b.text.setScale(Math.min(1, Math.max(1, b.w - 6) / Math.max(1, b.text.width)));
       b.text.setPosition(b.x + b.w / 2, b.y + b.h / 2).setVisible(true)
         .setColor(!b.enabled ? MIL.TEXT_DIM : active ? '#fff3cf' : MIL.TEXT).setAlpha(b.enabled ? 1 : 0.75);
     }
@@ -249,13 +317,13 @@ export class BuildMenu {
       return;
     }
     const b = this.ownBuildingAtPointer();
-    if (!b) return;
+    if (!b || (this.mode.kind === 'boost' && !this.canResearchAt(b, 'boost'))) return;
     g.lineStyle(3, STYLE.TARGET, 1);
     g.strokeRect(b.tx * TILE_SIZE, b.ty * TILE_SIZE, b.w * TILE_SIZE, b.h * TILE_SIZE);
   }
 
   buttonAt(x, y) {
-    return this.buttons.find((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) ?? null;
+    return this.buttons.find((b) => !b.hidden && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) ?? null;
   }
 
   pointerDown(p) {
@@ -277,14 +345,47 @@ export class BuildMenu {
     } else {
       const b = this.ownBuildingAtPointer();
       if (!b) return;
+      if (this.mode.kind === 'boost') {
+        if (!this.canResearchAt(b, 'boost')) return;
+        issue({ type: COMMANDS.RESEARCH, buildingId: b.id, upgrade: 'boost' });
+        this.cancelMode();
+        return;
+      }
       issue({ type: this.mode.kind === 'sell' ? COMMANDS.SELL : COMMANDS.REPAIR, buildingId: b.id });
     }
     // Shift bosilgan bo'lsa — rejim saqlanadi (devor qatorini tez qurish, bir nechta binoni sotish)
     if (!this.shift.isDown) this.mode = null;
   }
 
+  canResearchAt(b, type) {
+    const spec = UPGRADES[type];
+    return b?.owner === this.ctx.countryId && b.type === spec.building && b.completed && !b.selling && b.hp > 0 &&
+      (!spec.local || !b.upgrades?.has(type));
+  }
+
   pressButton(btn, right) {
-    if (btn.kind === 'build') {
+    if (btn.kind === 'page') {
+      this.cancelMode();
+      this.arsenalPage = btn.page;
+      this.layout();
+    } else if (btn.kind === 'toggle') {
+      this.cancelMode();
+      this.showResearch = !this.showResearch;
+    } else if (btn.kind === 'cancelResearch') {
+      const job = this.me.research;
+      if (job && !right) this.ctx.sim.issueCommand(this.me.id, {
+        type: COMMANDS.CANCEL_RESEARCH, buildingId: job.buildingId, upgrade: job.upgrade,
+      });
+    } else if (btn.kind === 'research') {
+      if (!btn.enabled || right) return;
+      this.cancelMode();
+      if (btn.type === 'boost') {
+        this.mode = { kind: 'boost' };
+        return;
+      }
+      const b = this.world.buildingsOf(this.me.id).find(site => this.canResearchAt(site, btn.type));
+      if (b) this.ctx.sim.issueCommand(this.me.id, { type: COMMANDS.RESEARCH, buildingId: b.id, upgrade: btn.type });
+    } else if (btn.kind === 'build') {
       const same = this.mode?.kind === 'place' && this.mode.type === btn.type;
       this.mode = same || !btn.enabled ? null : { kind: 'place', type: btn.type };
     } else if (btn.kind === 'tool') {
