@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 (6) · oqituvchi/germaniya-cheksiz-birlik
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "birlikni ham cheksiz qil Germaniyaga". O'lchov: to'liq cheksiz bo'lsa AI Germaniya 25 daqiqada 1219 birlik chiqardi, eng sekin tik 228 ms (100 ms bo'lishi kerak) — o'yin qotadi. O'qituvchi tanlovi: faqat odam o'ynaganda cheksiz. `constants.js`: `UNLIMITED_UNITS`, `unitCapOf(owner, human)`; `queueUnit`, ta'minot markazi yig'uvchisi, Ford samolyoti, safarbarlik shu funksiyadan; standart AI har doim `UNIT_CAP`. HUD va Germaniya paneli "N/∞". Qonun 01, 21-band; CONTRACTS. Test `tests/economy/UnlimitedUnits.test.js` (4 ta). Qayta o'lchov: AI Germaniya max 60, eng sekin tik 82 ms. 610 test, lint.
+**Fayllar:** src/sim/core/constants.js, src/sim/economy/{Building,Abilities}.js, src/sim/ai/AIController.js, src/view/HUD.js, src/view/ui/germanCommand.js, tests/economy/UnlimitedUnits.test.js, docs/qonun/01-iqtisod.md, CONTRACTS.md
+**Boshqalarga ta'siri:** Hamma: odam o'ynagan Germaniya 60 dan ko'p birlik chiqara oladi (240 dan oshsa brauzer FPS tushadi).
+**Keyingi qadam:** reaktiv samolyotlar: baland uchish, sho'ng'ib zarba, aylanib qaytish, iz, ovoz, aerodromga qaytib to'ldirish.
+**Davom ettirish uchun:** `unitCapOf`.
+**To'siq / savol:** —
+
 ## 2026-12-18 (5) · oqituvchi/yopiq-sababi
 **Holat:** ko'rib chiqishda
 **Qildim:** O'qituvchi skrinshoti: Germaniya panelida CH-53G "Hozir yopiq". Sabab — Aviazavod qurilmagan (birlikni faqat o'z binosi chiqaradi), qoida to'g'ri, lekin yozuv chalg'itardi. Yangi `src/view/ui/lockReason.js` (`unitLockReason`, Phaser'siz): "Kerak: X", "X qurilmoqda", "X quring". BuildMenu har tugmaga `reason` yozadi (bino: "Allaqachon bor", "Kerak: ...", "Quruvchi yo'q", "Pul yetmaydi"; tadqiqot: "Kerak: ...", "Boshqa tadqiqot ketyapti" va h.k.). germanCommand: `focus.reason ?? 'Hozir yopiq'`. Test `tests/view/YopiqSababi.test.js` (3 ta). 606 test, lint, build.

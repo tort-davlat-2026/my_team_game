@@ -1,4 +1,4 @@
-import { ARMOR_MAX, BUILDING_STATS, TICKS_PER_SECOND, UNIT_CAP, UPGRADES } from '../../sim/core/constants.js';
+import { ARMOR_MAX, BUILDING_STATS, TICKS_PER_SECOND, UPGRADES, unitCapOf } from '../../sim/core/constants.js';
 import { getUnitStats } from '../../sim/units/unitTypes.js';
 import { activeAbility } from '../../sim/economy/Abilities.js';
 import { COLS, FRAME_H, FRAME_W, portraits, exhibitTypes, germanNames } from './germanCatalogue.js';
@@ -179,7 +179,7 @@ export class CommandPreview {
     const keyW=29*u;
     const fields=[
       ['$ '+(me.unlimitedMoney?'∞':Math.floor(me.money)),gold],['Energiya '+power.produced+'/'+power.used,power.produced<power.used?hot:ink],
-      ['Birlik '+world.unitsOf('germany').length+'/'+UNIT_CAP,ink],['Quduq '+me.wells,ink],['Ochko '+me.score,ink],
+      ['Birlik '+world.unitsOf('germany').length+'/'+(unitCapOf('germany',!world.countries.germany?.controller)===Infinity?'∞':unitCapOf('germany',!world.countries.germany?.controller)),ink],['Quduq '+me.wells,ink],['Ochko '+me.score,ink],
       ['Q  '+(ab.name??'Mudofaa')+'  '+ready,gold],[this.scene.match?'Onlayn '+clock:clock,ink],
     ];
     const shares=[0.12,0.17,0.14,0.11,0.11,0.25,0.1];
