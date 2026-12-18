@@ -1,5 +1,6 @@
 // zona.test.js — davlatlarning erkin zonasi (zona.js): o'z AI'si va rasmlari, xavfsiz chaqirish.
 import { describe, it, expect, vi } from 'vitest';
+import { checkSkin } from '../../src/view/media/library.js';
 import { COUNTRY_IDS } from '../../src/sim/core/constants.js';
 import { COUNTRIES, TEMPLATE_COUNTRY, drawWithZona } from '../../src/countries/index.js';
 import { createAI } from '../../src/countries/createAI.js';
@@ -17,7 +18,8 @@ function withZona(id, zona) {
 describe('zona.js shakli', () => {
   it.each(all)('%s: faqat ma\'lum kalitlar, har biri funksiya yoki null', (_id, c) => {
     expect(c.zona).toBeTypeOf('object');
-    for (const key of Object.keys(c.zona)) expect(ZONA_KEYS).toContain(key);
+    for (const key of Object.keys(c.zona)) expect([...ZONA_KEYS, 'skin']).toContain(key);
+    if ('skin' in c.zona) expect(checkSkin(c.zona.skin)).toEqual([]);
     for (const key of ZONA_KEYS) {
       const v = c.zona[key];
       expect(v === null || v === undefined || typeof v === 'function').toBe(true);

@@ -6,9 +6,11 @@
 // | ------- | ----------- | --------- | --------------- | ---- |
 // | tank    | hp          | +20%      | foydali         | +4   |
 // | tank    | damage      | +20%      | foydali         | +4   |
-// | tank    | cost        | +15%      | zararli         | −3   |
-// | piyoda  | speed       | −10%      | zararli         | −2   |
-// | JAMI    |             |           |                 | 3 ≤ 8 |
+// | tank    | cost        | +5%       | zararli         | −1   |
+// | piyoda  | hp          | +10%      | foydali         | +2   |
+// | piyoda  | speed       | −5%       | zararli         | −1   |
+// | JAMI    |             |           |                 | 8 = 8 |
+// Byudjet to'liq ishlatilgan (avval 3 ball edi). TZ uslubi saqlangan: tank qimmatroq, piyoda biroz sekinroq.
 // Turnir natijasiga qarab faqat shu modifierlar sozlanadi (g'alaba ulushi 15–35%).
 
 export default {
@@ -18,8 +20,8 @@ export default {
   emblem: 'star',
 
   modifiers: {
-    infantry: { hp: 0, damage: 0, speed: -10, range: 0, cost: 0 },
-    tank: { hp: 20, damage: 20, speed: 0, range: 0, cost: 15 },
+    infantry: { hp: 10, damage: 0, speed: -5, range: 0, cost: 0 },
+    tank: { hp: 20, damage: 20, speed: 0, range: 0, cost: 5 },
     artillery: { hp: 0, damage: 0, speed: 0, range: 0, cost: 0 },
   },
 
@@ -39,7 +41,8 @@ export default {
     vsBuilding: 1.5,
   },
 
-  ability: { type: 'airStrike', radius: 3, damage: 180 },
+  // Havo zarbasi shablonning eng kuchlisi (radius 2–4, zarar 100–250); uning evaziga qayta tayyorlanish vaqti uzoqroq
+  ability: { type: 'airStrike', radius: 4, damage: 250 },
 
   aiPersonality: {
     aggression: 0.5,
