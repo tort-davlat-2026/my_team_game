@@ -173,3 +173,13 @@ general kuchlarini **tanlash**da: hammasini olishga ochko yetmaydi.
 - **Bizda:** g'olib aniqlash ochkosi (25 daqiqa uchun) — kontrakt §3.1 ✅. Natija sahnasida Generals'dagi 7 raqam
   ko'rsatiladi (04, 10-band); buning uchun Yadro `country.stats` ni yuritadi.
 - **Holat:** ✅ ochko va statistika (`country.stats`, natija sahnasida 7 raqam).
+
+### 12-band. Germaniya uchun hammasi ochiq (o'qituvchi qarori 2026-12-18)
+- **Generals'da:** yo'q. Bu **o'qituvchi qarori** bilan qo'shilgan istisno ("qoida hamma uchun bir xil"dan ataylab
+  chetga chiqiladi; 01-iqtisod 20-band — cheksiz pul bilan birga).
+- **Bizda:** `UNLOCK_ALL.countries` dagi davlat (`germany`) uchun binolarning `requires` zinapoyasi (1-band) va
+  texnikaning `requires` talabi (masalan, tex. markaz) **yo'q**: hammasi o'yin boshidan quriladi va chiqariladi.
+- **O'zgarmaydi:** turga chegara (9-band: shtab, tex. markaz, strategik qurol bittadan), texnikani faqat o'z binosi
+  chiqaradi (tank — zavod, samolyot — tex. markaz, kema — port), energiya, qurilish vaqti, birlik chegarasi,
+  tadqiqotlar (UPGRADES) va strategik qurol taymeri.
+- **Holat:** ✅
