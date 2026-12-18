@@ -1,6 +1,10 @@
-// index.js — 4 davlat ro'yxati (egasi: faqat Savron). Ro'yxat qotirilgan: yangi davlat qo'shilmaydi.
+// Xarita rejasiga qarab faol davlatlar COUNTRY_IDS orqali tanlanadi.
 // Har davlat papkasi _template nusxasi sifatida boshlanadi, egasi uni o'zgartiradi.
 // zona.js — davlatning erkin qismi (o'z AI'si, binolar/birliklar/bezak rasmi), hammasi ixtiyoriy (CONTRACTS §9.4).
+import germanyConfig from './germany/config.js';
+import germanyBase from './germany/base.js';
+import { drawSpecial as germanyDrawSpecial } from './germany/special.js';
+import germanyZona from './germany/zona.js';
 import usaConfig from './usa/config.js';
 import usaBase from './usa/base.js';
 import { drawSpecial as usaDrawSpecial } from './usa/special.js';
@@ -28,6 +32,7 @@ export const COUNTRIES = Object.freeze({
   russia: { config: russiaConfig, base: russiaBase, drawSpecial: russiaDrawSpecial, zona: russiaZona },
   britain: { config: britainConfig, base: britainBase, drawSpecial: britainDrawSpecial, zona: britainZona },
   uzbekistan: { config: uzbekistanConfig, base: uzbekistanBase, drawSpecial: uzbekistanDrawSpecial, zona: uzbekistanZona },
+  germany: { config: germanyConfig, base: germanyBase, drawSpecial: germanyDrawSpecial, zona: germanyZona },
 });
 
 /** Namuna davlat (testlar va yangi davlat uchun nusxa). */

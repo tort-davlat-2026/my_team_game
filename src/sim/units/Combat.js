@@ -1,13 +1,14 @@
 // Combat.js — jang: nishon tanlash, zarar, minoralar otishi (egasi: Sardor).
 // Shartnoma: CONTRACTS.md §8.1 (updateCombat, zarar ko'paytuvchilari, zirh, masofa, ko'rinmas birliklar), §4.4 (o'q).
 import {
-  TILE_SIZE, UNIT_TUNING, DAMAGE_MULTIPLIERS, ARMOR_MAX, BUILDING_STATS,
+  UPGRADES, TILE_SIZE, UNIT_STATS, UNIT_TUNING, ARMOR_TABLE, DAMAGE_TYPES, ARMOR_MAX, BUILDING_STATS, VETERANCY, CHASE_MAX_SECONDS, CHASE_MAX_TILES,
 } from '../core/constants.js';
 import { secondsToTicks } from '../core/World.js';
 import { distanceTo, isHidden } from '../core/geometry.js';
 import { getUnitStats } from './unitTypes.js';
 import { hasPower } from '../economy/Building.js';
 import { SpatialHash } from './SpatialHash.js';
+import { regenerate } from './Veterancy.js';
 
 /** Zarbalar oralig'i (tik). */
 const ATTACK_INTERVAL_TICKS = secondsToTicks(UNIT_TUNING.ATTACK_INTERVAL_SECONDS);
@@ -25,22 +26,26 @@ const BUILDING_REACH_PX = Math.max(
 // Zarar
 // ---------------------------------------------------------------------------
 
-/**
- * Zarar ko'paytuvchisi: kim (sourceType, egasi) kimga (nishon turi) uradi. Kontrakt §8.1.
- * Maxsus birlikda — config.special dagi vsInfantry / vsVehicle / vsBuilding.
- */
-export function damageMultiplier(world, sourceOwner, sourceType, target) {
-  const isBuilding = target.kind === 'building';
-  const isInfantry = !isBuilding && target.archetype === 'infantry';
-  if (sourceType === 'special') {
-    const s = getUnitStats(world, sourceOwner, 'special');
-    if (isBuilding) return s.vsBuilding;
-    return isInfantry ? s.vsInfantry : s.vsVehicle;
+function armorType(target) {
+  if (target.kind === 'building') {
+    if (target.type === 'hq') return 'hqStructure';
+    return target.type === 'tower' ? 'defense' : 'structure';
   }
-  if (sourceType === 'tank' && isInfantry) return DAMAGE_MULTIPLIERS.TANK_VS_INFANTRY;
-  if (sourceType === 'infantry' && !isBuilding && !isInfantry) return DAMAGE_MULTIPLIERS.INFANTRY_VS_VEHICLE;
-  if (sourceType === 'artillery' && isBuilding) return DAMAGE_MULTIPLIERS.ARTILLERY_VS_BUILDING;
-  return 1;
+  if (target.archetype === 'infantry') return 'infantry';
+  return target.naval || UNIT_STATS[target.type]?.heavyTank || ['tank', 'special', 'ship', 'sachsen'].includes(target.type) ? 'tank' : 'lightVehicle';
+}
+
+export function damageMultiplier(world, sourceOwner, sourceType, target) {
+  const row = ARMOR_TABLE[armorType(target)];
+  if (sourceType === 'special') {
+    const type = world.countries[sourceOwner]?.config?.special?.damageType;
+    if (type) return Object.hasOwn(row, type) ? row[type] : 1;
+    // Eski davlat sozlamalari damageType tanlaguncha o'z balansini saqlaydi.
+    const s = getUnitStats(world, sourceOwner, 'special');
+    if (target.kind === 'building') return s.vsBuilding;
+    return target.archetype === 'infantry' ? s.vsInfantry : s.vsVehicle;
+  }
+  return row[DAMAGE_TYPES[sourceType]] ?? 1;
 }
 
 /** Zirh ulushi (faqat binolarda: armor + fortify bonusi, ko'pi bilan ARMOR_MAX). */
@@ -54,10 +59,16 @@ function armorOf(target) {
  * Entity O'CHIRILMAYDI — hp ≤ 0 bo'lganini Yadro (removeDead) tozalaydi.
  * @returns {number} berilgan zarar
  */
-export function applyDamage(world, target, baseDamage, sourceId, sourceOwner, sourceType) {
-  if (target.hp <= 0 || target.owner === sourceOwner) return 0; // o'zlariga zarar yo'q
-  const dmg = baseDamage * damageMultiplier(world, sourceOwner, sourceType, target) * (1 - armorOf(target));
+export function applyDamage(world, target, baseDamage, sourceId, sourceOwner, sourceType, forced = false) {
+  if (target.hp <= 0 || (!forced && target.owner === sourceOwner)) return 0;
+  const strong = (sourceType === 'infantry' || sourceType === 'tower') && world.countries[sourceOwner]?.upgrades?.has('ammunition');
+  const armored = sourceType !== 'crush' && target.kind === 'unit' && target.archetype === 'vehicle' &&
+    world.countries[target.owner]?.upgrades?.has('composite');
+  const factor = (strong ? UPGRADES.ammunition.damage : 1) * (armored ? UPGRADES.composite.damageTaken : 1);
+  const dmg = factor * Math.max(0, baseDamage) * damageMultiplier(world, sourceOwner, sourceType, target) * (1 - armorOf(target));
+  if (dmg <= 0) return 0;
   target.hp -= dmg;
+  target.lastDamageTick = world.tick;
   target.lastAttackerId = sourceId;
   target.lastAttackerOwner = sourceOwner;
   return dmg;
@@ -87,6 +98,21 @@ function weaponOf(world, shooter) {
   };
 }
 
+export function hitPoint(world, x, y, damage, sourceId, owner, type) {
+  let hit = null;
+  let best = Infinity;
+  for (const e of world.entities.values()) {
+    if (e.hp <= 0 || e.id === sourceId) continue;
+    const radius = e.kind === 'building' ? 0 : UNIT_TUNING.RADIUS_PX[e.archetype];
+    const d = distanceTo(x, y, e);
+    if (d <= radius && d < best) {
+      hit = e;
+      best = d;
+    }
+  }
+  if (hit) applyDamage(world, hit, damage, sourceId, owner, type, true);
+}
+
 /**
  * Otish. Piyoda — darhol tegadi (o'q uchmaydi). Qolganlari — world.projectiles ga o'q:
  * splash'li (artilleriya, raketa) — yerga, nishon turgan nuqtaga (harakatdagi nishon chetlab qolishi mumkin);
@@ -94,11 +120,15 @@ function weaponOf(world, shooter) {
  * Bir zarbada bir nechta snaryad bo'lsa (Rossiya: 3), zarar ular orasida teng bo'linadi va
  * snaryadlar nishon atrofida splash radiusidagi aylanaga teng tarqaladi (har biri markazni ham qamraydi).
  */
-function fire(world, shooter, target, w) {
-  const damage = w.damage * UNIT_TUNING.ATTACK_INTERVAL_SECONDS; // damage — soniyasiga
+function fire(world, shooter, target, w, forced = false) {
+  const bonus = shooter.type === 'gepard' && target.airborne ? 4
+    : UNIT_STATS[shooter.type]?.submarine && target.naval ? 1.6
+    : shooter.type === 'b21' && target.kind === 'building' ? 1.5 : 1;
+  const damage = w.damage * UNIT_TUNING.ATTACK_INTERVAL_SECONDS * bonus; // damage — soniyasiga
   shooter.lastShotTick = world.tick; // UnitRenderer uchun (otishda chaqnash)
   if (w.sourceType === 'infantry') {
-    applyDamage(world, target, damage, shooter.id, shooter.owner, w.sourceType);
+    if (forced) hitPoint(world, target.x, target.y, damage, shooter.id, shooter.owner, w.sourceType);
+    else applyDamage(world, target, damage, shooter.id, shooter.owner, w.sourceType);
     return;
   }
   const n = Math.max(1, w.projectiles);
@@ -120,7 +150,8 @@ function fire(world, shooter, target, w) {
       y: shooter.y,
       prevX: shooter.x,
       prevY: shooter.y,
-      targetId: w.splash > 0 ? null : target.id,
+      ...(forced ? { forced: true } : {}),
+      targetId: forced || w.splash > 0 ? null : target.id,
       tx,
       ty,
       speed,
@@ -147,7 +178,7 @@ function acquire(world, shooter, hash, buildingHash, maxPx, minPx) {
   let best = null;
   let bestD = Infinity;
   for (const e of hash.query(shooter.x, shooter.y, maxPx)) {
-    if (!validTarget(world, shooter.owner, e)) continue;
+    if (e.id === shooter.ignoredTarget || !validTarget(world, shooter.owner, e)) continue;
     const d = distanceTo(shooter.x, shooter.y, e);
     if (d > maxPx || d < minPx) continue;
     if (d < bestD || (d === bestD && e.id < best.id)) {
@@ -158,7 +189,7 @@ function acquire(world, shooter, hash, buildingHash, maxPx, minPx) {
   if (best) return best;
   // Binolar: faqat yaqindagi kataklar (hamma binoni har tik ko'rib chiqmaymiz — devorlar ko'p)
   for (const b of buildingHash.query(shooter.x, shooter.y, maxPx + BUILDING_REACH_PX)) {
-    if (!validTarget(world, shooter.owner, b)) continue;
+    if (b.id === shooter.ignoredTarget || !validTarget(world, shooter.owner, b)) continue;
     const d = distanceTo(shooter.x, shooter.y, b);
     if (d > maxPx || d < minPx) continue;
     if (d < bestD || (d === bestD && b.id < best.id)) {
@@ -178,7 +209,10 @@ function acquire(world, shooter, hash, buildingHash, maxPx, minPx) {
  * Natija: unit.targetId, unit.inRange (harakat tizimi keyingi tikda shunga qarab quvadi yoki turadi).
  */
 function updateUnit(world, u, hash, buildingHash) {
-  if (u.cooldown > 0) u.cooldown -= 1;
+  // O'nlik tiklarda hisoblaymiz. Uzluksiz otishda ortgan ulush keyingi o'qqa o'tadi.
+  const rate = VETERANCY.levels[u.veterancy ?? 0].rate;
+  const remaining = u.cooldown > 0 ? Math.round(u.cooldown * 10) - rate * 10 : 0;
+  u.cooldown = Math.max(0, remaining / 10);
   // Qurolsiz (ishchi) birlik otmaydi (qonun 01, 2-, 8-band)
   if (!(u.damage > 0)) {
     u.targetId = null;
@@ -186,7 +220,7 @@ function updateUnit(world, u, hash, buildingHash) {
     return;
   }
   const order = u.order;
-  if (order?.type === 'move') {
+  if (order?.type === 'capture' || order?.type === 'move' || (order?.type === 'guard' && !order.posted)) {
     u.targetId = null;
     u.inRange = false;
     return;
@@ -195,7 +229,11 @@ function updateUnit(world, u, hash, buildingHash) {
   const leashPx = w.rangePx + UNIT_TUNING.AUTO_ACQUIRE_BONUS * TILE_SIZE;
   let t = null;
 
-  if (order?.type === 'attack') {
+  if (order?.type === 'forceFire') {
+    u.targetId = null;
+    order.hold = distanceTo(u.x, u.y, order) <= w.rangePx;
+    t = order;
+  } else if (order?.type === 'attack') {
     t = world.getEntity(order.targetId);
     if (!validTarget(world, u.owner, t)) {
       // Nishon o'ldi, yo'qoldi yoki ko'rinmas bo'ldi — buyruq tugadi (kontrakt §8.1: targetId → null)
@@ -207,7 +245,27 @@ function updateUnit(world, u, hash, buildingHash) {
   } else {
     t = u.targetId !== null && u.targetId !== undefined ? world.getEntity(u.targetId) : null;
     if (t && (!validTarget(world, u.owner, t) || distanceTo(u.x, u.y, t) > leashPx)) t = null;
+    // Chegarada tashlangan dushman yana o'q yetadigan joyga kirsa yoki uzoqlashsa, cheklov tugaydi.
+    if (u.ignoredTarget != null) {
+      const prev = world.getEntity(u.ignoredTarget);
+      const d = prev ? distanceTo(u.x, u.y, prev) : Infinity;
+      if (!validTarget(world, u.owner, prev) || d <= w.rangePx || d > leashPx) u.ignoredTarget = null;
+    }
     if (!t) t = acquire(world, u, hash, buildingHash, leashPx, w.minRangePx);
+    if (t && distanceTo(u.x, u.y, t) > w.rangePx) {
+      u.autoChase ??= { start: world.tick, remaining: CHASE_MAX_TILES * TILE_SIZE };
+      if (world.tick - u.autoChase.start >= secondsToTicks(CHASE_MAX_SECONDS) || u.autoChase.remaining < 1e-6) {
+        u.ignoredTarget = t.id;
+        t = null;
+      }
+    }
+    if (!t) {
+      u.autoChase = null;
+      if (order?.type === 'guard' && Math.hypot(u.x - order.x, u.y - order.y) > UNIT_TUNING.ARRIVE_DISTANCE_PX) {
+        order.posted = false;
+        u.plannedOrder = null;
+      }
+    }
   }
 
   u.targetId = t ? t.id : null;
@@ -220,8 +278,8 @@ function updateUnit(world, u, hash, buildingHash) {
   if (!u.inRange) return;
   u.angle = Math.atan2(t.y - u.y, t.x - u.x);
   if (u.cooldown <= 0) {
-    fire(world, u, t, w);
-    u.cooldown = ATTACK_INTERVAL_TICKS;
+    fire(world, u, t, w, order?.type === 'forceFire');
+    u.cooldown = ATTACK_INTERVAL_TICKS + remaining / 10;
   }
 }
 
@@ -254,7 +312,10 @@ export function updateCombat(world) {
   const buildings = [];
   for (const e of world.entities.values()) {
     if (e.hp <= 0) continue;
-    if (e.kind === 'unit') units.push(e);
+    if (e.kind === 'unit') {
+      regenerate(e, world.tick);
+      units.push(e);
+    }
     else buildings.push(e);
   }
   if (!world.units.combatHash) world.units.combatHash = new SpatialHash();

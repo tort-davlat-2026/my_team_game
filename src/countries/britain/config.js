@@ -12,6 +12,7 @@
 // Jami: 5 + 4 − 1 = 8 (to'liq byudjet).
 
 export default {
+  superweapon: 'nur',
   id: 'britain',
   name: 'Britaniya',
   colors: { primary: '#a855f7', secondary: '#4c1d95' },

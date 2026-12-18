@@ -4,7 +4,7 @@
 // FOG.ENABLED = false bo'lsa (xarita.js: fogOfWar: false) — hamma hamma narsani ko'radi.
 // Q2 (qonun 02, 12-band): joy FOG.LINGER_SECONDS ochiq turadi; qurilayotgan bino faqat o'z maydonini ochadi;
 // yengilgan davlatga hamma joy ochiq; tumandagi dushman binosi "arvoh" bo'lib qoladi (world.ghosts).
-import { FOG, TILE_SIZE, BASE_SIZE, MAPGEN, TICKS_PER_SECOND } from './constants.js';
+import { SUPERWEAPON_REVEAL, FOG, TILE_SIZE, BASE_SIZE, MAPGEN, TICKS_PER_SECOND } from './constants.js';
 
 const LINGER_TICKS = Math.round(FOG.LINGER_SECONDS * TICKS_PER_SECOND);
 
@@ -114,19 +114,22 @@ export function updateVision(world) {
     if (!world.vision[e.owner] || e.hp <= 0 || !world.countries[e.owner]?.alive) continue;
     const cx = e.x / TILE_SIZE;
     const cy = e.y / TILE_SIZE;
+    if (e.type === 'superweapon') {
+      for (const id of Object.keys(world.visionLit)) light(world, id, cx, cy, SUPERWEAPON_REVEAL + e.w / 2);
+    }
     // Qurilayotgan bino faqat o'z maydonini ochadi (qonun 02, 12-band, 4)
     if (e.kind === 'building' && !e.completed) {
       light(world, e.owner, cx, cy, Math.max(e.w ?? 1, e.h ?? 1) / 2);
       continue;
     }
-    const r = sightOf(e);
+    const r = sightOf(e) * FOG.CLEAR_FACTOR;
     // Ko'rish markazi: birlik — o'zi, bino — markazi (bino chetidan ham ko'rsin deb radiusga yarim o'lcham qo'shiladi)
     const extra = e.kind === 'building' ? Math.max(e.w ?? 1, e.h ?? 1) / 2 : 0;
     light(world, e.owner, cx, cy, r + extra);
   }
   // O'z quduqlari atrofi ham ko'rinadi (uy qudug'i va egallangan quduqlar)
   for (const w of world.wells) {
-    if (w.owner && world.vision[w.owner]) light(world, w.owner, w.tx + 0.5, w.ty + 0.5, FOG.WELL_SIGHT);
+    if (w.owner && world.vision[w.owner]) light(world, w.owner, w.tx + 0.5, w.ty + 0.5, FOG.WELL_SIGHT * FOG.CLEAR_FACTOR);
   }
   updateGhosts(world);
 }

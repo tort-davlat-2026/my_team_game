@@ -2,7 +2,7 @@
 // Qoidaga mos kelmaydigan davlat bilan o'yin boshlanmaydi (Simulation), CI da `npm run validate` yiqiladi.
 // Har xato — aniq, o'zbekcha, qaysi maydon va nima kerakligi bilan.
 import {
-  COUNTRY_IDS, BALANCE, EMBLEMS, ABILITY_TYPES, ABILITY_TEMPLATES, UNIT_TYPES, BUILDING_TYPES, BUILDING_STATS,
+  SUPERWEAPONS, COUNTRY_IDS, BALANCE, EMBLEMS, ABILITY_TYPES, ABILITY_TEMPLATES, UNIT_TYPES, BUILDING_TYPES, BUILDING_STATS,
   BASE_SIZE, BASE_RULES,
 } from '../core/constants.js';
 import { powerRatio } from './costFormula.js';
@@ -21,6 +21,9 @@ export function validateCountry(config, base) {
   const errors = [];
   if (!config || typeof config !== 'object') return { ok: false, errors: ["config.js obyekt eksport qilmayapti"] };
   checkIdentity(config, errors);
+  if (typeof config.superweapon !== 'string' || !Object.hasOwn(SUPERWEAPONS, config.superweapon)) {
+    errors.push('superweapon: nur, zalp yoki bomba tanlang');
+  }
   checkModifiers(config.modifiers, errors);
   checkSpecial(config.special, errors);
   checkAbility(config.ability, errors);

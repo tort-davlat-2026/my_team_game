@@ -370,26 +370,43 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
   let hullScale = 1;
   const { camo, team } = c;
   switch (type) {
+    case 'rocket':
     case 'infantry': {
       // Butun tana nishonga buriladi (minora yo'q)
       hullScale = 1.15;
       const m = soldier(hb, camo, team);
+      if (type === 'rocket') hb.box(0.46, 0.07, 0.07, PAL.FRAME, 0.04, 0.29, 0.095);
       muzzle = m.muzzle.map((v) => v * hullScale);
       height = m.height * hullScale;
       break;
     }
+    case 'abrams':
+    case 'leopard8':
+    case 'armata':
+    case 'k2':
     case 'tank': {
       const light = look.startsWith('yengil');
-      const s = light ? 0.86 : 1;
+      const s = ({ abrams: 1.12, leopard8: 1.17, k2: 0.97, armata: 1.08 })[type] ?? (light ? 0.86 : 1);
       const h = trackedHull(hb, s, camo, team, { skirts: !light });
       turret = true;
       pivot = [-0.03 * s, h.top, 0];
       muzzle = tankTurret(tb, s, camo, team, {
         barrels: look.endsWith('qosh') ? 2 : 1, barrelR: light ? 0.024 : 0.03, barrelLen: light ? 0.42 : 0.5,
       }).muzzle;
+      if (type !== 'tank') {
+        const width = type === 'armata' ? 0.13 : 0.22;
+        for (const side of [-1, 1]) {
+          tb.box(0.42, 0.12, 0.085, camo, 0, 0.095, side * width, { ry: side * 0.16 });
+          if (type === 'leopard8') hb.box(0.88, 0.1, 0.08, PAL.FRAME, 0, 0.2, side * 0.36);
+        }
+        if (type === 'abrams') tb.box(0.18, 0.16, 0.48, camo, -0.32, 0.1, 0);
+        if (type === 'armata') tb.box(0.2, 0.13, 0.16, PAL.FRAME, -0.1, 0.22, 0);
+        if (type === 'k2') tb.box(0.4, 0.035, 0.035, PAL.FRAME, 0.13, 0.22, 0.12);
+      }
       height = h.top + 0.16 * s;
       break;
     }
+    case 'himars':
     case 'artillery': {
       if (look === 'kichik') {
         const s = 0.9;
@@ -501,8 +518,124 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
       height = 0.45;
       break;
     }
+    case 'b21': {
+      for (let i = 0; i < 15; i++) {
+        const length = 1.04 - i * 0.061 + (i % 4) * 0.025;
+        for (const side of [-1, 1]) {
+          hb.box(length, 0.13 - i * 0.007, 0.105, 0x39444f, 0.62 - length / 2 - i * 0.078, 0.14, side * (0.05 + i * 0.1));
+        }
+      }
+      hb.rbox(0.45, 0.15, 0.28, PAL.FRAME, 0.24, 0.2, 0, { radius: 0.07 });
+      hb.box(0.1, 0.04, 0.17, PAL.GLASS, 0.39, 0.26, 0);
+      for (const side of [-1, 1]) hb.box(0.12, 0.02, 0.19, team, -0.44, 0.18, side * 1.3);
+      break;
+    }
+    case 'f22':
+    case 'f35':
+    case 'su57':
+    case 'j20':
+    case 'typhoon': {
+      const grey = ({ f22: 0x71808e, f35: 0x475463, su57: 0x819fb9, j20: 0x545c61 })[type] ?? 0x81939e;
+      hb.rbox(1.56, 0.17, 0.21, grey, 0, 0.16, 0, { radius: 0.08 });
+      hb.rbox(0.4, 0.13, 0.15, PAL.GLASS, 0.28, 0.25, 0, { radius: 0.06 });
+      if (type === 'typhoon') hb.box(0.38, 0.33, 0.04, camo, -0.58, 0.35, 0, { rz: 0.45 });
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 9; i++) {
+          hb.box(0.96 - i * 0.095, 0.045, 0.095, grey, -0.09 - i * 0.045, 0.14, side * (0.12 + i * 0.085));
+        }
+        if (type !== 'typhoon') {
+          hb.box(0.34, 0.29, 0.038, grey, -0.56, 0.31, side * 0.19, { rx: side * 0.46, rz: 0.5 });
+          hb.box(0.37, 0.035, 0.36, grey, -0.63, 0.14, side * 0.27, { ry: side * 0.32 });
+        }
+        if (type === 'j20' || type === 'typhoon') hb.box(0.24, 0.04, 0.38, camo, 0.35, 0.18, side * 0.19, { ry: side * 0.37 });
+        hb.box(0.3, 0.05, 0.055, team, -0.45, 0.12, side * 0.81);
+        hb.box(0.48, 0.12, 0.13, PAL.FRAME, -0.56, 0.14, side * 0.09);
+      }
+      if (type === 'f35') hullScale = 0.86;
+      if (type === 'j20') hullScale = 1.14;
+      if (type === 'su57') {
+        for (const side of [-1, 1]) hb.box(0.94, 0.11, 0.13, camo, -0.21, 0.2, side * 0.19);
+      }
+      muzzle = [0.78 * hullScale, 0.16 * hullScale, 0];
+      height = 0.53;
+      break;
+    }
+    case 'ch53': {
+      hb.rbox(1.28, 0.44, 0.47, camo, 0.1, 0.32, 0, { radius: 0.15 });
+      hb.rbox(0.36, 0.23, 0.44, PAL.GLASS, 0.56, 0.39, 0, { radius: 0.1 });
+      hb.box(1, 0.13, 0.14, camo, -0.86, 0.43, 0, { rz: -0.15 });
+      hb.box(0.15, 0.45, 0.07, team, -1.28, 0.61, 0, { rz: 0.25 });
+      for (const side of [-1, 1]) {
+        hb.rbox(0.71, 0.17, 0.15, camo, -0.05, 0.16, side * 0.27, { radius: 0.06 });
+        hb.box(0.53, 0.13, 0.16, PAL.FRAME, 0, 0.53, side * 0.19);
+        for (const x of [-0.28, -0.06, 0.16]) hb.box(0.11, 0.1, 0.02, PAL.GLASS, x, 0.37, side * 0.235);
+      }
+      hb.box(0.08, 0.24, 0.08, PAL.FRAME, 0, 0.6, 0);
+      turret = true;
+      pivot = [0, 0.73, 0];
+      for (let i = 0; i < 3; i++) tb.box(2.45, 0.02, 0.06, PAL.FRAME, 0, 0, 0, { ry: i * Math.PI / 3 });
+      muzzle = [0, -0.45, 0];
+      height = 0.84;
+      break;
+    }
+    case 'gepard': {
+      const h = trackedHull(hb, 1, camo, team, { skirts: true });
+      turret = true;
+      pivot = [0, h.top, 0];
+      tb.box(0.42, 0.23, 0.35, camo, 0, 0.12, 0);
+      tb.box(0.06, 0.23, 0.44, team, -0.21, 0.34, 0, { rz: 0.24 });
+      for (const side of [-1, 1]) tb.box(0.78, 0.05, 0.05, PAL.FRAME, 0.29, 0.19, side * 0.19, { rz: 0.18 });
+      muzzle = [0.68, 0.26, 0];
+      height = h.top + 0.46;
+      break;
+    }
+    case 'virginia':
+    case 'yasen': {
+      const length = type === 'virginia' ? 1.65 : 1.9;
+      hb.rbox(length, 0.28, 0.33, 0x26333b, 0, 0, 0, { radius: 0.135 });
+      hb.rbox(0.29, 0.22, 0.12, PAL.FRAME, 0.22, 0.2, 0, { radius: 0.045 });
+      hb.box(0.025, 0.15, 0.025, team, 0.24, 0.36, 0);
+      hb.box(0.19, 0.24, 0.04, PAL.FRAME, -length * 0.42, 0.12, 0, { rz: 0.42 });
+      hb.box(0.15, 0.045, 0.6, camo, -length * 0.41, 0.05, 0);
+      hb.box(0.07, 0.03, 0.32, team, -0.23, 0.1, 0);
+      muzzle = [length / 2, 0.02, 0];
+      height = 0.44;
+      break;
+    }
+    case 'ford': {
+      hb.rbox(2.8, 0.31, 0.78, camo, 0, 0.08, 0, { radius: 0.14 });
+      hb.box(2.95, 0.09, 1.03, 0x444e58, 0, 0.26, 0);
+      for (const z of [-0.32, 0.08]) hb.box(2.8, 0.012, 0.018, PAL.STEEL_LIGHT, 0, 0.31, z);
+      hb.box(0.44, 0.36, 0.22, camo, -0.55, 0.48, 0.35);
+      hb.box(0.48, 0.07, 0.24, PAL.GLASS, -0.55, 0.64, 0.35);
+      hb.box(0.05, 0.29, 0.05, team, -0.54, 0.78, 0.35);
+      for (const x of [-1, -0.48, 0.04]) {
+        hb.box(0.38, 0.06, 0.08, PAL.STEEL_LIGHT, x, 0.36, -0.12);
+        hb.box(0.13, 0.04, 0.33, team, x - 0.04, 0.36, -0.12);
+      }
+      height = 0.94;
+      muzzle = [1.38, 0.33, 0];
+      break;
+    }
+    case 'zumwalt':
+    case 'type055':
+    case 'sachsen':
     case 'ship': {
       const m = shipModel(hb, tb, camo, team);
+      if (type !== 'ship') {
+        hullScale = type === 'sachsen' ? 1.35 : 1.57;
+        if (type === 'zumwalt') {
+          for (let i = 0; i < 7; i++) hb.box(0.6 - i * 0.045, 0.07, 0.37 - i * 0.03, camo, -0.09, 0.26 + i * 0.06, 0);
+        }
+        if (type === 'type055') {
+          for (let i = 0; i < 5; i++) hb.box(0.035, 0.13, 0.31, PAL.STEEL_LIGHT, -0.6 + i * 0.05, 0.29, 0);
+        }
+        m.pivot = m.pivot.map(n => n * hullScale);
+        m.height *= hullScale;
+        for (const side of [-1, 1]) {
+          hb.box(0.27, 0.15, 0.1, PAL.FRAME, -0.48, 0.26, side * 0.15, { rz: -0.3 });
+        }
+      }
       turret = true;
       pivot = m.pivot;
       muzzle = m.muzzle;
@@ -512,6 +645,7 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
     default:
       hb.box(0.6, 0.3, 0.4, camo);
   }
+  c.detail?.(type, hb, turret ? tb : null, { team, pivot });
   const hull = hb.build();
   if (hullScale !== 1) {
     hull.scale(hullScale, hullScale, hullScale);
@@ -798,6 +932,18 @@ export function buildingModel(type, look, w, h, c, lod = 'hi') {
     parapet(b, W, H, 0, G, 0, PAL.CONCRETE, 0.018, 0.04);
   }
   switch (type) {
+    case 'superweapon':
+      b.cyl(1.65, 1.8, 0.48, PAL.STEEL, 0, G, 0, 24);
+      b.cyl(1.46, 1.47, 0.11, team, 0, G + 0.48, 0, 24);
+      b.cyl(1.31, 1.4, 0.16, PAL.FRAME, 0, G + 0.59, 0, 24);
+      for (const x of [-1.48, 1.48]) for (const z of [-1.48, 1.48]) {
+        b.box(0.48, 1.28, 0.48, PAL.CONCRETE, x, G, z);
+        b.box(0.51, 0.12, 0.51, team, x, G + 1.24, z);
+        antenna(b, x, G + 1.36, z, 0.54);
+      }
+      for (let i = -3; i <= 3; i++) b.box(0.31, 0.06, 2.3 - 0.14 * i * i, PAL.STEEL_LIGHT, i * 0.34, G + 0.75, 0);
+      out.height = 2.1;
+      break;
     case 'hq': buildHq(b, W, H, G, team, out); break;
     case 'barracks': if (look === 'uy') buildHouse(b, W, H, G, team, out); else buildBunker(b, W, H, G, team, out); break;
     case 'factory': buildFactory(b, W, H, G, team, out); break;
@@ -805,9 +951,41 @@ export function buildingModel(type, look, w, h, c, lod = 'hi') {
     case 'supplyCenter': buildSupply(b, W, H, G, team, out); break;
     case 'tower': buildTower(b, W, H, G, team, out, look); break;
     case 'wall': buildWall(b, team, out); break;
+    case 'techCenter': {
+      b.rbox(W * 0.8, 0.8, H * 0.7, PAL.CONCRETE, 0, G, 0);
+      b.box(W * 0.82, 0.2, H * 0.72, PAL.GLASS, 0, G + 0.52, 0);
+      b.box(W * 0.84, 0.1, H * 0.74, team, 0, G + 0.75, 0);
+      b.cyl(0.64, 0.68, 0.12, PAL.FRAME, 0, G + 0.85, 0, 16);
+      b.add(new THREE.SphereGeometry(0.6, 16, 8, 0, TAU, 0, Math.PI / 2), 0xb3d5e2, { x: 0, y: G + 0.97, z: 0 });
+      b.cyl(0.015, 0.04, 1.1, PAL.FRAME, -0.9, G + 0.85, -0.6, 6);
+      b.box(0.5, 0.48, 0.06, PAL.FRAME, 0, G, H * 0.35);
+      out.height = G + 1.6;
+      break;
+    }
+    case 'incomeBuilding': {
+      b.rbox(W * 0.82, 0.75, H * 0.6, PAL.CONCRETE, 0, G, -0.25);
+      b.box(W * 0.86, 0.1, H * 0.64, team, 0, G + 0.75, -0.25);
+      for (const x of [-0.8, 0, 0.8]) {
+        b.rbox(0.52, 0.18, 1.2, 0xdaa238, x, G + 0.85, -0.25);
+        b.box(0.54, 0.56, 0.06, PAL.FRAME, x, G, H * 0.3 - 0.25);
+        b.box(0.54, 0.04, 0.18, 0xdaa238, x, G, H * 0.3 + 0.15);
+      }
+      out.height = G + 1.03;
+      break;
+    }
     case 'port': buildPort(b, W, H, G, team, out); break;
     default: b.rbox(W * 0.8, 0.6, H * 0.8, PAL.CONCRETE, 0, G, 0);
   }
+  // Birlashtirilgan geometriya: yangi qismlar alohida chizish chaqiruvi talab qilmaydi.
+  for (const [x, z, width, depth, height] of c.architecture ?? []) {
+    const y = type === 'wall' ? 0.46 : G;
+    const top = Math.max(y + 0.12, height);
+    b.box(W * width, top - y, H * depth, 0x354151, W * x, y, H * z);
+    b.box(W * width * 1.04, 0.06, H * depth * 1.04, team, W * x, top - 0.1, H * z);
+    b.box(W * width * 0.85, 0.04, H * depth * 0.85, 0x8999a5, W * x, top, H * z);
+    out.height = Math.max(out.height, top + 0.04);
+  }
+  c.detail?.(b, { W, H, G, team, out });
   out.body = b.build();
   return out;
 }

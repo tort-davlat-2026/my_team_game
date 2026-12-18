@@ -4,6 +4,13 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-18 | Codex | Q3. Zavod/kazarma ta'miri, 1,5 baravar tuman ochish radiusi, buyruq kursorlari va V bilan kuch radiusi. 432 test o'tdi. | Brauzerda ko'rinish sinalmagan. |
+| 2026-12-18 | Codex | Q3. Alt + o'ng bilan majburiy otish. Y bilan kazarmada egallash tadqiqoti, piyoda bilan quduq egallash. 419 test o'tdi. 4000 tikda 5 bot tadqiqotni tugatdi, quduqlar 17 marta egallandi. | Dushman binolari Q5 da. |
+| 2026-12-18 | Codex | Q3, 02-4. G + chap bilan joyni qo'riqlash, Shift + o'ng bilan yo'l nuqtalari va avtomatik quvishga 8 katak / 10 s chegara qo'shildi. 414 test o'tdi. | Majburiy otish qolgan |
+| 2026-12-18 | Codex | Q3, 02-5. Jang tajribasi, 4 daraja, bonuslar, tuzalish va 2D/3D belgilar. 408 test o'tdi. 5 bot 3000 tikda 33 marta daraja oldi. | Brauzerda ko'rinish tekshirilmagan |
+| 2026-12-18 | Codex | Q3, 02-1/2/7. Zirh jadvali, kazarmada raketachi, tank bilan ezish. 397 test. 3000 tikda 5 bot 108 raketachi tayyorladi. | To'liq balans turniri qolgan |
+| 2026-12-18 | Codex | Q3, 02-6. Texnika va bitgan binolar uchun 2D va 3D rejimlarda animatsiyali tutun va olov qo'shildi. | — |
+| 2026-12-18 | Codex | Q3, 02-6. Jon 35% dan past bo'lsa piyoda 50%, texnika 80% tezlikda yuradi. 2D va 3D jon ranglari 35% va 70% chegaralariga moslandi. | Tutun va olov effektlari qolgan |
 | 2026-12-18 | Salohiddin | Britaniya AI o'qituvchining Q3/Q4 versiyasiga tayyor (oqituvchi/besh-online bilan sinaldi): yopiq birlikni buyurtma qilmaydi (artilleriya → tex. markaz), "egallash" tadqiqoti + CAPTURE (5 daq: 1 → 5 quduq), tex. markaz / daromad binosi / strategik qurol quradi, tadqiqot qiladi, USE_POWER bilan otadi; main'da bular yo'q bo'lsa — eski qoida. Tank ko'rinishi `orta` (Salohiddin rasmidagidek). 396 test | — |
 | 2026-12-18 | Salohiddin | Britaniyaning o'z AI'si (`britain/ai.js`, `zona.createAI`): har markazga 3 yig'uvchi + erta 2-markaz, quduqqa 2 piyoda, "Chaqmoq" reydi (yaqin dushman markazi/yig'uvchilari), orqa eshikdan hujum + kamuflyaj, ur-qoch; qonun 06 qoidalari umumiy AI bilan bir xil. 11 test, jami 395. 8 o'yinda kuchi umumiy AI bilan teng (ustun emas) | Britaniya ochkoda oxirgi — balansni ko'rish kerak; SO'ROV: xaritada pul manbalari belgisi |
 | 2026-12-18 | Savron | PR #18 va #26 main bilan yangilandi (346 test); #36 Approve, #70/#71 kontraktiga izoh, Issue #45/#40 javob; PR #23 — dizayn kutubxonasi tufayli yopish taklif qilindi | #23 bo'yicha o'qituvchi qarori |

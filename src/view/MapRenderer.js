@@ -12,8 +12,8 @@ import { DESIGN } from './media/library.js';
  * (tosh, bochka) QO'YILMAYDI — o'yinchi adashmasin; faqat tekis iz (tuproq dog'i).
  */
 const GROUND = Object.freeze({
-  GRASS: 'yer/grass',
-  GRASS_VARIANTS: Object.freeze(['yer/grass_01', 'yer/grass_02']),
+  GRASS: 'yer/sand',
+  GRASS_VARIANTS: Object.freeze(['yer/dirt_002', 'yer/grass_02']),
   SAND: 'yer/sand',
   DIRT: Object.freeze(['yer/dirt_001', 'yer/dirt_002']),
   TREES: Object.freeze(['daraxt/tree_01', 'daraxt/tree_03', 'daraxt/tree_04', 'daraxt/tree_05', 'daraxt/tree_07', 'daraxt/tree_10',
@@ -243,7 +243,7 @@ export class MapRenderer {
             const px = tx + (sx + 0.5) / SUB;
             const py = ty + (sy + 0.5) / SUB;
             const n = smoothNoise(px, py, MAP_STYLE.NOISE_SCALE_TILES, S) * 0.85 + hash01(tx * SUB + sx, ty * SUB + sy, S + 1) * 0.15;
-            let ground = mixColor(COLORS.GRASS_DARK, COLORS.GRASS_LIGHT, n);
+            let ground = mixColor(0x987044, 0xd7b071, n);
             if (inBase) ground = mixColor(ground, COLORS.BASE_GROUND, MAP_STYLE.BASE_GROUND_MIX);
             if (t === TERRAIN.FOREST) ground = mixColor(ground, COLORS.FOREST_FLOOR, MAP_STYLE.FOREST_FLOOR_MIX);
             g.fillStyle(ground, 1);
@@ -292,7 +292,9 @@ export class MapRenderer {
     const ct = scene.textures.createCanvas(key, size, size);
     const c = ct.getContext();
     const k = 1 / TEX_SCALE;
-    c.fillStyle = c.createPattern(this.frameCanvas(GROUND.GRASS, k), 'repeat');
+    c.fillStyle = c.createPattern(this.frameCanvas(this.ctx.countryId === 'germany' ? 'yer/grass' : GROUND.GRASS, k), 'repeat');
+    c.fillRect(0, 0, size, size);
+    c.fillStyle = this.ctx.countryId === 'germany' ? 'rgba(113,111,89,0.45)' : 'rgba(182,117,42,0.24)';
     c.fillRect(0, 0, size, size);
     // O't varianti dog'i: chetlari radial gradient bilan yo'qoladi (to'rtburchak ko'rinmasin)
     const variants = GROUND.GRASS_VARIANTS.map((id) => {
@@ -323,7 +325,7 @@ export class MapRenderer {
           // O't variantlari: yumshoq dog' (yarim shaffof, aylana) — takrorlanuvchi naqsh sezilmasin
           if (h % GROUND.VARIANT_EVERY === 0) {
             c.save();
-            c.globalAlpha = 0.5;
+            c.globalAlpha = 0.23;
             c.drawImage(variants[(h >>> 8) % variants.length], x + T / 2 - T * 2, y + T / 2 - T * 2);
             c.restore();
           }

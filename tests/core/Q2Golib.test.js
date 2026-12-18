@@ -116,22 +116,26 @@ describe('Statistika (qonun 03, 11-band)', () => {
     const sim = makeSim();
     const w = sim.world;
     const well = w.wells.find((x) => !x.owner);
-    createUnit(w, 'usa', 'infantry', (well.tx + 0.5) * TILE_SIZE, (well.ty + 0.5) * TILE_SIZE);
-    run(sim, WELL_CAPTURE_SECONDS * 10 + 1);
-    expect(w.countries.usa.stats.moneyCollected).toBe(WELL_CAPTURE_BONUS);
+    w.countries.usa.upgrades.add('capture');
+    const soldier = createUnit(w, 'usa', 'infantry', (well.tx + 0.5) * TILE_SIZE, (well.ty + 0.5) * TILE_SIZE);
+    sim.issueCommand('usa', { type: COMMANDS.CAPTURE, unitIds: [soldier.id], wellId: well.id });
+    run(sim, WELL_CAPTURE_SECONDS * 10 - 1);
+    const before = w.countries.usa.stats.moneyCollected;
+    sim.step();
+    expect(w.countries.usa.stats.moneyCollected).toBe(before + WELL_CAPTURE_BONUS);
     const { tx, ty } = freeSpotNear(w, 'usa', 'barracks');
     const b = placeBuilding(w, 'usa', 'barracks', tx, ty).building;
     sellBuilding(w, 'usa', b.id);
-    expect(w.countries.usa.stats.moneyCollected).toBe(WELL_CAPTURE_BONUS);
+    expect(w.countries.usa.stats.moneyCollected).toBe(before + WELL_CAPTURE_BONUS);
   });
 
   it('gameOver hodisasida stats bor', () => {
     const sim = makeSim();
     const over = collect(sim, EVENTS.GAME_OVER);
-    for (const id of ['russia', 'britain', 'uzbekistan']) kill(hqOf(sim.world, id), 'usa');
+    for (const id of Object.keys(sim.world.countries).filter(id => id !== 'usa')) kill(hqOf(sim.world, id), 'usa');
     sim.step();
     expect(over[0].winner).toBe('usa');
-    expect(over[0].stats.usa.buildingsKilled).toBe(3);
+    expect(over[0].stats.usa.buildingsKilled).toBe(Object.keys(sim.world.countries).length - 1);
   });
 });
 

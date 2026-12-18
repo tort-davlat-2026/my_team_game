@@ -33,13 +33,21 @@ describe('MapGen', () => {
     // Quduqlar ham simmetrik
     const key = (w) => `${w.tx},${w.ty}`;
     const set = new Set(m.wells.map(key));
+    const home = m.wells.filter(w => w.home);
+    expect(home.map(w => w.home)).toEqual(MAPGEN.HOME_WELL ? COUNTRY_IDS : []);
     for (const w of m.wells) {
+      if (w.home === 'germany') {
+        const o = new Grid(m.terrain).baseOrigin(w.home);
+        expect(w.tx).toBe(o.tx + BASE_SIZE - 1 + MAPGEN.HOME_WELL_ZONE_DIST);
+        expect(w.ty).toBe(o.ty + MAPGEN.HOME_WELL_ALONG);
+        continue;
+      }
       expect(set.has(`${last - w.tx},${w.ty}`)).toBe(true);
       expect(set.has(`${w.tx},${last - w.ty}`)).toBe(true);
     }
   });
 
-  it.each(SEEDS)("urug' %i: quduqlar, markazda ko'l, 4 zona bo'sh", (seed) => {
+  it.each(SEEDS)("urug' %i: quduqlar, markazda ko'l, barcha zonalar bo'sh", (seed) => {
     const m = generateMap(seed);
     expect(m.wells).toHaveLength(WELL_COUNT);
     expect(new Set(m.wells.map((w) => `${w.tx},${w.ty}`)).size).toBe(WELL_COUNT);

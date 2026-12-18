@@ -28,6 +28,7 @@ export class Terrain3D {
     this.scene = scene;
     this.ctx = ctx;
     this.s3 = s3;
+    this.german = ctx.countryId === 'germany';
     this.world = ctx.world;
     this.grid = ctx.world.grid;
     this.group = new THREE.Group();
@@ -135,8 +136,33 @@ export class Terrain3D {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
     const mat = withFog(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0 }));
-    this.ground = new THREE.Mesh(geo, mat);
-    this.ground.receiveShadow = true;
+    if (this.german) {
+      // Share the original vertex buffers and normals. Only visible index ranges reach the GPU.
+      this.ground = new THREE.Group();
+      const step = CHUNK_TILES * S;
+      const limit = N * S;
+      for (let z = 0; z < limit; z += step) {
+        for (let x = 0; x < limit; x += step) {
+          const tile = new THREE.BufferGeometry();
+          for (const [name, attr] of Object.entries(geo.attributes)) tile.setAttribute(name, attr);
+          const indices = new Uint32Array(Math.min(step, limit - z) * Math.min(step, limit - x) * 6);
+          for (let row = z; row < Math.min(z + step, limit); row++) {
+            const start = (row * limit + x) * 6;
+            const span = Math.min(step, limit - x) * 6;
+            indices.set(geo.index.array.subarray(start, start + span), (row - z) * span);
+          }
+          tile.setIndex(new THREE.BufferAttribute(indices, 1));
+          tile.boundingSphere = new THREE.Sphere(new THREE.Vector3((x + step/2)/S, 0, (z + step/2)/S), CHUNK_TILES * 0.8);
+          const patch = new THREE.Mesh(tile, mat);
+          patch.receiveShadow = true;
+          this.ground.add(patch);
+        }
+      }
+      this.groundMaterial = mat;
+    } else {
+      this.ground = new THREE.Mesh(geo, mat);
+      this.ground.receiveShadow = true;
+    }
     this.group.add(this.ground);
     this.groundTex = tex;
   }
@@ -163,7 +189,7 @@ export class Terrain3D {
     const c = cv.getContext('2d');
     const k = P / TILE_SIZE;
     const lib = this.ctx.media?.ready;
-    c.fillStyle = lib ? c.createPattern(this.frameCanvas('yer/grass', k), 'repeat') : '#4f6b35';
+    c.fillStyle = lib ? c.createPattern(this.frameCanvas(this.german ? 'yer/grass' : 'yer/sand', k), 'repeat') : this.german ? '#717958' : '#bc9252';
     c.fillRect(0, 0, size, size);
     // Dog'lar guruhlab chiziladi: bir rangdagi hamma doira — bitta yo'l, bitta chizish (xiralash filtri bir marta)
     const blobs = (list, r, fill, alpha = 1) => {
@@ -181,7 +207,7 @@ export class Terrain3D {
       c.fill();
       c.restore();
     };
-    const variants = lib ? ['yer/grass_01', 'yer/grass_02'].map((id) => c.createPattern(this.frameCanvas(id, k), 'repeat')) : ['#58753b'];
+    const variants = lib ? ['yer/dirt_002', 'yer/grass_02'].map((id) => c.createPattern(this.frameCanvas(id, k), 'repeat')) : ['#58753b'];
     const dirt = lib ? c.createPattern(this.frameCanvas('yer/dirt_001', k), 'repeat') : '#6b5a3e';
     const sand = lib ? c.createPattern(this.frameCanvas('yer/sand', k), 'repeat') : '#b9a477';
     const byVariant = variants.map(() => []);
@@ -195,7 +221,7 @@ export class Terrain3D {
       for (let tx = 0; tx < N; tx++) {
         const t = this.at(tx, ty);
         const h = hash(tx, ty);
-        if ((t === TERRAIN.GRASS || t === TERRAIN.FOREST) && h % 6 === 0) byVariant[(h >>> 8) % variants.length].push([tx, ty]);
+        if ((t === TERRAIN.GRASS || t === TERRAIN.FOREST) && h % 13 === 0) byVariant[(h >>> 8) % variants.length].push([tx, ty]);
         if (t === TERRAIN.GRASS && h % 97 === 1) dirtSpots.push([tx, ty]);
         if (t === TERRAIN.FOREST) forest.push([tx, ty]);
         else if (t === TERRAIN.CLIFF) cliff.push([tx, ty]);
@@ -207,8 +233,18 @@ export class Terrain3D {
       }
     }
     c.save();
+    if (this.german) {
+      c.globalCompositeOperation = 'saturation';
+      c.fillStyle = '#808080';
+      c.globalAlpha = 0.57;
+      c.fillRect(0,0,size,size);
+      c.globalAlpha = 1;
+      c.globalCompositeOperation = 'source-over';
+    }
+    c.fillStyle = this.german ? 'rgba(134,126,100,0.33)' : 'rgba(182,117,42,0.24)';
+    c.fillRect(0, 0, size, size);
     c.filter = 'blur(3px)';
-    variants.forEach((v, i) => blobs(byVariant[i], 2, v, 0.55));
+    variants.forEach((v, i) => blobs(byVariant[i], 1.8, v, this.german ? (i ? 0.115 : 0.36) : (i ? 0.19 : 0.28)));
     blobs(dirtSpots, 1.3, dirt, 0.55);
     // O'rmon tagi soyali, qoya va xaroba atrofi tuproq
     blobs(forest, 0.9, 'rgba(24,36,18,1)', 0.45);
@@ -216,6 +252,22 @@ export class Terrain3D {
     blobs(ruin, 1.0, dirt, 0.6);
     blobs(cliff, 0.7, 'rgba(88,76,62,1)', 0.8);
     // Suv: qirg'oq qumi, keyin tub (chuqurlashgan sari to'q)
+    if (this.german) {
+      c.filter = 'none';
+      const { tx, ty } = this.grid.baseOrigin('germany');
+      c.save();
+      c.translate(tx*P, ty*P);
+      c.strokeStyle = 'rgba(82,75,58,0.43)';
+      c.lineWidth = P*0.12;
+      for (const side of [-1,1]) {
+        c.beginPath();
+        c.moveTo(4*P, (13+side*0.33)*P);
+        c.bezierCurveTo(12*P,(15+side*0.33)*P,15*P,(11+side*0.33)*P,20*P,(11+side*0.33)*P);
+        c.stroke();
+      }
+      c.restore();
+      c.filter = 'blur(3px)';
+    }
     blobs(water, 1.55, sand);
     blobs(water, 0.95, 'rgba(112,104,78,1)');
     blobs(deep, 0.9, 'rgba(70,72,58,1)');
@@ -230,7 +282,7 @@ export class Terrain3D {
     geo.translate(N / 2, STYLE3D.WATER_LEVEL, N / 2);
     this.waterNormal = this.waveTexture();
     const mat = withFog(new THREE.MeshStandardMaterial({
-      color: 0x2f6f8f, roughness: 0.38, metalness: 0.05, transparent: true, opacity: 0.84,
+      color: this.german ? 0x355965 : 0x2f6f8f, roughness: this.german ? 0.25 : 0.38, metalness: 0.05, transparent: true, opacity: 0.84,
       normalMap: this.waterNormal, normalScale: new THREE.Vector2(0.12, 0.12),
     }));
     this.water = new THREE.Mesh(geo, mat);
@@ -273,7 +325,7 @@ export class Terrain3D {
     // Xarita ichidagi o't teksturasi (bir xil zichlikda) — chegara bilinmasin
     const mat = new THREE.MeshStandardMaterial({ color: STYLE3D.OUTSIDE_GROUND, roughness: 1 });
     if (this.ctx.media?.ready) {
-      const grass = this.frameCanvas('yer/grass', STYLE3D.TEX_PX_PER_TILE / TILE_SIZE);
+      const grass = this.frameCanvas(this.german ? 'yer/grass' : 'yer/sand', STYLE3D.TEX_PX_PER_TILE / TILE_SIZE);
       const tex = new THREE.CanvasTexture(grass);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = THREE.RepeatWrapping;
@@ -284,7 +336,7 @@ export class Terrain3D {
       const uv = geo.attributes.uv;
       for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / tilesPerRepeat, -pos.getZ(i) / tilesPerRepeat);
       mat.map = tex;
-      mat.color.set(0xffffff);
+      mat.color.set(this.german ? 0xceccb3 : 0xf4dfbf);
     }
     const m = new THREE.Mesh(geo, withFog(mat));
     m.receiveShadow = true;
@@ -709,6 +761,10 @@ export class Terrain3D {
 
   destroy() {
     this.s3.remove(this.group);
+    if (this.german) {
+      for (const patch of this.ground.children) patch.geometry.dispose();
+      this.groundMaterial.dispose();
+    }
     this.groundTex.dispose();
     this.waterNormal.dispose();
   }

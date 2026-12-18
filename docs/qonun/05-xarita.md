@@ -16,7 +16,10 @@ hammaga bir xil masofada. Bizda soddalik uchun xarita 4 tomonga aks ettiriladi (
 - **Generals'da:** xarita — to'rtburchak balandlik to'ri. Tavsiya: 2 o'yinchiga ~250×250 katak, 8 ga ~450×450.
   Har o'yinchi nomlangan boshlanish nuqtasida **bitta shtab + bitta quruvchi** bilan paydo bo'ladi. [T]
 - **Bizda:** 256×256 plitka (≈ 768 katak — Generals'ning 8 o'yinchilik xaritasidan ham katta; o'qituvchi qarori
-  2026-12-17: davlatlar bir-birini tez topmasin, razvedka muhim). 4 zona, har birida shtab joyi `base.js` dan.
+  2026-12-17: davlatlar bir-birini tez topmasin, razvedka muhim). 5 zona, har birida shtab joyi `base.js` dan.
+  To'rt davlat burchaklarda. Germaniya shimolda, (70, 6) dan boshlanadigan 24x24 zonada.
+  Uning uy qudug'i, uchta ombori va kirish yo'llari alohida. 16 ta neytral quduq va 5 ta uy
+  qudug'i bor. Kichik xaritalarda `fifthBase: false` bilan to'rt burchakli rejim ishlaydi.
   Xarita chekkasi ko'rinmaydi: tashqarisi o'rmonli yer (faqat bezak, u yerga borilmaydi).
   Bazalar **devorsiz** boshlanadi (`baseWalls: false`): Generals'da tayyor devor yo'q, devorni o'yinchi o'zi quradi.
   Zona atrofida **qoya halqasi yo'q** (`plateau: false`, o'qituvchi qarori 2026-12-17): baza har tomondan ochiq.
@@ -91,7 +94,7 @@ hammaga bir xil masofada. Bizda soddalik uchun xarita 4 tomonga aks ettiriladi (
   oldidagi to'planish nuqtasi va kirishning o'zi (plitka). `center` — diagonal kirish, `flank`/`backdoor` — yon
   kirishlar (hujumchiga yaqinrog'i flank).
 - **Holat:** ✅ Q2 (`oqituvchi/q2-ai`). `MapGen` chorakdan 4 burchakka aks ettiradi; `world.approaches[id] = {center, side1, side2}`,
-  har biri `{entry, gather}` (plitka, o'tiladigan joyga surilgan, 4 davlatga aynan simmetrik). Qaysi yon kirish "qanot",
+  har biri `{entry, gather}` (plitka, o'tiladigan joyga surilgan, burchaklar uchun simmetrik, Germaniya uchun sharqqa surilgan). Qaysi yon kirish "qanot",
   qaysisi "orqa eshik" — hujumchiga bog'liq, uni AI hisoblaydi (`routesTo`: o'z bazasiga yaqin yon kirish — qanot).
   To'planish nuqtasi qoyadan `MAPGEN.APPROACH_GATHER_OUT` (8) plitka tashqarida. `view.approaches` (faqat o'qish).
 

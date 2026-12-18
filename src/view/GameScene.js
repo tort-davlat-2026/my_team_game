@@ -1,5 +1,6 @@
 // GameScene.js — asosiy o'yin sahnasi (egasi: Savron).
 // Simulyatsiyani accumulator bilan yurgizadi (x1/x2/x5/x10, pauza), ko'rinish modullarini yaratadi va yangilaydi.
+import { advanceFrame } from './advanceFrame.js';
 import Phaser from 'phaser';
 import { Simulation } from '../sim/core/Simulation.js';
 import { EVENTS } from '../sim/core/Events.js';
@@ -19,16 +20,11 @@ import { BuildMenu } from './BuildMenu.js';
 import { HUD } from './HUD.js';
 import { Minimap } from './Minimap.js';
 import { StatsPanel } from './StatsPanel.js';
+import { FRAME_W, FRAME_H } from './ui/germanCatalogue.js';
+import { COMMAND_SHEET, commandLayout } from './ui/germanCommand.js';
 import { Media, preloadMedia } from './media/Media.js';
 import { Effects } from './media/Effects.js';
 import { SoundDirector } from './media/Sound.js';
-import { Scene3D, webglAvailable } from './three/Scene3D.js';
-import { Camera3D } from './three/Camera3D.js';
-import { Terrain3D } from './three/Terrain3D.js';
-import { Buildings3D } from './three/Buildings3D.js';
-import { Units3D } from './three/Units3D.js';
-import { Effects3D } from './three/Effects3D.js';
-import { Overlay3D } from './three/Overlay3D.js';
 import { MIL, MIL_TEXT, gauge, tacticalBackdrop, stencil } from './ui/military.js';
 
 const SEED_MAX = 999999;
@@ -36,12 +32,6 @@ const SEED_MAX = 999999;
 /** URL dagi ?test= qiymati (masalan 'stress') yoki null. */
 export function resolveTestMode() {
   return new URLSearchParams(window.location.search).get('test');
-}
-
-/** Ko'rinish: '3d' (standart, Three.js) yoki '2d' (?view=2d yoki WebGL yo'q bo'lsa — eski Phaser rasmlari). */
-export function resolveViewMode() {
-  if (new URLSearchParams(window.location.search).get('view') === '2d') return '2d';
-  return webglAvailable() ? '3d' : '2d';
 }
 
 /** Urug': sahna ma'lumoti → URL dagi ?seed= → tasodifiy (view'da Math.random ruxsat). */
@@ -53,14 +43,16 @@ export function resolveSeed(dataSeed) {
 }
 
 export class GameScene extends Phaser.Scene {
-  constructor() {
+  constructor(renderers) {
     super('GameScene');
+    this.renderers = renderers;
   }
 
   /**
    * @param {{mode?:'observe'|'play', countryId?:string, difficulty?:'easy'|'normal'|'hard', seed?:number}} data
    */
   init(data = {}) {
+    this.match = data.match ?? null;
     this.mode = data.mode === 'play' ? 'play' : 'observe';
     this.countryId = this.mode === 'play' ? (COUNTRY_IDS.includes(data.countryId) ? data.countryId : COUNTRY_IDS[0]) : null;
     this.difficulty = data.difficulty ?? 'normal';
@@ -95,6 +87,12 @@ export class GameScene extends Phaser.Scene {
     });
     // Fayl yuklanmasa o'yin to'xtamaydi: kutubxonasiz eski rasmlar ishlaydi
     this.load.on('loaderror', (file) => console.warn(`Media yuklanmadi: ${file.key}`));
+    if (this.countryId === 'germany' && !this.textures.exists(COMMAND_SHEET)) {
+      this.load.spritesheet(COMMAND_SHEET, 'media/germany-command.png', { frameWidth: FRAME_W, frameHeight: FRAME_H });
+    }
+    if (this.countryId === 'germany' && !this.renderers && !this.textures.exists('de-directions')) {
+      this.load.spritesheet('de-directions', 'media/germany-directions.png', { frameWidth: 112, frameHeight: 96 });
+    }
     preloadMedia(this);
   }
 
@@ -102,14 +100,15 @@ export class GameScene extends Phaser.Scene {
     // 1) Simulyatsiya: o'yinchi davlatini odam boshqaradi (null), qolganlarini AI
     const controllers = {};
     for (const id of COUNTRY_IDS) {
-      controllers[id] = id === this.countryId
+      controllers[id] = this.match || id === this.countryId
         ? null
         : createAI(id, this.difficulty); // zona.js da o'z AI'si bo'lsa — o'shani, bo'lmasa umumiy AI
     }
     this.sim = new Simulation({ seed: this.seed, controllers });
     this.sim.speed = this.speed;
     // ?test=stress — 240 birlik bilan unumdorlik sinovi (Sardor, Fozil uchun)
-    this.testMode = resolveTestMode();
+    this.match?.attach(this.sim);
+    this.testMode = this.match ? null : resolveTestMode();
     if (this.testMode === 'stress') spawnStressArmy(this.sim.world);
 
     // 2) Qatlamlar: dunyo (asosiy kamera, zoom bilan) va interfeys (alohida kamera, zoomsiz)
@@ -135,7 +134,7 @@ export class GameScene extends Phaser.Scene {
     // Dizayn kutubxonasi (skill: oyin-dizayni): davlat terisi, tayyor rasmlar. Ovoz va effektlar — hodisalardan
     this.ctx.media = new Media(this, this.sim.world);
     this.ctx.sound = new SoundDirector(this, this.ctx);
-    this.view3d = resolveViewMode() === '3d';
+    this.view3d = Boolean(this.renderers);
     if (this.view3d) this.create3D();
     else this.create2D();
 
@@ -183,14 +182,14 @@ export class GameScene extends Phaser.Scene {
     }
 
     // 7) Klaviatura: Space — pauza, vergul/nuqta — tezlikni pasaytirish/oshirish
-    this.input.keyboard.on('keydown-SPACE', () => this.togglePause());
-    this.input.keyboard.on('keydown-COMMA', () => this.changeSpeed(-1));
-    this.input.keyboard.on('keydown-PERIOD', () => this.changeSpeed(1));
+    this.input.keyboard.on('keydown-SPACE', (event) => !event.repeat && this.togglePause());
+    this.input.keyboard.on('keydown-COMMA', (event) => !event.repeat && this.changeSpeed(-1));
+    this.input.keyboard.on('keydown-PERIOD', (event) => !event.repeat && this.changeSpeed(1));
 
     // 8) O'yin tugashi → natija sahnasi
     this.sim.events.on(EVENTS.GAME_OVER, (e) => {
       this.resultTimer = this.time.delayedCall(VIEW.RESULT_DELAY_MS, () => {
-        this.scene.start('ResultScene', { ...e, seed: this.seed, mode: this.mode, countryId: this.countryId, difficulty: this.difficulty });
+        this.scene.start('ResultScene', { ...e, online: Boolean(this.match), seed: this.seed, mode: this.mode, countryId: this.countryId, difficulty: this.difficulty });
       });
     });
 
@@ -203,7 +202,7 @@ export class GameScene extends Phaser.Scene {
   /** WebGL yo'q: 2D da ishlayapti, 3D uchun nima qilish kerakligi — 12 s ko'rinadi. */
   showNo3DNotice() {
     const text = this.add.text(this.scale.width / 2, 70,
-      "3D o'chirilgan: brauzerda grafik tezlatgich (WebGL) yo'q.\nChrome: Sozlamalar → Tizim → \"Grafik tezlatgichdan foydalanish\" ni yoqing va brauzerni qayta oching.",
+      "3D yuklanmadi. O'yin 2D rejimida davom etadi.\nWebGL 2 va internet aloqasini tekshiring.",
       { fontFamily: MIL.FONT_TEXT, fontSize: '14px', color: MIL.TEXT_AMBER, backgroundColor: '#12150fee', align: 'center', padding: { x: 14, y: 9 } })
       .setOrigin(0.5, 0).setDepth(1000);
     this.uiLayer.add(text);
@@ -241,6 +240,7 @@ export class GameScene extends Phaser.Scene {
    * Phaser asosiy kamerasi yashiriladi — dunyo qatlamini 3D chizadi; interfeys kamerasi ishlayveradi.
    */
   create3D() {
+    const { Scene3D, Camera3D, Terrain3D, Buildings3D, Units3D, Effects3D, Overlay3D } = this.renderers;
     const ctx = this.ctx;
     this.cameras.main.setVisible(false);
     ctx.art = new ArtCache(this);
@@ -262,7 +262,7 @@ export class GameScene extends Phaser.Scene {
   /** Oyna o'lchami o'zgarganda. */
   layoutUI(width, height) {
     this.uiCamera.setSize(width, height);
-    this.seedText.setPosition(8, height - 8);
+    this.seedText.setPosition(8, height - 8 - (this.countryId === 'germany' ? commandLayout(width, height).h : 0));
     if (this.fpsText) this.fpsText.setPosition(8, height - 30);
   }
 
@@ -273,6 +273,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Tezlikni o'rnatish: faqat VIEW.SPEED_OPTIONS dagi qiymatlar (1, 2, 5, 10). */
   setSpeed(speed) {
+    if (this.match) return;
     if (!VIEW.SPEED_OPTIONS.includes(speed)) return;
     this.speed = speed;
     this.sim.speed = speed;
@@ -291,6 +292,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   setPaused(paused) {
+    if (this.match) return;
     this.paused = paused;
   }
 
@@ -299,17 +301,12 @@ export class GameScene extends Phaser.Scene {
 
     // Accumulator: HAQIQIY vaqt × tezlik → qat'iy 100 ms li tiklar.
     // Phaser'ning delta'si sekin kadrlarda kesiladi, shuning uchun rawDelta (kesilmagan) olinadi.
-    if (!this.paused && !this.sim.isOver) {
-      const realDelta = this.game.loop.rawDelta || delta;
-      this.accumulator += realDelta * this.speed;
-      let steps = 0;
-      while (this.accumulator >= TICK_MS && steps < VIEW.MAX_STEPS_PER_FRAME) {
-        this.sim.step();
-        this.accumulator -= TICK_MS;
-        steps += 1;
-      }
-      // Kompyuter ulgurmasa — orqada qolgan vaqtni tashlaymiz (qotib qolmaslik uchun)
-      if (steps >= VIEW.MAX_STEPS_PER_FRAME) this.accumulator = 0;
+    if (this.match) {
+      this.seedText.setText(this.match.status);
+      this.accumulator = this.match.update(this.accumulator, delta);
+    } else if (!this.paused && !this.sim.isOver) {
+      const realDelta = this.game.loop.rawDelta ?? delta;
+      this.accumulator = advanceFrame(this.sim, this.accumulator + realDelta * this.speed);
     }
     // Interpolyatsiya koeffitsienti: 0 — oldingi tik, 1 — joriy tik
     const alpha = this.sim.isOver ? 1 : Math.min(1, this.accumulator / TICK_MS);
@@ -326,6 +323,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   cleanup() {
+    this.match?.close();
     this.scale.off('resize', this.onResize);
     for (const m of [...this.worldModules, ...this.uiModules, this.cameraControl]) {
       if (m && typeof m.destroy === 'function') m.destroy();

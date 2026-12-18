@@ -24,9 +24,15 @@ belgisi chizig'i qo'shilgan, bino qismlaridan yangi binolar yig'ilgan. Ikki fayl
 
 Olinmagan: to'plamdagi haqiqiy harbiy belgili (qizil doira) samolyotlar va bezaklar — hurmat qoidasi (CLAUDE.md, 9).
 
+## O'yin uchun sintez qilingan tovushlar
+
+Sirena, zarba, aks sado va mexanik tovushlar ossillyator va shovqindan yaratildi.
+
+`sirena_baza`, `sirena_havo`, `sirena_yuqotish`, `avtomat`, `pulemyot`, `tank_zarbi`, `gaubitsa`, `ogir_zarba`, `bino_qulash`, `portlash_uzoq`, `raketa_start`, `quduq`.
+
 ## Ovozlar (`ovoz/`) — CC0 (jamoat mulki)
 
-CC0 — muallif nomi shart emas, lekin hurmat uchun yozamiz. Hamma fayl qayta ishlangan: ovoz balandligi
+CC0 — muallif nomi shart emas, lekin hurmat uchun yozamiz. Manbalardan olingan fayllar qayta ishlangan: ovoz balandligi
 tenglashtirilgan (loudnorm), mono, 44.1 kHz, `.ogg` + `.mp3`, o'zbekcha nom berilgan.
 
 | To'plam | Muallif | Manba | Bizdagi fayllar |

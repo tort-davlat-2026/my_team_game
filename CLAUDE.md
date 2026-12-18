@@ -1,10 +1,10 @@
-# CLAUDE.md — "To'rt davlat" loyihasi uchun Claude ko'rsatmasi
+# CLAUDE.md — "Besh davlat" loyihasi uchun Claude ko'rsatmasi
 
 Bu fayl shu repoda ishlaydigan har bir Claude uchun. Uni to'liq o'qi va quyidagi tartibga amal qil.
 
 ## 1. Loyiha nima
 
-"To'rt davlat" — brauzerda ishlaydigan 3D ko'rinishli (Three.js) real vaqt strategiya (RTS) o'yini. Xaritada 4 davlat bor,
+"Besh davlat" — brauzerda ishlaydigan 3D ko'rinishli (Three.js) real vaqt strategiya (RTS) o'yini. Xaritada 5 davlat bor,
 har birining o'z harbiy bazasi bor, ular resurs uchun va bir-biriga qarshi jang qiladi.
 Kodni to'liq Claude yozadi; o'quvchi ko'rsatma beradi, o'ynab tekshiradi va GitHub'ga yuklaydi.
 O'qituvchi (@mamarizayev-mashrab) tashkilot egasi va jarayonni nazorat qiladi.
@@ -15,6 +15,8 @@ O'qituvchi (@mamarizayev-mashrab) tashkilot egasi va jarayonni nazorat qiladi.
 | Sardor | @saxobesanov2-hash | Rossiya (`russia`) | Birliklar: harakat, yo'l topish, jang | [docs/tz/sardor.md](docs/tz/sardor.md) |
 | Salohiddin | @alizoyka-cloud | Britaniya (`britain`) | Iqtisod, binolar, qobiliyatlar, balans tekshiruvi | [docs/tz/salohiddin.md](docs/tz/salohiddin.md) |
 | Fozil | @Jumanovv | O'zbekiston (`uzbekistan`) | Interfeys, AI raqib, kuzatuvchi rejimi, turnir, saytga joylash | [docs/tz/fozil.md](docs/tz/fozil.md) |
+
+Beshinchi davlat Germaniya (germany). Har kim o‘z zonasini o‘zi xohlagancha yaratadi. Har bir davlatning binolari va qurilmalari shakli bilan boshqalardan farq qilishi shart.
 
 To'liq umumiy texnik topshiriq: [docs/TZ.md](docs/TZ.md) (o'yin qoidalari, arxitektura, balans,
 kutiladigan xatolar, ish jadvali, birlashtirish, yakuniy tekshirish).

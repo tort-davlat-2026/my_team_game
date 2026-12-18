@@ -1,9 +1,9 @@
 ---
 name: oyin-dizayni
-description: "To'rt davlat" o'yinining RASMIY DIZAYN TIZIMI - rasm, rang, yorug'lik, animatsiya, effekt va OVOZ qoidalari hamda yagona kutubxona (src/view/media, public/media, assets-src). Rasm, ko'rinish, chiroy, sprite, tank/bino/daraxt/xarita qanday ko'rinishi, rang, kamuflyaj, davlat rangi, soya, portlash, effekt, animatsiya, tutun, xaroba, ovoz, musiqa, e'lon (announcer), zona.skin, drawUnit/drawBuilding/drawSpecial/drawDecor, yangi rasm yoki ovoz qo'shish, litsenziya, "chiroyli qil", "Generals'dek qil", "dizayn", "UI ko'rinishi" haqida gap ketsa - kod yozishdan OLDIN o'qi. O'quvchining zonasi (src/countries/<id>/) ko'rinishiga tegsa ham ishlat.
+description: "Besh davlat" o'yinining RASMIY DIZAYN TIZIMI - rasm, rang, yorug'lik, animatsiya, effekt va OVOZ qoidalari hamda yagona kutubxona (src/view/media, public/media, assets-src). Rasm, ko'rinish, chiroy, sprite, tank/bino/daraxt/xarita qanday ko'rinishi, rang, kamuflyaj, davlat rangi, soya, portlash, effekt, animatsiya, tutun, xaroba, ovoz, musiqa, e'lon (announcer), zona.skin, drawUnit/drawBuilding/drawSpecial/drawDecor, yangi rasm yoki ovoz qo'shish, litsenziya, "chiroyli qil", "Generals'dek qil", "dizayn", "UI ko'rinishi" haqida gap ketsa - kod yozishdan OLDIN o'qi. O'quvchining zonasi (src/countries/<id>/) ko'rinishiga tegsa ham ishlat.
 ---
 
-# O'yin dizayni: "To'rt davlat" rasmiy dizayn tizimi
+# O'yin dizayni: "Besh davlat" rasmiy dizayn tizimi
 
 > **Qaror egasi — o'qituvchi (2026-12-17).** O'qituvchi o'yin uchun aniq bir uslubni tanladi va u **butun o'yinda,
 > hamma davlatda, hamma o'quvchida** bir xil bo'ladi. Bu skill o'sha qarorning to'liq yozuvi. O'quvchi ham, uning
@@ -171,6 +171,17 @@ Effektlar va ovozlar tumanga bo'ysunadi: o'yinchi ko'rmagan joydagi portlash ko'
 ---
 
 ## 8. Davlat zonasi: o'quvchi nima qila oladi
+
+**Har bir o'quvchi o'z zonasini o'zi xohlagancha yaratadi.** Baza rejasi, yo'llar,
+devorlar, bezaklar va me'moriy uslubni o'zi tanlaydi. Umumiy masshtab va yorug'lik saqlanadi.
+Har bir davlatning binolari va qurilmalari boshqa davlatlardagi shu turdagi inshootlardan
+shakli bilan farq qilishi shart. Faqat rang yoki bayroqni almashtirish yetarli emas.
+
+`base.js` joylashuvni, `zona.js` ichidagi `architecture` esa 2D va 3D shaklni belgilaydi.
+Har bir bino kalitiga qismlar ro'yxatini yozing. Har qism `[x, z, kenglik, chuqurlik, balandlik]`.
+Dastlabki to'rtta son bino o'lchamiga nisbatan, markaz (0, 0), balandlik plitkada.
+Misol uchun Germaniyaning `src/countries/germany/zona.js` faylini ko'ring.
+Yangi shaklni boshqa davlatlarning shu turdagi binolari bilan solishtiring.
 
 O'quvchi o'z davlatining ko'rinishini **`src/countries/<id>/zona.js` dagi `skin`** bilan tanlaydi:
 

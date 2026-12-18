@@ -53,6 +53,10 @@ export class Grid {
 
   /** Birlik yuradigan qatlam: kema — suv, qolganlari — quruqlik. */
   layerFor(unit) {
+    if (unit?.airborne) {
+      this.air ??= Object.assign(Object.create(this), { passable: this.inBounds, isWalkableTerrain: this.inBounds });
+      return this.air;
+    }
     return unit?.naval ? this.navalView() : this;
   }
 
@@ -136,7 +140,7 @@ export class Grid {
     const c = CORNERS[owner];
     if (!c) throw new Error(`Noma'lum davlat: ${owner}`);
     return {
-      tx: c.flipX ? this.width - ZONE_OFFSET - BASE_SIZE : ZONE_OFFSET,
+      tx: c.flipX ? this.width - ZONE_OFFSET - BASE_SIZE : ZONE_OFFSET + (c.shift ?? 0),
       ty: c.flipY ? this.height - ZONE_OFFSET - BASE_SIZE : ZONE_OFFSET,
     };
   }
@@ -154,7 +158,7 @@ export class Grid {
   localToMap(owner, lx, ly, w = 1, h = 1) {
     const c = CORNERS[owner];
     if (!c) throw new Error(`Noma'lum davlat: ${owner}`);
-    const tx = c.flipX ? this.width - ZONE_OFFSET - lx - w : ZONE_OFFSET + lx;
+    const tx = c.flipX ? this.width - ZONE_OFFSET - lx - w : ZONE_OFFSET + (c.shift ?? 0) + lx;
     const ty = c.flipY ? this.height - ZONE_OFFSET - ly - h : ZONE_OFFSET + ly;
     return { tx, ty };
   }

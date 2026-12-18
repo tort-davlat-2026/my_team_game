@@ -39,6 +39,8 @@ export class World {
   constructor({ seed, map }) {
     this.seed = seed;
     this.tick = 0;
+    this.superweapons = [];
+    this.beams = [];
     this.rng = new Rng(seed);
     this.grid = new Grid(map.terrain);
     /** Quduqlar: owner — egasi (null — hech kimniki), capture* — egallash jarayoni (economy yuritadi). */
@@ -62,7 +64,7 @@ export class World {
       const c = CORNERS[id] ?? { flipX: false, flipY: false };
       const flip = (p) => ({ tx: c.flipX ? last - p.tx : p.tx, ty: c.flipY ? last - p.ty : p.ty });
       this.approaches[id] = {};
-      for (const [name, a] of Object.entries(ref ?? map.approaches[id])) {
+      for (const [name, a] of Object.entries(c.shift ? map.approaches[id] : (ref ?? map.approaches[id]))) {
         const fix = (p) => flip(this.grid.nearestPassable(p.tx, p.ty) ?? p);
         this.approaches[id][name] = { entry: fix(a.entry), gather: fix(a.gather) };
       }
@@ -90,6 +92,8 @@ export class World {
       config,
       controller,
       money: START_MONEY,
+      upgrades: new Set(),
+      research: null,
       alive: true,
       score: 0,
       wells: 0, // egallangan quduqlar soni (Yadro har tik hisoblaydi)
@@ -132,6 +136,7 @@ export class World {
     const e = this.entities.get(id);
     if (!e) return;
     if (e.kind === 'building') this.grid.release(e.tx, e.ty, e.w, e.h, e.id);
+    if (e.type === 'superweapon') this.superweapons = this.superweapons.filter(s => s.buildingId !== id);
     this.entities.delete(id);
   }
 

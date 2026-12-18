@@ -45,6 +45,24 @@ describe('updateMovement: oddiy yurish', () => {
     expect(Math.hypot(u.x - px(20), u.y - px(10))).toBeLessThanOrEqual(UNIT_TUNING.ARRIVE_DISTANCE_PX);
   });
 
+  it.each([['infantry', 0.5], ['tank', 0.8]])('%s: og‘ir shikast, muzlash va tiklanish', (type, factor) => {
+    const world = makeWorld();
+    const u = createUnit(world, 'usa', type, px(10), px(10));
+    order([u], 'move', px(40), px(10));
+    const distance = u.speed * TILE_SIZE;
+    u.hp = Math.ceil(u.maxHp * 0.35) - 1;
+    u.effects.slow = { factor: 0.5, untilTick: TICKS_PER_SECOND };
+    run(world, TICKS_PER_SECOND);
+    expect(u.x - px(10)).toBeCloseTo(distance * factor * 0.5, 0);
+    const frozenEnd = u.x;
+    run(world, TICKS_PER_SECOND);
+    expect(u.x - frozenEnd).toBeCloseTo(distance * factor, 0);
+    u.hp = u.maxHp * 0.35;
+    const repaired = u.x;
+    run(world, TICKS_PER_SECOND);
+    expect(u.x - repaired).toBeCloseTo(distance, 0);
+  });
+
   it("tezlik: 1 soniyada speed plitka yuradi", () => {
     const world = makeWorld();
     const u = createUnit(world, 'usa', 'infantry', px(10), px(10));

@@ -13,6 +13,7 @@
 // |            |             |      | = 8  |
 
 export default {
+  superweapon: 'zalp',
   id: 'russia',
   name: 'Rossiya',
   colors: { primary: '#ef4444', secondary: '#7f1d1d' },
