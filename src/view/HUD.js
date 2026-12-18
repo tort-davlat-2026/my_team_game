@@ -274,6 +274,12 @@ export class HUD {
     });
     this.rect = { x: x0 - 1, y: y0 - 1, w: W + 2, h: h + 2 };
 
+    const docked = countryId === 'germany' && playing;
+    for (const t of [this.g, this.title, this.clock, this.speedLabel, ...this.buttons.map(b => b.text)]) t.setVisible(!docked);
+    if (docked) {
+      this.hideCells();
+      this.rect = { x: 0, y: 0, w: 0, h: 0 };
+    }
     // Lenta: ekran tepasida, o'rtada — har xabar o'z plitasida, chapda holat rangi chizig'i
     const now = this.scene.time.now;
     this.feed = this.feed.filter((f) => {
@@ -301,6 +307,7 @@ export class HUD {
   }
 
   pointerDown(p) {
+    if (this.ctx.countryId === 'germany' && this.ctx.world.countries.germany.alive) return;
     const b = this.buttons.find((x) => p.x >= x.x && p.x < x.x + STYLE.BTN_W && p.y >= x.y && p.y < x.y + STYLE.BTN_H);
     if (b) b.action();
   }

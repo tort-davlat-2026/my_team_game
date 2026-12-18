@@ -147,6 +147,7 @@ export class Selection {
   }
 
   setSelection(ids, additive) {
+    this.inspectBuilding = null;
     if (!additive) {
       this.selectedIds = [...ids];
       return;
@@ -237,7 +238,10 @@ export class Selection {
     const unit = this.entityAt(w.x, w.y, (e) => e.kind === 'unit' && e.owner === me);
     const now = this.scene.time.now;
     if (!unit) {
-      if (!additive) this.selectedIds = [];
+      if (!additive) {
+        this.selectedIds = [];
+        if (me === 'germany') this.inspectBuilding = this.ownBuildingAt(w.x, w.y)?.id;
+      }
       this.lastClick = { time: -Infinity, id: null };
       return;
     }

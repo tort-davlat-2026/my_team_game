@@ -292,9 +292,9 @@ export class MapRenderer {
     const ct = scene.textures.createCanvas(key, size, size);
     const c = ct.getContext();
     const k = 1 / TEX_SCALE;
-    c.fillStyle = c.createPattern(this.frameCanvas(GROUND.GRASS, k), 'repeat');
+    c.fillStyle = c.createPattern(this.frameCanvas(this.ctx.countryId === 'germany' ? 'yer/grass' : GROUND.GRASS, k), 'repeat');
     c.fillRect(0, 0, size, size);
-    c.fillStyle = 'rgba(182,117,42,0.24)';
+    c.fillStyle = this.ctx.countryId === 'germany' ? 'rgba(113,111,89,0.45)' : 'rgba(182,117,42,0.24)';
     c.fillRect(0, 0, size, size);
     // O't varianti dog'i: chetlari radial gradient bilan yo'qoladi (to'rtburchak ko'rinmasin)
     const variants = GROUND.GRASS_VARIANTS.map((id) => {

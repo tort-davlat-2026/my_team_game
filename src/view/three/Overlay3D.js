@@ -98,11 +98,25 @@ export class Overlay3D {
     const bm = this.scene.buildMenu;
     const mode = bm?.mode;
     this.ghost.visible = false;
+    if (this.blueprint) this.blueprint.visible = false;
     if (!mode) return;
     if (mode.kind === 'place') {
       const a = bm.ghostArea(mode.type);
       const ok = bm.canPlace(mode.type, a);
       const col = ok ? 0x22c55e : 0xef4444;
+      if (this.ctx.countryId === 'germany') {
+        const model = this.buildings.modelFor('germany', mode.type);
+        if (!this.blueprint) {
+          this.blueprint = new THREE.Mesh(model.body, this.ghostMat);
+          this.group.add(this.blueprint);
+        }
+        this.blueprint.geometry = model.body;
+        this.blueprint.position.set(a.tx + a.w / 2, 0.024, a.ty + a.h / 2);
+        this.blueprint.visible = true;
+        this.ghostMat.color.set(ok ? 0xb7cb93 : 0xe63946);
+        this.ghostMat.opacity = 0.56;
+        return;
+      }
       const hgt = mode.type === 'wall' ? 0.6 : 0.9;
       this.ghost.visible = true;
       this.ghost.scale.set(a.w, hgt, a.h);

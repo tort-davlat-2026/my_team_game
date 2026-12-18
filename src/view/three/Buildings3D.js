@@ -1,3 +1,4 @@
+import { germanBuilding } from './germanSites.js';
 import { facade } from '../architecture.js';
 // Buildings3D.js — binolarning 3D ko'rinishi (egasi: o'qituvchi, yadro ko'rinishi). Faqat CHIZADI.
 // Holatlar (skill 7-bo'lim): qurilmoqda — pastdan o'sadi + iskala; sotilmoqda — to'q sariq ramka; energiya yo'q —
@@ -34,6 +35,7 @@ export class Buildings3D {
     this.ghostMat = withFog(new THREE.MeshStandardMaterial({
       vertexColors: true, flatShading: true, roughness: 1, color: 0x8b9199, transparent: true, opacity: 0.55,
     }));
+    this.germanScaffold = new THREE.LineBasicMaterial({ color: 0xb5a16b, transparent: true, opacity: 0.87 });
     this.scaffoldMat = new THREE.LineBasicMaterial({ color: 0xd9a21b, transparent: true, opacity: 0.9 });
     this.sellMat = new THREE.LineBasicMaterial({ color: 0xf97316 });
     this.offDestroyed = ctx.sim.events.on(EVENTS.BUILDING_DESTROYED, (e) => this.onDestroyed(e));
@@ -47,7 +49,7 @@ export class Buildings3D {
     if (!m) {
       const s = BUILDING_STATS[type];
       const cfg = this.world.countries[owner]?.config ?? COUNTRIES[owner]?.config;
-      m = buildingModel(type, look, s.w, s.h, { detail: COUNTRIES[owner]?.zona?.detail3D?.[type], architecture: facade(owner, COUNTRIES[owner]?.zona, type), team: cfg ? colorToNumber(cfg.colors.primary) : 0x9ca3af }, this.lod);
+      m = owner === 'germany' ? germanBuilding(type, s.w, s.h, this.lod) : buildingModel(type, look, s.w, s.h, { detail: COUNTRIES[owner]?.zona?.detail3D?.[type], architecture: facade(owner, COUNTRIES[owner]?.zona, type), team: cfg ? colorToNumber(cfg.colors.primary) : 0x9ca3af }, this.lod);
       this.models.set(key, m);
     }
     return m;
@@ -111,7 +113,26 @@ export class Buildings3D {
     let scaffold = null;
     let sell = null;
     if (!ghost) {
-      scaffold = this.frameBox(b.w, b.h, m.height, this.scaffoldMat);
+      scaffold = this.frameBox(b.w, b.h, m.height, b.owner === 'germany' ? this.germanScaffold : this.scaffoldMat);
+      if (b.owner === 'germany') {
+        const frame = [];
+        const w = b.w / 2, d = b.h / 2;
+        for (const sign of [-1, 1]) {
+          for (let i = 0; i < 4; i++) {
+            const y = i * m.height / 4;
+            const next = (i + 1) * m.height / 4;
+            frame.push(-w,y,sign*d, w,y,sign*d, sign*w,y,-d, sign*w,y,d);
+            for (let j = 0; j < 3; j++) {
+              const a = (j / 3 - 0.5) * 2, k = a + 2 / 3;
+              frame.push(w*a,y,sign*d, w*k,next,sign*d, sign*w,y,d*k, sign*w,next,d*a);
+              frame.push(w*a,y,sign*d, w*a,next,sign*d, sign*w,y,d*k, sign*w,next,d*k);
+            }
+          }
+        }
+        const braces = new THREE.BufferGeometry();
+        braces.setAttribute('position', new THREE.Float32BufferAttribute(frame, 3));
+        scaffold.add(new THREE.LineSegments(braces, this.germanScaffold));
+      }
       sell = this.frameBox(b.w, b.h, m.height * 1.05, this.sellMat);
       root.add(scaffold, sell);
     }
@@ -124,6 +145,8 @@ export class Buildings3D {
   drop(map, id) {
     const v = map.get(id);
     if (!v) return;
+    v.scaffold?.traverse(part => part.geometry?.dispose());
+    v.sell?.geometry.dispose();
     this.group.remove(v.root);
     map.delete(id);
   }
@@ -177,12 +200,32 @@ export class Buildings3D {
       v.root.visible = visible;
       if (!visible) continue;
       const done = e.completed;
+      if (e.owner === 'germany' && e.type === 'wall') {
+        const neighbour = (dx, dy) => {
+          const b = world.getEntity(world.grid.occupantAt(e.tx + dx, e.ty + dy));
+          return b?.type === 'wall' && b.owner === e.owner;
+        };
+        const ns = neighbour(0, 1) || neighbour(0, -1);
+        const ew = neighbour(1, 0) || neighbour(-1, 0);
+        v.root.rotation.y = ns ? Math.PI / 2 : 0;
+        if (ns && ew && !v.join) {
+          v.join = new THREE.Mesh(v.body.geometry, v.body.material);
+          v.join.rotation.y = Math.PI / 2;
+          v.root.add(v.join);
+        }
+        if (v.join) v.join.visible = ns && ew;
+      }
+      if (e.owner === 'germany' && !done) {
+        v.scaffold.rotation.y = 0;
+        v.scaffold.material.opacity = 0.66 + 0.19 * Math.sin(t / 272);
+      }
       v.root.scale.y = done ? 1 : Math.max(0.05, e.buildProgress ?? 0);
       v.scaffold.visible = !done;
       if (v.scaffold.visible) v.scaffold.scale.y = 1 / v.root.scale.y; // iskala to'liq balandlikda
       v.sell.visible = Boolean(e.selling) && Math.floor(t / 250) % 2 === 0;
       const powered = e.type !== 'tower' || hasPower(world.countries[e.owner]);
-      const mat = powered ? vertexMat('building') : this.dimMat;
+      const mat = !powered ? this.dimMat : e.owner === 'germany'
+        ? vertexMat('de-site', { roughness: 0.75, metalness: 0.16 }) : vertexMat('building');
       if (v.body.material !== mat) {
         v.body.material = mat;
         if (v.turret) v.turret.material = mat;
@@ -258,6 +301,7 @@ export class Buildings3D {
     }
     this.dimMat.dispose();
     this.ghostMat.dispose();
+    this.germanScaffold.dispose();
     this.scaffoldMat.dispose();
     this.sellMat.dispose();
   }

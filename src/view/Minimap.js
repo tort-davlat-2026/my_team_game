@@ -5,7 +5,7 @@ import { TILE_SIZE, MAP_TILES, MAP_PX, TERRAIN, COLORS } from '../sim/core/const
 import { isVisibleTo, ghostsOf } from '../sim/core/Vision.js';
 import { hasRadar } from '../sim/economy/Building.js';
 import { COUNTRIES, colorToNumber } from '../countries/index.js';
-import { RADAR_SIZE, steelFrame } from './ui/germanCommand.js';
+import { commandLayout, steelFrame } from './ui/germanCommand.js';
 import { MIL, MIL_TEXT, plate, headerStrip, stencil } from './ui/military.js';
 
 const STYLE = Object.freeze({
@@ -45,7 +45,7 @@ export class Minimap {
     this.scene = scene;
     this.ctx = ctx;
     this.german = ctx.countryId === 'germany';
-    this.size = this.german ? RADAR_SIZE : STYLE.SIZE;
+    this.size = this.german ? commandLayout(scene.scale.width, scene.scale.height).radar : STYLE.SIZE;
     this.scale = this.size / MAP_PX; // dunyo px → minikarta px
     this.frame = scene.add.graphics();
     this.terrain = scene.add.graphics();
@@ -93,7 +93,7 @@ export class Minimap {
       for (let tx = 1; tx <= MAP_TILES; tx++) {
         const cur = grid.terrainAt(start, ty);
         if (tx < MAP_TILES && grid.terrainAt(tx, ty) === cur) continue;
-        g.fillStyle(STYLE.TERRAIN[cur] ?? COLORS.GRASS, 1);
+        g.fillStyle(this.german && cur === TERRAIN.GRASS ? 0x535b3f : STYLE.TERRAIN[cur] ?? COLORS.GRASS, 1);
         g.fillRect(start * t, ty * t, (tx - start) * t + 0.5, t + 0.5);
         start = tx;
       }
@@ -120,7 +120,7 @@ export class Minimap {
     const h = this.size + 2 * F + STYLE.HEAD_H;
     if (this.german) {
       steelFrame(g, x, y, w, h, STYLE.HEAD_H);
-      this.title.setText('KARTA').setColor('#fff1de');
+      this.title.setText('XARITA').setColor('#e5e7e2');
     } else {
       plate(g, x, y, w, h, { texture: true });
       headerStrip(g, x + 1, y + 1, w - 2, STYLE.HEAD_H - 2);
@@ -163,6 +163,16 @@ export class Minimap {
   }
 
   update(_alpha, delta) {
+    if (this.german) {
+      const size = commandLayout(this.scene.scale.width, this.scene.scale.height).radar;
+      if (this.size !== size) {
+        this.size = size;
+        this.scale = size / MAP_PX;
+        this.terrain.clear();
+        this.drawTerrain();
+        this.sinceRedraw = Infinity;
+      }
+    }
     const o = this.origin();
     this.terrain.setPosition(o.x, o.y);
     this.dynamic.setPosition(o.x, o.y);
@@ -204,7 +214,7 @@ export class Minimap {
     for (const e of world.entities.values()) {
       if (e.hp <= 0) continue;
       if (countryId && e.owner !== countryId && !isVisibleTo(world, countryId, e)) continue;
-      g.fillStyle(color(e.owner), 1);
+      g.fillStyle(this.german ? (e.owner === 'germany' ? 0xe4cb82 : 0xef534a) : color(e.owner), 1);
       if (e.kind === 'building') {
         g.fillRect(e.tx * TILE_SIZE * k, e.ty * TILE_SIZE * k, Math.max(1, e.w * TILE_SIZE * k), Math.max(1, e.h * TILE_SIZE * k));
       } else {

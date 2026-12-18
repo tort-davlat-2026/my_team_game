@@ -1,3 +1,4 @@
+import { UNIT_TYPES } from '../sim/core/constants.js';
 import { drawStatusBar, drawVeterancy } from './statusBar.js';
 import { drawDamage } from './damageFx.js';
 // UnitRenderer.js — birliklar, o'qlar, jon chizig'i, chaqnash va o'lim tutunini chizish (egasi: Sardor).
@@ -151,12 +152,13 @@ export class UnitRenderer {
       let lift = 0; // model balandligi (ekranda px) — jon chizig'i undan yuqorida
       let muzzle = null;
       // Davlat o'z rasmini bersa — o'shasi (drawUnit false qaytarsa — standart rasm, CONTRACTS §9.4)
-      const own = this.usesOwnArt(e)
+      const german = e.owner === 'germany' && this.ctx.countryId === 'germany' && this.scene.textures.exists('de-directions');
+      const own = !german && this.usesOwnArt(e)
         && (e.type === 'special' ? (this.drawSpecialUnit(g, x, y, e, colors), true) : this.drawZonaUnit(g, x, y, e, colors));
       if (own) {
         this.hideSprite(e.id);
       } else {
-        const out = this.placeLibrarySprite(e, x, y) ?? this.placeSprite(e, x, y);
+        const out = german ? this.placeGermanSprite(e,x,y) : this.placeLibrarySprite(e, x, y) ?? this.placeSprite(e, x, y);
         lift = out.lift;
         muzzle = out.muzzle;
       }
@@ -297,6 +299,24 @@ export class UnitRenderer {
    * Birlik rasmini joylash (soxta 3D, 16 yo'nalish). Qaytaradi: {lift, muzzle} — model balandligi (ekran px) va
    * stvol uchi (chaqnash uchun, ekran koordinatasida).
    */
+  placeGermanSprite(e,x,y) {
+    let s = this.sprites.get(e.id);
+    if (!s) {
+      const hull = this.scene.add.image(0,0,'de-directions');
+      const shadow = this.scene.add.image(0,0,'de-directions').setTint(0x101310).setAlpha(0.31);
+      this.ctx.objectLayer.add(hull);
+      this.ctx.shadowLayer.add(shadow);
+      s = { hull, shadow };
+      this.sprites.set(e.id,s);
+    }
+    const frame = UNIT_TYPES.indexOf(e.type)*16 + (Math.round(e.angle*8/Math.PI)%16+16)%16;
+    const factor = e.naval ? 0.96 : e.airborne ? 0.88 : e.archetype === 'infantry' ? 0.32 : 0.62;
+    const lift = e.airborne ? 28 : 6;
+    s.hull.setVisible(true).setFrame(frame).setPosition(x,y-lift).setScale(factor).setDepth(y+lift);
+    s.shadow.setVisible(true).setFrame(frame).setPosition(x+3,y+2).setScale(factor);
+    return {lift, muzzle:null};
+  }
+
   placeSprite(e, x, y) {
     const art = UNIT_ART[e.type] ?? UNIT_ART.tank;
     const { camo, team } = this.ctx.art.colorsOf(e.owner);

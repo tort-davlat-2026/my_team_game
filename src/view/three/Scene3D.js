@@ -45,6 +45,17 @@ export class Scene3D {
     this.hemi = new THREE.HemisphereLight(STYLE3D.SKY_COLOR, STYLE3D.GROUND_COLOR, STYLE3D.HEMI_INTENSITY);
     this.scene3.add(this.hemi);
     this.sun = new THREE.DirectionalLight(STYLE3D.SUN_COLOR, STYLE3D.SUN_INTENSITY);
+    if (ctx.countryId === 'germany') {
+      this.hemi.color.set(0xd4deeb);
+      this.hemi.groundColor.set(0x777962);
+      this.hemi.intensity = 1.96;
+      const fill = new THREE.DirectionalLight(0xd6e0ea, 1.06);
+      fill.position.set(0.75, 0.36, 1);
+      this.scene3.add(fill);
+      this.sun.color.set(0xfff0d5);
+      this.scene3.fog.color.set(0xb8bfb4);
+      this.scene3.background.copy(this.scene3.fog.color);
+    }
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(STYLE3D.SHADOW_MAP, STYLE3D.SHADOW_MAP);
     this.sun.shadow.bias = -0.0004;
@@ -75,7 +86,10 @@ export class Scene3D {
     this.updateFog();
 
     this.onResize = () => this.resize();
-    window.addEventListener('resize', this.onResize);
+    // Phaser updates its logical size after the native resize event.
+    this.useSceneResize = ctx.countryId === 'germany';
+    if (this.useSceneResize) scene.scale.on('resize', this.onResize);
+    else window.addEventListener('resize', this.onResize);
     this.resize();
   }
 
@@ -136,7 +150,8 @@ export class Scene3D {
   }
 
   destroy() {
-    window.removeEventListener('resize', this.onResize);
+    if (this.useSceneResize) this.scene.scale.off('resize', this.onResize);
+    else window.removeEventListener('resize', this.onResize);
     this.scene3.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
     });

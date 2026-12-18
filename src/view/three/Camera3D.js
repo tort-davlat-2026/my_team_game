@@ -19,7 +19,7 @@ export class Camera3D {
     this.s3 = s3;
     this.cam = s3.camera;
     this.target = new THREE.Vector3(MAP_TILES / 2, 0, MAP_TILES / 2);
-    this.zoom = 1;
+    this.zoom = ctx.countryId === 'germany' ? 1.36 : 1;
     this.yaw = Math.PI / 6;
     this.pitch = STYLE3D.PITCH;
     this.keys = scene.input.keyboard.addKeys('W,A,S,D,Z,C,HOME');

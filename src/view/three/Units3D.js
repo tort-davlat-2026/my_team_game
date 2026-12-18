@@ -1,3 +1,4 @@
+import { germanUnit } from './bundeswehr.js';
 // Units3D.js — birliklarning 3D ko'rinishi (egasi: o'qituvchi, yadro ko'rinishi). Faqat CHIZADI: world'ni o'qiydi.
 // Korpus harakat yo'nalishiga, minora/qurol — nishonga (unit.angle) buriladi. Tuman: dushman faqat ko'rinib tursa.
 // Ko'rinish: zona.skin (kamuflyaj, tint, ko'rinish nomi) — kutubxonadagi nomlar 3D modellarga mos (models.js).
@@ -61,7 +62,7 @@ export class Units3D {
     let m = this.models.get(key);
     if (!m) {
       const detail = COUNTRIES[e.owner]?.zona?.vehicleDetail3D;
-      m = unitModel(e.type, look, { camo: p.camo, team: p.team, detail }, loaded, this.lod);
+      m = e.owner === 'germany' ? germanUnit(e.type, this.lod, loaded) : unitModel(e.type, look, { camo: p.camo, team: p.team, detail }, loaded, this.lod);
       m.key = key;
       this.models.set(key, m);
     }
@@ -75,7 +76,7 @@ export class Units3D {
     if (v && v.model === model) return v;
     if (v) this.dropView(v);
     const root = new THREE.Group();
-    const mat = vertexMat('unit');
+    const mat = e.owner === 'germany' ? vertexMat('de-unit', { roughness: 0.64, metalness: 0.26 }) : vertexMat('unit');
     const hull = new THREE.Mesh(model.hull, mat);
     hull.castShadow = true;
     hull.receiveShadow = true;
@@ -87,14 +88,21 @@ export class Units3D {
       turret.castShadow = true;
       root.add(turret);
     }
-    const ring = new THREE.Mesh(this.ringGeo, this.ringMat);
+    const legs = model.legs?.map(({ geo, pivot }) => {
+      const limb = new THREE.Mesh(geo, mat);
+      limb.position.set(...pivot);
+      limb.castShadow = true;
+      root.add(limb);
+      return limb;
+    });
+    const ring = new THREE.Mesh(this.ringGeo, this.ctx.countryId === 'germany' ? flatMat(0xd4bd79, { transparent: true, opacity: 0.88, depthWrite: false }) : this.ringMat);
     const r = (UNIT_TUNING.RADIUS_PX[e.archetype] ?? UNIT_TUNING.RADIUS_PX.infantry) * U * 1.25;
     ring.scale.setScalar(r);
     ring.position.y = 0.02;
     ring.visible = false;
     this.group.add(ring);
     this.group.add(root);
-    v = { root, hull, turret, ring, model, heading: e.angle, hp: e.hp, hitMs: 0, shot: e.lastShotTick ?? null, bob: e.id * 0.37 };
+    v = { root, legs, hull, turret, ring, model, heading: e.angle, hp: e.hp, hitMs: 0, shot: e.lastShotTick ?? null, bob: e.id * 0.37 };
     this.views.set(e.id, v);
     return v;
   }
@@ -175,10 +183,23 @@ export class Units3D {
       // Kema suv sathida, to'lqinda sekin chayqaladi
       if (e.naval) bob = STYLE3D.WATER_LEVEL + Math.sin(this.scene.time.now / 700 + v.bob) * 0.012;
       if (e.airborne) bob = (e.type === 'ch53' ? 1.3 : 1.8) + Math.sin(this.scene.time.now / 440 + v.bob) * 0.05;
+      if (v.legs) {
+        const phase = this.scene.time.now * 0.013 + v.bob;
+        const stride = moving ? 0.44 * Math.sin(phase) : 0;
+        v.legs[0].rotation.z = stride;
+        v.legs[1].rotation.z = -stride;
+        v.hull.position.y = moving ? 0 : 0.006 * Math.sin(phase * 0.24);
+        v.hull.rotation.z = moving ? -0.075 : 0;
+        bob = moving ? -0.014 * Math.abs(Math.sin(phase)) : 0;
+      }
       v.root.position.set(x, bob, z);
       if (e.naval) v.root.rotation.x = Math.sin(this.scene.time.now / 900 + v.bob) * 0.03;
       v.root.rotation.y = -v.heading;
       if (v.turret) v.turret.rotation.y = e.type === 'ch53' ? this.scene.time.now * 0.022 : -wrap(e.angle - v.heading);
+      if (viewer === 'germany') {
+        v.ring.position.y = e.naval ? STYLE3D.WATER_LEVEL + 0.025 : 0.025;
+        v.ring.scale.setScalar((e.archetype === 'infantry' ? 0.24 : e.naval ? 1.15 : 0.78) * (1 + Math.sin(this.scene.time.now / 260) * 0.028));
+      }
       v.ring.position.x = x;
       v.ring.position.z = z;
       // Zarba olganda qisqa iliq yorug'lanish (skill 7-bo'lim)
@@ -233,6 +254,7 @@ export class Units3D {
     this.offKilled?.();
     this.s3.remove(this.group);
     for (const m of this.models.values()) {
+      m.legs?.forEach(({ geo }) => geo.dispose());
       m.hull.dispose();
       m.turret?.dispose();
     }
