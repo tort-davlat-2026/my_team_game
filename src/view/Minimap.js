@@ -13,6 +13,8 @@ const STYLE = Object.freeze({
   MARGIN: 10,
   FRAME: 8, // xarita atrofidagi metall ramka
   HEAD_H: 20,
+  LABEL_PAD: 6, // chapda sektor raqamlari uchun joy
+  PANEL_GAP: 6, // qurilish paneli bilan orasi
   SECTORS: 8, // sektor to'ri: A..H × 1..8
   BORDER: MIL.EDGE_DARK,
   BG: 0x000000,
@@ -38,6 +40,21 @@ const STYLE = Object.freeze({
   SUPPLY: 0xd97706, // qutisi bor ombor
   SUPPLY_EMPTY: 0x57534e,
 });
+
+/**
+ * Xarita joyi (o'ng-past burchak). Qurilish paneli bilan ustma-ust tushsa — panel ustiga ko'tariladi,
+ * aks holda o'ng chetdagi bino tugmalari xarita ostida qolib ketadi.
+ * @param {number} width @param {number} height — ekran @param {number} size — xarita tomoni
+ * @param {{x:number,y:number,w:number,h:number}|null} panel — qurilish paneli (BuildMenu.rect)
+ * @returns {{x:number,y:number}} xaritaning chap-yuqori nuqtasi (ramkasiz)
+ */
+export function minimapOrigin(width, height, size, panel = null) {
+  const x = width - size - STYLE.MARGIN - STYLE.FRAME;
+  const y = height - size - STYLE.MARGIN - STYLE.FRAME;
+  const left = x - STYLE.FRAME - STYLE.LABEL_PAD;
+  if (!panel || panel.x + panel.w <= left || panel.y >= y + size + STYLE.FRAME) return { x, y };
+  return { x, y: Math.max(STYLE.FRAME + STYLE.HEAD_H, panel.y - STYLE.PANEL_GAP - STYLE.FRAME - size) };
+}
 
 export class Minimap {
   /** @param {Phaser.Scene} scene  @param {object} ctx — GameScene.ctx */
@@ -156,10 +173,7 @@ export class Minimap {
   /** Ekran o'ng-past burchagidagi joy. */
   origin() {
     if (this.german) return { x: STYLE.FRAME + 6, y: this.scene.scale.height - this.size - STYLE.FRAME };
-    return {
-      x: this.scene.scale.width - this.size - STYLE.MARGIN - STYLE.FRAME,
-      y: this.scene.scale.height - this.size - STYLE.MARGIN - STYLE.FRAME,
-    };
+    return minimapOrigin(this.scene.scale.width, this.scene.scale.height, this.size, this.scene.buildMenu?.rect);
   }
 
   update(_alpha, delta) {
