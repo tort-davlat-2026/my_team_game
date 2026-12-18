@@ -6,6 +6,9 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 | --- | --- | --- | --- |
 | 2026-12-18 | Fozil | O'zbekiston binolari va texnikasiga o'z shakli: qal'a uslubi (burj, gumbaz, peshtoq), 3D va 2D; 628 test | Avval PR #88 merge bo'lishi kerak |
 | 2026-12-18 | Fozil | O'zbekiston strategik quroli `nur` → `bomba` (1750 zarar, radius 6, 6 daqiqa); test qatori moslandi | Keyingi: O'zbekistonga o'z bino shakli; AI nishoni "eng qimmat nuqta" |
+| 2026-12-18 | O'qituvchi | Reaktiv samolyotlar real parvoz qiladi (qonun 02, 15-band): baland uchadi, to'xtamaydi, sho'ng'ib 2 raketa uradi, o'tib ketib qaytadi, o'q-dori tugasa Aviazavod/Fordga qo'nib to'ldiradi; oq iz, qiyshayish, raketa ovozi. `?test=havo`. 620 test. | — |
+| 2026-12-18 | O'qituvchi | Germaniyani odam o'ynasa birlik soni cheksiz (qonun 01, 21-band, `unitCapOf`), AI Germaniyaga 60 qoladi (cheksiz AI ~1200 birlik bilan o'yinni qotirardi). 610 test o'tdi. | — |
+| 2026-12-18 | O'qituvchi | Yopiq tugmada sabab: "Hozir yopiq" o'rniga "Aviazavod quring", "... qurilmoqda", "Kerak: ...", "Pul yetmaydi" (Germaniya paneli). 606 test o'tdi. | Brauzerda ko'rib chiqilmagan |
 | 2026-12-18 | O'qituvchi | Germaniyaga hamma bino va texnika boshidan ochiq (qonun 03, 12-band, `UNLOCK_ALL`); chegara (limit) va kim chiqarishi o'zgarmadi. 603 test o'tdi. | — |
 | 2026-12-18 | O'qituvchi | O'quvchi PR'lari birlashtirildi: #75 (Sardor), #82 va #83 (Fozil), #77 (Salohiddin). HUD konflikti hal qilindi (Fozil paneli + strategik taymerlar, onlayn, ∞). 599 test o'tdi. | Germaniya AI cheksiz pul bilan 5 daqiqada qo'shnisiga hujum qiladi |
 | 2026-12-18 | O'qituvchi | Germaniya puli doimo cheksiz (qonun 01, 20-band, `UNLIMITED_MONEY`), ekranda ∞. 562 test, lint, validate, build, turnir o'tdi. Render endi `main`dan avto-deploy (PR #85). | — |

@@ -4,7 +4,7 @@ import { advanceFrame } from './advanceFrame.js';
 import Phaser from 'phaser';
 import { Simulation } from '../sim/core/Simulation.js';
 import { EVENTS } from '../sim/core/Events.js';
-import { spawnStressArmy } from '../sim/core/debug.js';
+import { spawnStressArmy, spawnAirShow } from '../sim/core/debug.js';
 import { COUNTRY_IDS, TICK_MS, VIEW, MAP_PX, TILE_SIZE, COLORS, BASE_SIZE } from '../sim/core/constants.js';
 import { createAI } from '../countries/createAI.js';
 import { MapRenderer } from './MapRenderer.js';
@@ -110,6 +110,7 @@ export class GameScene extends Phaser.Scene {
     this.match?.attach(this.sim);
     this.testMode = this.match ? null : resolveTestMode();
     if (this.testMode === 'stress') spawnStressArmy(this.sim.world);
+    if (this.testMode === 'havo') spawnAirShow(this.sim.world); // reaktiv samolyotlar sinovi
 
     // 2) Qatlamlar: dunyo (asosiy kamera, zoom bilan) va interfeys (alohida kamera, zoomsiz)
     this.worldLayer = this.add.layer();

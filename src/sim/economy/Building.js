@@ -14,8 +14,8 @@ import { createUnit } from '../units/Unit.js';
 import { findPath } from '../units/Pathfinding.js';
 import { secondsToTicks } from '../core/World.js';
 import {
-  UPGRADES, UNIT_STATS, TILE_SIZE, MAP_PX, BUILD_TIME_DIVISOR, CANCEL_REFUND_RATIO, PRODUCTION_QUEUE_MAX, UNIT_CAP, FOG,
-  SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, REPAIR_REACH, TICKS_PER_SECOND, POWER, TERRAIN, PORT_SHORE_MIN_WATER, UNLOCK_ALL } from '../core/constants.js';
+  UPGRADES, UNIT_STATS, TILE_SIZE, MAP_PX, BUILD_TIME_DIVISOR, CANCEL_REFUND_RATIO, PRODUCTION_QUEUE_MAX, FOG,
+  SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, REPAIR_REACH, TICKS_PER_SECOND, POWER, TERRAIN, PORT_SHORE_MIN_WATER, UNLOCK_ALL, unitCapOf } from '../core/constants.js';
 import { assignBuilderTask, approachTile, updateBuilders } from './Workers.js';
 
 /** Yangi birlik uchun bo'sh plitka qidirish radiusi (plitka). */
@@ -269,7 +269,7 @@ export function queueUnit(world, owner, buildingId, unitType) {
   if (!producesOf(world, b).includes(unitType)) return { ok: false, reason: REJECT.BAD_UNIT_TYPE };
   if (missingUnitRequirement(world.buildingsOf(owner), owner, unitType)) return { ok: false, reason: REJECT.NOT_UNLOCKED };
   if (b.queue.length >= PRODUCTION_QUEUE_MAX) return { ok: false, reason: REJECT.QUEUE_FULL };
-  if (unitsWithQueued(world, owner) >= UNIT_CAP) return { ok: false, reason: REJECT.UNIT_CAP };
+  if (unitsWithQueued(world, owner) >= unitCapOf(owner, !world.countries[owner]?.controller)) return { ok: false, reason: REJECT.UNIT_CAP };
   const { cost } = getUnitStats(world, owner, unitType);
   if (country.money < cost) return { ok: false, reason: REJECT.NOT_ENOUGH_MONEY };
 
@@ -437,7 +437,7 @@ function advanceConstruction(world, b, rate) {
     b.completed = true;
     world.emit(EVENTS.BUILDING_COMPLETED, { buildingId: b.id, owner: b.owner, type: b.type });
     // Har yangi ta'minot markazi bitta bepul yig'uvchi bilan keladi (qonun 01, 8-band)
-    if (b.type === 'supplyCenter' && unitsWithQueued(world, b.owner) < UNIT_CAP) {
+    if (b.type === 'supplyCenter' && unitsWithQueued(world, b.owner) < unitCapOf(b.owner, !world.countries[b.owner]?.controller)) {
       const p = spawnPoint(world, b);
       if (p) createUnit(world, b.owner, 'collector', p.x, p.y);
     }
@@ -457,7 +457,7 @@ function advanceQueue(world, b, rate) {
   b.queue.shift();
   b.produceProgress = 0;
   // Ford carries one fighter. Respect slots reserved by other production queues.
-  if (unitType === 'ford' && unitsWithQueued(world, b.owner) < UNIT_CAP) {
+  if (unitType === 'ford' && unitsWithQueued(world, b.owner) < unitCapOf(b.owner, !world.countries[b.owner]?.controller)) {
     const fighter = createUnit(world, b.owner, 'f35', p.x, p.y);
     if (unit.order) fighter.order = { ...unit.order };
   }
