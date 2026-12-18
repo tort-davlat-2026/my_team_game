@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 (4) · fozil/hud-tuzatish · PR (yangi)
+**Holat:** tugadi (review kutyapti; #88 va #90 ga bog'liq emas)
+**Qildim:** (1) Taktik xarita kichik ekranda qurilish panelining o'ng chetini ("Ta'mir", "Sotish") yopardi — endi panel ustiga ko'tariladi, keng ekranda burchakda qoladi (`minimapOrigin`). (2) Status barda asbob chizig'i "TAYYOR" yozuviga tegardi — panel 48 → 53 px, chiziq yozuvdan pastda. 8 ta yangi test. Brauzerda 1280, 1024 va 1920 px da ko'rildi.
+**Fayllar:** src/view/Minimap.js, src/view/HUD.js, tests/view/HudLayout.test.js, PROGRESS.md, jurnal/fozil.md
+**Boshqalarga ta'siri:** @Salohiddin — `BuildMenu.rect` endi xarita joyi uchun ham o'qiladi (nomi o'zgarmasin). Germaniya paneliga tegilmadi.
+**Keyingi qadam:** 1024 px ekranda status bardagi x5 va x10 tugmalari ekrandan chiqib ketadi — kataklarni ixchamlash.
+**Davom ettirish uchun:** `HUD.js` `update()` dagi 2-qism (eni hisobi): `BADGE_W` va `CELL_MIN_W` tor ekranda kichrayishi kerak.
+**To'siq / savol:** `three/Scene3D.js` (o'qituvchi fayli): oyna kattalashganda 3D maydon eski o'lchamda qoladi, `scene.scale` hodisasi faqat Germaniya uchun ulangan.
+**O'rgandim:** (Fozil o'zi yozadi)
+
 ## 2026-12-18 (3) · fozil/uzbekistan-shakl · PR (yangi)
 **Holat:** tugadi (review kutyapti; avval PR #88 merge bo'lishi kerak)
 **Qildim:** O'zbekistonga o'z shakli (qonun 07 "Zona erkinligi"): qal'a uslubi — dumaloq g'isht burjlar, kungurali devor, peshtoq, feruza gumbazlar. 11 bino turining hammasi (`detail3D`) va 5 texnika (`vehicleDetail3D`: yonilg'i bochkalari, minorada dumaloq qalqon, yuk savati). 2D uchun `architecture`. Faqat ko'rinish, kuch o'zgarmadi. 29 ta yangi test, jami 628 o'tdi. Brauzerda ko'rildi: 3D va 2D da shtab; qolgan binolar va texnika — alohida model suratida.
