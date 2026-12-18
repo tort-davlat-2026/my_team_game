@@ -160,6 +160,11 @@ export const START_MONEY = 300 + (START_WITH === 'shtab' ? START_BUILDINGS_BUDGE
  * tugamaydi — har tik oxirida `amount` gacha to'ldiriladi. Ekranda "∞" ko'rinadi.
  */
 export const UNLIMITED_MONEY = Object.freeze({ countries: Object.freeze(['germany']), amount: 1_000_000 });
+/**
+ * Hammasi ochiq (o'qituvchi qarori, 2026-12-18; qonun 03, 12-band): ro'yxatdagi davlat uchun bino va texnikaning
+ * `requires` talabi yo'q — hammasi boshidan quriladi/chiqariladi. Bino chegarasi (`limit`) va kim chiqarishi o'zgarmaydi.
+ */
+export const UNLOCK_ALL = Object.freeze({ countries: Object.freeze(['germany']) });
 /** Shtab har soniyada beradigan pul: Q2 dan 0 — pul ombor va quduqlardan (qonun 01, 11-band). */
 export const HQ_INCOME_PER_SEC = 0;
 /** Quduq egallanganda bir martalik pul (qonun 01, 10-band). */

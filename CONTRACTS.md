@@ -720,6 +720,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| hammasi-ochiq (o'qituvchi, 2026-12-18) | `constants.js`: `UNLOCK_ALL`; §8.2 `unlockProblem` va `missingUnitRequirement` `UNLOCK_ALL.countries` dagi davlat uchun `requires` ni tekshirmaydi (`limit` tekshiriladi) | O'qituvchi qarori: Germaniyaga hamma bino va texnika boshidan ochiq (qonun 03, 12-band) |
 | cheksiz-pul (o'qituvchi, 2026-12-18) | §3.1 `unlimitedMoney`; `constants.js`: `UNLIMITED_MONEY`; `World.js`: `refillUnlimitedMoney`; view: `getView().me.unlimitedMoney`; HUD, StatsPanel, Germaniya paneli `∞` ko'rsatadi | O'qituvchi qarori: Germaniya puli doimo cheksiz, hamma o'yinda (qonun 01, 20-band) |
 | dizayn-tizimi (o'qituvchi, 2026-12-17) | §9.4 `zona.skin`, rasm tartibi, `drawSpecial` — zaxira; §10 `ctx.media`, `ctx.fx`, `ctx.sound`, `decalLayer`, `shadowLayer`, `Effects`, `SoundDirector`, `GameScene.preload`, M tugmasi; §11 `npm run media`; §12 kutubxona egasi | O'qituvchi qarori: yagona dizayn uslubi va ovoz (skill `oyin-dizayni`). O'yin qoidasi o'zgarmadi |
 | yadro-balans (o'qituvchi, 2026-12-16) | §8.3 egasi — yadro; validator qoidalari ro'yxati, darvozalar algoritmi; kuch formulasiga splash/minRange; qobiliyat tiklanishi formulasi; `BALANCE` ga yangi raqamlar | `validateCountry` stub edi — validate hech narsani tekshirmasdi |

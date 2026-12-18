@@ -2,7 +2,7 @@
 import { Simulation } from '../../src/sim/core/Simulation.js';
 import { ARSENAL } from '../../src/sim/core/arsenal.js';
 import { TERRAIN, TILE_SIZE } from '../../src/sim/core/constants.js';
-import { createBuilding, queueUnit, producesOf, updateProduction } from '../../src/sim/economy/Building.js';
+import { createBuilding, queueUnit, producesOf, updateProduction, missingUnitRequirement } from '../../src/sim/economy/Building.js';
 import { activeAbility, useAbility, updateAbilities } from '../../src/sim/economy/Abilities.js';
 import { createUnit } from '../../src/sim/units/Unit.js';
 import { unitModel } from '../../src/view/three/models.js';
@@ -18,7 +18,8 @@ it.each([['factory', 'gepard'], ['techCenter', 'typhoon'], ['techCenter', 'ch53'
     for (let x = 29; x <= 34; x++) grid.terrain[grid.index(x, 29)] = TERRAIN.WATER;
     expect(producesOf(world, { owner: 'usa', type: plant })).not.toContain(type);
     if (type === 'sachsen' || type === 'ford') {
-      expect(queueUnit(world, owner, b.id, type).ok).toBe(false);
+      // Germaniyaga tex. markaz talabi yo'q (qonun 03, 12-band) — tex. markazsiz ham navbatga qo'yiladi
+      expect(missingUnitRequirement(world.buildingsOf(owner), owner, type)).toBe(null);
       const home = grid.baseOrigin(owner);
       expect(createBuilding(world, owner, 'techCenter', home.tx + 4, home.ty + 10, true)).toBeTruthy();
     }
