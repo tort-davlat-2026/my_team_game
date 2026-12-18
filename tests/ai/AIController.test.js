@@ -81,7 +81,7 @@ describe('Standart AI o\'yini (4 davlat, 4 daqiqa)', () => {
 describe('Determinizm va adolat', () => {
   it('bir xil urug\' — bir xil o\'yin', () => {
     expect(fingerprint(aiGame('hard', 5, 900).sim)).toBe(fingerprint(aiGame('hard', 5, 900).sim));
-  });
+  }, 20000); // ikki to'liq o'yin: kompyuter band bo'lsa 5 s ga sig'may qoladi (natija emas, vaqt muammosi)
 
   it('qiyinlik pul bermaydi: jangsiz davrda easy va hard bir xil pul va binoga ega', () => {
     const a = aiGame('easy', 9, 600).sim;

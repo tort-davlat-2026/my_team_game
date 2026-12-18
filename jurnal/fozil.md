@@ -4,11 +4,11 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 
 ## 2026-12-18 (4) · fozil/hud-tuzatish · PR (yangi)
 **Holat:** tugadi (review kutyapti; #88 va #90 ga bog'liq emas)
-**Qildim:** (1) Taktik xarita kichik ekranda qurilish panelining o'ng chetini ("Ta'mir", "Sotish") yopardi — endi panel ustiga ko'tariladi, keng ekranda burchakda qoladi (`minimapOrigin`). (2) Status barda asbob chizig'i "TAYYOR" yozuviga tegardi — panel 48 → 53 px, chiziq yozuvdan pastda. 8 ta yangi test. Brauzerda 1280, 1024 va 1920 px da ko'rildi.
-**Fayllar:** src/view/Minimap.js, src/view/HUD.js, tests/view/HudLayout.test.js, PROGRESS.md, jurnal/fozil.md
+**Qildim:** (1) Taktik xarita kichik ekranda qurilish panelining o'ng chetini ("Ta'mir", "Sotish") yopardi — endi panel ustiga ko'tariladi, keng ekranda burchakda qoladi (`minimapOrigin`). (2) Status barda asbob chizig'i "TAYYOR" yozuviga tegardi — panel 48 → 53 px, chiziq yozuvdan pastda. (3) 1024 px ekranda x5/x10 tugmalari ekrandan chiqib ketardi — endi davlat belgisi va kataklar ixchamlashadi (`fitPanel`), yozuv kesilmay kichrayadi. (4) `AIController.test.js` dagi "bir xil urug'" testiga 20 s vaqt berildi: kompyuter band bo'lsa 5 s ga sig'masdi, yolg'iz ~1 s. 14 ta yangi test. Brauzerda 1280, 1024 va 1920 px da ko'rildi.
+**Fayllar:** src/view/Minimap.js, src/view/HUD.js, tests/view/HudLayout.test.js, tests/ai/AIController.test.js, PROGRESS.md, jurnal/fozil.md
 **Boshqalarga ta'siri:** @Salohiddin — `BuildMenu.rect` endi xarita joyi uchun ham o'qiladi (nomi o'zgarmasin). Germaniya paneliga tegilmadi.
-**Keyingi qadam:** 1024 px ekranda status bardagi x5 va x10 tugmalari ekrandan chiqib ketadi — kataklarni ixchamlash.
-**Davom ettirish uchun:** `HUD.js` `update()` dagi 2-qism (eni hisobi): `BADGE_W` va `CELL_MIN_W` tor ekranda kichrayishi kerak.
+**Keyingi qadam:** AI strategik qurolni "eng qimmat nuqta"ga otsin (qonun 06, 7-band) — o'qituvchi ruxsatidan keyin.
+**Davom ettirish uchun:** eni hisobi `HUD.js` dagi `fitPanel` da; 1024 px dan tor ekran hisobga olinmagan.
 **To'siq / savol:** `three/Scene3D.js` (o'qituvchi fayli): oyna kattalashganda 3D maydon eski o'lchamda qoladi, `scene.scale` hodisasi faqat Germaniya uchun ulangan.
 **O'rgandim:** (Fozil o'zi yozadi)
 
