@@ -90,7 +90,7 @@ export class StatsPanel {
       if (r.name.text !== name) r.name.setText(name);
       r.name.setPosition(x0 + STYLE.PAD + 10, cy).setColor(c.alive ? MIL.TEXT : STYLE.DEAD_COLOR);
       const vals = c.alive
-        ? [Math.floor(c.money), units[r.id] ?? 0, c.wells, c.score]
+        ? [c.unlimitedMoney ? '∞' : Math.floor(c.money), units[r.id] ?? 0, c.wells, c.score]
         : ['', 'YENGILDI', '', c.score];
       r.cells.forEach((t, k) => {
         const v = String(vals[k]);

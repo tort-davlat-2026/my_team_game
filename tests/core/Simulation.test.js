@@ -4,7 +4,7 @@ import { EVENTS } from '../../src/sim/core/Events.js';
 import { COMMANDS, REJECT } from '../../src/sim/core/Commands.js';
 import { createUnit } from '../../src/sim/units/Unit.js';
 import {
-  COUNTRY_IDS, MAX_GAME_TICKS, START_MONEY, WELL_SCORE, BASE_SIZE, MAP_TILES, TILE_SIZE, ZONE_OFFSET, WELL_COUNT, START_WITH,
+  COUNTRY_IDS, MAX_GAME_TICKS, START_MONEY, WELL_SCORE, BASE_SIZE, MAP_TILES, TILE_SIZE, ZONE_OFFSET, WELL_COUNT, START_WITH, UNLIMITED_MONEY,
 } from '../../src/sim/core/constants.js';
 import { updateVision } from '../../src/sim/core/Vision.js';
 
@@ -64,7 +64,8 @@ describe('Simulation: yaratish va bazalar', () => {
     const sim = new Simulation({ seed: 1 });
     expect(Object.keys(sim.world.countries)).toEqual(COUNTRY_IDS);
     for (const id of COUNTRY_IDS) {
-      expect(sim.world.countries[id].money).toBe(START_MONEY);
+      // Germaniya puli cheksiz (qonun 01, 20-band): UNLIMITED_MONEY.amount bilan boshlaydi
+      expect(sim.world.countries[id].money).toBe(sim.world.countries[id].unlimitedMoney ? UNLIMITED_MONEY.amount : START_MONEY);
       expect(sim.world.countries[id].alive).toBe(true);
       expect(hqOf(sim, id)).toBeDefined();
     }

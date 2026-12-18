@@ -91,6 +91,7 @@ Metodlar: `addEntity(fields) → entity` (id, prevX, prevY, effects, lastAttacke
 | --- | --- | --- |
 | `id`, `config`, `controller` | Yadro | `config` — davlatning `config.js` |
 | `money` | Salohiddin | Pul (boshida 300). Kasr bo'lishi mumkin; ko'rsatishda `Math.floor` |
+| `unlimitedMoney` | Yadro | `true` — `UNLIMITED_MONEY.countries` dagi davlat (hozir `germany`): boshida va har tik oxirida (`refillUnlimitedMoney`, 8-qadamdan keyin) puli `UNLIMITED_MONEY.amount` gacha to'ldiriladi; to'ldirish `moneyCollected` ga kirmaydi. `getView` ham beradi; ekranda pul o'rniga `∞` (qonun 01, 20-band) |
 | `alive` | Yadro | Devordan boshqa birorta binosi (qurilayotgani ham) qolmasa `false` (qonun 03, 10-band). Shtab yo'qligi yengilish emas: quruvchi uni qayta quradi (`hq.cost` = 500), shtabsiz quruvchi chiqmaydi va general kuchi yo'q (`noHq`) |
 | `stats` | Yadro (hodisalardan) | `{unitsBuilt, unitsLost, unitsKilled, buildingsBuilt, buildingsLost, buildingsKilled, moneyCollected}` — natija jadvali (qonun 03, 11-band). Boshlang'ich baza kiradi, devor kirmaydi; `moneyCollected` — faqat topilgan pul (`earn`), qaytarilgan pul emas |
 | `score` | Yadro | `armyValue + killValue + wells × 50` (har tik) |
@@ -473,7 +474,7 @@ Standart `AIController` uslubi (qoida emas, zona AI'si o'zinikini tanlaydi): `co
 ```js
 {
   tick, countryId,
-  me,         // {id, money, alive, score, wells, armyValue, killValue, abilityCooldown, power, stats} yoki null
+  me,         // {id, money, unlimitedMoney, alive, score, wells, armyValue, killValue, abilityCooldown, power, stats} yoki null
   config,     // o'z davlatining config.js
   countries,  // {id: me bilan bir xil shakl} — hamma davlatlar (tuman yo'q)
   entities,   // barcha entity'larning NUSXASI (path = null)
@@ -719,6 +720,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| cheksiz-pul (o'qituvchi, 2026-12-18) | §3.1 `unlimitedMoney`; `constants.js`: `UNLIMITED_MONEY`; `World.js`: `refillUnlimitedMoney`; view: `getView().me.unlimitedMoney`; HUD, StatsPanel, Germaniya paneli `∞` ko'rsatadi | O'qituvchi qarori: Germaniya puli doimo cheksiz, hamma o'yinda (qonun 01, 20-band) |
 | dizayn-tizimi (o'qituvchi, 2026-12-17) | §9.4 `zona.skin`, rasm tartibi, `drawSpecial` — zaxira; §10 `ctx.media`, `ctx.fx`, `ctx.sound`, `decalLayer`, `shadowLayer`, `Effects`, `SoundDirector`, `GameScene.preload`, M tugmasi; §11 `npm run media`; §12 kutubxona egasi | O'qituvchi qarori: yagona dizayn uslubi va ovoz (skill `oyin-dizayni`). O'yin qoidasi o'zgarmadi |
 | yadro-balans (o'qituvchi, 2026-12-16) | §8.3 egasi — yadro; validator qoidalari ro'yxati, darvozalar algoritmi; kuch formulasiga splash/minRange; qobiliyat tiklanishi formulasi; `BALANCE` ga yangi raqamlar | `validateCountry` stub edi — validate hech narsani tekshirmasdi |
 | jiddiy-uslub (o'qituvchi, 2026-12-17) | §10 `ctx.art`, `ctx.objectLayer`; `BuildingRenderer` va `UnitRenderer` standart rasmi soxta 3D (`src/view/art/`); zona ilgaklari o'zgarmadi | O'qituvchi so'rovi: jiddiy harbiy uslub. Faqat ko'rinish, o'yin qoidasi o'zgarmadi |
