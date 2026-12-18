@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 (4) · oqituvchi/germaniya-hammasi-ochiq
+**Holat:** ko'rib chiqishda
+**Qildim:** O'qituvchi: "hali yopiq texnika va binolarni och" (Germaniya uchun). Qonunga istisno: 03-texnologiya, 12-band. `constants.js`: `UNLOCK_ALL = {countries: ['germany']}`. `Building.unlockProblem` va `missingUnitRequirement` shu davlat uchun `requires` ni tekshirmaydi; `limit` (shtab, tex. markaz, strategik qurol bittadan) va qaysi bino nimani chiqarishi o'zgarmadi. BuildMenu va AI shu funksiyalardan foydalanadi — avtomatik ochildi. Testlar: `tests/economy/UnlockAll.test.js` (4 ta); Superweapon va GermanForces testlaridagi "Germaniya tex. markazsiz yopiq" tekshiruvi yangi qoidaga moslandi. 603 test, lint, validate, build.
+**Fayllar:** src/sim/core/constants.js, src/sim/economy/Building.js, tests/economy/UnlockAll.test.js, tests/core/Superweapon.test.js, tests/view/GermanForces.test.js, CONTRACTS.md, docs/qonun/03-texnologiya.md
+**Boshqalarga ta'siri:** Hamma: Germaniya boshidan tex. markaz, strategik qurol, samolyot va kemalarni qura oladi (cheksiz pul bilan birga — juda kuchli).
+**Keyingi qadam:** merge → deploy.
+**Davom ettirish uchun:** ro'yxat — `UNLOCK_ALL.countries`.
+**To'siq / savol:** —
+
 ## 2026-12-18 (3) · oqituvchi/oquvchi-prlar
 **Holat:** ko'rib chiqishda
 **Qildim:** O'qituvchi: "o'quvchilar yuborgan so'rovlarni qabul qilib live'ga chiqar". Ochiq o'quvchi PR'lari bitta branch'da birlashtirildi (qo'riqchi o'quvchi branch'iga push qilishga ruxsat bermaydi): #75 Sardor (jurnal), #82 Fozil (O'zbekiston config), #77 Salohiddin (Britaniya zonasi va AI), #83 Fozil (yangi HUD paneli). Konfliktlar: PROGRESS.md va jurnal/fozil.md — ikkala tomon saqlandi. src/view/HUD.js — Fozilning yangi paneli asos qilindi, unga main'dagi strategik qurol taymerlari (panel ostida, o'ngda), superweapon xabarlari, NO_POWER matni, onlayn rejim (tezlik tugmasiz), activeAbility, pauza belgisi, Germaniya o'z panelida bo'lganda HUD'ni yashirish va cheksiz pul ∞ qayta qo'shildi. tests/zona/britainAI.test.js: 5 daqiqalik o'yinda Germaniya cheksiz pul bilan Britaniya binolarini buzib, iqtisod testlarini yiqitardi — testda Germaniyaga oddiy pul qoidasi qo'llandi. 599 test, lint, validate, build.

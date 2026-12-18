@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest';
 import { Simulation } from '../../src/sim/core/Simulation.js';
 import { COMMANDS, processCommand, REJECT } from '../../src/sim/core/Commands.js';
-import { TILE_SIZE, TICKS_PER_SECOND, BUILDING_STATS } from '../../src/sim/core/constants.js';
+import { TILE_SIZE, TICKS_PER_SECOND, BUILDING_STATS, UNLOCK_ALL } from '../../src/sim/core/constants.js';
 import { createBuilding, unlockProblem } from '../../src/sim/economy/Building.js';
 import { tileVisibleTo } from '../../src/sim/core/Vision.js';
 import { buildingModel } from '../../src/view/three/models.js';
@@ -19,7 +19,8 @@ function setup(owner = 'usa', completed = true) {
   }
   const power = [1, 4, 7].map(x => add('powerPlant', x, 1));
   const locked = type => unlockProblem(w.entities.values(), owner, type);
-  expect(locked('superweapon')).toBe(REJECT.NOT_UNLOCKED);
+  // Germaniyaga hammasi ochiq (qonun 03, 12-band); boshqalarga strategik qurol tex. markazdan keyin
+  expect(locked('superweapon')).toBe(UNLOCK_ALL.countries.includes(owner) ? null : REJECT.NOT_UNLOCKED);
   add('factory', 1, 6);
   expect(locked('techCenter')).toBeNull();
   add('techCenter', 1, 11);

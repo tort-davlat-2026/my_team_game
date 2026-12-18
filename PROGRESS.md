@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-18 | O'qituvchi | Germaniyaga hamma bino va texnika boshidan ochiq (qonun 03, 12-band, `UNLOCK_ALL`); chegara (limit) va kim chiqarishi o'zgarmadi. 603 test o'tdi. | — |
 | 2026-12-18 | O'qituvchi | O'quvchi PR'lari birlashtirildi: #75 (Sardor), #82 va #83 (Fozil), #77 (Salohiddin). HUD konflikti hal qilindi (Fozil paneli + strategik taymerlar, onlayn, ∞). 599 test o'tdi. | Germaniya AI cheksiz pul bilan 5 daqiqada qo'shnisiga hujum qiladi |
 | 2026-12-18 | O'qituvchi | Germaniya puli doimo cheksiz (qonun 01, 20-band, `UNLIMITED_MONEY`), ekranda ∞. 562 test, lint, validate, build, turnir o'tdi. Render endi `main`dan avto-deploy (PR #85). | — |
 | 2026-12-18 | Salohiddin | Britaniya 3D shakli (`britain/rasm3d.js`, yangi qoida: shakli bilan farq qilsin): tank/"Chaqmoq" — ponasimon minora zirhi, orqa savat, antennalar, panjarali zirh; shtab — sun'iy yo'ldosh antennasi, stansiya — sovutish minoralari, zavod — mo'rilar (tutun), minora — projektor, ta'minot — kran. 15 test, jami 594 | — |
