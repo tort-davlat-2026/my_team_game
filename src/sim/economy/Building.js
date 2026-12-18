@@ -15,8 +15,7 @@ import { findPath } from '../units/Pathfinding.js';
 import { secondsToTicks } from '../core/World.js';
 import {
   UPGRADES, UNIT_STATS, TILE_SIZE, MAP_PX, BUILD_TIME_DIVISOR, CANCEL_REFUND_RATIO, PRODUCTION_QUEUE_MAX, UNIT_CAP, FOG,
-  SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, REPAIR_REACH, TICKS_PER_SECOND, POWER, TERRAIN, PORT_SHORE_MIN_WATER,
-} from '../core/constants.js';
+  SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, REPAIR_REACH, TICKS_PER_SECOND, POWER, TERRAIN, PORT_SHORE_MIN_WATER, UNLOCK_ALL } from '../core/constants.js';
 import { assignBuilderTask, approachTile, updateBuilders } from './Workers.js';
 
 /** Yangi birlik uchun bo'sh plitka qidirish radiusi (plitka). */
@@ -112,7 +111,8 @@ export function unlockProblem(entities, owner, type) {
     if (e.type === type) count += 1;
     if (e.completed) have.add(e.type);
   }
-  for (const req of s.requires ?? []) if (!have.has(req)) return REJECT.NOT_UNLOCKED;
+  // UNLOCK_ALL dagi davlatga zinapoya talabi yo'q (qonun 03, 12-band)
+  if (!UNLOCK_ALL.countries.includes(owner)) for (const req of s.requires ?? []) if (!have.has(req)) return REJECT.NOT_UNLOCKED;
   if (s.limit !== undefined && count >= s.limit) return REJECT.LIMIT_REACHED;
   return null;
 }
@@ -251,7 +251,7 @@ function unitsWithQueued(world, owner) {
 
 export function missingUnitRequirement(buildings, owner, unitType) {
   const requirements = UNIT_STATS[unitType]?.requires;
-  if (!requirements) return null;
+  if (!requirements || UNLOCK_ALL.countries.includes(owner)) return null; // qonun 03, 12-band
   return requirements.find(type => !buildings.some(b => b.kind === 'building' && b.owner === owner &&
     b.type === type && b.completed && b.hp > 0 && !b.selling)) ?? null;
 }
