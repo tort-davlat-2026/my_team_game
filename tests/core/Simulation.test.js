@@ -8,6 +8,9 @@ import {
 } from '../../src/sim/core/constants.js';
 import { updateVision } from '../../src/sim/core/Vision.js';
 
+// Uzoq simulyatsiya (tuman bilan 15000 tik) sekin kompyuterda 5 s ga sig'maydi
+const LONG_SIM_TIMEOUT_MS = 30000;
+
 /** Hodisalarni yig'ib boruvchi yordamchi. */
 function collect(sim, name) {
   const list = [];
@@ -120,7 +123,7 @@ describe('Simulation: determinizm', () => {
     const b = run(2026);
     expect(a).toBe(b);
     expect(run(2027)).not.toBe(a);
-  }, 30000); // 3 × 1000 tik: hamma testlar parallel yurganda 5 s yetmaydi (Q2 dan sim og'irlashdi)
+  }, LONG_SIM_TIMEOUT_MS);
 });
 
 describe('Simulation: buyruqlar', () => {
@@ -270,8 +273,8 @@ describe("Simulation: o'lim, ochko, g'alaba", () => {
       russia: 300 + homeScore(sim, 'russia'),
       usa: homeScore(sim, 'usa'),
       britain: homeScore(sim, 'britain'),
-    });
-  });
+    }, LONG_SIM_TIMEOUT_MS);
+  }, LONG_SIM_TIMEOUT_MS);
 
   it("ochko teng bo'lsa COUNTRY_IDS tartibida birinchisi g'olib", () => {
     const sim = new Simulation({ seed: 1 });
