@@ -16,6 +16,7 @@ const UNIT_ITEMS = Object.freeze([
   { type: 'builder', label: 'Quruvchi' },
   { type: 'collector', label: "Yig'uvchi" },
   { type: 'infantry', label: 'Piyoda' },
+  { type: 'rocket', label: 'Raketachi' },
   { type: 'tank', label: 'Tank' },
   { type: 'artillery', label: 'Artilleriya' },
   { type: 'special', label: null }, // nomi config.special.name dan

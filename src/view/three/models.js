@@ -370,10 +370,12 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
   let hullScale = 1;
   const { camo, team } = c;
   switch (type) {
+    case 'rocket':
     case 'infantry': {
       // Butun tana nishonga buriladi (minora yo'q)
       hullScale = 1.15;
       const m = soldier(hb, camo, team);
+      if (type === 'rocket') hb.box(0.46, 0.07, 0.07, PAL.FRAME, 0.04, 0.29, 0.095);
       muzzle = m.muzzle.map((v) => v * hullScale);
       height = m.height * hullScale;
       break;

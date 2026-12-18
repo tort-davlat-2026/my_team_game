@@ -12,6 +12,7 @@ import { useAbility } from '../economy/Abilities.js';
 
 /** Buyruq turlari. */
 export const COMMANDS = Object.freeze({
+  GUARD: 'GUARD', // {type, unitIds, x, y}
   MOVE: 'MOVE', // {type, unitIds, x, y}
   ATTACK_MOVE: 'ATTACK_MOVE', // {type, unitIds, x, y} — yo'lda uchragan dushmanga hujum qilib boradi
   ATTACK: 'ATTACK', // {type, unitIds, targetId}
@@ -64,11 +65,21 @@ function dropTask(u) {
   if ('task' in u) u.task = null;
 }
 
+function resetMovement(u) {
+  u.autoChase = null;
+  u.ignoredTarget = null;
+  u.chaseGoal = null;
+  u.inRange = false;
+  u.path = null;
+  u.arrivedKey = null;
+  u.noPath = false;
+}
+
 /** unitIds dan shu davlatning tirik birliklarini ajratadi. */
 function ownUnits(world, countryId, unitIds) {
   if (!Array.isArray(unitIds)) return [];
   const out = [];
-  for (const id of unitIds) {
+  for (const id of new Set(unitIds)) {
     const e = world.entities.get(id);
     if (e && e.kind === 'unit' && e.owner === countryId && e.hp > 0) out.push(e);
   }
@@ -93,17 +104,24 @@ function execute(world, countryId, cmd) {
   if (!country.alive) return { ok: false, reason: REJECT.COUNTRY_DEAD };
 
   switch (cmd.type) {
+    case COMMANDS.GUARD:
     case COMMANDS.MOVE:
     case COMMANDS.ATTACK_MOVE: {
       if (!inMapPx(cmd.x, cmd.y)) return { ok: false, reason: REJECT.OUT_OF_BOUNDS };
-      const units = ownUnits(world, countryId, cmd.unitIds);
+      const guard = cmd.type === COMMANDS.GUARD;
+      const units = ownUnits(world, countryId, cmd.unitIds).filter(u => !guard || !isWorker(u));
       if (units.length === 0) return { ok: false, reason: REJECT.NO_UNITS };
-      const orderType = cmd.type === COMMANDS.MOVE ? 'move' : 'attackMove';
+      const orderType = guard ? 'guard' : cmd.type === COMMANDS.MOVE ? 'move' : 'attackMove';
       for (const u of units) {
+        if (cmd.append === true && cmd.type === COMMANDS.MOVE &&
+            (u.order?.type === 'move' || u.order?.type === 'attackMove')) {
+          (u.order.waypoints ??= []).push({ x: cmd.x, y: cmd.y });
+          continue;
+        }
         dropTask(u);
         u.order = { type: orderType, x: cmd.x, y: cmd.y };
         u.targetId = null;
-        u.path = null; // units/ yangi yo'lni o'zi hisoblaydi
+        resetMovement(u); // units/ yangi yo'lni o'zi hisoblaydi
       }
       return { ok: true };
     }
@@ -120,7 +138,7 @@ function execute(world, countryId, cmd) {
       for (const u of units) {
         u.order = { type: 'attack', targetId: target.id };
         u.targetId = target.id;
-        u.path = null;
+        resetMovement(u);
       }
       return { ok: true };
     }
@@ -131,7 +149,7 @@ function execute(world, countryId, cmd) {
         dropTask(u);
         u.order = null;
         u.targetId = null;
-        u.path = null;
+        resetMovement(u);
       }
       return { ok: true };
     }

@@ -1,8 +1,10 @@
+import { drawStatusBar } from './statusBar.js';
+import { drawDamage } from './damageFx.js';
 // BuildingRenderer.js — binolar va ta'minot omborlari: har tur shakli, qurilish jarayoni, jon chizig'i, sotish,
 // energiya kamomadi, tuman (yadro ko'rinishi).
 // Faqat CHIZADI: sim.world ni o'qiydi (CONTRACTS §10). Davlat zona.drawBuilding bersa — uning rasmi (§9.4).
 // Rasm tartibi: zona.drawBuilding → dizayn kutubxonasi (ctx.media, zona.skin) → eski soxta 3D (kutubxona yuklanmasa).
-import { TILE_SIZE, SUPPLY } from '../sim/core/constants.js';
+import { HEALTH_STATES, TILE_SIZE, SUPPLY } from '../sim/core/constants.js';
 import { hasPower } from '../sim/economy/Building.js';
 import { isVisibleTo, ghostsOf } from '../sim/core/Vision.js';
 import { COUNTRIES, colorToNumber, drawWithZona } from '../countries/index.js';
@@ -36,8 +38,6 @@ const STYLE = Object.freeze({
   HP_GOOD: 0x22c55e,
   HP_MID: 0xfacc15,
   HP_LOW: 0xef4444,
-  HP_MID_RATIO: 0.6,
-  HP_LOW_RATIO: 0.3,
   PROGRESS: 0x60a5fa,
   ARMOR_GLOW: 0x93c5fd, // mustahkam mudofaa (fortify) yoqilganda hoshiya
   TOWER_BARREL: 0.45, // minora stvoli uzunligi (bino o'lchamiga nisbatan)
@@ -197,7 +197,7 @@ export class BuildingRenderer {
   }
 
   /** Har kadr. */
-  update() {
+  update(alpha = 0) {
     const g = this.g;
     const world = this.ctx.world;
     const view = this.scene.cameras.main.worldView;
@@ -223,6 +223,7 @@ export class BuildingRenderer {
         continue;
       }
       this.drawBuilding(g, e, x, y, w, h);
+      drawDamage(g, e, x + w * 0.65, y + h * 0.45, Math.min(2, w / 48), world.tick + alpha);
     }
     this.sweep(this.sprites, used);
     const ghostsUsed = new Set();
@@ -443,15 +444,12 @@ export class BuildingRenderer {
   /** Jon chizig'i (faqat zarar olgan bo'lsa). */
   drawHp(g, e, x, y, w) {
     const r = e.hp / e.maxHp;
-    const color = r > STYLE.HP_MID_RATIO ? STYLE.HP_GOOD : r > STYLE.HP_LOW_RATIO ? STYLE.HP_MID : STYLE.HP_LOW;
+    const color = r > HEALTH_STATES.damaged ? STYLE.HP_GOOD : r >= HEALTH_STATES.reallyDamaged ? STYLE.HP_MID : STYLE.HP_LOW;
     this.bar(g, x, y - STYLE.HP_BAR_GAP, w, r, color);
   }
 
   bar(g, x, y, w, ratio, color) {
-    g.fillStyle(STYLE.HP_BACK, 0.85);
-    g.fillRect(x, y, w, STYLE.HP_BAR_H);
-    g.fillStyle(color, 1);
-    g.fillRect(x, y, w * Math.max(0, Math.min(1, ratio)), STYLE.HP_BAR_H);
+    drawStatusBar(g, x + w / 2, y + STYLE.HP_BAR_H, w, STYLE.HP_BAR_H, ratio, color, STYLE.HP_BACK);
   }
 
   destroy() {

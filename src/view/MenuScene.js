@@ -27,6 +27,8 @@ const CONTROLS = Object.freeze([
   ["O'ng tugma", 'yurish / hujum'],
   ["O'ng tugmani sudrash", 'kamerani surish'],
   ['F + chap', "yo'lda hujum"],
+  ['G + chap', "qo'riqlash"],
+  ["Shift + o'ng", "yo'l nuqtasi"],
   ['X', "to'xta"],
   ['Q', 'general kuchi'],
   ['W A S D', 'kamera'],

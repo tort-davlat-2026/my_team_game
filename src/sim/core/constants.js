@@ -214,7 +214,7 @@ export const BUILDING_STATS = Object.freeze({
   // Shtab narxi — faqat qayta qurish uchun (boshlang'ich shtab bepul). Generals 2000 ÷ 4 (qonun 03, 10-band)
   hq: Object.freeze({ cost: 500, hp: 2000, w: 4, h: 4, produces: Object.freeze(['builder']), power: 0, requires: NONE, limit: 1 }),
   powerPlant: Object.freeze({ cost: 200, hp: 750, w: 2, h: 3, produces: NONE, power: 5, requires: NONE }),
-  barracks: Object.freeze({ cost: 150, hp: 600, w: 3, h: 3, produces: Object.freeze(['infantry']), power: 0, requires: NONE }),
+  barracks: Object.freeze({ cost: 150, hp: 600, w: 3, h: 3, produces: Object.freeze(['infantry', 'rocket']), power: 0, requires: NONE }),
   supplyCenter: Object.freeze({
     cost: 400, hp: 1000, w: 3, h: 3, produces: Object.freeze(['collector']), power: -1, requires: Object.freeze(['powerPlant']),
   }),
@@ -235,15 +235,31 @@ export const BUILDING_STATS = Object.freeze({
 export const PORT_SHORE_MIN_WATER = 3;
 
 // ---------------------------------------------------------------------------
+// Q3, 02-6: 35% va 70% chegaralari shikastlangan holatga kiradi.
+export const HEALTH_STATES = Object.freeze({ damaged: 0.7, reallyDamaged: 0.35 });
+
+// Q3, 02-5. Bonuslar boshlang'ich ko'rsatkichlarga nisbatan.
+export const VETERANCY = Object.freeze({
+  levels: Object.freeze([
+    Object.freeze({ threshold: 0, reward: 1, damage: 1, rate: 1, hp: 1 }),
+    Object.freeze({ threshold: 2, reward: 1, damage: 1.1, rate: 1.2, hp: 1.2 }),
+    Object.freeze({ threshold: 3, reward: 2, damage: 1.2, rate: 1.4, hp: 1.3 }),
+    Object.freeze({ threshold: 6, reward: 3, damage: 1.3, rate: 1.6, hp: 1.5 }),
+  ]),
+  healDelay: 5 * TICKS_PER_SECOND,
+  healPerTick: 10 / TICKS_PER_SECOND,
+});
+
 // Birliklar (asosiy qiymatlar). damage — soniyasiga, range/speed — plitkada.
 // buildTime — soniyada. archetype: 'infantry' (piyoda) yoki 'vehicle' (texnika).
 // ---------------------------------------------------------------------------
 
-export const UNIT_TYPES = Object.freeze(['infantry', 'tank', 'artillery', 'special', 'builder', 'collector', 'ship']);
+export const UNIT_TYPES = Object.freeze(['infantry', 'rocket', 'tank', 'artillery', 'special', 'builder', 'collector', 'ship']);
 /** Ishchi birliklar: qurolsiz, armiyaga kirmaydi, balans modifierlari tegmaydi (qonun 01, 2- va 8-band). */
 export const WORKER_TYPES = Object.freeze(['builder', 'collector']);
 
 export const UNIT_STATS = Object.freeze({
+  rocket: Object.freeze({ cost: 100, hp: 80, damage: 24, range: 5, speed: 1.4, buildTime: 8, archetype: 'infantry' }),
   infantry: Object.freeze({ cost: 50, hp: 100, damage: 10, range: 4, speed: 1.6, buildTime: 5, archetype: 'infantry' }),
   tank: Object.freeze({ cost: 200, hp: 450, damage: 35, range: 5, speed: 1.2, buildTime: 12, archetype: 'vehicle' }),
   artillery: Object.freeze({
@@ -260,10 +276,21 @@ export const UNIT_STATS = Object.freeze({
 });
 
 /** Zarar ko'paytuvchilari. */
-export const DAMAGE_MULTIPLIERS = Object.freeze({
-  TANK_VS_INFANTRY: 1.5, // tank piyodaga +50%
-  INFANTRY_VS_VEHICLE: 0.5, // piyoda texnikaga −50%
-  ARTILLERY_VS_BUILDING: 1.5, // artilleriya binolarga +50%
+function armorRow(bullet, armorPiercing, missile, explosion, flame, crush) {
+  return Object.freeze({ bullet, armorPiercing, missile, explosion, flame, crush });
+}
+export const ARMOR_TABLE = Object.freeze({
+  infantry: armorRow(1, 0.1, 0.1, 1, 1.5, 2),
+  tank: armorRow(0.25, 1, 1, 1, 0.25, 0.5),
+  lightVehicle: armorRow(0.5, 1, 0.5, 1, 1, 0.5),
+  structure: armorRow(0.5, 1, 0.5, 1, 0.5, 1),
+  hqStructure: armorRow(0.5, 1, 0.5, 0.8, 0.5, 1),
+  defense: armorRow(0.5, 1, 0.25, 1, 0.5, 1),
+});
+
+export const DAMAGE_TYPES = Object.freeze({
+  infantry: 'bullet', rocket: 'missile', tank: 'armorPiercing', tower: 'armorPiercing',
+  ship: 'armorPiercing', artillery: 'explosion', crush: 'crush',
 });
 
 /** Zirhning eng katta ulushi: zarar × (1 − min(ARMOR_MAX, armor + effects.armor.bonus)). */
@@ -275,6 +302,9 @@ export const UNIT_CAP = 60;
 export const REPATH_SECONDS = 3;
 
 /** Birliklar tizimi sozlamalari (Sardor ishlatadi; o'zgartirish — Savronga SO'ROV). */
+export const CHASE_MAX_SECONDS = 10;
+export const CHASE_MAX_TILES = 8;
+
 export const UNIT_TUNING = Object.freeze({
   PATHS_PER_TICK: 20, // bir tikda ko'pi bilan nechta A* yo'l hisoblanadi (navbat)
   RADIUS_PX: Object.freeze({ infantry: 8, vehicle: 12 }), // itarilish va tanlash uchun radius

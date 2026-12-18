@@ -6,6 +6,7 @@
 export const EVENTS = Object.freeze({
   UNIT_CREATED: 'unitCreated',
   UNIT_KILLED: 'unitKilled',
+  UNIT_PROMOTED: 'unitPromoted',
   BUILDING_PLACED: 'buildingPlaced',
   BUILDING_COMPLETED: 'buildingCompleted',
   BUILDING_DESTROYED: 'buildingDestroyed',

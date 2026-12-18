@@ -159,7 +159,7 @@ export function rocketTurret(p, ang, camo, team) {
 }
 
 /** Piyoda askar (yuqori-qiya ko'rinish): oyoqlar, gavda, ryukzak, dubulg'a, miltiq, davlat rangidagi bilak bog'ichi. */
-export function infantry(p, ang, camo, team) {
+export function infantry(p, ang, camo, team, launcher = false) {
   const P = (base, z0, z1, at = [0, 0]) => p.prism(base, z0, z1, ang, rotZ(ang, [at[0], at[1], 0]));
   const legs = [P(rect(-1, -2.2, 1.2, -0.5), 0, 3.5), P(rect(-1, 0.5, 1.2, 2.2), 0, 3.5)];
   const torso = P(ngon(8, 2.6, 0.8), 3.3, 7);
@@ -167,7 +167,7 @@ export function infantry(p, ang, camo, team) {
   const head = P(ngon(8, 1.5), 7, 8.6);
   const helmet = P(ngon(8, 1.9), 8.3, 9.6);
   const arm = P(rect(-0.6, -2.9, 0.9, -2), 5.6, 6.6);
-  const rifle = P(rect(0.5, 1.2, 8, 1.9), 5.6, 6.4);
+  const rifle = launcher ? P(rect(-5, 1.1, 9, 3.4), 6, 8) : P(rect(0.5, 1.2, 8, 1.9), 5.6, 6.4);
   p.shadow([torso, head]);
   legs.forEach((l) => p.part(l, tone(camo, 0.8)));
   p.part(pack, ART.STOWAGE);

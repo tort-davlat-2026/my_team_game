@@ -15,6 +15,7 @@ import { updateProduction, createBuilding, spawnPoint, hasRadar } from '../econo
 import { createUnit } from '../units/Unit.js';
 import { updateAbilities } from '../economy/Abilities.js';
 import { updateMovement } from '../units/Unit.js';
+import { creditVeterancy } from '../units/Veterancy.js';
 import { updateCombat } from '../units/Combat.js';
 import { updateProjectiles } from '../units/Projectile.js';
 import { validateCountry } from '../balance/validateCountry.js';
@@ -195,6 +196,7 @@ export class Simulation {
     for (const e of dead) {
       if (!world.entities.has(e.id)) continue; // davlat chiqib ketganda allaqachon o'chgan
       const killerOwner = e.lastAttackerOwner;
+      creditVeterancy(world, e);
       if (e.kind === 'unit') {
         const value = e.cost ?? 0;
         world.removeEntity(e.id);

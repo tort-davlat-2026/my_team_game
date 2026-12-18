@@ -56,7 +56,7 @@ export class Selection {
     ctx.worldLayer.add(this.markerGfx);
 
     const kb = scene.input.keyboard;
-    this.keys = kb.addKeys({ F: 'F', SHIFT: 'SHIFT' });
+    this.keys = kb.addKeys({ F: 'F', G: 'G', SHIFT: 'SHIFT' });
 
     this.onPointerDown = (p) => this.pointerDown(p);
     this.onPointerMove = (p) => this.pointerMove(p);
@@ -158,6 +158,12 @@ export class Selection {
       return;
     }
     if (!p.leftButtonDown()) return;
+    if (this.keys.G.isDown && this.selectedIds.length) {
+      const { x, y } = this.toWorld(p.x, p.y);
+      this.issue({ type: COMMANDS.GUARD, unitIds: [...this.selectedIds], x, y });
+      this.addMarker(x, y, 0x55caff);
+      return;
+    }
     if (this.keys.F.isDown) {
       this.attackMove(p);
       return;
@@ -282,6 +288,11 @@ export class Selection {
   rightClick(p) {
     if (this.selectedIds.length === 0) return;
     const w = this.toWorld(p.x, p.y);
+    if (this.keys.SHIFT.isDown) {
+      this.issue({ type: COMMANDS.MOVE, unitIds: [...this.selectedIds], x: w.x, y: w.y, append: true });
+      this.addMarker(w.x, w.y, STYLE.MARKER_MOVE);
+      return;
+    }
     if (this.repairClick(w.x, w.y)) return;
     const enemy = this.entityAt(w.x, w.y, (e) => this.isEnemyTarget(e));
     if (enemy) {

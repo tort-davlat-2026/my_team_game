@@ -28,9 +28,10 @@ function unitsWithQueued(world, owner) {
 }
 
 /** Zirh formulasi (CONTRACTS §8.1): zarar × (1 − min(ARMOR_MAX, armor + effects.armor.bonus)). */
-function applyDamage(target, amount, owner) {
+function applyDamage(target, amount, owner, tick) {
   const armor = Math.min(ARMOR_MAX, (target.armor ?? 0) + (target.effects?.armor?.bonus ?? 0));
   target.hp -= amount * (1 - armor);
+  target.lastDamageTick = tick;
   target.lastAttackerOwner = owner;
   target.lastAttackerId = null;
 }
@@ -120,7 +121,7 @@ export function updateAbilities(world) {
       const r = st.radius * TILE_SIZE;
       for (const e of world.entities.values()) {
         if (e.owner === st.owner || e.hp <= 0) continue;
-        if (distanceTo(st.x, st.y, e) <= r) applyDamage(e, st.damage, st.owner);
+        if (distanceTo(st.x, st.y, e) <= r) applyDamage(e, st.damage, st.owner, world.tick);
       }
     }
   }

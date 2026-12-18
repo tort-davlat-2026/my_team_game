@@ -115,7 +115,7 @@ export class Units3D {
     const v = this.views.get(e.unitId);
     if (!this.pointVisible(e.owner, e.x, e.y)) return;
     this.ctx.fx?.unitDied?.(e);
-    if (!v || e.type === 'infantry') return;
+    if (!v || e.archetype === 'infantry') return;
     const wreck = new THREE.Group();
     wreck.position.copy(v.root.position);
     const hull = new THREE.Mesh(v.model.hull, this.wreckMat);
@@ -170,7 +170,7 @@ export class Units3D {
         v.heading += wrap(e.angle - v.heading) * k;
       }
       // Piyoda yurganda biroz silkinadi
-      let bob = e.type === 'infantry' && moving ? Math.abs(Math.sin(this.scene.time.now / 110 + v.bob)) * 0.03 : 0;
+      let bob = e.archetype === 'infantry' && moving ? Math.abs(Math.sin(this.scene.time.now / 110 + v.bob)) * 0.03 : 0;
       // Kema suv sathida, to'lqinda sekin chayqaladi
       if (e.naval) bob = STYLE3D.WATER_LEVEL + Math.sin(this.scene.time.now / 700 + v.bob) * 0.012;
       v.root.position.set(x, bob, z);
