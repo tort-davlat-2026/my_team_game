@@ -320,6 +320,7 @@ export class Simulation {
     const countries = {};
     for (const [id, c] of Object.entries(world.countries)) {
       countries[id] = {
+        upgrades: new Set(c.upgrades), research: c.research && { ...c.research },
         id, money: c.money, alive: c.alive, score: c.score, wells: c.wells,
         armyValue: c.armyValue, killValue: c.killValue, abilityCooldown: c.abilityCooldown,
         power: { ...(c.power ?? { produced: 0, used: 0 }) },

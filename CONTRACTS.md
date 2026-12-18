@@ -103,7 +103,7 @@ Metodlar: `addEntity(fields) → entity` (id, prevX, prevY, effects, lastAttacke
 ### 3.2. Quduq — `world.wells[i]`
 
 `{id: 0..7, tx, ty, owner: id|null, captureOwner: id|null, captureProgress: tiklar}`.
-Egallash: o'z **piyoda**ng quduqdan 2 plitka ichida 8 soniya (80 tik) tursa va yaqinda dushman bo'lmasa → `owner` o'zgaradi, `wellCaptured` chiqadi, egasiga bir martalik `WELL_CAPTURE_BONUS` (250) (`updateEconomy`).
+Egallash: tadqiqotdan keyin CAPTURE olgan oddiy piyoda quduqdan 2 plitka ichida 25 soniya (250 tik) tursa va yaqinda dushman bo'lmasa → `owner` o'zgaradi, `wellCaptured` chiqadi, egasiga bir martalik `WELL_CAPTURE_BONUS` (250) (`updateEconomy`).
 To'lov (qonun 01, 11-band): har `WELL_PAYOUT_SECONDS` (12 s) da har quduq egasiga `WELL_PAYOUT` (50).
 
 ### 3.3. Ta'minot ombori — `world.supplies[i]` (Q2, qonun 01, 7–9-band)
@@ -169,7 +169,7 @@ Bino plitkalari `grid.occupiedBy` da bino `id` si bilan band. `removeEntity` ula
 
 ### 4.4. O'q — `world.projectiles[i]` (Sardor)
 
-`{id, owner, sourceId, sourceType, x, y, prevX, prevY, targetId|null, tx, ty, speed, damage, splash}`. `tx, ty` — mo'ljal (piksel), `splash` — plitka radiusi (0 = bitta nishon).
+`{id, owner, sourceId, sourceType, x, y, prevX, prevY, targetId|null, tx, ty, speed, damage, splash, forced?}`. Faqat majburiy otishda `forced: true`. `tx, ty` — mo'ljal (piksel), `splash` — plitka radiusi (0 = bitta nishon).
 
 - `sourceType` — otgan birlik/bino turi (`'tank'`, `'artillery'`, `'special'`, `'tower'`...). Zarar ko'paytuvchisi o'q **tekkan paytda** nishon turiga qarab olinadi; UnitRenderer o'q/snaryad/raketani shu bilan farqlaydi.
 - `id` = `world.nextId++`; `prevX/prevY` ni **`updateProjectiles` (Sardor)** har tik yozadi (Yadro faqat `entities` uchun yozadi).
@@ -248,7 +248,7 @@ Tekshirish: `npm run xarita [-- urug']` (`tools/xarita.js`) — xaritani termina
 Qoida **hamma davlat uchun bir xil** (odam ham, AI ham). `FOG.ENABLED` = `xarita.js` dagi `fogOfWar`.
 
 - `world.vision[id]` — `Uint8Array(width × height)`, indeks `ty × width + tx`: `FOG.HIDDEN` (0, hali ko'rilmagan), `FOG.EXPLORED` (1, ilgari ko'rilgan), `FOG.VISIBLE` (2, hozir ko'rinadi). Tuman o'chiq — `world.vision = null`.
-- Ko'rish radiusi: birlik — `max(FOG.UNIT_SIGHT_MIN, range + FOG.UNIT_SIGHT_BONUS)`, bino — `FOG.BUILDING_SIGHT[type]` (+ yarim o'lchami). Har tik oxirida `updateVision(world)`.
+- Ko'rish radiusi: birlik — `max(FOG.UNIT_SIGHT_MIN, range + FOG.UNIT_SIGHT_BONUS)`, bino — `FOG.BUILDING_SIGHT[type]` (+ yarim o'lchami). Har tik oxirida `updateVision(world)` birlik, bitgan bino va quduqning ko'rish radiusini `FOG.CLEAR_FACTOR` (1,5) ga ko'paytiradi, so'ng bino uchun yarim o'lchamni qo'shadi.
 - `isVisibleTo(world, viewerId, entity)` — dushman entity hozir ko'rinadimi (o'ziniki — doim; tuman o'chiq yoki `viewerId` null — doim `true`). `tileVisibleTo`, `tileExploredBy`, `sightOf` ham eksport.
 - **getView** dushmanning ko'rinmaydigan birlik va binolarini bermaydi; `view.fog` — o'z tuman massivi (faqat o'qish). Quduqlar (joyi va egasi) doim ko'rinadi.
 - **ATTACK** ko'rinmayotgan dushmanga — `badTarget`. Qobiliyat (ABILITY) nuqtaga beriladi — tumanga ham mumkin.
@@ -274,6 +274,9 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | Buyruq | Maydonlar | Kim bajaradi |
 | --- | --- | --- |
 | `MOVE` | `{type:'MOVE', unitIds:number[], x, y}` (piksel) | Yadro: `unit.order = {type:'move',x,y}`, `path=null`, `targetId=null` |
+| `FORCE_FIRE` | `{type:'FORCE_FIRE', unitIds, x, y}` | Alt + o'ng. Nuqtaga otadi, o'z kuchlariga ham zarar tegadi. |
+| `RESEARCH` | `{type:'RESEARCH', buildingId, upgrade:'capture'}` | Y. Kazarmada 250 pul, 30 s. Kazarma sotilsa yoki vayron bo'lsa bekor qilinadi. |
+| `CAPTURE` | `{type:'CAPTURE', unitIds, wellId}` | Oddiy piyodalar quduqqa boradi va egallaydi. |
 | `GUARD` | `{type:'GUARD', unitIds, x, y}` | Jangchilar joyni qo'riqlaydi, quvish tugagach qaytadi. |
 | `ATTACK_MOVE` | `{type:'ATTACK_MOVE', unitIds, x, y}` | Yadro: `unit.order = {type:'attackMove',x,y}` — yo'lda dushman uchrasa hujum qiladi, keyin davom etadi (Sardor) |
 | `ATTACK` | `{type:'ATTACK', unitIds, targetId}` | Yadro: `unit.order = {type:'attack',targetId}`, `targetId`, `path=null` |
@@ -282,6 +285,7 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | `PRODUCE` | `{type:'PRODUCE', buildingId, unitType}` | `queueUnit` (Salohiddin) |
 | `CANCEL` | `{type:'CANCEL', buildingId, index?}` | `cancelUnit` — `index` (butun son) o'rnidagini, bo'lmasa **oxirgi**sini bekor qiladi, 100% qaytadi |
 | `SELL` | `{type:'SELL', buildingId}` | `sellBuilding` (qonun 01, 14–15-band) |
+| Avtomatik ta'mir | Buyruqsiz | O'z kazarmasida piyoda, zavodida quruqlik texnikasi bino chetidan 2 katak ichida 2%/s tiklanadi. |
 | `REPAIR` | `{type:'REPAIR', buildingId, builderId?}` | `repairBuilding` — chala binoni davom ettirish yoki shikastlanganini bepul ta'mirlash (`REPAIR_RATE` = 2%/s) |
 | `ABILITY` | `{type:'ABILITY', x, y}` (piksel) | `useAbility` (Salohiddin) |
 
@@ -613,7 +617,7 @@ Interpolyatsiya: `x = prevX + (x − prevX) × alpha`.
 | `MapRenderer` | Savron | world | doim. `drawEmblem(g, emblem, x, y, size, color)` eksport qiladi |
 | `BuildingRenderer` | yadro | world | doim. Standart rasm — soxta 3D (`art/models.js`): bino, minora quroli (nishonga buriladi), ta'minot ombori, arvoh; qurilayotgan bino pastdan yuqoriga "o'sadi". Tuman, jon chizig'i; davlat `zona.drawBuilding(g, type, colors, w, h)` bersa va `true` qaytarsa — uning rasmi ((0,0) — bino markazi) |
 | `UnitRenderer` | yadro (Sardor yozgan) | world | doim. Standart rasm — soxta 3D, 16 yo'nalish: korpus harakatga, minora nishonga buriladi. Davlat `zona.drawUnit` bersa va `true` qaytarsa — uning rasmi; maxsus birlik — `COUNTRIES[id].drawSpecial` |
-| `Selection` | Sardor | world/ui | faqat `play`. `selectedIds` maydoni. Chap tugma — tanlash/ramka, o'ng — MOVE/ATTACK (quruvchi tanlangan bo'lsa, o'z chala yoki shikastlangan binosiga o'ng tugma — eng yaqin quruvchiga REPAIR: qurilish davom etadi), **F** + chap — ATTACK_MOVE, **G** + chap — GUARD, **Shift + o'ng** — MOVE (append: true) joriy yurish yo'liga nuqta qo'shadi, **X** — STOP, **Shift+1..9** — guruhni saqlash, **1..9** — guruhni tanlash, **Q** — ABILITY. Buyruqni **to'g'ridan-to'g'ri** `ctx.sim.issueCommand(ctx.countryId, cmd)` bilan yuboradi (bufer yo'q; simulyatsiyada o'yinchi davlatining boshqaruvchisi `null`) |
+| `Selection` | Sardor | world/ui | faqat `play`. `selectedIds` maydoni. Chap tugma — tanlash/ramka, o'ng — MOVE/ATTACK (quruvchi tanlangan bo'lsa, o'z chala yoki shikastlangan binosiga o'ng tugma — eng yaqin quruvchiga REPAIR: qurilish davom etadi), **F** + chap — ATTACK_MOVE, **G** + chap — GUARD, **Shift + o'ng** — MOVE (append: true) joriy yurish yo'liga nuqta qo'shadi, **X** — STOP, **Shift+1..9** — guruhni saqlash, **1..9** — guruhni tanlash, **V** — doiraviy kuch radiusini ko'rish, **Q** — ABILITY. Buyruqni **to'g'ridan-to'g'ri** `ctx.sim.issueCommand(ctx.countryId, cmd)` bilan yuboradi (bufer yo'q; simulyatsiyada o'yinchi davlatining boshqaruvchisi `null`) |
 | `BuildMenu` | yadro | ui | faqat `play`. Pastki panel: bino tugmasi → soya (yashil/qizil) → chap BUILD, o'ng/Esc bekor, Shift ketma-ket; birlik tugmasi → PRODUCE (navbati eng qisqa bino), o'ng → CANCEL. Joylashda `containsPoint` butun ekran uchun `true` |
 | `HUD` | yadro | ui | doim. Tezlik tugmalari `scene.setSpeed(n)`, `scene.togglePause()` |
 | `Minimap` | yadro | ui | doim. `ctx.camera.jumpTo`, `ctx.camera.getViewRect()` |

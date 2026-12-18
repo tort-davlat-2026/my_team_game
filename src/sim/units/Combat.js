@@ -59,8 +59,8 @@ function armorOf(target) {
  * Entity O'CHIRILMAYDI — hp ≤ 0 bo'lganini Yadro (removeDead) tozalaydi.
  * @returns {number} berilgan zarar
  */
-export function applyDamage(world, target, baseDamage, sourceId, sourceOwner, sourceType) {
-  if (target.hp <= 0 || target.owner === sourceOwner) return 0; // o'zlariga zarar yo'q
+export function applyDamage(world, target, baseDamage, sourceId, sourceOwner, sourceType, forced = false) {
+  if (target.hp <= 0 || (!forced && target.owner === sourceOwner)) return 0;
   const dmg = Math.max(0, baseDamage) * damageMultiplier(world, sourceOwner, sourceType, target) * (1 - armorOf(target));
   if (dmg <= 0) return 0;
   target.hp -= dmg;
@@ -94,6 +94,21 @@ function weaponOf(world, shooter) {
   };
 }
 
+export function hitPoint(world, x, y, damage, sourceId, owner, type) {
+  let hit = null;
+  let best = Infinity;
+  for (const e of world.entities.values()) {
+    if (e.hp <= 0 || e.id === sourceId) continue;
+    const radius = e.kind === 'building' ? 0 : UNIT_TUNING.RADIUS_PX[e.archetype];
+    const d = distanceTo(x, y, e);
+    if (d <= radius && d < best) {
+      hit = e;
+      best = d;
+    }
+  }
+  if (hit) applyDamage(world, hit, damage, sourceId, owner, type, true);
+}
+
 /**
  * Otish. Piyoda — darhol tegadi (o'q uchmaydi). Qolganlari — world.projectiles ga o'q:
  * splash'li (artilleriya, raketa) — yerga, nishon turgan nuqtaga (harakatdagi nishon chetlab qolishi mumkin);
@@ -101,11 +116,12 @@ function weaponOf(world, shooter) {
  * Bir zarbada bir nechta snaryad bo'lsa (Rossiya: 3), zarar ular orasida teng bo'linadi va
  * snaryadlar nishon atrofida splash radiusidagi aylanaga teng tarqaladi (har biri markazni ham qamraydi).
  */
-function fire(world, shooter, target, w) {
+function fire(world, shooter, target, w, forced = false) {
   const damage = w.damage * UNIT_TUNING.ATTACK_INTERVAL_SECONDS; // damage — soniyasiga
   shooter.lastShotTick = world.tick; // UnitRenderer uchun (otishda chaqnash)
   if (w.sourceType === 'infantry') {
-    applyDamage(world, target, damage, shooter.id, shooter.owner, w.sourceType);
+    if (forced) hitPoint(world, target.x, target.y, damage, shooter.id, shooter.owner, w.sourceType);
+    else applyDamage(world, target, damage, shooter.id, shooter.owner, w.sourceType);
     return;
   }
   const n = Math.max(1, w.projectiles);
@@ -127,7 +143,8 @@ function fire(world, shooter, target, w) {
       y: shooter.y,
       prevX: shooter.x,
       prevY: shooter.y,
-      targetId: w.splash > 0 ? null : target.id,
+      ...(forced ? { forced: true } : {}),
+      targetId: forced || w.splash > 0 ? null : target.id,
       tx,
       ty,
       speed,
@@ -196,7 +213,7 @@ function updateUnit(world, u, hash, buildingHash) {
     return;
   }
   const order = u.order;
-  if (order?.type === 'move' || (order?.type === 'guard' && !order.posted)) {
+  if (order?.type === 'capture' || order?.type === 'move' || (order?.type === 'guard' && !order.posted)) {
     u.targetId = null;
     u.inRange = false;
     return;
@@ -205,7 +222,11 @@ function updateUnit(world, u, hash, buildingHash) {
   const leashPx = w.rangePx + UNIT_TUNING.AUTO_ACQUIRE_BONUS * TILE_SIZE;
   let t = null;
 
-  if (order?.type === 'attack') {
+  if (order?.type === 'forceFire') {
+    u.targetId = null;
+    order.hold = distanceTo(u.x, u.y, order) <= w.rangePx;
+    t = order;
+  } else if (order?.type === 'attack') {
     t = world.getEntity(order.targetId);
     if (!validTarget(world, u.owner, t)) {
       // Nishon o'ldi, yo'qoldi yoki ko'rinmas bo'ldi — buyruq tugadi (kontrakt §8.1: targetId → null)
@@ -250,7 +271,7 @@ function updateUnit(world, u, hash, buildingHash) {
   if (!u.inRange) return;
   u.angle = Math.atan2(t.y - u.y, t.x - u.x);
   if (u.cooldown <= 0) {
-    fire(world, u, t, w);
+    fire(world, u, t, w, order?.type === 'forceFire');
     u.cooldown = ATTACK_INTERVAL_TICKS + remaining / 10;
   }
 }

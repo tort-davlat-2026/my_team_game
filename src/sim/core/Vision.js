@@ -119,14 +119,14 @@ export function updateVision(world) {
       light(world, e.owner, cx, cy, Math.max(e.w ?? 1, e.h ?? 1) / 2);
       continue;
     }
-    const r = sightOf(e);
+    const r = sightOf(e) * FOG.CLEAR_FACTOR;
     // Ko'rish markazi: birlik — o'zi, bino — markazi (bino chetidan ham ko'rsin deb radiusga yarim o'lcham qo'shiladi)
     const extra = e.kind === 'building' ? Math.max(e.w ?? 1, e.h ?? 1) / 2 : 0;
     light(world, e.owner, cx, cy, r + extra);
   }
   // O'z quduqlari atrofi ham ko'rinadi (uy qudug'i va egallangan quduqlar)
   for (const w of world.wells) {
-    if (w.owner && world.vision[w.owner]) light(world, w.owner, w.tx + 0.5, w.ty + 0.5, FOG.WELL_SIGHT);
+    if (w.owner && world.vision[w.owner]) light(world, w.owner, w.tx + 0.5, w.ty + 0.5, FOG.WELL_SIGHT * FOG.CLEAR_FACTOR);
   }
   updateGhosts(world);
 }

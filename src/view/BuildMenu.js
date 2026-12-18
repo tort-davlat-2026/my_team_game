@@ -2,7 +2,7 @@
 // (yadro ko'rinishi; qonun 04-interfeys, 01 va 03 — Q2). Buyruqlar faqat ctx.sim.issueCommand(ctx.countryId, cmd) orqali.
 // Qoidani simulyatsiya tekshiradi — panel faqat oldindan ko'rsatadi (yashil/qizil soya, yopiq tugma va sababi),
 // rad etilgan buyruq sababini HUD yozadi. Bino eng yaqin bo'sh quruvchiga beriladi (BUILD builderId'siz).
-import { BUILDING_STATS, TILE_SIZE } from '../sim/core/constants.js';
+import { BUILDING_STATS, TILE_SIZE, TICKS_PER_SECOND, CAPTURE_RESEARCH } from '../sim/core/constants.js';
 import { COMMANDS, REJECT } from '../sim/core/Commands.js';
 import { placementProblem, unlockProblem, producesOf } from '../sim/economy/Building.js';
 import { getUnitStats } from '../sim/units/unitTypes.js';
@@ -151,7 +151,10 @@ export class BuildMenu {
     headerStrip(g, r.x + 1, r.y + 1, r.w - 2, STYLE.HEAD_H - 2);
     this.title.setVisible(true).setPosition(r.x + 16, r.y + STYLE.HEAD_H / 2);
     const hint = this.mode?.kind === 'place' ? 'CHAP — QO\'YISH · ESC — BEKOR · SHIFT — YANA'
-      : this.mode ? 'BINONI TANLANG · ESC — BEKOR' : 'TUGMANI BOSING';
+      : this.mode ? 'BINONI TANLANG · ESC — BEKOR'
+      : me.research ? 'EGALLASH · ' + Math.ceil(me.research.remaining / TICKS_PER_SECOND) + ' s'
+      : me.upgrades.has('capture') ? 'PIYODA · QUDUQQA O‘NG TUGMA'
+      : 'Y · EGALLASH · KAZARMA · ' + CAPTURE_RESEARCH.cost + ' · ' + CAPTURE_RESEARCH.seconds + ' s';
     if (this.hint.text !== hint) this.hint.setText(hint);
     this.hint.setVisible(true).setPosition(r.x + r.w - 10, r.y + STYLE.HEAD_H / 2);
     // Chapdagi qator nomlari (tik), ostida ajratuvchi

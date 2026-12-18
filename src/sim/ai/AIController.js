@@ -5,7 +5,7 @@
 import {
   AI, AI_DIFFICULTIES, DEFAULT_AI, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS,
   PRODUCTION_QUEUE_MAX, UNIT_CAP, COUNTRY_IDS, WORKER_TYPES, SUPPLY_CENTER_GAP,
-  BASE_WALLS, TERRAIN,
+  BASE_WALLS, TERRAIN, CAPTURE_RESEARCH,
 } from '../core/constants.js';
 import { Rng } from '../core/Rng.js';
 import { COMMANDS } from '../core/Commands.js';
@@ -654,6 +654,14 @@ export class AIController {
   captureWells(view, ctx, cmds) {
     const alive = new Map(ctx.ownUnits.map((u) => [u.id, u]));
     const targets = this.targetWells(view, ctx);
+    if (!view.me.upgrades?.has('capture')) {
+      const b = ctx.ownBuildings.find(b => b.type === 'barracks' && b.completed && !b.selling);
+      if (b && targets.length && !view.me.research && ctx.money >= CAPTURE_RESEARCH.cost) {
+        cmds.push({ type: COMMANDS.RESEARCH, buildingId: b.id, upgrade: 'capture' });
+        ctx.money -= CAPTURE_RESEARCH.cost;
+      }
+      return;
+    }
     const targetIds = new Set(targets.map((t) => t.well.id));
     // O'lgan yoki vazifasi tugagan qo'riqchilarni bo'shatamiz
     for (const [uid, wid] of [...this.wellGuards]) {
@@ -664,18 +672,18 @@ export class AIController {
       const guards = [...this.wellGuards].filter(([, wid]) => wid === t.well.id).map(([uid]) => alive.get(uid));
       // Yetib bormagan va to'xtab qolgan qo'riqchini qayta yuboramiz
       for (const g of guards) {
-        if (!g.order && tilesBetween(g.x, g.y, t.x, t.y) > 1) {
-          cmds.push({ type: COMMANDS.MOVE, unitIds: [g.id], x: t.x, y: t.y });
+        if (!g.order) {
+          cmds.push({ type: COMMANDS.CAPTURE, unitIds: [g.id], wellId: t.well.id });
         }
       }
       for (let i = guards.length; i < DEFAULT_AI.WELL_GUARDS; i++) {
         const free = ctx.ownUnits
-          .filter((u) => u.archetype === 'infantry' && !busy.has(u.id) && !u.order)
+          .filter((u) => u.type === 'infantry' && !busy.has(u.id) && !u.order)
           .sort((a, b) => tilesBetween(a.x, a.y, t.x, t.y) - tilesBetween(b.x, b.y, t.x, t.y) || a.id - b.id)[0];
         if (!free) return;
         this.wellGuards.set(free.id, t.well.id);
         busy.add(free.id);
-        cmds.push({ type: COMMANDS.MOVE, unitIds: [free.id], x: t.x, y: t.y });
+        cmds.push({ type: COMMANDS.CAPTURE, unitIds: [free.id], wellId: t.well.id });
       }
     }
   }

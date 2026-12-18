@@ -132,6 +132,7 @@ export const FOG = Object.freeze({
   HIDDEN: 0, // hali ko'rilmagan
   EXPLORED: 1, // ilgari ko'rilgan, hozir ko'rinmaydi (relyef va quduqlar ko'rinadi, dushman yo'q)
   VISIBLE: 2, // hozir ko'rinadi
+  CLEAR_FACTOR: 1.5,
   LINGER_SECONDS: 5, // birlik ketgandan keyin joy shuncha soniya ochiq turadi (qonun 02, 12-band)
 });
 
@@ -160,7 +161,8 @@ export const WELL_PAYOUT_SECONDS = 12;
 /** Quduqni egallash uchun piyoda shu masofada turishi kerak (plitka). */
 export const WELL_CAPTURE_RADIUS = 2;
 /** Quduqni egallash uchun shuncha soniya turish kerak (yaqinda dushman bo'lmasa). */
-export const WELL_CAPTURE_SECONDS = 8;
+export const WELL_CAPTURE_SECONDS = 25;
+export const CAPTURE_RESEARCH = Object.freeze({ cost: 250, seconds: 30 });
 /** Quruvchi binodan shu masofada (plitka, bino chetidan) tursa quradi/ta'mirlaydi; yig'uvchi ham shu masofada yuklaydi. */
 export const BUILDER_REACH = 2;
 /** Ta'minot markazi ombor chetidan kamida shuncha plitka uzoqda quriladi (qonun 01, 3-band). */
@@ -172,6 +174,7 @@ export const SELL_REFUND_RATIO = 0.5;
 export const SELL_SECONDS = 6;
 /** Quruvchi ta'miri: soniyasiga maksimal jonning shu ulushi, bepul (qonun 01, 16-band). */
 export const REPAIR_RATE = 0.02;
+export const REPAIR_REACH = 2;
 /** Qurilish vaqti = narx ÷ 20 soniya. */
 export const BUILD_TIME_DIVISOR = 20;
 /** Bekor qilingan ishlab chiqarishda qaytariladigan ulush (1 = to'liq). */

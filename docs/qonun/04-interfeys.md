@@ -55,7 +55,8 @@ yo'q), qoidalari — skill `.claude/skills/oyin-dizayni`.
   | Hamma jangovar birliklar | Q | **T** | ⏳ Q2 |
   | So'nggi xabar joyiga | Space | **V** | ⏳ Q2 |
   | Qo'riqlash | G | **G + chap** | ✅ |
-  | Majburiy otish | Ctrl bosib | **Alt** bosib + o'ng | ⏳ Q3 |
+  | Majburiy otish | Ctrl bosib | **Alt** bosib + o'ng | ✅ |
+  | Egallash | — | **Y** tadqiqot, piyoda bilan quduqqa o'ng tugma | ✅ |
   | Yo'l nuqtalari | Alt bosib | **Shift** + o'ng (navbatga qo'shish) | ✅ |
   | Binoni sotish / ta'mir | panel | panel tugmasi | ⏳ Q2 |
 
@@ -97,7 +98,7 @@ yo'q), qoidalari — skill `.claude/skills/oyin-dizayni`.
   - **Kursor** — asosiy ko'rsatkich: yurish, hujum, hujum bilan yurish, masofadan tashqari, majburiy otish, kirish,
     egallash, ta'mir, mumkin emas va h.k. (~36 ta). Doiraviy kuchlar yerda **radius doirasi** bilan.
 - **Bizda:** xuddi shunday. Kursor — kamida: oddiy, tanlash, yurish, hujum, mumkin emas, joylash, kuch radiusi.
-- **Holat:** 🟡 tanlash halqasi, buyruq belgisi ✅; jon chizig'i qoidasi, rang gradienti ⏳ Q2; daraja ✅; kursorlar ⏳ Q3.
+- **Holat:** 🟡 tanlash halqasi, buyruq belgisi ✅; jon chizig'i qoidasi, rang gradienti ⏳ Q2; daraja ✅; kursorlar ✅ Q3. V ni bosib turing — doiraviy kuch radiusi ko'rinadi. Q kuchni ishga tushiradi.
 
 ### 8-band. Xabarlar (e'lonchi)
 - **Generals'da:** e'lonchi — **ustuvorlikli navbat**: har hodisa turining ustuvorligi, takrorlanish orasidagi eng kam

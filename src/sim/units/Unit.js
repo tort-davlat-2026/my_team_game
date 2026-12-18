@@ -81,7 +81,10 @@ const STUCK_MIN_MOVE_PX = STUCK_MIN_MOVE_TILES * TILE_SIZE;
 
 /** Harakat buyrug'imi (nuqtaga yurish). */
 function isMoveOrder(order) {
-  return order !== null && order !== undefined && (order.type === 'move' || order.type === 'attackMove' || (order.type === 'guard' && !order.posted));
+  if (!order) return false;
+  if (order.type === 'guard') return !order.posted;
+  if (order.type === 'forceFire' || order.type === 'capture') return !order.hold;
+  return order.type === 'move' || order.type === 'attackMove';
 }
 
 /**

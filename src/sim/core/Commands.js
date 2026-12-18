@@ -1,7 +1,7 @@
 // Commands.js — buyruqlarni tekshirish va bajarish (egasi: Savron).
 // Simulyatsiyani o'zgartirishning yagona yo'li: sim.issueCommand(countryId, cmd) → shu yerda bajariladi.
 // Noto'g'ri buyruq rad etiladi va 'commandRejected' hodisasi chiqadi (sabab bilan).
-import { MAP_PX, BUILDING_TYPES, UNIT_TYPES, WORKER_TYPES } from './constants.js';
+import { TILE_SIZE, TICKS_PER_SECOND, CAPTURE_RESEARCH, MAP_PX, BUILDING_TYPES, UNIT_TYPES, WORKER_TYPES } from './constants.js';
 import { EVENTS } from './Events.js';
 import { isHidden } from './geometry.js';
 import { isVisibleTo } from './Vision.js';
@@ -12,6 +12,9 @@ import { useAbility } from '../economy/Abilities.js';
 
 /** Buyruq turlari. */
 export const COMMANDS = Object.freeze({
+  RESEARCH: 'RESEARCH',
+  CAPTURE: 'CAPTURE',
+  FORCE_FIRE: 'FORCE_FIRE',
   GUARD: 'GUARD', // {type, unitIds, x, y}
   MOVE: 'MOVE', // {type, unitIds, x, y}
   ATTACK_MOVE: 'ATTACK_MOVE', // {type, unitIds, x, y} — yo'lda uchragan dushmanga hujum qilib boradi
@@ -104,14 +107,41 @@ function execute(world, countryId, cmd) {
   if (!country.alive) return { ok: false, reason: REJECT.COUNTRY_DEAD };
 
   switch (cmd.type) {
+    case COMMANDS.RESEARCH: {
+      const b = world.entities.get(cmd.buildingId);
+      if (cmd.upgrade !== 'capture') return { ok: false, reason: REJECT.UNKNOWN_COMMAND };
+      if (b?.kind !== 'building' || b.type !== 'barracks' || b.owner !== countryId || b.hp <= 0 || b.selling)
+        return { ok: false, reason: REJECT.BAD_BUILDING };
+      if (!b.completed) return { ok: false, reason: REJECT.NOT_COMPLETED };
+      if (country.research || country.upgrades.has('capture')) return { ok: false, reason: REJECT.LIMIT_REACHED };
+      if (country.money < CAPTURE_RESEARCH.cost) return { ok: false, reason: REJECT.NOT_ENOUGH_MONEY };
+      country.money -= CAPTURE_RESEARCH.cost;
+      country.research = { buildingId: b.id, upgrade: 'capture', remaining: CAPTURE_RESEARCH.seconds * TICKS_PER_SECOND };
+      return { ok: true };
+    }
+    case COMMANDS.CAPTURE: {
+      if (!country.upgrades.has('capture')) return { ok: false, reason: REJECT.NOT_UNLOCKED };
+      const well = world.wells.find(w => w.id === cmd.wellId);
+      if (!well || well.owner === countryId) return { ok: false, reason: REJECT.BAD_TARGET };
+      const units = ownUnits(world, countryId, cmd.unitIds).filter(u => u.type === 'infantry');
+      if (!units.length) return { ok: false, reason: REJECT.NO_UNITS };
+      for (const u of units) {
+        resetMovement(u);
+        u.targetId = null;
+        u.order = { type: 'capture', wellId: well.id, x: (well.tx + 0.5) * TILE_SIZE, y: (well.ty + 0.5) * TILE_SIZE };
+      }
+      return { ok: true };
+    }
+    case COMMANDS.FORCE_FIRE:
     case COMMANDS.GUARD:
     case COMMANDS.MOVE:
     case COMMANDS.ATTACK_MOVE: {
       if (!inMapPx(cmd.x, cmd.y)) return { ok: false, reason: REJECT.OUT_OF_BOUNDS };
+      const force = cmd.type === COMMANDS.FORCE_FIRE;
       const guard = cmd.type === COMMANDS.GUARD;
-      const units = ownUnits(world, countryId, cmd.unitIds).filter(u => !guard || !isWorker(u));
+      const units = ownUnits(world, countryId, cmd.unitIds).filter(u => !(guard || force) || !isWorker(u));
       if (units.length === 0) return { ok: false, reason: REJECT.NO_UNITS };
-      const orderType = guard ? 'guard' : cmd.type === COMMANDS.MOVE ? 'move' : 'attackMove';
+      const orderType = force ? 'forceFire' : guard ? 'guard' : cmd.type === COMMANDS.MOVE ? 'move' : 'attackMove';
       for (const u of units) {
         if (cmd.append === true && cmd.type === COMMANDS.MOVE &&
             (u.order?.type === 'move' || u.order?.type === 'attackMove')) {

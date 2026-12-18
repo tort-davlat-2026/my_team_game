@@ -18,6 +18,15 @@ import { updateCollectors } from './Workers.js';
 export function updateEconomy(world) {
   updatePower(world);
   updateCollectors(world);
+  for (const c of Object.values(world.countries)) {
+    if (!c.research) continue;
+    const b = world.entities.get(c.research.buildingId);
+    if (!c.alive || !b || b.hp <= 0 || b.selling || b.owner !== c.id) c.research = null;
+    else if (--c.research.remaining <= 0) {
+      c.upgrades.add(c.research.upgrade);
+      c.research = null;
+    }
+  }
   updateWellCapture(world);
   // Shtab puli (Q2 dan 0) har soniyada, quduq to'lovi har WELL_PAYOUT_SECONDS da (butun son, kasr to'planmaydi)
   if (world.tick % TICKS_PER_SECOND === 0) payHqIncome(world);
@@ -59,9 +68,15 @@ function updateWellCapture(world) {
     const anyOwners = new Set(); // har qanday birligi bor davlatlar
     for (const e of world.entities.values()) {
       if (e.kind !== 'unit' || e.hp <= 0) continue;
-      if (Math.hypot(e.x - wx, e.y - wy) > radiusPx) continue;
+      const near = Math.hypot(e.x - wx, e.y - wy) <= radiusPx;
+      const capturing = e.order?.type === 'capture' && e.order.wellId === w.id;
+      if (capturing) {
+        if (e.owner === w.owner) e.order = null;
+        else e.order.hold = near;
+      }
+      if (!near) continue;
       anyOwners.add(e.owner);
-      if (e.archetype === 'infantry') infantryOwners.add(e.owner);
+      if (capturing && e.type === 'infantry' && world.countries[e.owner]?.upgrades.has('capture')) infantryOwners.add(e.owner);
     }
     const candidate = infantryOwners.size === 1 ? [...infantryOwners][0] : null;
     const contested = anyOwners.size > 1;
@@ -78,6 +93,9 @@ function updateWellCapture(world) {
     if (w.captureProgress >= need) {
       const prevOwner = w.owner;
       w.owner = candidate;
+      for (const u of world.entities.values()) {
+        if (u.owner === candidate && u.order?.type === 'capture' && u.order.wellId === w.id) u.order = null;
+      }
       w.captureOwner = null;
       w.captureProgress = 0;
       // Bir martalik pul (qonun 01, 10-band)

@@ -90,6 +90,8 @@ export class World {
       config,
       controller,
       money: START_MONEY,
+      upgrades: new Set(),
+      research: null,
       alive: true,
       score: 0,
       wells: 0, // egallangan quduqlar soni (Yadro har tik hisoblaydi)

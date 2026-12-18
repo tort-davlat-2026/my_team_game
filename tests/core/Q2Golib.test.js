@@ -116,13 +116,17 @@ describe('Statistika (qonun 03, 11-band)', () => {
     const sim = makeSim();
     const w = sim.world;
     const well = w.wells.find((x) => !x.owner);
-    createUnit(w, 'usa', 'infantry', (well.tx + 0.5) * TILE_SIZE, (well.ty + 0.5) * TILE_SIZE);
-    run(sim, WELL_CAPTURE_SECONDS * 10 + 1);
-    expect(w.countries.usa.stats.moneyCollected).toBe(WELL_CAPTURE_BONUS);
+    w.countries.usa.upgrades.add('capture');
+    const soldier = createUnit(w, 'usa', 'infantry', (well.tx + 0.5) * TILE_SIZE, (well.ty + 0.5) * TILE_SIZE);
+    sim.issueCommand('usa', { type: COMMANDS.CAPTURE, unitIds: [soldier.id], wellId: well.id });
+    run(sim, WELL_CAPTURE_SECONDS * 10 - 1);
+    const before = w.countries.usa.stats.moneyCollected;
+    sim.step();
+    expect(w.countries.usa.stats.moneyCollected).toBe(before + WELL_CAPTURE_BONUS);
     const { tx, ty } = freeSpotNear(w, 'usa', 'barracks');
     const b = placeBuilding(w, 'usa', 'barracks', tx, ty).building;
     sellBuilding(w, 'usa', b.id);
-    expect(w.countries.usa.stats.moneyCollected).toBe(WELL_CAPTURE_BONUS);
+    expect(w.countries.usa.stats.moneyCollected).toBe(before + WELL_CAPTURE_BONUS);
   });
 
   it('gameOver hodisasida stats bor', () => {

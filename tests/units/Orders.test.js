@@ -4,6 +4,7 @@ import { processCommand } from '../../src/sim/core/Commands.js';
 import { MAP_TILES, TILE_SIZE, TICKS_PER_SECOND } from '../../src/sim/core/constants.js';
 import { createUnit, updateMovement } from '../../src/sim/units/Unit.js';
 import { updateCombat } from '../../src/sim/units/Combat.js';
+import { updateProjectiles } from '../../src/sim/units/Projectile.js';
 
 const px = n => (n + 0.5) * TILE_SIZE;
 function setup() {
@@ -18,11 +19,36 @@ function setup() {
     for (let i = 0; i < n; i++) {
       updateMovement(world);
       updateCombat(world);
+      updateProjectiles(world);
       world.tick++;
     }
   }
   return { world, u, command, run };
 }
+
+it('majburiy otish: belgilangan joyga borib otadi, X to‘xtatadi', () => {
+  const { world, u, run, command } = setup();
+  const friend = createUnit(world, 'usa', 'infantry', px(18), px(10));
+  expect(command('FORCE_FIRE', 18).ok).toBe(true);
+  run(40);
+  expect(u.x).toBeGreaterThan(px(10));
+  expect(friend.hp).toBeLessThan(friend.maxHp);
+  const hp = friend.hp;
+  command('STOP');
+  run(20);
+  expect(friend.hp).toBe(hp);
+});
+
+it.each(['tank', 'artillery'])('%s: snaryad nuqtaga uchadi va o‘z askariga ham tegadi', type => {
+  const { world, run, u } = setup();
+  const gun = createUnit(world, 'usa', type, px(14), px(10));
+  const result = processCommand(world, 'usa', { type: 'FORCE_FIRE', unitIds: [gun.id], x: u.x, y: u.y });
+  expect(result.ok).toBe(true);
+  run(1);
+  expect(world.projectiles[0]).toMatchObject({ forced: true, targetId: null });
+  run(15);
+  expect(u.hp).toBeLessThan(u.maxHp);
+});
 
 it('Shift: yo‘l nuqtalariga tartib bilan boradi', () => {
   const { command, run, u } = setup();

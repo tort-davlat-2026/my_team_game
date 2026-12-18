@@ -63,7 +63,7 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
 - **Bizda:** avtomatik nishon (`AUTO_ACQUIRE_BONUS`), MOVE, ATTACK, ATTACK_MOVE, STOP ✅. Avtomatik quvish
   chegarasi `CHASE_MAX_SECONDS` 10 va `CHASE_MAX_TILES` 8 (ATTACK buyrug'isiz o'zi topgan nishon uchun);
   GUARD joyga borib, jangdan keyin qaytadi. Shift + o'ng tugma yo'lga nuqta qo'shadi.
-- **Holat:** 🟡 asosiy buyruqlar ✅; quvish chegarasi, GUARD, yo'l nuqtalari ✅. Majburiy otish qolgan.
+- **Holat:** 🟡 asosiy buyruqlar ✅; quvish chegarasi, GUARD, yo'l nuqtalari ✅. Alt + o'ng tugma bilan nuqtaga majburiy otish ✅. O'z kuchlariga ham zarar tegadi.
 
 ### 5-band. Tajriba (veteranlik)
 - **Generals'da:** 4 daraja: **oddiy → tajribali → saralangan → qahramon**. Tajriba **faqat o'ldirib** olinadi:
@@ -119,7 +119,7 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   yoniga borib ~25 s "egallash" qiladi; muvaffaqiyatda tajriba oladi. Neytral texno-binolar (quduq va h.k.) va
   dushman binolari egallanadi. [T]
 - **Bizda:** CAPTURE buyrug'i — neft quduqlari va (Q5 da) dushman binolari uchun. Yaxshilash 250, 30 s.
-- **Holat:** hozir quduq 8 s turish bilan ✅ (01, 10-band); Generals usuli ⏳ Q3.
+- **Holat:** quduqlar ✅ Q3 (01, 10-band). Dushman binolari ⏳ Q5.
 
 ### 10-band. Ko'rinmaslik va aniqlash
 - **Generals'da:** ko'rinmaslik — birlikning moduli: (a) tug'ma yoki yaxshilash bilan; (b) qaysi harakat uni
@@ -153,7 +153,7 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   faqat o'zini ochadi; (5) xarita boshidan `EXPLORED` (o'qituvchi `xarita.js` da `startExplored`);
   (6) yengilgan davlatga hamma ochiq.
 - **Boshlang'ich qiymat:** `LINGER_SECONDS` 5; `CLEAR_FACTOR` 1,5 (xaritamiz Generals'dan kichik, 2 juda keng).
-- **Holat:** ✅ 3 holat, (1) 5 s kechikish, (2) arvohlar, (4) qurilayotgan bino, (5), (6) yengilganga ochiq (Q2); (3) ⏳ Q3.
+- **Holat:** ✅ 3 holat, (1) 5 s kechikish, (2) arvohlar, (4) qurilayotgan bino, (5), (6) yengilganga ochiq (Q2); (3) ✅ Q3. Birliklar, qurib bitkazilgan binolar va o'z quduqlari tumanni 1,5 baravar kengroq ochadi.
 
 ### 13-band. Radar (minimap)
 - **Generals'da:** radar o'z-o'zidan berilmaydi: bir fraksiyada shtab bilan bepul, boshqasida shtabda yaxshilash

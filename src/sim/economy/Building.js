@@ -5,6 +5,7 @@
 // - bino zinapoyasi requires, turga chegara limit (03, 1- va 9-band);
 // - energiya kamomadi qurilish va ishlab chiqarishni sekinlashtiradi (01, 13-band);
 // - navbat PRODUCTION_QUEUE_MAX (9), CANCEL istalgan o'rindan (01, 14-band).
+import { distanceTo } from '../core/geometry.js';
 import { EVENTS } from '../core/Events.js';
 import { REJECT } from '../core/Commands.js';
 import { getBuildingStats } from './buildingTypes.js';
@@ -14,7 +15,7 @@ import { findPath } from '../units/Pathfinding.js';
 import { secondsToTicks } from '../core/World.js';
 import {
   TILE_SIZE, MAP_PX, BUILD_TIME_DIVISOR, CANCEL_REFUND_RATIO, PRODUCTION_QUEUE_MAX, UNIT_CAP, FOG,
-  SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, TICKS_PER_SECOND, POWER, TERRAIN, PORT_SHORE_MIN_WATER,
+  SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, REPAIR_REACH, TICKS_PER_SECOND, POWER, TERRAIN, PORT_SHORE_MIN_WATER,
 } from '../core/constants.js';
 import { assignBuilderTask, approachTile, updateBuilders } from './Workers.js';
 
@@ -375,6 +376,7 @@ export function powerRate(country) {
 
 /** Har tik: quruvchilar, qurilish jarayoni, ta'mir, sotish va navbatdagi birliklarni tayyorlash. */
 export function updateProduction(world) {
+  const stations = new Map();
   const working = updateBuilders(world); // Map(buildingId → 'build'|'repair') — yonida ishlayotgan quruvchi bor
   for (const b of [...world.entities.values()]) {
     if (b.kind !== 'building' || b.hp <= 0) continue;
@@ -388,7 +390,21 @@ export function updateProduction(world) {
       continue;
     }
     if (working.get(b.id) === 'repair') b.hp = Math.min(b.maxHp, b.hp + (b.maxHp * REPAIR_RATE) / TICKS_PER_SECOND);
+    if (b.type === 'barracks' || b.type === 'factory') {
+      if (!stations.has(b.owner)) stations.set(b.owner, { infantry: [], vehicle: [] });
+      const group = b.type === 'barracks' ? 'infantry' : 'vehicle';
+      stations.get(b.owner)[group].push(b);
+    }
     if (b.queue.length > 0) advanceQueue(world, b, rate);
+  }
+  // Bir necha bino qamrovi ustma-ust tushsa ham tiklanish tezligi bir xil.
+  if (!stations.size) return;
+  for (const u of world.entities.values()) {
+    if (u.kind !== 'unit' || u.hp <= 0 || u.hp >= u.maxHp || u.naval) continue;
+    const nearby = stations.get(u.owner)?.[u.archetype];
+    if (nearby?.some(b => distanceTo(u.x, u.y, b) <= REPAIR_REACH * TILE_SIZE)) {
+      u.hp = Math.min(u.maxHp, u.hp + u.maxHp * REPAIR_RATE / TICKS_PER_SECOND);
+    }
   }
 }
 
