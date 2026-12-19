@@ -121,6 +121,13 @@ ochilish. ⏳ qolgani: interfeys (04). AI'ning binoni sotishi qonun 06 da yo'q �
 Garnizon binolari (02-8, 05-5), neytral shifoxona va ta'mirxona (05-6), nur strategik qurolini yurgizish (03-7),
 transport vertolyoti (02-15).
 
+## Q6 — Generals chuqurligi (manba kodi o'rganuvidan, 2026-12-20)
+
+EA manba kodini o'rganish ochgan mexanikalar — yo'l zonalari, magazin va qayta yuklash, javob hujumi, AI sur'ati va
+jamoa shablonlari, arvoh binolar, birlik teglari va boshqalar. To'liq ro'yxat, tartib va kim qilishi:
+[docs/manba-kod/06-reja.md](../manba-kod/06-reja.md). Har band avval shu qonunga yoziladi, keyin kod. Q4 yakuni va Q5
+bandlari ham o'sha rejada aniqlashtirilgan (T-1 general kuchlari — eng muhim).
+
 ---
 
 ## TZ bilan munosabat

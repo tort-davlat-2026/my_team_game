@@ -70,6 +70,12 @@ Bular qonunda **qoida sifatida ishlatilmagan** yoki "bizning tanlov" deb belgila
 
 ## 4. Batafsil tadqiqot
 
+**Manba kodi o'rganuvi (2026-12-20):** EA repozitoriysi to'liq o'rganildi — tuzilish, kutubxonalar, asboblar, va har
+tizimning kod darajasidagi qoidalari (maydon nomlari, formulalar, hodisalar, standart qiymatlar). Natija repoda:
+[`docs/manba-kod/`](../manba-kod/README.md) — 01 arxitektura, 02 jang, 03 iqtisod/texnologiya, 04 AI/yo'l topish,
+05 interfeys/xarita, **06 ko'chirish rejasi** (T/J/I/A/U/R vazifalar, Q4–Q6). Qonun bandi yozishda avval shu yerga qarang.
+Repoda INI ma'lumotlari yo'q — raqamlar baribir yuqoridagi INI manbalaridan.
+
 To'liq tadqiqot (7 fayl, har faktda havola va belgi) o'qituvchining kompyuterida, `research_notes/` papkasida
 (repoga kiritilmagan: hajmi katta va asl nomlar ko'p). Savol bo'lsa — o'qituvchiga QONUN-TAKLIF yoki savol Issue.
 Mavzular: iqtisod va energiya; birliklar, jang va tuman; texnologiya, kuchlar va strategik qurol; interfeys va
