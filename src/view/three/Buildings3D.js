@@ -1,4 +1,3 @@
-import { germanBuilding } from './germanSites.js';
 import { facade } from '../architecture.js';
 // Buildings3D.js — binolarning 3D ko'rinishi (egasi: o'qituvchi, yadro ko'rinishi). Faqat CHIZADI.
 // Holatlar (skill 7-bo'lim): qurilmoqda — pastdan o'sadi + iskala; sotilmoqda — to'q sariq ramka; energiya yo'q —
@@ -14,6 +13,7 @@ import { resolveSkin, DESIGN } from '../media/library.js';
 import { U, STYLE3D } from './style3d.js';
 import { vertexMat, withFog } from './materials.js';
 import { buildingModel, ruinModel } from './models.js';
+import { zonaModel3D } from './zonaKit.js';
 
 const BURN_RATIO = 0.35; // shundan kam jon — bino yonadi (tutun)
 const SPIN_SPEED = 0.8; // radar (radian/soniya)
@@ -49,7 +49,10 @@ export class Buildings3D {
     if (!m) {
       const s = BUILDING_STATS[type];
       const cfg = this.world.countries[owner]?.config ?? COUNTRIES[owner]?.config;
-      m = owner === 'germany' ? germanBuilding(type, s.w, s.h, this.lod) : buildingModel(type, look, s.w, s.h, { detail: COUNTRIES[owner]?.zona?.detail3D?.[type], architecture: facade(owner, COUNTRIES[owner]?.zona, type), team: cfg ? colorToNumber(cfg.colors.primary) : 0x9ca3af }, this.lod);
+      const team = cfg ? colorToNumber(cfg.colors.primary) : 0x9ca3af;
+      // Avval zonaning to'liq modeli (zona.buildingModel3D, §9.4), bermasa — umumiy model + architecture/detail3D.
+      m = zonaModel3D(owner, 'buildingModel3D', type, { w: s.w, h: s.h, lod: this.lod, look, team })
+        ?? buildingModel(type, look, s.w, s.h, { detail: COUNTRIES[owner]?.zona?.detail3D?.[type], architecture: facade(owner, COUNTRIES[owner]?.zona, type), team }, this.lod);
       this.models.set(key, m);
     }
     return m;

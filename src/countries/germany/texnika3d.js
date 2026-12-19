@@ -1,7 +1,12 @@
-// German render catalogue. Local coordinates: +X forward, Y up, Z starboard.
-// No simulation imports or random state. Finished meshes are cached by the scene.
-import * as THREE from 'three';
-import { Builder, unitModel } from './models.js';
+// texnika3d.js — Germaniya texnikasining to'liq 3D modellari (zona.unitModel3D, CONTRACTS §9.4).
+// Lokal o'qlar: +X oldinga, Y yuqoriga, Z o'ngga. Simulyatsiya importi va tasodif yo'q.
+// three va Builder import qilinmaydi (§9 import qoidasi): ular yadrodan `kit` bo'lib keladi.
+let THREE, Builder, unitModel;
+
+/** Yadro bergan 3D asboblarini shu modul ichida ishlatishga tayyorlaydi. */
+export function useKit(kit) {
+  ({ THREE, Builder, unitModel } = kit);
+}
 
 export const olive = 0x596047, dark = 0x292f2c, steel = 0x777d75, glass = 0x284553;
 export const light = 0xe8e4d2, gold = 0xb5a16b, red = 0xa51d24;
@@ -303,7 +308,9 @@ function infantry(type,h,lod) {
 
 // Hamma davlatga ochilgan havo kuchlari va zenit (#73) Germaniyada o'z ko'rinishiga o'xshash shakl bilan chiziladi.
 const commonLook={fighter:'f35',attackJet:'tornado',helicopter:'tiger',zenit:'gepard',submarine:'u212'};
-export function germanUnit(type,lod='hi',loaded=false) {
+/** (kit, tur, lod, yuklangan) → { hull, turret, pivot, muzzle, height, legs? } */
+export function germanUnit(kit,type,lod='hi',loaded=false) {
+  useKit(kit);
   type=commonLook[type]??type;
   const h=new Builder(72,lod),t=new Builder(41,lod);
   if(armour[type])return tracked(type,h,t);

@@ -1,6 +1,8 @@
-import * as THREE from 'three';
-import { Builder } from './models.js';
-import { flag, badge, olive, steel, glass, gold, light, red, dark } from './bundeswehr.js';
+// binolar3d.js — Germaniya binolarining to'liq 3D modellari (zona.buildingModel3D, CONTRACTS §9.4).
+// three va Builder import qilinmaydi (§9 import qoidasi): ular yadrodan `kit` bo'lib keladi.
+import { flag, badge, olive, steel, glass, gold, light, red, dark } from './texnika3d.js';
+
+let THREE, Builder;
 
 const concrete=0x929184, roof=0x484e49, rail=0xd0a548, blue=0x486169;
 const sides=[-1,1];
@@ -72,7 +74,9 @@ function gantry(b,x,z,w,y) {
   for(const s of sides)b.pipe([x+w*0.18+s*0.076,y,z],[x+w*0.18,y-0.514,z],0.012,dark);
   b.box(0.19,0.091,0.12,rail,x+w*0.18,y-0.574,z);
 }
-export function germanBuilding(type,W,H,lod='hi'){
+/** (kit, tur, kenglik, chuqurlik, lod) → { body, height, emitters, ... } */
+export function germanBuilding(kit,type,W,H,lod='hi'){
+  ({ THREE, Builder } = kit);
   const b=new Builder(34,lod), t=new Builder(76,lod);
   const result={emitters:[],height:1.8};
   const front=H/2;

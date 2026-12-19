@@ -1,8 +1,9 @@
 import { Buffer } from 'node:buffer';
 import { deflateSync, crc32 } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
-import { germanBuilding } from '../src/view/three/germanSites.js';
-import { germanUnit } from '../src/view/three/bundeswehr.js';
+import { germanBuilding } from '../src/countries/germany/binolar3d.js';
+import { germanUnit as germanUnitWithKit } from '../src/countries/germany/texnika3d.js';
+import { KIT3D } from '../src/view/three/zonaKit.js';
 import { BUILDING_STATS, UNIT_TYPES } from '../src/sim/core/constants.js';
 import { portraits as types, FRAME_W, FRAME_H, COLS } from '../src/view/ui/germanCatalogue.js';
 
@@ -71,7 +72,7 @@ function render(type, index, m, angle) {
 }
 list.forEach((type,i)=>{
   const s = BUILDING_STATS[type] ?? (type==='superweapon'?{w:4,h:4}:null);
-  const m = s ? germanBuilding(type,s.w,s.h) : germanUnit(type);
+  const m = s ? germanBuilding(KIT3D,type,s.w,s.h) : germanUnitWithKit(KIT3D,type);
   for(let j=0;j<angles;j++)render(type,i*angles+j,m,angles===1?0:2*Math.PI*j/angles-Math.atan2(0.6,0.8));
 });
 function uint(n) {

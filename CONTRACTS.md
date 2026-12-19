@@ -580,8 +580,30 @@ export default {
   drawUnit: null,      // (g, type, colors) → true | false   type: 'infantry'|'tank'|'artillery'
   drawDecor: null,     // (g, kind, colors, wPx, hPx) → true | false
   skin: null,          // { camo, tint, units: {tur: ko'rinish}, buildings: {tur: ko'rinish} } — dizayn kutubxonasidan
+  architecture: null,  // { [binoTuri | 'default']: [[x, z, kenglik, chuqurlik, balandlik], ...] } — pastda "Bino me'morchiligi"
+  detail3D: null,      // { [binoTuri]: (b, { W, H, G, team, out }) → void } — umumiy 3D bino ustiga detal
+  vehicleDetail3D: null, // (type, hb, tb, { team, pivot }) → void — umumiy 3D texnika ustiga detal (tb — minora, yo'q bo'lsa null)
+  unitModel3D: null,   // (type, { lod, loaded, look, camo, team }, kit) → { hull, turret, pivot, muzzle, height, legs? } | null
+  buildingModel3D: null, // (type, { w, h, lod, look, team }, kit) → { body, height, emitters?, ... } | null
 }
 ```
+
+- **To'liq o'z 3D modeli** (`unitModel3D`, `buildingModel3D`; o'qituvchi qarori 2026-12-19, Issue #99): davlat
+  birlik yoki binoning 3D shaklini **to'liq o'zi** beradi. Qoida hamma davlatga bir xil (Germaniya ham shu ilgakdan).
+  - `kit` — yadro beradigan asboblar: `{ THREE, Builder, unitModel, buildingModel }`. Zona `three` va
+    `src/view/three/models.js` ni **import qilmaydi** (§9 import qoidasi o'zgarmaydi: zona kodi turnirda ham yuklanadi).
+    `kit.unitModel` / `kit.buildingModel` — umumiy model ustiga qurish uchun.
+  - Natija `unitModel` / `buildingModel` bilan bir xil shaklda: birlik — `hull` (BufferGeometry), `turret` (yoki
+    `null`), `pivot`, `muzzle`, `height`, ixtiyoriy `legs: [{ geo, pivot }]`; bino — `body`, `height`, ixtiyoriy
+    `emitters`. Lokal o'qlar `models.js` dagidek: birlikda +x oldinga, y yuqoriga; binoda (0,0,0) — maydon markazi.
+  - `lod`: `'hi'` | `'lo'` (kamera uzoqda — kam detal). `loaded` — yig'uvchi yuk olgan. `look` — `skin` dagi
+    ko'rinish nomi, `camo` va `team` — rang (son).
+  - `null` qaytarsa, xato bersa yoki shakl noto'g'ri bo'lsa — umumiy model (`architecture`, `detail3D`,
+    `vehicleDetail3D` bilan) ishlaydi; konsolda bir marta ogohlantirish. Faqat ko'rinish — kuch `config.js` dan.
+  - Rasm va ovoz fayli qo'shilmaydi, model faqat koddan (skill `oyin-dizayni`). Material va tanlov halqasi rangi
+    zonadan berilmaydi.
+- 3D tartibi: `unitModel3D` / `buildingModel3D` → (`null` bo'lsa) umumiy model + `skin` + `vehicleDetail3D` /
+  `architecture` + `detail3D`.
 
 - **`skin`** (2026-12-17): davlat ko'rinishini **o'yinning dizayn kutubxonasidan tanlaydi** (`src/view/media/library.js`).
   `camo`: `''` | `'b'` | `'c'` | `'d'`; `tint`: `0xRRGGBB` (yengil); `units` — `UNIT_LOOKS` nomlari (`tank`, `artillery`,
@@ -603,6 +625,9 @@ Kim chaqiradi:
 | `drawBuilding` | `BuildingRenderer`: avval `drawWithZona(owner, 'drawBuilding', g, type, colors, wPx, hPx)`, `false` bo'lsa — o'z standart rasmi |
 | `drawUnit` | `UnitRenderer`: avval `drawWithZona(owner, 'drawUnit', g, type, colors)`, `false` bo'lsa — standart |
 | `drawDecor` | `MapRenderer`: avval `drawWithZona(owner, 'drawDecor', g, kind, colors, wPx, hPx)`, `false` bo'lsa — standart (noma'lum tur chizilmaydi) |
+| `unitModel3D` | `Units3D.modelFor`: avval `zonaModel3D(owner, 'unitModel3D', type, opts)` (`src/view/three/zonaKit.js`), `null` bo'lsa — `unitModel` |
+| `buildingModel3D` | `Buildings3D.modelFor`: avval `zonaModel3D(owner, 'buildingModel3D', type, opts)`, `null` bo'lsa — `buildingModel` |
+| `detail3D`, `vehicleDetail3D` | `models.js` `buildingModel` / `unitModel` (umumiy model qurilayotganda) |
 
 `src/countries/index.js`: `COUNTRIES` (`id → {config, base, drawSpecial, zona}`), `TEMPLATE_COUNTRY`, `colorToNumber('#rrggbb') → 0xrrggbb`, `drawWithZona(id, hook, ...args) → bool`.
 
@@ -720,6 +745,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| zona-3d-model (o'qituvchi, 2026-12-19) | §9.4: `zona.unitModel3D`, `zona.buildingModel3D` (yadro `kit` beradi: `THREE`, `Builder`, `unitModel`, `buildingModel`), `src/view/three/zonaKit.js` (`KIT3D`, `zonaModel3D`); `detail3D`, `vehicleDetail3D`, `architecture` §9.4 jadvaliga yozildi; Germaniya modellari `src/countries/germany/texnika3d.js`, `binolar3d.js` ga ko'chdi, `Units3D`/`Buildings3D` da `owner === 'germany'` model sharti olib tashlandi | Salohiddinning SO'ROV #99 — o'qituvchi qarori |
 | oquvchi-takliflari (o'qituvchi, 2026-12-19) | `BUILDING_TYPES` + `airfield`; `UNIT_TYPES` + `submarine`, `zenit`, `fighter`, `attackJet`, `helicopter`, `drone` (`UNIT_STATS.sight`); `ANTI_AIR`; `UPGRADES.mines`, `MINES`, `world.mines` (`Mines.js` `updateMines`, tikda `updateSuperweapons` dan keyin); `SUPERWEAPONS.bomba.fire`, `world.fires`; `SUPERWEAPON_KILLS_SUPERWEAPON`; `DAMAGE_TYPES.mine`; JetFlight aerodromi: `techCenter`, `airfield`, Ford; buyruq paneli hamma davlatda (`BuildMenu.nameOf`, `three/portraits.js`); serverda `upgrade` maydoni | O'quvchilar takliflari #96, #84, #80, #73, #74, #79, #95 — o'qituvchi qarori |
 | reaktiv-samolyot (o'qituvchi, 2026-12-18) | `UNIT_STATS`/arsenal `jet: true`; `constants.js`: `JET`; birlikda `jet`, `flight` (`mode`: cruise/extend/rtb/rearm, `ammo`, `passShots`, `padId`, `slot`); `JetFlight.js` `updateJetMovement`; `Combat.js` reaktiv otishi; ko'rinish: balandlik, qiyshayish, `JetTrails3D`, ovoz `otish-raketa`; `?test=havo` | O'qituvchi qarori: samolyot real parvoz qiladi (qonun 02, 15-band) |
 | cheksiz-birlik (o'qituvchi, 2026-12-18) | `constants.js`: `UNLIMITED_UNITS`, `unitCapOf(owner, human)` (`human` = `!country.controller`); `queueUnit`, yig'uvchi, Ford samolyoti, safarbarlik `unitCapOf` ishlatadi; AI har doim `UNIT_CAP`; HUD/Germaniya paneli `N/∞` | O'qituvchi qarori: Germaniya birlik soni cheksiz (qonun 01, 21-band) |
