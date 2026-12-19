@@ -2,7 +2,7 @@
 // Shartnoma: CONTRACTS.md §8.1 (updateCombat, zarar ko'paytuvchilari, zirh, masofa, ko'rinmas birliklar), §4.4 (o'q).
 import { wrapAngle } from './JetFlight.js';
 import {
-  UPGRADES, TILE_SIZE, UNIT_STATS, UNIT_TUNING, ARMOR_TABLE, DAMAGE_TYPES, ARMOR_MAX, BUILDING_STATS, VETERANCY, CHASE_MAX_SECONDS, CHASE_MAX_TILES, JET, TICKS_PER_SECOND, ANTI_AIR } from '../core/constants.js';
+  UPGRADES, TILE_SIZE, UNIT_STATS, UNIT_TUNING, ARMOR_TABLE, DAMAGE_TYPES, ARMOR_MAX, BUILDING_STATS, VETERANCY, CHASE_MAX_SECONDS, CHASE_MAX_TILES, JET, TICKS_PER_SECOND, ANTI_AIR, CAMOUFLAGE_BREAK } from '../core/constants.js';
 import { secondsToTicks } from '../core/World.js';
 import { distanceTo, isHidden } from '../core/geometry.js';
 import { getUnitStats } from './unitTypes.js';
@@ -127,6 +127,7 @@ function fire(world, shooter, target, w, forced = false) {
   const strike = shooter.jet ? JET.STRIKE_MULT : 1; // reaktiv: o'q-dori kam, raketa kuchli (qonun 02, 15-band)
   const damage = w.damage * UNIT_TUNING.ATTACK_INTERVAL_SECONDS * bonus * strike; // damage — soniyasiga
   shooter.lastShotTick = world.tick; // UnitRenderer uchun (otishda chaqnash)
+  if (CAMOUFLAGE_BREAK.onFire && shooter.effects?.hidden) delete shooter.effects.hidden; // otish kamuflyajni buzadi (qonun 02, 10-band)
   if (w.sourceType === 'infantry') {
     if (forced) hitPoint(world, target.x, target.y, damage, shooter.id, shooter.owner, w.sourceType);
     else applyDamage(world, target, damage, shooter.id, shooter.owner, w.sourceType);

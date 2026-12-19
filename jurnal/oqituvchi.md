@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-20 (2) · oqituvchi/qarorlar-2
+**Holat:** main'ga qo'shilmoqda
+**Qildim:** O'qituvchi topshirig'i: ochiq 10 Issue bo'yicha hamma qaror avtonom qabul qilindi. Yadroga kirdi: (1) #81 Salohiddin — kamuflyajni buzish (qonun 02, 10-band Q5→Q4): birlik otsa `effects.hidden` o'chadi (`Combat.fire`), qurilib bitgan minora har 1 s da `FOG.BUILDING_SIGHT.tower` radiusidagi dushman ko'rinmaslarini ochadi (`detectHidden`, `Abilities.js`); raqamlar `CAMOUFLAGE_BREAK` da. 3 yangi test; `Combat.test.js` dagi ko'rinmas dushman endi quruvchi (otmaydi). (2) #63 Savron — 2D havo zarbasi radiusga qarab kattalashadi (3D bilan bir nisbat), zarba to'lqini halqasi va tutun ustuni (`Effects.shockwave`). Qonunga yozildi: 02-10 holati, 04-14 yangi band (pul manbalari belgisi va davlatlar ro'yxati — Fozil zonasi, #78/#25), 07 Q4 jadvali, CONTRACTS §hidden. Rad: #76 (1 pulga bir zarbada shtab — qonunga zid; bombardimonchi roli hamma uchun `attackJet` da), #65 (razvedka binosi — bazalar ochiq, qonun 05-9; razvedka — general kuchi 03-6). #69 — kutubxonaga emas, Sardor o'z zonasida `zona.unitModel3D` (#99) bilan. #28, #45, #22 — eskirgan, yopildi.
+**Fayllar:** src/sim/core/constants.js, src/sim/units/Combat.js, src/sim/economy/Abilities.js, src/view/media/Effects.js, tests/economy/Abilities.test.js, tests/units/Combat.test.js, docs/qonun/{02-jang,04-interfeys,07-bosqichlar}.md, CONTRACTS.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** Salohiddin — Britaniya kamuflyaji endi otganda buziladi va minora ochadi, AI'da hisobga olsin; Fozil — qonun 04-14 (Issue #78, #25) uning zonasi; Sardor — #69 va #65 javobi Issue'da; Savron — #76 javobi Issue'da, AQSh "uchar qanot" ko'rinishini `attackJet` uchun o'z zonasida bera oladi.
+**Keyingi qadam:** Fozil 04-14 ni qilsa — review. Salohiddinning `salohiddin/britaniya-balans` PR'ini kutish.
+**Davom ettirish uchun:** `CAMOUFLAGE_BREAK.detectors` ga yangi aniqlovchi qo'shish uchun faqat ro'yxatni kengaytirish yetarli.
+**To'siq / savol:** —
+
 ## 2026-12-20 · oqituvchi/oquvchi-prlar-2 · PR #101
 **Holat:** main'ga qo'shilmoqda
 **Qildim:** O'quvchilarning to'rt ochiq PR'i (#88 bomba, #90 O'zbekiston 3D shakli, #94 interfeys tuzatishlari — Fozil; #97 jurnal — Sardor) bitta branch'da birlashtirildi, hammasi main bilan konfliktda edi. Konfliktlar: `PROGRESS.md` va `jurnal/fozil.md` — ikkala tomon qoldi; `Minimap.js` — main'dagi `this.docked` (pastki panel hamma davlatda) saqlanib, Fozilning `minimapOrigin` hisobi kuzatuvchi rejimi uchun ulandi. #90 main'dagi yangi `airfield` binosini bilmasdi, test hamma bino turini talab qiladi — Fozil uslubida aerodrom shakli qo'shildi (`uzbekistan/rasm3d.js`). Shu kuni: #36 (bot "kimga") va #68 (muddatli Git ruxsat) merge; #70 (eski strategik qurol branch'i, mazmuni main'da) yopildi. 684 test, lint, validate, build toza.

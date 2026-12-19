@@ -5,7 +5,7 @@ import { EVENTS } from '../core/Events.js';
 import { REJECT } from '../core/Commands.js';
 import { secondsToTicks } from '../core/World.js';
 import { distanceTo } from '../core/geometry.js';
-import { UPGRADES, TILE_SIZE, ARMOR_MAX, ABILITY_TEMPLATES, unitCapOf } from '../core/constants.js';
+import { UPGRADES, TILE_SIZE, ARMOR_MAX, ABILITY_TEMPLATES, unitCapOf, CAMOUFLAGE_BREAK, FOG } from '../core/constants.js';
 import { abilityCooldownSeconds } from '../balance/costFormula.js';
 import { createUnit } from '../units/Unit.js';
 import { spawnPoint } from './Building.js';
@@ -147,4 +147,31 @@ export function updateAbilities(world) {
   for (const c of Object.values(world.countries)) {
     if (c.abilityCooldown > 0) c.abilityCooldown -= 1;
   }
+  // 4) Aniqlovchi binolar ko'rinmaslarni ochadi (qonun 02, 10-band)
+  if (tick % secondsToTicks(CAMOUFLAGE_BREAK.intervalSeconds) === 0) detectHidden(world, tick);
+}
+
+/**
+ * Aniqlovchi (CAMOUFLAGE_BREAK.detectors, hozir minora) o'z ko'rish radiusidagi (FOG.BUILDING_SIGHT) dushman
+ * ko'rinmas birligining kamuflyajini ochadi. Hamma davlat uchun bir xil; raqamlar constants.js da.
+ */
+export function detectHidden(world, tick = world.tick) {
+  const hidden = [];
+  for (const e of world.entities.values()) {
+    if (e.kind === 'unit' && e.hp > 0 && e.effects?.hidden && e.effects.hidden.untilTick > tick) hidden.push(e);
+  }
+  if (hidden.length === 0) return 0;
+  let revealed = 0;
+  for (const b of world.entities.values()) {
+    if (b.kind !== 'building' || b.hp <= 0 || !b.completed || !CAMOUFLAGE_BREAK.detectors.includes(b.type)) continue;
+    const radiusPx = (FOG.BUILDING_SIGHT[b.type] ?? 0) * TILE_SIZE;
+    for (const u of hidden) {
+      if (u.owner === b.owner || !u.effects.hidden) continue;
+      if (distanceTo(u.x, u.y, b) <= radiusPx) {
+        delete u.effects.hidden;
+        revealed += 1;
+      }
+    }
+  }
+  return revealed;
 }

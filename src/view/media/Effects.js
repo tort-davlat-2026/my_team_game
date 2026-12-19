@@ -19,6 +19,14 @@ const STYLE = Object.freeze({
   PLANE: Object.freeze({ img: 'samolyot/Aircraft_05', shadow: 'samolyot/Aircraft_05_shadow', scale: 0.55, speed: 0.9, shadowDx: 40, shadowDy: 60 }),
   PLANE_BLAST_DELAY_MS: 380, // samolyot nishon ustidan o'tgach portlash
   BLASTS_AROUND: 4, // havo zarbasida qo'shimcha portlashlar
+  // Katta havo zarbasi (Savron #63, 2026-12-20): radius 2 → 1.2, radius 4 → 2.6 (3D bilan bir xil nisbat)
+  STRIKE_SCALE_BASE: 1.2,
+  STRIKE_SCALE_PER_TILE: 0.7,
+  STRIKE_RING_MS: 520, // zarba to'lqini halqasi
+  STRIKE_RING_WIDTH: 6,
+  STRIKE_COLUMN: 6, // tutun ustuni: shuncha puff ketma-ket yuqoriga ko'tariladi
+  STRIKE_COLUMN_EVERY_MS: 140,
+  STRIKE_COLUMN_RISE: 26,
 });
 
 export class Effects {
@@ -153,7 +161,9 @@ export class Effects {
     this.ctx.sound?.play('samolyot', e.x, e.y);
     const hitAt = dist / P.speed + STYLE.PLANE_BLAST_DELAY_MS;
     this.scene.time.delayedCall(hitAt, () => {
-      this.play('airstrike', e.x, e.y, { scale: 1.2 });
+      const big = e.radius ? STYLE.STRIKE_SCALE_BASE + (e.radius - 2) * STYLE.STRIKE_SCALE_PER_TILE : STYLE.STRIKE_SCALE_BASE;
+      this.play('airstrike', e.x, e.y, { scale: big });
+      if (e.radius) this.shockwave(e.x, e.y, e.radius * TILE_SIZE, big);
       for (let i = 0; i < STYLE.BLASTS_AROUND; i++) {
         const a = (i / STYLE.BLASTS_AROUND) * Math.PI * 2 + 0.4;
         const r = TILE_SIZE * 1.4;
@@ -163,6 +173,27 @@ export class Effects {
   }
 
   /** Yerdagi iz (qoldiq, xaroba): pastki qatlamda, vaqt o'tib so'nadi. */
+  /**
+   * Zarba to'lqini halqasi va tutun ustuni (katta havo zarbasi, #63): halqa radiusgacha kengayib so'nadi,
+   * ustun — ketma-ket yuqoriga ko'tariladigan puff'lar ("qo'ziqorin"). Faqat ko'rinish, qoida o'zgarmaydi.
+   */
+  shockwave(x, y, radiusPx, scale) {
+    if (!this.enabled || !this.onScreen(x, y)) return;
+    const ring = this.scene.add.circle(x, y, TILE_SIZE * 0.5).setStrokeStyle(STYLE.STRIKE_RING_WIDTH, 0xfff1c2, 0.9).setDepth(y + 41);
+    this.ctx.objectLayer.add(ring);
+    this.scene.tweens.add({
+      targets: ring, radius: radiusPx, alpha: 0, duration: STYLE.STRIKE_RING_MS, ease: 'Cubic.Out',
+      onUpdate: () => ring.setStrokeStyle(STYLE.STRIKE_RING_WIDTH * ring.alpha + 1, 0xfff1c2, ring.alpha),
+      onComplete: () => ring.destroy(),
+    });
+    for (let i = 0; i < STYLE.STRIKE_COLUMN; i++) {
+      this.scene.time.delayedCall(STYLE.STRIKE_COLUMN_EVERY_MS * (i + 1), () => {
+        const s = this.play('smoke', x, y - STYLE.STRIKE_COLUMN_RISE * i, { scale: scale * (0.9 + i * 0.25), sound: false, depth: y + 42 + i });
+        if (s) this.scene.tweens.add({ targets: s, y: s.y - STYLE.STRIKE_COLUMN_RISE, duration: 600, ease: 'Sine.Out' });
+      });
+    }
+  }
+
   addDecal(img, life, fade) {
     (this.ctx.decalLayer ?? this.ctx.objectLayer).add(img);
     this.decals.push({ img, age: 0, life, fade });

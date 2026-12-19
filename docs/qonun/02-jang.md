@@ -127,9 +127,12 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   buzadi (yurish, otish, qobiliyat, zarar olish); (c) harakatdan keyin qancha vaqtda qaytadi. Aniqlovchi (maxsus
   birlik yoki mudofaa) har necha soniyada o'z radiusidagi ko'rinmaslarni ochadi (radius = ko'rish radiusi).
   Ko'rinmas birlikka splash zarari tegadi. [T]
-- **Bizda:** hozir `camouflage` qobiliyati `effects.hidden` beradi (kontrakt §8.1: splash tegadi, avtomatik nishon
-  yo'q) ✅. Q5: otish ko'rinmaslikni buzadi; minora — aniqlovchi (radius = ko'rish radiusi).
-- **Holat:** 🟡 ✅ asosiy; ⏳ Q5 buzilish va aniqlash.
+- **Bizda:** `camouflage` qobiliyati `effects.hidden` beradi (kontrakt §8.1: splash tegadi, avtomatik nishon
+  yo'q) ✅. **Buzilish va aniqlash (Salohiddin #81, o'qituvchi qarori 2026-12-20: Q5 dan Q4 ga):** otish
+  ko'rinmaslikni buzadi; **minora** — aniqlovchi: har 1 s da o'z ko'rish radiusidagi (`FOG.BUILDING_SIGHT.tower`)
+  dushman ko'rinmaslarini ochadi. Raqamlar `CAMOUFLAGE_BREAK` da, hamma davlat uchun bir xil. Kamuflyajga javob —
+  bazaga minora qurish yoki ko'rinmas birlik otguncha kutish.
+- **Holat:** ✅ asosiy, buzilish va aniqlash (2026-12-20).
 
 ### 11-band. Mina va tuzoqlar
 - **Generals'da:** minalar binolar atrofiga yaxshilash bilan yoki general kuchi bilan tashlanadi; quruvchi ularni

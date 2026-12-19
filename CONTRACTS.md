@@ -397,7 +397,7 @@ Zarar ko'paytuvchilari: `ARMOR_TABLE[armorType][damageType]` (02-2). Maxsus birl
 
 **Bino ostida qolgan birlik:** `updateMovement` o'tib bo'lmaydigan plitkada turgan birlikni `grid.nearestPassable` bilan eng yaqin o'tiladigan plitkaga chiqaradi (Sardor). `placeBuilding` birliklarni tekshirmaydi.
 
-**Ko'rinmas birliklar (`effects.hidden`):** splash zarari **tegadi**; avtomatik nishon tanlanmaydi; `updateCombat` ko'rinmas bo'lib qolgan `targetId` ni `null` qiladi; Yadro ko'rinmas dushmanga `ATTACK` ni `badTarget` bilan rad etadi; `getView` dushmanning ko'rinmas birliklarini ko'rsatmaydi.
+**Ko'rinmas birliklar (`effects.hidden`):** splash zarari **tegadi**; avtomatik nishon tanlanmaydi; `updateCombat` ko'rinmas bo'lib qolgan `targetId` ni `null` qiladi; Yadro ko'rinmas dushmanga `ATTACK` ni `badTarget` bilan rad etadi; `getView` dushmanning ko'rinmas birliklarini ko'rsatmaydi. **Buzilish (qonun 02-10, 2026-12-20):** birlik otsa `hidden` o'chadi (`CAMOUFLAGE_BREAK.onFire`); qurilib bitgan aniqlovchi bino (`CAMOUFLAGE_BREAK.detectors`, hozir `tower`) har `intervalSeconds` da o'z `FOG.BUILDING_SIGHT` radiusidagi dushman ko'rinmaslarini ochadi (`detectHidden`, `Abilities.js`).
 
 ### 8.2. economy/ — yadro (o'qituvchi sessiyasida Claude; qonun 1.1)
 
