@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-18 (2) · fozil/uzbekistan-bomba · PR (yangi)
+**Holat:** tugadi (review kutyapti)
+**Qildim:** O'zbekiston strategik quroli `nur` → `bomba` (Fozil so'rovi): markazda 1750 zarar, 6 plitkada 150 gacha, har 6 daqiqada (qonun 03, 7-band). Raqamlar yadroda, o'zgarmadi. `Superweapon.test.js` dagi O'zbekiston qatori moslandi. Shu kuni PR #82 va #83 o'qituvchining PR #87 orqali main'ga qo'shildi.
+**Fayllar:** src/countries/uzbekistan/config.js, tests/core/Superweapon.test.js, PROGRESS.md, jurnal/fozil.md
+**Boshqalarga ta'siri:** @Savron — `tests/core/Superweapon.test.js` da faqat O'zbekiston qatori o'zgardi. @Hamma — `npm ci` qiling: main'ga `ws` paketi qo'shilgan, usiz `tests/Online.test.js` ishlamaydi.
+**Keyingi qadam:** yangi qoida bo'yicha O'zbekiston bino va texnikasiga o'z shakli (`zona.architecture`, skill oyin-dizayni 8); AI strategik qurolni "eng qimmat nuqta"ga otsin (qonun 06, 7-band).
+**Davom ettirish uchun:** `AIController.js` dagi `USE_POWER` qismi hozir superweapon → hq → birinchi dushmanga otadi; `useAbility` dagi nuqta hisobini umumiy qilish kerak.
+**To'siq / savol:** Issue #84 (yonib turgan zona) — o'qituvchi javobi.
+**O'rgandim:** (Fozil o'zi yozadi)
+
 ## 2026-12-18 · fozil/uzbekistan-kuch · PR (yangi)
 **Holat:** tugadi (review kutyapti)
 **Qildim:** O'zbekiston kuchaytirildi (TZ 2-vazifa, uslub "mustahkam mudofaa va qarshi hujum"), faqat `config.js`: 8 ballning hammasi ishlatildi (avval 0) — piyoda hp +20, piyoda masofa +10, tank narxi −15, artilleriya zarari −5. Maxsus birlik "Tog' otryadi" (piyoda, kazarmada; 750 jon, 35 zarar, piyodaga qarshi ×1.6; kuch ≈ 1.45 × tank, narx ≈ 290). Qobiliyat `fortify` (ta'mir 40%, zirh +30%, tiklanish ≈ 95 s). AI xarakteri: aggression 0.4, expandPriority 0.7, hujum 1800 dan. `npm run validate` o'tdi, 346 test. Shu kuni: PR #20 conflict hal qilindi, PR #26 Approve, PR #70/#71 kontraktiga izoh, Issue #45 "o'qidim".
