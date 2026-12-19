@@ -2,10 +2,12 @@
 import { describe, it, expect } from 'vitest';
 import { REJECT } from '../../src/sim/core/Commands.js';
 import { EVENTS } from '../../src/sim/core/Events.js';
-import { useAbility, updateAbilities } from '../../src/sim/economy/Abilities.js';
+import { useAbility, updateAbilities, detectHidden } from '../../src/sim/economy/Abilities.js';
 import { createUnit } from '../../src/sim/units/Unit.js';
+import { createBuilding } from '../../src/sim/economy/Building.js';
+import { updateCombat } from '../../src/sim/units/Combat.js';
 import { abilityCooldownSeconds } from '../../src/sim/balance/costFormula.js';
-import { TILE_SIZE, TICKS_PER_SECOND, ABILITY_TEMPLATES, ABILITY_MIN_COOLDOWN_SECONDS, UNIT_CAP } from '../../src/sim/core/constants.js';
+import { TILE_SIZE, TICKS_PER_SECOND, ABILITY_TEMPLATES, ABILITY_MIN_COOLDOWN_SECONDS, UNIT_CAP, CAMOUFLAGE_BREAK, FOG } from '../../src/sim/core/constants.js';
 import { makeSim, hqOf, collect } from './helpers.js';
 
 /** Davlatga shu qobiliyatni beradi (config nusxasi). */
@@ -82,6 +84,67 @@ describe('Kamuflyaj (camouflage)', () => {
     useAbility(w, 'usa', 1000, 1000);
     expect(units.slice(0, 5).every((u) => u.effects.hidden?.untilTick === 8 * TICKS_PER_SECOND)).toBe(true);
     expect(units.slice(5).every((u) => !u.effects.hidden)).toBe(true);
+  });
+});
+
+/** Minora uchun bo'sh plitka (ko'l/o'rmon/baza bo'lmagan joy), atrofida 12 plitka joy bilan. */
+function freeTowerSpot(world) {
+  for (let ty = 12; ty < world.grid.height - 14; ty++) {
+    for (let tx = 12; tx < world.grid.width - 14; tx++) {
+      if (world.grid.isAreaFree(tx, ty, 1, 1)) return { tx, ty };
+    }
+  }
+  throw new Error("bo'sh plitka topilmadi");
+}
+
+describe("Kamuflyajni buzish (qonun 02, 10-band; #81)", () => {
+  it("otish ko'rinmaslikni buzadi", () => {
+    const sim = makeSim();
+    const w = sim.world;
+    const shooter = createUnit(w, 'usa', 'infantry', 1000, 1000);
+    createUnit(w, 'russia', 'infantry', 1000 + TILE_SIZE, 1000);
+    shooter.effects.hidden = { untilTick: 1000 };
+    for (let i = 0; i < 30 && shooter.effects.hidden; i++) {
+      w.tick += 1;
+      updateCombat(w);
+    }
+    expect(CAMOUFLAGE_BREAK.onFire).toBe(true);
+    expect(shooter.effects.hidden).toBeUndefined();
+    expect(shooter.lastShotTick).toBeGreaterThan(0);
+  });
+
+  it("minora o'z ko'rish radiusidagi dushman ko'rinmasini ochadi, o'zinikiga va uzoqdagiga tegmaydi", () => {
+    const sim = makeSim();
+    const w = sim.world;
+    const spot = freeTowerSpot(w);
+    const tower = createBuilding(w, 'russia', 'tower', spot.tx, spot.ty, true);
+    expect(tower).not.toBeNull();
+    const cx = (tower.tx + 0.5) * TILE_SIZE;
+    const cy = (tower.ty + 0.5) * TILE_SIZE;
+    const sight = FOG.BUILDING_SIGHT.tower * TILE_SIZE;
+    const near = createUnit(w, 'usa', 'infantry', cx + sight * 0.5, cy);
+    const far = createUnit(w, 'usa', 'infantry', cx + sight + 3 * TILE_SIZE, cy);
+    const own = createUnit(w, 'russia', 'infantry', cx + TILE_SIZE, cy);
+    for (const u of [near, far, own]) u.effects.hidden = { untilTick: 1000 };
+    expect(detectHidden(w, 1)).toBe(1);
+    expect(near.effects.hidden).toBeUndefined();
+    expect(far.effects.hidden).toBeDefined();
+    expect(own.effects.hidden).toBeDefined();
+  });
+
+  it("qurilib bitmagan minora aniqlamaydi; updateAbilities har intervalSeconds da tekshiradi", () => {
+    const sim = makeSim();
+    const w = sim.world;
+    const spot = freeTowerSpot(w);
+    const tower = createBuilding(w, 'russia', 'tower', spot.tx, spot.ty, false);
+    const u = createUnit(w, 'usa', 'infantry', (tower.tx + 2) * TILE_SIZE, (tower.ty + 0.5) * TILE_SIZE);
+    u.effects.hidden = { untilTick: 1000 };
+    expect(detectHidden(w, 1)).toBe(0);
+    tower.completed = true;
+    tickTo(w, TICKS_PER_SECOND * CAMOUFLAGE_BREAK.intervalSeconds + 1); // interval orasida — hali emas
+    expect(u.effects.hidden).toBeDefined();
+    tickTo(w, TICKS_PER_SECOND * CAMOUFLAGE_BREAK.intervalSeconds * 2); // interval nuqtasida — ochiladi
+    expect(u.effects.hidden).toBeUndefined();
   });
 });
 

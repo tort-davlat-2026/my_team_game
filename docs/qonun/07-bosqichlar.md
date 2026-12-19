@@ -113,11 +113,13 @@ ochilish. ⏳ qolgani: interfeys (04). AI'ning binoni sotishi qonun 06 da yo'q �
 | Havo kuchlari va aerodrom hamma davlatga (Sardor #73, Fozil; 2026-12-19) | 02-1, 02-15 | `BUILDING_STATS.airfield`, `fighter`, `attackJet`, `helicopter`, `drone`, `zenit`, `ANTI_AIR` | `zona.skin`, AI: havo |
 | Strategik qurol raqib strategik qurolini bir zarbada yo'q qiladi (#96); bomba yonib turgan zonasi (#84) | 03-7 | `SUPERWEAPON_KILLS_SUPERWEAPON`, `SUPERWEAPONS.bomba.fire`, `world.fires` | AI: zonadan qochish |
 | Pastki buyruq paneli hamma davlatga (Sardor #74, Salohiddin #79) | 04-1 | — (ko'rinish) | `zona.skin` portretlari, `config.emblem` |
+| Kamuflyajni buzish: otish va minora-aniqlovchi (Salohiddin #81, o'qituvchi qarori 2026-12-20: Q5 dan Q4 ga) | 02-10 | `CAMOUFLAGE_BREAK`, `detectHidden` | AI: kamuflyajga qarshi minora |
+| Pul manbalari belgisi va davlatlar ro'yxati interfeysda (Salohiddin #78, Sardor #25; 2026-12-20) | 04-14 | — (ko'rinish, `getView` ma'lumoti yetarli) | Fozil: HUD, Minimap, MapRenderer |
 
 ## Q5 — Ixtiyoriy (vaqt qolsa, o'qituvchi qarori bilan)
 
-Garnizon binolari (02-8, 05-5), ko'rinmaslikni buzish va aniqlovchilar (02-10), neytral shifoxona va ta'mirxona (05-6),
-nur strategik qurolini yurgizish (03-7), transport vertolyoti (02-15).
+Garnizon binolari (02-8, 05-5), neytral shifoxona va ta'mirxona (05-6), nur strategik qurolini yurgizish (03-7),
+transport vertolyoti (02-15).
 
 ---
 

@@ -153,6 +153,16 @@ yo'q), qoidalari — skill `.claude/skills/oyin-dizayni`.
   interfeysda bir xil rang.
 - **Holat:** ✅.
 
+
+### 14-band. Pul manbalari va davlatlar ro'yxati (Salohiddin #78, Sardor #25; o'qituvchi qarori 2026-12-20)
+- **Generals'da:** ombordagi qutilar ko'zga ko'rinadi va kamayib boradi — o'yinchi qancha pul qolganini xaritadan
+  biladi; egasiz neft quduqlari radarda ajralib turadi; har fraksiya rangi radarda va birlik belgisida. [T]
+- **Bizda (Fozil zonasi — HUD, Minimap, MapRenderer; faqat ko'rinish, qoida o'zgarmaydi):**
+  (a) ombor ustida qolgan pul (`boxes × SUPPLY.BOX_VALUE`), bo'sh ombor kulrang; (b) egasiz quduq — ajralib turadigan
+  belgi va daromad yozuvi; (c) yig'uvchisi yo'q ta'minot markazi ustida ogohlantirish; (d) resurslar qatorida
+  "Daromad: +N / daqiqa" (yig'uvchilar + quduqlar, `getView` dan hisoblanadi); (e) burchakda davlatlar ro'yxati:
+  rangli belgi, `config.emblem`, `config.name`; o'lgan davlat xira. Haqiqiy bayroq yo'q (hurmat qoidasi).
+- **Holat:** ⏳ Fozil (Issue #78, #25).
 ### 14-band. Menyu va o'yin sozlamalari
 - **Generals'da:** o'yin oldidan jadval: har o'rin uchun kim o'ynaydi (bo'sh, AI — 3 daraja, odam), rang, fraksiya,
   jamoa, boshlanish joyi; Zero Hour'da boshlang'ich pul tanlovi va "strategik qurolni cheklash". Skirmishda tezlik. [T]

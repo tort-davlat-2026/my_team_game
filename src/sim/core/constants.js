@@ -504,6 +504,17 @@ export const ABILITY_TEMPLATES = Object.freeze({
 /** Qobiliyat qayta tiklanishining eng kam vaqti (soniya). */
 export const ABILITY_MIN_COOLDOWN_SECONDS = 60;
 
+/**
+ * Kamuflyajni buzish (qonun 02, 10-band; Salohiddin #81, o'qituvchi qarori 2026-12-20): otish ko'rinmaslikni buzadi;
+ * aniqlovchi binolar har `intervalSeconds` da o'z ko'rish radiusidagi (BUILDING_SIGHT) dushman ko'rinmaslarini ochadi.
+ * Hamma davlat uchun bir xil.
+ */
+export const CAMOUFLAGE_BREAK = Object.freeze({
+  onFire: true,
+  detectors: Object.freeze(['tower']),
+  intervalSeconds: 1,
+});
+
 // ---------------------------------------------------------------------------
 // AI qoidalari (O'yin qonuni 06-ai-taktika.md, Q1). Hamma AI uchun bir xil: umumiy AIController ham,
 // davlatning zona.createAI si ham. Qiyinlik pul, jon yoki zarar bonusi BERMAYDI.

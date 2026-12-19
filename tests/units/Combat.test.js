@@ -147,7 +147,8 @@ describe('Nishon tanlash va otish', () => {
   it("ko'rinmas dushman tanlanmaydi; nishon ko'rinmas bo'lib qolsa — targetId null", () => {
     const world = makeWorld();
     const me = createUnit(world, 'usa', 'infantry', px(10), px(10));
-    const enemy = createUnit(world, 'russia', 'infantry', px(12), px(10));
+    // Quruvchi otmaydi — aks holda otish kamuflyajni buzadi (qonun 02, 10-band, #81)
+    const enemy = createUnit(world, 'russia', 'builder', px(12), px(10));
     run(world, 1);
     expect(me.targetId).toBe(enemy.id);
     enemy.effects.hidden = { untilTick: 1e9 };
