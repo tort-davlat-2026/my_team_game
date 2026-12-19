@@ -1,4 +1,4 @@
-import { portraits, FRAME_H, FRAME_W } from './ui/germanCatalogue.js';
+import { sheetFrame, FRAME_H, FRAME_W } from './ui/germanCatalogue.js';
 import { COMMAND_SHEET } from './ui/germanCommand.js';
 import { drawStatusBar } from './statusBar.js';
 import { drawDamage } from './damageFx.js';
@@ -122,10 +122,10 @@ export class BuildingRenderer {
 
   /** Bino rasmini joylash: qurilayotgani pastdan yuqoriga "o'sadi", energiyasiz minora xira. */
   placeBuilding(e, x, y, w, h, alpha) {
-    if (e.owner === 'germany' && this.ctx.countryId === 'germany' && this.scene.textures.exists(COMMAND_SHEET)) {
+    if (e.owner === 'germany' && this.ctx.countryId === 'germany' && sheetFrame(e.type) >= 0 && this.scene.textures.exists(COMMAND_SHEET)) {
       const scale = Math.min((w+18)/FRAME_W, (h+24)/FRAME_H);
       const { img } = this.imageFor(this.sprites, e.id, { key:COMMAND_SHEET, originX:0.5, originY:0.68, scale });
-      img.setFrame(portraits.indexOf(e.type)).setVisible(true).setPosition(x+w/2,y+h/2)
+      img.setFrame(sheetFrame(e.type)).setVisible(true).setPosition(x+w/2,y+h/2)
         .setDepth(y+h).setAlpha(e.completed ? alpha : 0.4+0.6*e.buildProgress);
       return;
     }

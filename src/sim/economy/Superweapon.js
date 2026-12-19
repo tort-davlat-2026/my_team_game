@@ -1,18 +1,27 @@
 // Qonun 03, 7–8. Taymer bino bilan birga yashaydi.
-import { SUPERWEAPONS, TILE_SIZE, TICKS_PER_SECOND } from '../core/constants.js';
+import { SUPERWEAPONS, SUPERWEAPON_KILLS_SUPERWEAPON, TILE_SIZE, TICKS_PER_SECOND } from '../core/constants.js';
 import { EVENTS } from '../core/Events.js';
 import { REJECT } from '../core/Commands.js';
 import { distanceTo } from '../core/geometry.js';
 import { applyDamage } from '../units/Combat.js';
 import { hasPower, updatePower } from './Building.js';
 
-function strike(world, shot, damage) {
+/** Raqib strategik qurolini bitta zarbada yo'q qilish (#96): jon 0, kim urgani ochko uchun yoziladi. */
+function destroyRival(world, target, shot) {
+  target.hp = 0;
+  target.lastDamageTick = world.tick;
+  target.lastAttackerId = shot.buildingId;
+  target.lastAttackerOwner = shot.owner;
+}
+
+function strike(world, shot, damage, radius = SUPERWEAPONS[shot.weapon].radius, ground = false) {
   for (const target of world.entities.values()) {
     if (target.hp <= 0 || target.owner === shot.owner) continue;
+    if (ground && target.airborne) continue; // yonib turgan zona havodagiga tegmaydi
     const d = distanceTo(shot.x, shot.y, target) / TILE_SIZE;
-    if (d <= SUPERWEAPONS[shot.weapon].radius) {
-      applyDamage(world, target, damage(d), shot.buildingId, shot.owner, 'superweapon');
-    }
+    if (d > radius) continue;
+    if (SUPERWEAPON_KILLS_SUPERWEAPON && target.type === 'superweapon' && target.kind === 'building') destroyRival(world, target, shot);
+    else applyDamage(world, target, damage(d), shot.buildingId, shot.owner, 'superweapon');
   }
 }
 
@@ -41,6 +50,8 @@ export function usePower(world, owner, x, y) {
     }
   } else {
     strike(world, shot, d => spec.damage - (spec.damage - spec.edge) * d / spec.radius);
+    // Yonib turgan zona (#84): bomba tushgan joyda spec.fire.seconds turadi
+    if (spec.fire) world.fires.push({ owner, buildingId, x, y, end: world.tick + spec.fire.seconds * TICKS_PER_SECOND });
   }
   world.emit(EVENTS.SUPERWEAPON_FIRED, shot);
   return { ok: true };
@@ -72,4 +83,9 @@ export function updateSuperweapons(world) {
   }
   for (const beam of world.beams) strike(world, beam, () => SUPERWEAPONS.nur.dps / TICKS_PER_SECOND);
   if (world.beams.length) world.beams = world.beams.filter(beam => now < beam.end);
+  const fire = SUPERWEAPONS.bomba.fire;
+  for (const f of world.fires) {
+    strike(world, { ...f, weapon: 'bomba' }, () => fire.dps / TICKS_PER_SECOND, fire.radius, true);
+  }
+  if (world.fires.length) world.fires = world.fires.filter(f => now < f.end);
 }

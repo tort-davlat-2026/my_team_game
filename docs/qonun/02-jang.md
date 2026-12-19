@@ -14,7 +14,8 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   yengil tez texnika, asosiy tank, artilleriya, havo hujumiga qarshi, samolyot/vertolyot, quruvchi, yig'uvchi. [T]
 - **Bizda:** sinf = `archetype` (`infantry` | `vehicle`) + `armorType` + qurol (`damageType`, zarar, masofa...).
   Rollar ro'yxati (hamma davlatda bir xil): piyoda, **raketachi** (tankka qarshi piyoda), tank, artilleriya,
-  quruvchi, yig'uvchi, maxsus birlik (davlatniki, `config.special`). Havo — Q5.
+  quruvchi, yig'uvchi, maxsus birlik (davlatniki, `config.special`), **zenit** (havo hujumiga qarshi, zavodda) va
+  **havo kuchlari** — aerodromda (o'qituvchi qarori 2026-12-19, #73; 15-band).
 - **Holat:** ✅ Raketachi kazarmada tayyorlanadi. Boshlang'ich qiymatlar: narx 100, jon 80, zarar 24/s, masofa 5, tezlik 1,4, tayyorlash 8 s.
 
 ### 2-band. Zarar turi × zirh jadvali
@@ -133,7 +134,13 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
 ### 11-band. Mina va tuzoqlar
 - **Generals'da:** minalar binolar atrofiga yaxshilash bilan yoki general kuchi bilan tashlanadi; quruvchi ularni
   tozalaydi. [T]
-- **Bizda:** ⏳ Q5 (ixtiyoriy).
+- **Bizda (Salohiddin taklifi #80, o'qituvchi qarori 2026-12-19 — Q4):** kazarmada "Minalar" yaxshilashi
+  (`UPGRADES.mines`). Tugagach davlatning har qurib bitkazilgan binosi (devordan tashqari) burchaklari oldiga
+  `MINES.PER_BUILDING` ta mina qo'yiladi, keyin qurilganlarga ham. Mina dushmanga ko'rinmaydi. Dushmanning yer
+  birligi `TRIGGER_TILES` ga yaqinlashsa portlaydi: `RADIUS_TILES` ichidagi dushman birliklariga `DAMAGE` (portlash).
+  Dushman **quruvchisi** minani portlatmasdan tozalaydi. Havodagi va suvdagi birlik minaga tegmaydi.
+- **Boshlang'ich qiymat:** yaxshilash 300, 30 s; 4 mina, 1 plitka tashqarida, sezish 0,7, portlash 1,5 plitka, 160 zarar.
+- **Holat:** ✅ Q4 (`src/sim/economy/Mines.js`).
 
 ### 12-band. Tuman (fog of war)
 - **Generals'da:** har plitka har o'yinchi uchun 3 holatda: **ko'rilmagan** (qora), **tuman** (ilgari ko'rilgan,
@@ -180,8 +187,17 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   `SHOTS_PER_PASS` raketa, so'ng `EXTEND_TILES` o'tib ketib qaytadi. O'q-dori `JET.AMMO`; tugasa eng yaqin o'z
   **Aviazavodi yoki Ford** kemasiga qaytadi (`PAD_SLOTS` = 4 o'rin), qo'nib to'ldiradi va ta'mirlanadi; aerodrom
   bo'lmasa — otmasdan aylanib kutadi. Raketa zarari × `STRIKE_MULT` (o'q-dori kamligi o'rniga). Vertolyot (CH-53)
-  o'rin talab qilmaydi va avvalgidek muallaq turadi. Havoga otadigan qurol farqi — hali yo'q (hamma qurol tegadi).
-- **Holat:** ✅ reaktivlar (`src/sim/units/JetFlight.js`, `Combat.js` `updateJetCombat`); ⏳ havo/yer qurol farqi.
+  o'rin talab qilmaydi va avvalgidek muallaq turadi.
+- **Hamma davlatga (Sardor #73, Fozil qo'shimchasi; o'qituvchi qarori 2026-12-19):** **Aerodrom** binosi
+  (`airfield`: narx 900, jon 1 200, 4×4, energiya −3, texnologiya markazidan keyin) — reaktivlar shu yerga ham qo'nadi.
+  Aerodromda: **qiruvchi** (reaktiv, tez, raketa), **zarbdor samolyot** (reaktiv, sekinroq, zirhli, portlash + splash),
+  **jangovar vertolyot** (o'rin talab qilmaydi, piyodaga kuchli), **razvedka droni** (kuchsiz, ko'rish 14 plitka).
+  Zavodda **zenit**. Nomlar o'zimizniki, haqiqiy model nomi yo'q; ko'rinish — dizayn kutubxonasi va `zona.skin`.
+  Transport vertolyoti (Fozil, ixtiyoriy) — Q5.
+- **Havoga otadigan qurol (#73, 3-band):** `ANTI_AIR` — havodagi nishonga zarar ko'paytuvchisi: zenit va Gepard ×4,
+  minora ×2, raketachi ×1,5. Ro'yxatda yo'q qurol havoga oddiy zarar beradi.
+- **Holat:** ✅ reaktivlar (`src/sim/units/JetFlight.js`, `Combat.js` `updateJetCombat`); ✅ aerodrom va umumiy havo
+  kuchlari; ✅ `ANTI_AIR`.
 
 ### 16-band. Davlatning o'ziga xos birligi
 - **Generals'da:** har fraksiyada 1–2 tizimli o'ziga xoslik va bitta qahramon (bir vaqtda 1 ta, ko'rinmas, 1 500). [T]

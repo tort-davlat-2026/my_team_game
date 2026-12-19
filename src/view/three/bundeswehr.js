@@ -301,7 +301,10 @@ function infantry(type,h,lod) {
   return {...finish(h,null,[0,0,0],0.688,[0.394,0.5,0.076],true),legs};
 }
 
+// Hamma davlatga ochilgan havo kuchlari va zenit (#73) Germaniyada o'z ko'rinishiga o'xshash shakl bilan chiziladi.
+const commonLook={fighter:'f35',attackJet:'tornado',helicopter:'tiger',zenit:'gepard',submarine:'u212'};
 export function germanUnit(type,lod='hi',loaded=false) {
+  type=commonLook[type]??type;
   const h=new Builder(72,lod),t=new Builder(41,lod);
   if(armour[type])return tracked(type,h,t);
   if(fleet[type])return frigate(type,h,t);

@@ -1,7 +1,8 @@
 import { ARMOR_MAX, BUILDING_STATS, TICKS_PER_SECOND, UPGRADES, unitCapOf } from '../../sim/core/constants.js';
 import { getUnitStats } from '../../sim/units/unitTypes.js';
 import { activeAbility } from '../../sim/economy/Abilities.js';
-import { COLS, FRAME_H, FRAME_W, portraits, exhibitTypes, germanNames } from './germanCatalogue.js';
+import { COLS, FRAME_H, FRAME_W, sheetFrame, exhibitTypes, germanNames } from './germanCatalogue.js';
+import { PortraitSheet } from '../three/portraits.js';
 
 export const COMMAND_SHEET = 'de-command-v2';
 const bg='#101310', panel='#1B201C', metal='#292E2B', olive='#4B5438', border='#62685C';
@@ -101,14 +102,36 @@ function studio(c,x,y,w,h,focus) {
   for(let i=3;i<h;i+=4)c.fillRect(x,y+i,w,1);
   c.fillStyle='#080a0999';c.beginPath();c.ellipse(x+w/2,y+h*0.81,w*0.29,h*0.091,0,0,Math.PI*2);c.fill();
 }
-function thumbnail(c,sheet,type,x,y,w,h,enabled=true){
-  const frame=portraits.indexOf(type);
-  if(frame<0||!sheet)return;
+// art — {sheet, portraits}: Germaniyada rasm varag'i, qolgan davlatlarda (va varaqda yo'q turlarda) 3D modeldan portret (#74, #79)
+function thumbnail(c,art,type,x,y,w,h,enabled=true){
+  const frame=art.sheet?sheetFrame(type):-1;
+  const img=frame>=0?null:art.portraits?.get(type);
+  if(frame<0&&!img)return;
   const scale=Math.min(h/FRAME_H,w/FRAME_W);
   const tw=FRAME_W*scale,th=FRAME_H*scale;
   c.globalAlpha=enabled?1:0.76;
-  c.drawImage(sheet,frame%COLS*FRAME_W,Math.floor(frame/COLS)*FRAME_H,FRAME_W,FRAME_H,x+(w-tw)/2,y+(h-th)/2,tw,th);
+  if(frame>=0)c.drawImage(art.sheet,frame%COLS*FRAME_W,Math.floor(frame/COLS)*FRAME_H,FRAME_W,FRAME_H,x+(w-tw)/2,y+(h-th)/2,tw,th);
+  else c.drawImage(img,0,0,img.width,img.height,x+(w-tw)/2,y+(h-th)/2,tw,th);
   c.globalAlpha=1;
+}
+/** Davlat emblemi kanvasda (MapRenderer.drawEmblem bilan bir xil shakllar; Britaniyada toj — #79, 3-band). */
+function countryEmblem(c,kind,x,y,r,color){
+  c.save();c.fillStyle=bg;c.beginPath();c.arc(x,y,r*1.15,0,Math.PI*2);c.fill();
+  c.strokeStyle=gold;c.lineWidth=Math.max(1,r*0.06);c.stroke();
+  c.fillStyle=color;c.beginPath();
+  if(kind==='star'){
+    for(let i=0;i<10;i++){const rad=i%2===0?r*0.8:r*0.34,a=-Math.PI/2+i*Math.PI/5;c.lineTo(x+Math.cos(a)*rad,y+Math.sin(a)*rad);}
+  }else if(kind==='shield'){
+    c.moveTo(x-r*0.6,y-r*0.7);c.lineTo(x+r*0.6,y-r*0.7);c.lineTo(x+r*0.6,y+r*0.05);c.lineTo(x,y+r*0.75);c.lineTo(x-r*0.6,y+r*0.05);
+  }else if(kind==='crown'){
+    c.moveTo(x-r*0.75,y+r*0.45);c.lineTo(x-r*0.75,y-r*0.45);c.lineTo(x-r*0.38,y-r*0.05);c.lineTo(x,y-r*0.65);
+    c.lineTo(x+r*0.38,y-r*0.05);c.lineTo(x+r*0.75,y-r*0.45);c.lineTo(x+r*0.75,y+r*0.45);
+  }else if(kind==='cotton'){
+    c.fillStyle='#ffffff';
+    for(let i=0;i<5;i++){const a=-Math.PI/2+i*2*Math.PI/5;c.moveTo(x+Math.cos(a)*r*0.42+r*0.3,y+Math.sin(a)*r*0.42);c.arc(x+Math.cos(a)*r*0.42,y+Math.sin(a)*r*0.42,r*0.3,0,Math.PI*2);}
+    c.fill();c.fillStyle=color;c.beginPath();c.arc(x,y,r*0.22,0,Math.PI*2);
+  }else c.arc(x,y,r*0.62,0,Math.PI*2);
+  c.closePath();c.fill();c.restore();
 }
 function strip(c,x,y,w,h,u){
   bevel(c,x+1,y+1,w-2,h-2,7*u,panel,border);
@@ -121,10 +144,24 @@ function strip(c,x,y,w,h,u){
   }
 }
 
+const ORDER_NAMES={MOVE:'Yurish',ATTACK:'Hujum',ATTACK_MOVE:'Yo‘lda hujum',BUILD:'Qurish',GUARD:'Qo‘riqlash',STOP:'To‘xtash',REPAIR:'Ta’mir'};
+function orderName(type){return 'Buyruq: '+(ORDER_NAMES[String(type).toUpperCase()]??String(type).toLowerCase());}
+/** Bir nechta tanlanganda tur bo'yicha sonlar (Sardor #74, 5-band). */
+function mixOf(world,ids,menu){
+  const count=new Map();
+  for(const id of ids){const e=world.getEntity(id);if(e)count.set(e.type,(count.get(e.type)??0)+1);}
+  return [...count].map(([t,n])=>(menu.nameOf?.(t)??t)+' ×'+n).join(', ');
+}
+
 export class CommandPreview {
   constructor(scene,ctx){
     this.scene=scene;this.ctx=ctx;this.index=-1;
-    this.sheet=scene.textures.exists(COMMAND_SHEET)?scene.textures.get(COMMAND_SHEET).getSourceImage():null;
+    const german=ctx.countryId==='germany';
+    this.german=german;
+    this.art={
+      sheet:german&&scene.textures.exists(COMMAND_SHEET)?scene.textures.get(COMMAND_SHEET).getSourceImage():null,
+      portraits:new PortraitSheet(scene,ctx.countryId),
+    };
     this.key='de-dock';
     this.hotkeys=[];
   }
@@ -141,6 +178,7 @@ export class CommandPreview {
   press(x,y,right){
     const key=this.hotkeys.find(k=>x>=k.x&&x<k.x+k.w&&y>=k.y&&y<k.y+k.h);
     if(!key)return false;
+    if(key.group){this.scene.selection?.groupKey(key.group,right);this.last=null;return true;}
     if(key.gallery){
       const n=exhibitTypes.length+1;
       this.index=(this.index+1+(right?n-1:1))%n-1;
@@ -159,7 +197,7 @@ export class CommandPreview {
     const tick=Math.floor(world.tick/(TICKS_PER_SECOND/5));
     const signature=[r.y,r.w,me.money,tick,focus?.type,focus?.mode,focus?.label,focus?.kind,obj?.id,obj?.hp,
       this.index,menu.mode?.type,menu.mode?.kind,menu.showResearch,menu.arsenalPage,this.scene.speed,this.scene.paused,
-      ...buttons.map(b=>b.state+b.description)].join('|');
+      ...buttons.map(b=>b.state+b.description),...[...(this.scene.selection?.groups?.values()??[])].map(g=>g.length),sel?.selectedIds?.length].join('|');
     if(this.last===signature)return;
     this.last=signature;
     const c=this.tex.context;
@@ -172,14 +210,14 @@ export class CommandPreview {
     strip(c,x,0,w,head,u);
     const seconds=Math.floor(world.tick/TICKS_PER_SECOND);
     const clock=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
-    const power=me.power, ab=activeAbility(world,'germany');
+    const power=me.power, ab=activeAbility(world,me.id);
     const hasHQ=this.ctx.world.buildingsOf(me.id).some(b=>b.type==='hq'&&b.completed&&b.hp>0);
     const ready=!hasHQ?'Shtab yo‘q':me.abilityCooldown>0?Math.ceil(me.abilityCooldown/TICKS_PER_SECOND)+' s':'Tayyor';
     const keys=this.scene.hud?.buttons??[];
     const keyW=29*u;
     const fields=[
       ['$ '+(me.unlimitedMoney?'∞':Math.floor(me.money)),gold],['Energiya '+power.produced+'/'+power.used,power.produced<power.used?hot:ink],
-      ['Birlik '+world.unitsOf('germany').length+'/'+(unitCapOf('germany',!world.countries.germany?.controller)===Infinity?'∞':unitCapOf('germany',!world.countries.germany?.controller)),ink],['Quduq '+me.wells,ink],['Ochko '+me.score,ink],
+      ['Birlik '+world.unitsOf(me.id).length+'/'+(unitCapOf(me.id,!me.controller)===Infinity?'∞':unitCapOf(me.id,!me.controller)),ink],['Quduq '+me.wells,ink],['Ochko '+me.score,ink],
       ['Q  '+(ab.name??'Mudofaa')+'  '+ready,gold],[this.scene.match?'Onlayn '+clock:clock,ink],
     ];
     const shares=[0.12,0.17,0.14,0.11,0.11,0.25,0.1];
@@ -208,11 +246,11 @@ export class CommandPreview {
       c.fillStyle=hot;c.fillRect(x+5*u,y+1,w-10*u,u);
       c.fillStyle='#6a141a';c.fillRect(x+5*u,y+h-5*u,w-10*u,2*u);
     }
-    const name=germanNames[b.type]??b.description.split('\n')[0];
+    const name=(this.german?germanNames[b.type]:null)??b.description.split('\n')[0];
     if(icon) {
       const bar=Math.round(12*u);
       studio(c,x+2,y+2,w-4,h-bar-2,hover);
-      thumbnail(c,this.sheet,b.type,x+1,y,w-2,h-bar+1,b.enabled);
+      thumbnail(c,this.art,b.type,x+1,y,w-2,h-bar+1,b.enabled);
       c.fillStyle=active?red:hover?olive:bg;c.fillRect(x+2,y+h-bar,w-4,bar-1);
       label(c,name,x+w/2,y+h-bar/2,10.7*u,b.enabled||hover?ink:'#b1b6aa',w-6*u,'center');
       c.fillStyle='#92988d77';c.fillRect(x+3,y+1,w-6,1);
@@ -233,45 +271,61 @@ export class CommandPreview {
     }
   }
   preview(c,r,focus,obj,me,menu){
+    const world=this.ctx.world, sel=this.scene.selection;
     const x=r.x+r.w,w=r.preview,u=r.u,h=r.h,head=r.head;
     const inspecting=focus?.kind==='build'||focus?.kind==='unit';
-    const type=inspecting?focus.type:obj?.type??exhibitTypes[this.index];
+    const type=inspecting?focus.type:obj?.type??(this.german?exhibitTypes[this.index]:undefined);
     const gallery=type&&!inspecting&&!obj;
-    const title=type?(germanNames[type]??me.config.unitNames[type]??type):'Germaniya';
+    const title=type?((this.german?germanNames[type]:null)??menu.nameOf?.(type)??type):me.config.name;
     strip(c,x,0,w,head,u);
-    for(const [i,color] of ['#050705',red,'#d8ab4b'].entries()){
+    // Sarlavha belgisi: Germaniyada uch rangli tasma, boshqalarda davlat ranglari (haqiqiy bayroq emas)
+    const stripes=this.german?['#050705',red,'#d8ab4b']:[me.config.colors.secondary??bg,me.config.colors.primary,me.config.colors.secondary??bg];
+    for(const [i,color] of stripes.entries()){
       c.fillStyle=color;c.fillRect(x+14*u,head/2+(i-1.5)*3.4*u,19*u,3.4*u);
     }
     label(c,title,x+41*u,head/2,12*u,ink,w-56*u);
-    const pw=w*0.444,ph=h*0.57;
+    const pw=w*0.444,ph=h*0.45; // ostida 1…0 guruh tugmalari (#74)
     const py=head+4*u;
     bevel(c,x+5*u,py,pw,ph,5*u,panel,border);
     if(type){
       studio(c,x+7*u,py+2*u,pw-4*u,ph-4*u,true);
-      thumbnail(c,this.sheet,type,x+7*u,py+2*u,pw-4*u,ph-4*u);
-    }else emblem(c,x+pw/2+5*u,py+ph*0.48,ph*0.368);
+      thumbnail(c,this.art,type,x+7*u,py+2*u,pw-4*u,ph-4*u);
+    }else if(this.german)emblem(c,x+pw/2+5*u,py+ph*0.48,ph*0.368);
+    else countryEmblem(c,me.config.emblem,x+pw/2+5*u,py+ph*0.5,ph*0.34,me.config.colors.primary);
     const right=x+pw+13*u,space=w-pw-20*u;
     const line=(text,i,color=ink)=>label(c,text,right,py+ph*(0.14+i*0.237),11.1*u,color,space);
     if(inspecting){
       line('Narxi   $ '+focus.cost,0,gold);
       line(focus.description.split('\n')[1]??'',1);
-      const stats=BUILDING_STATS[type]??getUnitStats(this.ctx.world,'germany',type);
+      const stats=BUILDING_STATS[type]??getUnitStats(this.ctx.world,me.id,type);
       line('Jon   '+stats.hp,2);
       line(focus.queued?'Navbat   '+focus.queued:focus.enabled?'Buyruq tayyor':(focus.reason??'Hozir yopiq'),3,focus.enabled?gold:dim);
     }else if(obj){
       line('Jon  '+Math.ceil(obj.hp)+' / '+obj.maxHp,0);
-      meter(c,right,py+ph*0.253,space,4*u,obj.hp/obj.maxHp,obj.hp<obj.maxHp*0.3?hot:'#97ad72');
+      meter(c,right,py+ph*0.253,space,4*u,obj.hp/obj.maxHp,obj.hp<obj.maxHp*0.35?hot:obj.hp<obj.maxHp*0.7?'#e0b43c':'#97ad72'); // yashil → sariq → qizil (qonun 04)
       const armor=obj.kind==='building'?Math.min(ARMOR_MAX,(obj.armor??0)+(obj.effects?.armor?.bonus??0)):
         obj.archetype==='vehicle'&&me.upgrades.has('composite')?1-UPGRADES.composite.damageTaken:0;
       line('Zirh  '+Math.round(armor*100)+'%',1);
-      line(obj.kind==='building'?'Navbat  '+obj.queue.length:'Daraja  '+obj.veterancy,2,gold);
-      line(!obj.completed&&obj.kind==='building'?'Qurilish  '+Math.round(100*obj.buildProgress)+'%':obj.queue?.length?'Ishlab chiqarilmoqda':'Germaniya',3,dim);
+      line(obj.kind==='building'?'Navbat  '+obj.queue.length:'Zarar '+Math.round(obj.damage??0)+' · Masofa '+(obj.range??0)+' · Daraja '+obj.veterancy,2,gold);
+      const many=obj.kind==='unit'&&(sel?.selectedIds?.length??0)>1?mixOf(world,sel.selectedIds,menu):null;
+      line(many??(!obj.completed&&obj.kind==='building'?'Qurilish  '+Math.round(100*obj.buildProgress)+'%':obj.queue?.length?'Ishlab chiqarilmoqda':obj.order?.type?orderName(obj.order.type):me.config.name),3,dim);
     }else{
       line(gallery?'Ko‘rgazma':'Qo‘mondonlik',0,gold);
       line(gallery?'Faqat ko‘rish':'V  ·  Ta’sir doirasi',1);
       line(gallery?(this.index+1)+' / '+exhibitTypes.length:'Y  ·  Egallash',2);
-      line('Texnika albomi  ›',3,ink);
-      this.hotkeys.push({gallery:true,x,y:r.y+head,w,h:ph+4*u});
+      if(this.german){
+        line('Texnika albomi  ›',3,ink);
+        this.hotkeys.push({gallery:true,x,y:r.y+head,w,h:ph+4*u});
+      }else line('Shift+1…0 · guruh',3,dim);
+    }
+    // Guruh tugmalari 1…0 (Sardor #74): chap tugma — tanlash, o'ng — tanlanganlarni guruhga saqlash
+    const groups=this.scene.selection?.groups;
+    const gy=py+ph+4*u,gh=Math.max(10*u,h*0.11),gw=(w-10*u)/10;
+    for(let i=0;i<10;i++){
+      const n=i+1,gx=x+5*u+i*gw,size=groups?.get(n)?.length??0;
+      bevel(c,gx+0.5,gy,gw-2*u,gh,2*u,size?olive:metal,border);
+      label(c,String(n%10),gx+(gw-2*u)/2,gy+gh/2,10*u,size?ink:dim,gw-4*u,'center');
+      this.hotkeys.push({group:n,x:gx,y:r.y+gy,w:gw,h:gh});
     }
     if(menu.mode){
       const hint=menu.mode.kind==='place'?'Joyni tanlang':menu.mode.kind==='boost'?'Stansiyani tanlang':'Binoni tanlang';

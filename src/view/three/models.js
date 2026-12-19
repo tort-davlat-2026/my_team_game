@@ -390,9 +390,19 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
       const h = trackedHull(hb, s, camo, team, { skirts: !light });
       turret = true;
       pivot = [-0.03 * s, h.top, 0];
+      const modern = look === 'zamonaviy';
       muzzle = tankTurret(tb, s, camo, team, {
-        barrels: look.endsWith('qosh') ? 2 : 1, barrelR: light ? 0.024 : 0.03, barrelLen: light ? 0.42 : 0.5,
+        barrels: look.endsWith('qosh') ? 2 : 1, barrelR: light ? 0.024 : 0.03, barrelLen: light ? 0.42 : modern ? 0.6 : 0.5,
       }).muzzle;
+      if (modern) {
+        // Zamonaviy asosiy tank (#79): minora yonida ponasimon zirh modullari, orqada savat, korpusda ekran
+        for (const side of [-1, 1]) {
+          tb.box(0.36, 0.11, 0.07, tone(camo, 0.92), 0.04, 0.1, side * 0.2, { ry: side * 0.22 });
+          hb.box(0.9, 0.09, 0.05, tone(camo, 0.85), 0, h.top - 0.12, side * 0.37);
+        }
+        tb.box(0.16, 0.12, 0.36, PAL.FRAME, -0.3, 0.06, 0);
+        tb.box(0.05, 0.06, 0.05, PAL.GLASS, 0.0, 0.22, -0.1);
+      }
       if (type !== 'tank') {
         const width = type === 'armata' ? 0.13 : 0.22;
         for (const side of [-1, 1]) {
@@ -408,7 +418,21 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
     }
     case 'himars':
     case 'artillery': {
-      if (look === 'kichik') {
+      if (look === 'gaubitsa') {
+        // O'ziyurar gaubitsa (#79): gusenitsali korpus, yopiq katta minora, juda uzun stvol, dulo tormozi
+        const s = 1;
+        const h = trackedHull(hb, s, camo, team, { skirts: true });
+        turret = true;
+        pivot = [-0.12 * s, h.top, 0];
+        tb.rbox(0.56 * s, 0.24 * s, 0.46 * s, camo, -0.06 * s, 0, 0, { ...U1, radius: 0.03 * s });
+        tb.box(0.58 * s, 0.03 * s, 0.48 * s, team, -0.06 * s, 0.24 * s, 0);
+        tb.box(0.08 * s, 0.07 * s, 0.08 * s, PAL.FRAME, -0.2 * s, 0.27 * s, 0.12 * s);
+        tb.barrel(0.035 * s, 0.86 * s, PAL.BARREL, 0.2 * s, 0.13 * s, 0, 10, 0.12);
+        const ex = 0.2 * s + Math.cos(0.12) * 0.82 * s;
+        tb.barrel(0.05 * s, 0.08 * s, PAL.FRAME, ex, 0.13 * s + Math.sin(0.12) * 0.82 * s, 0, 8, 0.12);
+        muzzle = [0.2 * s + Math.cos(0.12) * 0.9 * s, 0.13 * s + Math.sin(0.12) * 0.9 * s, 0];
+        height = h.top + 0.3 * s;
+      } else if (look === 'kichik') {
         const s = 0.9;
         const h = trackedHull(hb, s, camo, team, { skirts: false });
         // Orqa tayanch (soshnik) — otishda yerga tiraladi
@@ -448,6 +472,22 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
       break;
     }
     case 'special': {
+      if (look === 'piyoda-mashina') {
+        // Piyoda jangovar mashinasi (#79): baland qutisimon korpus, orqa eshik, kichik avtozambarak minorasi
+        const s = 1.02;
+        const h = trackedHull(hb, s, camo, team, { skirts: true });
+        hb.rbox(0.82 * s, 0.14 * s, 0.56 * s, camo, -0.05 * s, h.top - 0.02 * s, 0, { ...U1, radius: 0.02 * s });
+        hb.box(0.04 * s, 0.13 * s, 0.26 * s, PAL.FRAME, -0.47 * s, h.top - 0.02 * s, 0);
+        for (const side of [-1, 1]) hb.box(0.06 * s, 0.04 * s, 0.03 * s, PAL.GLASS, -0.2 * s, h.top + 0.07 * s, side * 0.29 * s);
+        turret = true;
+        pivot = [0.08 * s, h.top + 0.12 * s, 0];
+        tb.rbox(0.3 * s, 0.11 * s, 0.26 * s, camo, 0, 0, 0, { ...U1, radius: 0.02 * s });
+        tb.box(0.31 * s, 0.025 * s, 0.27 * s, team, 0, 0.11 * s, 0);
+        tb.barrel(0.016 * s, 0.42 * s, PAL.BARREL, 0.12 * s, 0.06 * s, 0, 8, 0.03);
+        muzzle = [0.56 * s, 0.07 * s, 0];
+        height = h.top + 0.26 * s;
+        break;
+      }
       const s = 1.12;
       const h = trackedHull(hb, s, camo, team);
       hb.rbox(0.5 * s, 0.04 * s, 0.6 * s, camo, -0.1 * s, h.top - 0.02 * s, 0, { ...U1, radius: 0.012 * s }); // qo'shimcha zirh
@@ -518,6 +558,33 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
       height = 0.45;
       break;
     }
+    case 'attackJet': {
+      // Zarbdor samolyot (#73, Fozil): to'g'ri qanot, ikki dvigatel, qanot ostida bomba osmalari
+      hb.rbox(1.36, 0.2, 0.24, camo, 0, 0.16, 0, { radius: 0.08 });
+      hb.rbox(0.32, 0.13, 0.16, PAL.GLASS, 0.34, 0.27, 0, { radius: 0.06 });
+      for (const side of [-1, 1]) {
+        hb.box(0.42, 0.05, 0.98, camo, -0.02, 0.16, side * 0.6);
+        hb.box(0.26, 0.04, 0.05, team, -0.02, 0.19, side * 1.02);
+        hb.rbox(0.42, 0.15, 0.15, PAL.FRAME, -0.4, 0.3, side * 0.2, { radius: 0.06 });
+        for (const z of [0.38, 0.66]) hb.box(0.26, 0.07, 0.07, PAL.FRAME, 0.02, 0.08, side * z);
+        hb.box(0.28, 0.28, 0.04, camo, -0.6, 0.3, side * 0.24, { rz: 0.4 });
+      }
+      hb.box(0.3, 0.04, 0.6, camo, -0.6, 0.16, 0);
+      muzzle = [0.7, 0.12, 0];
+      height = 0.56;
+      break;
+    }
+    case 'drone': {
+      // Razvedka droni (#73, Fozil): ingichka korpus, uzun qanot, orqada vint, ostida kamera
+      hb.rbox(0.62, 0.09, 0.1, 0xb9c0c4, 0, 0.12, 0, { radius: 0.04 });
+      hb.box(0.16, 0.025, 1.2, 0xb9c0c4, 0.03, 0.16, 0);
+      for (const side of [-1, 1]) hb.box(0.1, 0.02, 0.05, team, 0.03, 0.18, side * 0.58);
+      hb.box(0.04, 0.16, 0.3, PAL.FRAME, -0.3, 0.12, 0);
+      hb.box(0.15, 0.06, 0.06, PAL.GLASS, 0.18, 0.05, 0);
+      muzzle = [0.3, 0.05, 0];
+      height = 0.3;
+      break;
+    }
     case 'b21': {
       for (let i = 0; i < 15; i++) {
         const length = 1.04 - i * 0.061 + (i % 4) * 0.025;
@@ -530,6 +597,7 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
       for (const side of [-1, 1]) hb.box(0.12, 0.02, 0.19, team, -0.44, 0.18, side * 1.3);
       break;
     }
+    case 'fighter':
     case 'f22':
     case 'f35':
     case 'su57':
@@ -560,6 +628,7 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
       height = 0.53;
       break;
     }
+    case 'helicopter':
     case 'ch53': {
       hb.rbox(1.28, 0.44, 0.47, camo, 0.1, 0.32, 0, { radius: 0.15 });
       hb.rbox(0.36, 0.23, 0.44, PAL.GLASS, 0.56, 0.39, 0, { radius: 0.1 });
@@ -578,6 +647,7 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
       height = 0.84;
       break;
     }
+    case 'zenit':
     case 'gepard': {
       const h = trackedHull(hb, 1, camo, team, { skirts: true });
       turret = true;
@@ -589,6 +659,7 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
       height = h.top + 0.46;
       break;
     }
+    case 'submarine':
     case 'virginia':
     case 'yasen': {
       const length = type === 'virginia' ? 1.65 : 1.9;
@@ -974,6 +1045,22 @@ export function buildingModel(type, look, w, h, c, lod = 'hi') {
       break;
     }
     case 'port': buildPort(b, W, H, G, team, out); break;
+    case 'airfield': {
+      // Aerodrom (#73): uchish yo'lagi (chiziqlari bilan), yarim aylana angar va dispetcher minorasi
+      b.box(W * 0.94, 0.03, H * 0.34, 0x3b4046, 0, G, H * 0.26);
+      for (let i = 0; i < 7; i++) b.box(W * 0.07, 0.035, 0.05, 0xe8e4d2, -W * 0.4 + i * W * 0.135, G + 0.01, H * 0.26);
+      for (const side of [-1, 1]) b.box(W * 0.94, 0.035, 0.03, team, 0, G + 0.01, H * 0.26 + side * H * 0.16);
+      const hw = W * 0.5;
+      b.cyl(hw * 0.5, hw * 0.5, H * 0.42, PAL.STEEL, -W * 0.18, G, -H * 0.2, 16, { rx: Math.PI / 2 });
+      b.box(hw, 0.08, H * 0.42, team, -W * 0.18, G, -H * 0.2);
+      b.box(hw * 0.7, hw * 0.38, 0.05, PAL.FRAME, -W * 0.18, G, H * 0.01);
+      b.cyl(0.16, 0.2, 1.25, PAL.CONCRETE, W * 0.33, G, -H * 0.28, 10);
+      b.cyl(0.32, 0.26, 0.26, PAL.GLASS, W * 0.33, G + 1.25, -H * 0.28, 10);
+      b.cyl(0.34, 0.34, 0.06, team, W * 0.33, G + 1.51, -H * 0.28, 10);
+      antenna(b, W * 0.33, G + 1.57, -H * 0.28, 0.4);
+      out.height = G + 1.97;
+      break;
+    }
     default: b.rbox(W * 0.8, 0.6, H * 0.8, PAL.CONCRETE, 0, G, 0);
   }
   // Birlashtirilgan geometriya: yangi qismlar alohida chizish chaqiruvi talab qilmaydi.

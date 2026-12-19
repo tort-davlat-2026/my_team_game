@@ -68,11 +68,13 @@ describe('Britaniya: ko\'rinish (zona.skin)', () => {
     expect(checkSkin(zona.skin)).toEqual([]);
   });
 
-  it('kamuflyaj boshqa hech bir davlatda yo\'q; tank rasmdagidek "orta" (shakli umumiy, rangi bizniki)', () => {
+  it('kamuflyaj boshqa hech bir davlatda yo\'q; tank — kutubxonadagi "zamonaviy" (#79)', () => {
     const mine = resolveSkin('britain', zona.skin);
-    // Salohiddin qarori (2026-12-18): tank — o'zi chizdirgan rasmdagidek bitta stvolli "orta".
-    // Shakli AQSh/O'zbekiston bilan bir xil, lekin jigarrang kamuflyaj tankni ajratib turadi.
-    expect(mine.units.tank).toBe('orta');
+    // Salohiddin taklifi #79 (o'qituvchi qarori 2026-12-19): zamonaviy asosiy tank, o'ziyurar gaubitsa va
+    // piyoda jangovar mashinasi ko'rinishlari kutubxonaga qo'shildi va Britaniyaga berildi.
+    expect(mine.units.tank).toBe('zamonaviy');
+    expect(mine.units.artillery).toBe('gaubitsa');
+    expect(mine.units.special).toBe('piyoda-mashina');
     for (const id of COUNTRY_IDS) {
       if (id === 'britain') continue;
       const other = resolveSkin(id, COUNTRIES[id].zona?.skin ?? null);

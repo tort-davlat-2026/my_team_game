@@ -37,7 +37,7 @@ function cleanCommand(c) {
   for (const key of ['x', 'y', 'tx', 'ty', 'targetId', 'buildingId', 'builderId', 'index']) {
     if (Number.isFinite(c[key])) cmd[key] = c[key];
   }
-  for (const key of ['buildingType', 'unitType']) {
+  for (const key of ['buildingType', 'unitType', 'upgrade']) {
     if (typeof c[key] === 'string' && /^[a-zA-Z]{1,25}$/.test(c[key])) cmd[key] = c[key];
   }
   if (Array.isArray(c.unitIds)) cmd.unitIds = [...new Set(c.unitIds.filter(Number.isSafeInteger))].slice(0, UNIT_CAP);
