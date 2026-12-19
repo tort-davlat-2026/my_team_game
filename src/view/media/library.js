@@ -96,6 +96,8 @@ export const UNIT_LOOKS = Object.freeze({
     'orta-qosh': { kind: 'tank', base: 'tank2', gun: 'dualgun', scale: 0.62, pivotY: 0, muzzle: 30, mark: [0.18, 0.80, 0.82, 0.88] },
     yengil: { kind: 'tank', base: 'tank1', gun: 'gun', scale: 0.66, pivotY: 0, muzzle: 26, mark: [0.2, 0.80, 0.8, 0.88] },
     'yengil-qosh': { kind: 'tank', base: 'tank1', gun: 'dualgun', scale: 0.66, pivotY: 0, muzzle: 26, mark: [0.2, 0.80, 0.8, 0.88] },
+    // Zamonaviy asosiy tank (Salohiddin #79): 3D da yon zirh modullari, orqa savat, uzunroq stvol
+    zamonaviy: { kind: 'tank', base: 'tank2', gun: 'gun', scale: 0.64, pivotY: 0, muzzle: 32, mark: [0.18, 0.80, 0.82, 0.88] },
   }),
   artillery: Object.freeze({
     raketa: {
@@ -103,12 +105,16 @@ export const UNIT_LOOKS = Object.freeze({
       scale: 0.66, gunScale: 0.5, gunOriginY: 0.44, pivotY: 2, muzzle: 28, mark: [0.2, 0.80, 0.8, 0.88],
     },
     kichik: { kind: 'tank', base: 'tank3', gun: 'gun', scale: 0.8, pivotY: 0, muzzle: 27, mark: [0.2, 0.80, 0.8, 0.9] },
+    // O'ziyurar gaubitsa (Salohiddin #79): 3D da yopiq katta minora va uzun stvol
+    gaubitsa: { kind: 'tank', base: 'tank3', gun: 'gun', scale: 0.84, pivotY: 0, muzzle: 30, mark: [0.2, 0.80, 0.8, 0.9] },
   }),
   special: Object.freeze({
     ogir: {
       kind: 'heavy', bodyImg: 'texnika/heavy_medium_tank', gunImg: 'texnika/heavy_big_gun', gunUp: false,
       scale: 0.42, gunScale: 0.42, gunOriginY: 0.42, pivotY: -4, muzzle: 32, mark: [0.25, 0.86, 0.75, 0.92],
     },
+    // Piyoda jangovar mashinasi (Salohiddin #79): 3D da baland qutisimon korpus, kichik avtozambarak minorasi
+    'piyoda-mashina': { kind: 'tank', base: 'tank1', gun: 'gun', scale: 0.72, pivotY: 2, muzzle: 22, mark: [0.2, 0.80, 0.8, 0.88] },
     'ogir-raketa': {
       kind: 'heavy', bodyImg: 'texnika/heavy_medium_tank', gunImg: 'texnika/heavy_rocket_launcher', gunUp: false,
       scale: 0.42, gunScale: 0.42, gunOriginY: 0.44, pivotY: -4, muzzle: 30, mark: [0.25, 0.86, 0.75, 0.92],

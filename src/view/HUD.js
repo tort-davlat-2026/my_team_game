@@ -376,8 +376,8 @@ export class HUD {
     });
     this.rect = { x: x0 - 1, y: y0 - 1, w: W + 2, h: H + 2 };
 
-    // Germaniya o'ynayotganda holat uning o'z buyruq panelida (ui/germanCommand.js) — bu panel yashiriladi
-    const docked = countryId === 'germany' && playing;
+    // O'yinchining holati uning buyruq panelida (ui/germanCommand.js; hamma davlatga — #74) — bu panel yashiriladi
+    const docked = Boolean(countryId) && playing;
     for (const t of [this.g, this.title, this.subtitle, ...this.buttons.map((b) => b.text)]) t.setVisible(!docked);
     if (docked) {
       this.hideCells();
@@ -431,7 +431,7 @@ export class HUD {
   }
 
   pointerDown(p) {
-    if (this.ctx.countryId === 'germany' && this.ctx.sim.world.countries.germany?.alive) return; // tugmalar Germaniya panelida
+    if (this.ctx.countryId && this.ctx.sim.world.countries[this.ctx.countryId]?.alive) return; // tugmalar buyruq panelida (#74)
     const b = this.buttons.find((x) => p.x >= x.x && p.x < x.x + STYLE.BTN_W && p.y >= x.y && p.y < x.y + STYLE.BTN_H);
     if (b) b.action();
   }

@@ -48,6 +48,10 @@ export class World {
     this.tick = 0;
     this.superweapons = [];
     this.beams = [];
+    /** Bomba tushgan joydagi yonib turgan zonalar (#84): {owner, buildingId, x, y, end}. */
+    this.fires = [];
+    /** Minalar (#80): {id, owner, x, y}. Dushman ko'rmaydi. */
+    this.mines = [];
     this.rng = new Rng(seed);
     this.grid = new Grid(map.terrain);
     /** Quduqlar: owner — egasi (null — hech kimniki), capture* — egallash jarayoni (economy yuritadi). */

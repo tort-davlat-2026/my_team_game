@@ -3,7 +3,7 @@
 // portlash yorug'ligi; havo zarbasida 3D samolyot. Ovozlar SoundDirector orqali (FX[name].sound).
 // Faqat CHIZADI va OVOZ chiqaradi. Qon yo'q — piyoda halok bo'lsa chang.
 import * as THREE from 'three';
-import { beamEffect, strategicEffect } from '../media/StrategicEffects.js';
+import { beamEffect, fireZoneEffect, strategicEffect } from '../media/StrategicEffects.js';
 import { TILE_SIZE, BUILDING_STATS } from '../../sim/core/constants.js';
 import { EVENTS } from '../../sim/core/Events.js';
 import { tileVisibleTo } from '../../sim/core/Vision.js';
@@ -32,6 +32,10 @@ export class Effects3D {
     this.enabled = true;
     this.group = new THREE.Group();
     s3.add(this.group);
+    // Minalar (#80): faqat egasi (va kuzatuvchi) ko'radi — kichik qopqoqli disk
+    this.mineGeo = new THREE.CylinderGeometry(0.11, 0.14, 0.05, 10);
+    this.mineMat = new THREE.MeshStandardMaterial({ color: 0x5b5f45, roughness: 0.9, emissive: 0x401010, emissiveIntensity: 0.6 });
+    this.mineMeshes = new Map();
     this.textures = new Map(); // lenta → THREE.Texture (asl)
     this.live = []; // {sprite, fx, frames, t, start}
     this.emitClock = new Map(); // kalit → oxirgi chiqarilgan vaqt
@@ -315,8 +319,32 @@ export class Effects3D {
     }
   }
 
+  /** Mina belgilari: dunyodagi minalar bilan moslash (o'yinchi faqat o'zinikini ko'radi). */
+  updateMines() {
+    const mines = this.world.mines ?? [];
+    if (!mines.length && !this.mineMeshes.size) return;
+    const viewer = this.ctx.countryId;
+    const keep = new Set();
+    for (const m of mines) {
+      if (viewer && m.owner !== viewer) continue;
+      keep.add(m.id);
+      if (this.mineMeshes.has(m.id)) continue;
+      const mesh = new THREE.Mesh(this.mineGeo, this.mineMat);
+      mesh.position.set(m.x * U, 0.06, m.y * U);
+      this.group.add(mesh);
+      this.mineMeshes.set(m.id, mesh);
+    }
+    for (const [id, mesh] of this.mineMeshes) {
+      if (keep.has(id)) continue;
+      this.group.remove(mesh);
+      this.mineMeshes.delete(id);
+    }
+  }
+
   update(alpha, deltaMs = 16) {
     beamEffect(this, true);
+    fireZoneEffect(this, true);
+    this.updateMines();
     // Kechiktirilgan effektlar
     const due = [];
     this.timers = this.timers.filter((t) => {

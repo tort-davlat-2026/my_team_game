@@ -263,7 +263,7 @@ export class GameScene extends Phaser.Scene {
   /** Oyna o'lchami o'zgarganda. */
   layoutUI(width, height) {
     this.uiCamera.setSize(width, height);
-    this.seedText.setPosition(8, height - 8 - (this.countryId === 'germany' ? commandLayout(width, height).h : 0));
+    this.seedText.setPosition(8, height - 8 - (this.countryId ? commandLayout(width, height).h : 0));
     if (this.fpsText) this.fpsText.setPosition(8, height - 30);
   }
 

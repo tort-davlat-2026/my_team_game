@@ -12,7 +12,7 @@ import { unitLockReason } from './ui/lockReason.js';
 import { MIL, MIL_TEXT, plate, headerStrip, buttonPlate, stencil } from './ui/military.js';
 
 export const BUILDING_NAMES = Object.freeze({
-  hq: 'Shtab', powerPlant: 'Stansiya', barracks: 'Kazarma', supplyCenter: "Ta'minot", factory: 'Zavod', tower: 'Minora', wall: 'Devor', port: 'Port', techCenter: 'Tex. markaz', incomeBuilding: 'Daromad', superweapon: 'Strategik',
+  hq: 'Shtab', powerPlant: 'Stansiya', barracks: 'Kazarma', supplyCenter: "Ta'minot", factory: 'Zavod', tower: 'Minora', wall: 'Devor', port: 'Port', techCenter: 'Tex. markaz', incomeBuilding: 'Daromad', superweapon: 'Strategik', airfield: 'Aerodrom',
 });
 const BUILD_ITEMS = BUILDING_TYPES;
 const UNIT_ITEMS = Object.freeze([
@@ -28,8 +28,18 @@ const UNIT_ITEMS = Object.freeze([
 // Bino ustida bajariladigan amallar: tugma bosiladi, keyin o'z binosi tanlanadi
 const UPGRADE_NAMES = {
   capture: 'Egallash', boost: 'Stansiya +5', ammunition: 'Kuchli o‘q +25%',
-  training: 'Tajriba ×2', composite: 'Zirh · zarar −20%',
+  training: 'Tajriba ×2', composite: 'Zirh · zarar −20%', mines: 'Minalar',
 };
+/** Hamma davlatga umumiy bo'limlar (#73, #79): havo kuchlari (Aerodrom), PVO va suv osti kemasi. */
+const COMMON_PAGES = Object.freeze([
+  ['Havo', ['fighter', 'attackJet', 'helicopter', 'drone'], 'Aerodrom'],
+  ['PVO · Suv', ['zenit', 'submarine'], null],
+]);
+/** Umumiy birliklarning standart nomlari (davlat config.unitNames bermasa). */
+export const COMMON_UNIT_NAMES = Object.freeze({
+  zenit: 'Zenit', fighter: 'Qiruvchi', attackJet: 'Zarbdor samolyot', helicopter: 'Vertolyot', drone: 'Dron', submarine: 'Suv osti kemasi',
+});
+const PLANT_NAMES = Object.freeze({ zenit: 'Zavod', submarine: 'Port' });
 const TOOLS = Object.freeze([
   { mode: 'repair', label: "Ta'mir", row: 0 },
   { mode: 'sell', label: 'Sotish', row: 1 },
@@ -80,21 +90,23 @@ export class BuildMenu {
     };
     BUILD_ITEMS.forEach((type, col) => addButton({ kind: 'build', type, row: 0, col }));
     UNIT_ITEMS.forEach((item, col) => addButton({ kind: 'unit', type: item.type, label: item.label, row: 1, col }));
-    this.aviation = ctx.countryId === 'germany';
+    // Buyruq paneli hamma davlatga (Sardor #74, Salohiddin #79; o'qituvchi qarori 2026-12-19). Avval faqat Germaniyada edi.
+    this.aviation = Boolean(ctx.countryId);
+    this.german = ctx.countryId === 'germany';
     if (this.aviation) {
       this.arsenalPage = 0;
-      const pages = [
+      const pages = this.german ? [
         ['Germaniya', ['gepard', 'ch53', 'typhoon', 'sachsen']],
-        ['Quruqlik', arsenalAt('factory'), 'Zavod'],
-        ['Suv', arsenalAt('port'), 'Port'],
-        ['Havo', arsenalAt('techCenter'), 'Aviazavod'],
-      ];
+        ['Quruqlik', [...arsenalAt('factory'), 'zenit'], 'Zavod'],
+        ['Suv', [...arsenalAt('port'), 'submarine'], 'Port'],
+        ['Havo', [...arsenalAt('techCenter'), 'fighter', 'attackJet', 'helicopter', 'drone']],
+      ] : COMMON_PAGES;
       pages.forEach(([label, types, site], page) => {
         addButton({ kind: 'page', label, page, row: 3, col: page });
         const span = 7 / types.length;
         types.forEach((type, i) => {
-          const plant = site ?? ['Zavod', 'Aviazavod', 'Aviazavod', 'Port'][i];
-          addButton({ kind: 'unit', type, plant, page, span, row: 3, col: 4 + span * i });
+          const plant = site ?? PLANT_NAMES[type] ?? (this.german ? ['Zavod', 'Aviazavod', 'Aviazavod', 'Port'][i] ?? 'Aviazavod' : 'Aerodrom');
+          addButton({ kind: 'unit', type, plant: this.german && COMMON_PAGES[0][1].includes(type) ? 'Aerodrom' : plant, page, span, row: 3, col: 4 + span * i });
         });
       });
     }
@@ -117,6 +129,13 @@ export class BuildMenu {
 
   get world() {
     return this.ctx.sim.world;
+  }
+
+  /** Bino yoki birlik nomi (panel kartalari va holat paneli uchun). */
+  nameOf(type) {
+    const cfg = this.me?.config;
+    return cfg?.unitNames?.[type] ?? (type === 'special' ? cfg?.special?.name : null) ?? COMMON_UNIT_NAMES[type]
+      ?? BUILDING_NAMES[type] ?? UNIT_ITEMS.find((i) => i.type === type)?.label ?? type;
   }
 
   get me() {
@@ -258,13 +277,13 @@ export class BuildMenu {
       } else if (b.kind === 'build') {
         const st = this.buildState(b.type, me, builder);
         b.enabled = st.enabled;
-        b.reason = st.reason && this.aviation ? st.reason.replace('Tex. markaz', 'Aviazavod') : st.reason;
+        b.reason = st.reason && this.german ? st.reason.replace('Tex. markaz', 'Aviazavod') : st.reason;
         if (this.aviation) {
           const site = buildings.find(site => site.type === b.type && !site.completed && !site.selling);
           b.progress = site?.buildProgress;
           b.cost = BUILDING_STATS[b.type].cost;
         }
-        label = this.aviation ? st.label.replace('Tex. markaz', 'Aviazavod') : st.label;
+        label = this.german ? st.label.replace('Tex. markaz', 'Aviazavod') : st.label;
         active = this.mode?.kind === 'place' && this.mode.type === b.type;
       } else if (b.kind === 'unit') {
         const producers = this.producersOf(b.type);
@@ -279,11 +298,11 @@ export class BuildMenu {
         const missing = missingUnitRequirement(buildings, me.id, b.type);
         b.enabled = producers.length > 0 && !missing;
         b.reason = b.enabled ? null
-          : unitLockReason(this.world, me.id, b.type, { plant: b.plant, missing, names: BUILDING_NAMES, aviation: this.aviation });
-        const name = me.config.unitNames?.[b.type] ?? b.label ?? me.config.special?.name ?? 'Maxsus';
+          : unitLockReason(this.world, me.id, b.type, { plant: b.plant, missing, names: BUILDING_NAMES, aviation: this.german });
+        const name = me.config.unitNames?.[b.type] ?? COMMON_UNIT_NAMES[b.type] ?? b.label ?? me.config.special?.name ?? 'Maxsus';
         label = `${name}${queued ? ` (${queued})` : ''}\n${this.unitCost(b.type)}`;
         if (b.plant) label += ' / ' + b.plant + (b.type === 'ford' ? ' + F-35' : '');
-        if (missing) label = name + '\nkerak: ' + (this.aviation && missing === 'techCenter' ? 'Aviazavod' : BUILDING_NAMES[missing]);
+        if (missing) label = name + '\nkerak: ' + (this.german && missing === 'techCenter' ? 'Aviazavod' : BUILDING_NAMES[missing]);
       } else {
         b.enabled = b.mode !== 'repair' || builder;
         label = b.label;

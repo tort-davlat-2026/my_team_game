@@ -109,11 +109,15 @@ ochilish. ⏳ qolgani: interfeys (04). AI'ning binoni sotishi qonun 06 da yo'q �
 | General unvoni va kuchlari (davlat kuchi = `config.ability`) | 03-4…6 | `country.rank*`, `RANK.*`, `BUY_POWER`, `USE_POWER`, `GENERAL_POWERS` | `config.aiPersonality.powerOrder` |
 | Strategik qurol, ochiq taymer, ogohlantirishlar | 03-7, 03-8, 04-11 | `world.superweapons`, `superweapon*` hodisalari | `config.superweapon`: nur / zalp / bomba |
 | Artilleriya va maxsus birlik talablari | 03-2 | `UNIT_STATS[*].requires` | — |
+| Minalar (Salohiddin #80, o'qituvchi qarori 2026-12-19: Q5 dan Q4 ga) | 02-11 | `UPGRADES.mines`, `MINES`, `world.mines` | AI: yaxshilash tartibi |
+| Havo kuchlari va aerodrom hamma davlatga (Sardor #73, Fozil; 2026-12-19) | 02-1, 02-15 | `BUILDING_STATS.airfield`, `fighter`, `attackJet`, `helicopter`, `drone`, `zenit`, `ANTI_AIR` | `zona.skin`, AI: havo |
+| Strategik qurol raqib strategik qurolini bir zarbada yo'q qiladi (#96); bomba yonib turgan zonasi (#84) | 03-7 | `SUPERWEAPON_KILLS_SUPERWEAPON`, `SUPERWEAPONS.bomba.fire`, `world.fires` | AI: zonadan qochish |
+| Pastki buyruq paneli hamma davlatga (Sardor #74, Salohiddin #79) | 04-1 | — (ko'rinish) | `zona.skin` portretlari, `config.emblem` |
 
 ## Q5 — Ixtiyoriy (vaqt qolsa, o'qituvchi qarori bilan)
 
-Havo kuchlari va aerodrom (02-15), garnizon binolari (02-8, 05-5), ko'rinmaslikni buzish va aniqlovchilar (02-10),
-minalar (02-11), neytral shifoxona va ta'mirxona (05-6), nur strategik qurolini yurgizish (03-7).
+Garnizon binolari (02-8, 05-5), ko'rinmaslikni buzish va aniqlovchilar (02-10), neytral shifoxona va ta'mirxona (05-6),
+nur strategik qurolini yurgizish (03-7), transport vertolyoti (02-15).
 
 ---
 

@@ -225,6 +225,19 @@ export function germanBuilding(type,W,H,lod='hi'){
       badge(b,0,1.016,0.224,0.516);
       result.height=2.256;
       break;
+    case 'airfield':
+      // Aerodrom (#73): uchish yo'lagi, angar va dispetcher minorasi
+      b.box(3.7,0.05,1.2,dark,0,0.09,0.95);
+      for(let i=0;i<8;i++)b.box(0.24,0.012,0.05,light,(i-3.5)*0.44,0.14,0.95);
+      hall(b,-0.75,-0.85,2.1,1.55,1.02,0.09,steel);
+      for(const s of sides)b.box(1.1,0.085,1.66,roof,-0.75+0.52*s,1.2,-0.85,{rz:-s*0.2});
+      bay(b,-0.75,-0.07,1.7,0.86);
+      b.cyl(0.16,0.2,1.32,concrete,1.32,0.09,-1.15,10);
+      b.cyl(0.3,0.25,0.28,glass,1.32,1.41,-1.15,10);
+      mast(b,1.32,1.69,-1.15,0.5);
+      badge(b,-0.75,0.62,0.05,0.3);
+      result.height=2.2;
+      break;
     default: throw Error(type);
   }
   return {...result,body:b.build()};

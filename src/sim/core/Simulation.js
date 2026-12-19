@@ -1,6 +1,7 @@
 // Simulation.js — simulyatsiya sikli (egasi: Savron).
 // Har step() = 1 tik (100 ms o'yin vaqti). Tizimlar CONTRACTS.md dagi qat'iy tartibda chaqiriladi.
 import { updateSuperweapons } from '../economy/Superweapon.js';
+import { updateMines } from '../economy/Mines.js';
 import {
   COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE, START_WITH, BASE_WALLS, WORKER_TYPES,
 } from './constants.js';
@@ -176,6 +177,7 @@ export class Simulation {
     updateProduction(world);
     updateAbilities(world);
     updateSuperweapons(world);
+    updateMines(world);
     // 5) Harakat → 6) jang → 7) o'qlar
     updateMovement(world);
     updateCombat(world);

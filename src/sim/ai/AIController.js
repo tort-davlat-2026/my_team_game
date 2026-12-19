@@ -592,7 +592,7 @@ export class AIController {
     // Birinchi hujum uchun qo'shin yig'ilmaguncha ishlab chiqarish ustun.
     if (this.wave === 0 && this.phase !== 'attacking') return;
     if (view.me.research || !view.me.upgrades?.has('capture')) return;
-    const priority = ['ammunition', 'training', 'composite'];
+    const priority = ['ammunition', 'training', 'composite', 'mines'];
     const power = view.me.power;
     if (power && power.produced - power.used < 2) priority.unshift('boost');
     for (const upgrade of priority) {

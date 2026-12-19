@@ -45,7 +45,8 @@ export class Minimap {
     this.scene = scene;
     this.ctx = ctx;
     this.german = ctx.countryId === 'germany';
-    this.size = this.german ? commandLayout(scene.scale.width, scene.scale.height).radar : STYLE.SIZE;
+    this.docked = Boolean(ctx.countryId); // buyruq paneli chap chetida (#74) — hamma davlatda
+    this.size = this.docked ? commandLayout(scene.scale.width, scene.scale.height).radar : STYLE.SIZE;
     this.scale = this.size / MAP_PX; // dunyo px → minikarta px
     this.frame = scene.add.graphics();
     this.terrain = scene.add.graphics();
@@ -74,7 +75,7 @@ export class Minimap {
     }
     this.drawTerrain();
     this.noRadar = scene.add.text(0, 0, "RADAR O'CHIQ\nshtab va energiya kerak", STYLE.NO_RADAR_TEXT).setOrigin(0.5);
-    if (this.german) this.noRadar.setScale(0.78);
+    if (this.docked) this.noRadar.setScale(0.78);
     ctx.uiLayer.add(this.noRadar);
     this.sinceRedraw = Infinity;
     this.onDown = (p) => this.pointerDown(p);
@@ -118,7 +119,7 @@ export class Minimap {
     const y = o.y - F - STYLE.HEAD_H;
     const w = this.size + 2 * F + 6;
     const h = this.size + 2 * F + STYLE.HEAD_H;
-    if (this.german) {
+    if (this.docked) {
       steelFrame(g, x, y, w, h, STYLE.HEAD_H);
       this.title.setText('XARITA').setColor('#e5e7e2');
     } else {
@@ -155,7 +156,7 @@ export class Minimap {
 
   /** Ekran o'ng-past burchagidagi joy. */
   origin() {
-    if (this.german) return { x: STYLE.FRAME + 6, y: this.scene.scale.height - this.size - STYLE.FRAME };
+    if (this.docked) return { x: STYLE.FRAME + 6, y: this.scene.scale.height - this.size - STYLE.FRAME };
     return {
       x: this.scene.scale.width - this.size - STYLE.MARGIN - STYLE.FRAME,
       y: this.scene.scale.height - this.size - STYLE.MARGIN - STYLE.FRAME,
@@ -163,7 +164,7 @@ export class Minimap {
   }
 
   update(_alpha, delta) {
-    if (this.german) {
+    if (this.docked) {
       const size = commandLayout(this.scene.scale.width, this.scene.scale.height).radar;
       if (this.size !== size) {
         this.size = size;

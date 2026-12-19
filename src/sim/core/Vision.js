@@ -4,7 +4,7 @@
 // FOG.ENABLED = false bo'lsa (xarita.js: fogOfWar: false) — hamma hamma narsani ko'radi.
 // Q2 (qonun 02, 12-band): joy FOG.LINGER_SECONDS ochiq turadi; qurilayotgan bino faqat o'z maydonini ochadi;
 // yengilgan davlatga hamma joy ochiq; tumandagi dushman binosi "arvoh" bo'lib qoladi (world.ghosts).
-import { SUPERWEAPON_REVEAL, FOG, TILE_SIZE, BASE_SIZE, MAPGEN, TICKS_PER_SECOND } from './constants.js';
+import { SUPERWEAPON_REVEAL, FOG, TILE_SIZE, BASE_SIZE, MAPGEN, TICKS_PER_SECOND, UNIT_STATS } from './constants.js';
 
 const LINGER_TICKS = Math.round(FOG.LINGER_SECONDS * TICKS_PER_SECOND);
 
@@ -84,6 +84,9 @@ function light(world, owner, cx, cy, rr) {
 /** Entity'ning ko'rish radiusi, plitkada. */
 export function sightOf(entity) {
   if (entity.kind === 'building') return FOG.BUILDING_SIGHT[entity.type] ?? FOG.UNIT_SIGHT_MIN;
+  // UNIT_STATS.sight — o'zi ko'rish radiusi berilgan birlik (razvedka droni, #73)
+  const own = UNIT_STATS[entity.type]?.sight;
+  if (own) return own;
   return Math.max(FOG.UNIT_SIGHT_MIN, Math.ceil((entity.range ?? 0) + FOG.UNIT_SIGHT_BONUS));
 }
 

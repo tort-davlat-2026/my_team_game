@@ -37,9 +37,10 @@ export default {
     camo: 'd', // jigarrang kamuflyaj — boshqa hech kimda yo'q
     tint: 0xe4e0d2, // yengil "o'rmon-tuproq" siljishi (och rang — rasmni loy qilmaydi)
     units: {
-      tank: 'orta', // bitta uzun stvolli zamonaviy tank — Salohiddin rasmidagidek (2026-12-18)
-      artillery: 'kichik', // ixcham zambarak
-      special: 'ogir', // "Chaqmoq": og'ir korpus, katta qurol
+      // #79 (o'qituvchi qarori 2026-12-19): kutubxonaga qo'shilgan yangi ko'rinishlar Britaniya uchun
+      tank: 'zamonaviy', // zamonaviy asosiy tank: yon zirh modullari, uzun stvol
+      artillery: 'gaubitsa', // o'ziyurar gaubitsa
+      special: 'piyoda-mashina', // "Chaqmoq" — piyoda jangovar mashinasi ko'rinishida
       builder: 'kuzov',
       collector: 'kuzov',
     },

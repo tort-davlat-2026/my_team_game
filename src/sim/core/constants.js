@@ -131,7 +131,7 @@ export const FOG = Object.freeze({
   START_EXPLORED: MAP_CONFIG.startExplored, // true — butun xarita boshidan EXPLORED (qonun 05, 9-band)
   UNIT_SIGHT_BONUS: 2,
   UNIT_SIGHT_MIN: 6,
-  BUILDING_SIGHT: Object.freeze({ techCenter: 6, incomeBuilding: 5, superweapon: 5, hq: 9, barracks: 5, factory: 5, tower: 8, wall: 2, powerPlant: 5, supplyCenter: 5, port: 6 }),
+  BUILDING_SIGHT: Object.freeze({ airfield: 6, techCenter: 6, incomeBuilding: 5, superweapon: 5, hq: 9, barracks: 5, factory: 5, tower: 8, wall: 2, powerPlant: 5, supplyCenter: 5, port: 6 }),
   WELL_SIGHT: 4, // o'z qudug'i atrofini ko'rsatadi (plitka)
   HIDDEN: 0, // hali ko'rilmagan
   EXPLORED: 1, // ilgari ko'rilgan, hozir ko'rinmaydi (relyef va quduqlar ko'rinadi, dushman yo'q)
@@ -186,6 +186,20 @@ export const UPGRADES = Object.freeze({
   ammunition: Object.freeze({ building: 'factory', cost: 400, seconds: 45, damage: 1.25 }),
   training: Object.freeze({ building: 'techCenter', cost: 375, seconds: 60, xp: 2 }),
   composite: Object.freeze({ building: 'techCenter', cost: 500, seconds: 60, damageTaken: 0.8 }),
+  // Minalar (Salohiddin taklifi #80, o'qituvchi qarori 2026-12-19): Q4, kazarma yaxshilashi (qonun 02, 11-band)
+  mines: Object.freeze({ building: 'barracks', cost: 300, seconds: 30 }),
+});
+/**
+ * Minalar (qonun 02, 11-band; #80). Yaxshilash tugagach har qurib bitkazilgan bino (devordan tashqari) atrofiga
+ * PER_BUILDING ta mina qo'yiladi. Dushman ko'rmaydi. Dushmanning yer birligi TRIGGER_TILES ga yaqinlashsa — portlaydi
+ * (RADIUS ichidagi dushman birliklariga DAMAGE, zarar turi — portlash). Dushman QURUVCHISI esa minani tozalaydi.
+ */
+export const MINES = Object.freeze({
+  PER_BUILDING: 4, // bino burchaklari oldida
+  OFFSET_TILES: 1, // bino chetidan shuncha tashqarida
+  TRIGGER_TILES: 0.7,
+  RADIUS_TILES: 1.5,
+  DAMAGE: 160,
 });
 export const CAPTURE_RESEARCH = UPGRADES.capture;
 /** Quruvchi binodan shu masofada (plitka, bino chetidan) tursa quradi/ta'mirlaydi; yig'uvchi ham shu masofada yuklaydi. */
@@ -233,7 +247,7 @@ export const POWER = Object.freeze({
 // Binolar (asosiy qiymatlar). w,h — plitkalarda.
 // ---------------------------------------------------------------------------
 
-export const BUILDING_TYPES = Object.freeze(['hq', 'powerPlant', 'barracks', 'supplyCenter', 'factory', 'tower', 'wall', 'port', 'techCenter', 'incomeBuilding', 'superweapon']);
+export const BUILDING_TYPES = Object.freeze(['hq', 'powerPlant', 'barracks', 'supplyCenter', 'factory', 'tower', 'wall', 'port', 'techCenter', 'incomeBuilding', 'superweapon', 'airfield']);
 
 // power — energiya: musbat — beradi, manfiy — yeydi (qonun 01, 13-band). requires — qurish uchun kerakli
 // (qurib bo'lingan) binolar, limit — turga chegara (qonun 03, 1- va 9-band).
@@ -242,8 +256,16 @@ export const SUPERWEAPON_REVEAL = 3;
 export const SUPERWEAPONS = Object.freeze({
   nur: Object.freeze({ seconds: 240, duration: 10, dps: 200, radius: 1.5 }),
   zalp: Object.freeze({ seconds: 300, count: 9, spread: 6, inner: 1, damage: 250, radius: 5, splash: 75 }),
-  bomba: Object.freeze({ seconds: 360, damage: 1750, edge: 150, radius: 6 }),
+  // fire — bomba tushgan joyda yonib turgan zona (Fozil taklifi #84): seconds davomida radius ichidagi dushman
+  // birlik va binolariga soniyasiga dps zarar (havodagi samolyotga tegmaydi).
+  bomba: Object.freeze({ seconds: 360, damage: 1750, edge: 150, radius: 6,
+    fire: Object.freeze({ seconds: 12, radius: 3, dps: 20 }) }),
 });
+/**
+ * Strategik qurol zarbasi raqibning strategik qurol binosiga tegsa, uni bitta zarbada yo'q qiladi
+ * (Sardor taklifi #96, o'qituvchi qarori 2026-12-19; qonun 03, 7-band). Hamma davlatga bir xil.
+ */
+export const SUPERWEAPON_KILLS_SUPERWEAPON = true;
 
 export const BUILDING_STATS = Object.freeze({
   superweapon: Object.freeze({ cost: 1250, hp: 2000, w: 4, h: 4, produces: NONE, power: -10, requires: Object.freeze(['techCenter']), limit: 1 }),
@@ -255,7 +277,7 @@ export const BUILDING_STATS = Object.freeze({
     cost: 400, hp: 1000, w: 3, h: 3, produces: Object.freeze(['collector']), power: -1, requires: Object.freeze(['powerPlant']),
   }),
   factory: Object.freeze({
-    cost: 300, hp: 900, w: 4, h: 3, produces: Object.freeze(['tank', 'artillery']), power: -1, requires: Object.freeze(['supplyCenter']),
+    cost: 300, hp: 900, w: 4, h: 3, produces: Object.freeze(['tank', 'artillery', 'zenit']), power: -1, requires: Object.freeze(['supplyCenter']),
   }),
   techCenter: Object.freeze({
     cost: 600, hp: 1200, w: 3, h: 3, produces: NONE, power: -2, requires: Object.freeze(['factory']), limit: 1,
@@ -269,7 +291,13 @@ export const BUILDING_STATS = Object.freeze({
   wall: Object.freeze({ cost: 10, hp: 200, w: 1, h: 1, produces: NONE, power: 0, requires: NONE }),
   // Port (o'qituvchi qarori, 2026-12-17): daryo qirg'og'ida quriladi, kema chiqaradi (qonun 05, 1-band)
   port: Object.freeze({
-    cost: 350, hp: 1000, w: 3, h: 3, produces: Object.freeze(['ship']), power: -1, requires: Object.freeze(['factory']),
+    cost: 350, hp: 1000, w: 3, h: 3, produces: Object.freeze(['ship', 'submarine']), power: -1, requires: Object.freeze(['factory']),
+  }),
+  // Aerodrom (Sardor taklifi #73, o'qituvchi qarori 2026-12-19; qonun 02, 15-band): hamma davlatga bir xil.
+  // Qimmat, kech ochiladi (texnologiya markazi kerak), energiya yeydi. Reaktivlar shu yerga qo'nib to'ldiradi.
+  airfield: Object.freeze({
+    cost: 900, hp: 1200, w: 4, h: 4, produces: Object.freeze(['fighter', 'attackJet', 'helicopter', 'drone']), power: -3,
+    requires: Object.freeze(['techCenter']),
   }),
 });
 
@@ -296,7 +324,7 @@ export const VETERANCY = Object.freeze({
 // buildTime — soniyada. archetype: 'infantry' (piyoda) yoki 'vehicle' (texnika).
 // ---------------------------------------------------------------------------
 
-export const UNIT_TYPES = Object.freeze(['infantry', 'rocket', 'tank', 'artillery', 'special', 'builder', 'collector', 'ship', 'gepard', 'ch53', 'typhoon', 'sachsen', ...Object.keys(ARSENAL)]);
+export const UNIT_TYPES = Object.freeze(['infantry', 'rocket', 'tank', 'artillery', 'special', 'builder', 'collector', 'ship', 'submarine', 'zenit', 'fighter', 'attackJet', 'helicopter', 'drone', 'gepard', 'ch53', 'typhoon', 'sachsen', ...Object.keys(ARSENAL)]);
 /** Ishchi birliklar: qurolsiz, armiyaga kirmaydi, balans modifierlari tegmaydi (qonun 01, 2- va 8-band). */
 export const WORKER_TYPES = Object.freeze(['builder', 'collector']);
 
@@ -320,7 +348,23 @@ export const UNIT_STATS = Object.freeze({
   typhoon: Object.freeze({ cost: 690, hp: 290, damage: 72, range: 8, speed: 4, buildTime: 26, archetype: 'vehicle', airborne: true, jet: true }),
   sachsen: Object.freeze({ cost: 720, hp: 980, damage: 65, range: 10, speed: 1.2, buildTime: 30, archetype: 'vehicle', naval: true, requires: Object.freeze(['techCenter']) }),
   ship: Object.freeze({ cost: 300, hp: 600, damage: 30, range: 7, speed: 1.5, buildTime: 15, archetype: 'vehicle', naval: true }),
+  // Havo kuchlari hamma davlatga (Sardor #73, Fozil qo'shimchasi; o'qituvchi qarori 2026-12-19). Aerodromda chiqadi.
+  // Qiruvchi — tez, havodagi nishonga kuchli; zarbdor samolyot — sekinroq, zirhli, yer va binoga kuchli;
+  // jangovar vertolyot — aerodrom o'rni kerak emas, piyodaga kuchli; razvedka droni — kuchsiz, ko'rishi katta.
+  fighter: Object.freeze({ cost: 700, hp: 260, damage: 66, range: 8, speed: 4.2, buildTime: 26, archetype: 'vehicle', airborne: true, jet: true, requires: Object.freeze(['airfield']) }),
+  attackJet: Object.freeze({ cost: 800, hp: 420, damage: 80, range: 7, speed: 3, buildTime: 30, archetype: 'vehicle', airborne: true, jet: true, splash: 1.5, requires: Object.freeze(['airfield']) }),
+  helicopter: Object.freeze({ cost: 550, hp: 380, damage: 30, range: 6, speed: 2.6, buildTime: 22, archetype: 'vehicle', airborne: true, requires: Object.freeze(['airfield']) }),
+  drone: Object.freeze({ cost: 200, hp: 90, damage: 6, range: 5, speed: 3.2, buildTime: 10, archetype: 'vehicle', airborne: true, sight: 14, requires: Object.freeze(['airfield']) }),
+  // Zenit (havo hujumiga qarshi; Sardor #73, 3-band): zavodda, yerdagiga kuchsiz, havodagiga ANTI_AIR bo'yicha kuchli
+  // Suv osti kemasi hamma davlatga (Salohiddin #79, 2-band): portda, kemaga kuchli
+  submarine: Object.freeze({ cost: 650, hp: 520, damage: 58, range: 8, speed: 1.7, buildTime: 26, archetype: 'vehicle', naval: true, submarine: true }),
+  zenit: Object.freeze({ cost: 300, hp: 300, damage: 14, range: 8, speed: 1.4, buildTime: 14, archetype: 'vehicle' }),
 });
+/**
+ * Havoga otadigan qurollar (Sardor #73, 3-band; qonun 02, 15-band): havodagi (airborne) nishonga zarar ko'paytuvchisi.
+ * Ro'yxatda yo'q qurol havoga oddiy zarar beradi.
+ */
+export const ANTI_AIR = Object.freeze({ gepard: 4, zenit: 4, tower: 2, rocket: 1.5 });
 
 /** Zarar ko'paytuvchilari. */
 function armorRow(bullet, armorPiercing, missile, explosion, flame, crush) {
@@ -337,7 +381,8 @@ export const ARMOR_TABLE = Object.freeze({
 
 export const DAMAGE_TYPES = Object.freeze({
   ...Object.fromEntries(Object.entries(ARSENAL).map(([id, spec]) => [id, spec.damageType])),
-  infantry: 'bullet', rocket: 'missile', tank: 'armorPiercing', tower: 'armorPiercing',
+  infantry: 'bullet', rocket: 'missile', tank: 'armorPiercing', tower: 'armorPiercing', mine: 'explosion',
+  zenit: 'bullet', submarine: 'missile', fighter: 'missile', attackJet: 'explosion', helicopter: 'bullet', drone: 'bullet',
   gepard: 'armorPiercing', ch53: 'bullet', typhoon: 'explosion', sachsen: 'armorPiercing', ship: 'armorPiercing', artillery: 'explosion', crush: 'crush',
 });
 

@@ -23,7 +23,14 @@ yo'q), qoidalari — skill `.claude/skills/oyin-dizayni`.
   yaxshilashlar va navbat; shtab — quruvchi va general kuchlari; hech narsa tanlanmasa — bo'sh yoki maslahat.
   Minimap — chap-pastda. HUD: pul, energiya chizig'i (`ishlab chiqarilgan / iste'mol`, kamomadda qizil),
   unvon yulduzlari va bo'sh ochko soni, strategik qurol taymerlari o'ng-yuqorida.
-- **Holat:** 🟡 BuildMenu, HUD, Minimap ✅ (stub/qisman); kontekstli panel ⏳ Q2; energiya ⏳ Q2; unvon, taymerlar ⏳ Q4.
+- **Pastki buyruq paneli hamma davlatga (Sardor #74, Salohiddin #79; o'qituvchi qarori 2026-12-19):** chapda taktik
+  xarita, tepada resurslar qatori (pul, energiya, birlik soni/limit, quduq, ochko, qobiliyat, vaqt), o'rtada bo'limlar
+  va **rasmli kartalar** (binolar, birliklar, tadqiqot; "Havo" va "PVO · Suv" bo'limlari), o'ngda tanlangan obyekt
+  **portreti**, joni (yashil → sariq → qizil), zirhi, zarari, masofasi, buyrug'i; bir nechta tanlansa — tur bo'yicha
+  sonlari; ostida **1…0 guruh tugmalari** (chap — tanlash, o'ng — saqlash; klaviaturada Shift+raqam) va "Ta'mir",
+  "Sotish". Portret o'yindagi 3D modeldan chiziladi (dizayn kutubxonasi + `zona.skin`), haqiqiy texnika fotosi
+  va nomi yo'q. Hech narsa tanlanmasa — davlat emblemi (`config.emblem`, Britaniyada toj).
+- **Holat:** ✅ panel hamma davlatda; energiya ✅; unvon, taymerlar ✅ Q4.
 
 ### 2-band. Sichqoncha
 - **Generals'da:** standart sxema — chap tugma tanlaydi va buyruq beradi, o'ng tugma bekor qiladi, o'ng tugmani
