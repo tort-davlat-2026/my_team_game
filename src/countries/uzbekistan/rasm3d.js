@@ -203,6 +203,29 @@ export const detail3D = {
     for (const s of [-1, 1]) rampart(b, s * (W / 2 - 0.3), 0, H - 1.3, 0.5, G, 'z');
     rampart(b, 0, -H / 2 + 0.3, W - 1.3, 0.5, G, 'x');
   },
+  // Aerodrom (o'qituvchi qo'shdi, #90 ni main bilan birlashtirganda — main'da yangi bino): old burchaklarda ikki
+  // burj, orqa-chapda g'isht boshqaruv minorasi feruza gumbaz bilan, o'ngda chodir angar va shamol yengi
+  airfield(b, c) {
+    const { W, H, G, team, out } = c;
+    corners(b, c, 0.22, 0.7, [[-1, 1], [1, 1]]);
+    const tx = -W / 2 + 0.42;
+    const tz = -H / 2 + 0.42;
+    b.box(0.5, 1.3, 0.5, BRICK, tx, G, tz);
+    b.box(0.56, 0.06, 0.56, team, tx, G + 0.9, tz, { shade: 0 });
+    b.box(0.58, 0.32, 0.58, TURQUOISE, tx, G + 1.3, tz); // shishaband kuzatuv xonasi
+    out.height = Math.max(out.height, dome(b, tx, G + 1.62, tz, 0.26));
+    // Chodir angar: yarim bochka shaklidagi mato tom, old tomoni ochiq
+    const hx = W / 2 - 0.75;
+    const hz = -H / 2 + 0.75;
+    b.cyl(0.55, 0.55, 1.1, CANVAS, hx, G + 0.2, hz, 12, { rz: Math.PI / 2 });
+    b.box(1.1, 0.2, 1.1, WOOD, hx, G, hz);
+    // Shamol yengi: metall ustun va uchi torayadigan yeng
+    const wx = W / 2 - 0.25;
+    const wz = H / 2 - 0.9;
+    b.cyl(0.03, 0.04, 1.4, METAL, wx, G, wz, 8);
+    b.cyl(0.05, 0.12, 0.34, team, wx - 0.17, G + 1.25, wz, 10, { rz: Math.PI / 2 });
+    out.height = Math.max(out.height, G + 1.75);
+  },
 };
 
 /**

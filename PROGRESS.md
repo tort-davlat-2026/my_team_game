@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-20 | O'qituvchi | O'quvchi PR'lari birlashtirildi: #88, #90, #94 (Fozil), #97 (Sardor); konfliktlar hal qilindi (`PROGRESS.md`, `jurnal/fozil.md`, `Minimap.js` da `docked`). O'zbekiston 3D shakliga main'dagi yangi `airfield` binosi qo'shildi (test talabi). 684 test. | — |
 | 2026-12-19 | O'qituvchi | SO'ROV #99 (Salohiddin): zona o'z 3D modelini to'liq bera oladi — `zona.unitModel3D`, `zona.buildingModel3D` (yadro `kit` beradi, import qoidasi o'zgarmadi). Germaniya modellari o'z papkasiga ko'chdi va shu ilgakdan ishlaydi, umumiy 3D kodda `owner === 'germany'` model sharti yo'q. CONTRACTS §9.4 (`detail3D`, `vehicleDetail3D` ham yozildi). 639 test. | — |
 | 2026-12-19 | O'qituvchi | O'quvchilarning 7 taklifi to'liq qabul qilindi: strategik qurol raqib strategik qurolini 1 zarbada yo'q qiladi (#96), bomba yonib turgan zona 12 s (#84), minalar Q4 da kazarma yaxshilashi (#80), Aerodrom + qiruvchi, zarbdor samolyot, vertolyot, dron, zenit, suv osti kemasi hammaga va `ANTI_AIR` (#73), pastki buyruq paneli hamma davlatga: portret, jon, 1…0 guruh (#74, #79), Britaniyaga yangi ko'rinishlar (#79), 3D maydon oyna bilan o'sadi (#95). 633 test. | — |
 | 2026-12-18 | Fozil | Interfeys: taktik xarita qurilish panelini yopmaydi, status bar chizig'i yozuvga tegmaydi, 1024 px ga sig'adi; 14 yangi test | 3D maydon oyna kattalashganda o'smaydi (o'qituvchi fayli) |
