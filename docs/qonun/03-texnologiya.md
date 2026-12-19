@@ -135,6 +135,12 @@ general kuchlarini **tanlash**da: hammasini olishga ochko yetmaydi.
 - **Boshlang'ich qiymat (bizning miqyos):** nur — 4:00, 10 s, 200/s, radius 1,5 plitka (Q5 gacha yurgizilmaydi);
   zalp — 5:00, 9 raketa radius 6 plitkaga, har biri 250 (r 1) + 75 (r 5); bomba — 6:00, markazda 1 750, r 6 plitkada 150.
   Ishlatish — kursorni nishonga olib borib R bosing (USE_POWER). Har zarbadan keyin taymer qayta boshlanadi.
+- **Strategik qurolga qarshi (Sardor taklifi #96, o'qituvchi qarori 2026-12-19):** strategik qurol zarbasi
+  raqibning strategik qurol binosiga tegsa, uni **bitta zarbada** yo'q qiladi (`SUPERWEAPON_KILLS_SUPERWEAPON`).
+  Hamma davlatga va uchala shaklga bir xil. Boshqa binolarga zarar avvalgidek.
+- **Yonib turgan zona (Fozil taklifi #84, 2026-12-19):** bomba tushgan joyda **12 s** davomida radius **3 plitka**
+  yonib turgan zona qoladi: ichidagi dushman birliklari va binolari soniyasiga **20** zarar oladi (havodagi samolyotga
+  tegmaydi, o'zinikiga tegmaydi). Ko'rinishi — kutubxonadagi olov va tutun (`SUPERWEAPONS.bomba.fire`, `world.fires`).
 - **Holat:** ✅ Q4.
 
 ### 8-band. Strategik qurol hamma uchun ochiq

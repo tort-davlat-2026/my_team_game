@@ -34,7 +34,7 @@ const STYLE = Object.freeze({
   MARKER_LINE_WIDTH: 2,
 });
 
-const DIGIT_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
+const DIGIT_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'ZERO']; // 0 — 10-guruh (#74)
 
 import { activeAbility } from '../sim/economy/Abilities.js';
 export class Selection {
@@ -240,7 +240,7 @@ export class Selection {
     if (!unit) {
       if (!additive) {
         this.selectedIds = [];
-        if (me === 'germany') this.inspectBuilding = this.ownBuildingAt(w.x, w.y)?.id;
+        if (me) this.inspectBuilding = this.ownBuildingAt(w.x, w.y)?.id; // panel o'ngida bino holati (#74)
       }
       this.lastClick = { time: -Infinity, id: null };
       return;

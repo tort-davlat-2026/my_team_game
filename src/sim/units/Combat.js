@@ -2,7 +2,7 @@
 // Shartnoma: CONTRACTS.md §8.1 (updateCombat, zarar ko'paytuvchilari, zirh, masofa, ko'rinmas birliklar), §4.4 (o'q).
 import { wrapAngle } from './JetFlight.js';
 import {
-  UPGRADES, TILE_SIZE, UNIT_STATS, UNIT_TUNING, ARMOR_TABLE, DAMAGE_TYPES, ARMOR_MAX, BUILDING_STATS, VETERANCY, CHASE_MAX_SECONDS, CHASE_MAX_TILES, JET, TICKS_PER_SECOND } from '../core/constants.js';
+  UPGRADES, TILE_SIZE, UNIT_STATS, UNIT_TUNING, ARMOR_TABLE, DAMAGE_TYPES, ARMOR_MAX, BUILDING_STATS, VETERANCY, CHASE_MAX_SECONDS, CHASE_MAX_TILES, JET, TICKS_PER_SECOND, ANTI_AIR } from '../core/constants.js';
 import { secondsToTicks } from '../core/World.js';
 import { distanceTo, isHidden } from '../core/geometry.js';
 import { getUnitStats } from './unitTypes.js';
@@ -121,7 +121,7 @@ export function hitPoint(world, x, y, damage, sourceId, owner, type) {
  * snaryadlar nishon atrofida splash radiusidagi aylanaga teng tarqaladi (har biri markazni ham qamraydi).
  */
 function fire(world, shooter, target, w, forced = false) {
-  const bonus = shooter.type === 'gepard' && target.airborne ? 4
+  const bonus = target.airborne && ANTI_AIR[w.sourceType] ? ANTI_AIR[w.sourceType] // havoga otadigan qurol (#73)
     : UNIT_STATS[shooter.type]?.submarine && target.naval ? 1.6
     : shooter.type === 'b21' && target.kind === 'building' ? 1.5 : 1;
   const strike = shooter.jet ? JET.STRIKE_MULT : 1; // reaktiv: o'q-dori kam, raketa kuchli (qonun 02, 15-band)

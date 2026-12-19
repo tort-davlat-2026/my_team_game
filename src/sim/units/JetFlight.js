@@ -61,7 +61,7 @@ function orbit(u, cx, cy) {
 /** Aerodrom bo'la oladimi: o'z qurilgan Aviazavodi yoki tirik Ford kemasi. */
 function isPad(e, owner) {
   if (!e || e.owner !== owner || e.hp <= 0) return false;
-  if (e.kind === 'building') return e.type === 'techCenter' && e.completed && !e.selling;
+  if (e.kind === 'building') return (e.type === 'techCenter' || e.type === 'airfield') && e.completed && !e.selling;
   return e.kind === 'unit' && e.type === 'ford';
 }
 

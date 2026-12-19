@@ -86,10 +86,9 @@ export class Scene3D {
     this.updateFog();
 
     this.onResize = () => this.resize();
-    // Phaser updates its logical size after the native resize event.
-    this.useSceneResize = ctx.countryId === 'germany';
-    if (this.useSceneResize) scene.scale.on('resize', this.onResize);
-    else window.addEventListener('resize', this.onResize);
+    // Phaser o'z o'lchamini window 'resize' dan keyin yangilaydi, shuning uchun hamma davlat Phaser'ning
+    // o'z 'resize' hodisasini tinglaydi (Fozil taklifi, #95): oyna kattalashsa 3D maydon ham o'sadi.
+    scene.scale.on('resize', this.onResize);
     this.resize();
   }
 
@@ -150,8 +149,7 @@ export class Scene3D {
   }
 
   destroy() {
-    if (this.useSceneResize) this.scene.scale.off('resize', this.onResize);
-    else window.removeEventListener('resize', this.onResize);
+    this.scene.scale.off('resize', this.onResize);
     this.scene3.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
     });
