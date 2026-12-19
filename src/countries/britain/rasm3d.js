@@ -205,11 +205,20 @@ export const detail3D = {
     const z = H * 0.42;
     b.box(W * 0.76, 0.1, H * 0.1, CONCRETE, 0, 0.99, z);
     for (let i = 0; i < 3; i++) b.box(W * (0.6 - i * 0.18), 0.08, H * 0.08, CONCRETE_DARK, 0, 1.09 + i * 0.08, z);
-    const front = z + H * 0.05 + 0.02; // to'sin old yuzidan biroz oldinda
-    b.cyl(0.1, 0.1, 0.03, WHITE, 0, 1.13 - 0.015, front, 16, { rx: Math.PI / 2 }); // siferblat, markazi y = 1.13
-    b.box(0.018, 0.08, 0.01, FRAME, 0, 1.12, front + 0.02, { shade: 0 }); // katta mil
-    b.box(0.06, 0.018, 0.01, FRAME, 0.025, 1.12, front + 0.02, { shade: 0 }); // kichik mil
-    out.height = Math.max(out.height, 1.33);
+    // Soat (Salohiddin: "kichkina ko'rinyapti" → 2 baravar katta, qora gardish bilan). Yotqizilgan silindrning
+    // y argumenti = markaz − qalinlik/2 (Builder silindrni markazidan aylantiradi).
+    const front = z + H * 0.05 + 0.03; // to'sin old yuzidan biroz oldinda
+    const cy = 1.24; // soat markazi balandligi
+    const R = 0.19; // siferblat radiusi
+    b.cyl(R + 0.035, R + 0.035, 0.03, FRAME, 0, cy - 0.015, front - 0.015, 20, { rx: Math.PI / 2 }); // gardish
+    b.cyl(R, R, 0.03, WHITE, 0, cy - 0.015, front + 0.005, 20, { rx: Math.PI / 2 }); // siferblat
+    const face = front + 0.025;
+    for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+      b.box(0.03, 0.03, 0.01, FRAME, dx * R * 0.8, cy + dy * R * 0.8 - 0.015, face, { shade: 0 }); // 12, 3, 6, 9 belgilari
+    }
+    b.box(0.025, R * 0.8, 0.01, FRAME, 0, cy, face, { shade: 0 }); // katta mil (12 ga)
+    b.box(R * 0.55, 0.025, 0.01, FRAME, R * 0.275, cy - 0.0125, face, { shade: 0 }); // kichik mil (3 ga)
+    out.height = Math.max(out.height, cy + R + 0.035);
   },
   // Port: orqa burchakdagi mayoq minorasi tepasida chiroq va qora-oq halqa
   port(b, { W, H, out }) {
