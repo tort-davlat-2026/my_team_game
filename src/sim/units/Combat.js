@@ -1,8 +1,8 @@
 // Combat.js — jang: nishon tanlash, zarar, minoralar otishi (egasi: Sardor).
 // Shartnoma: CONTRACTS.md §8.1 (updateCombat, zarar ko'paytuvchilari, zirh, masofa, ko'rinmas birliklar), §4.4 (o'q).
+import { wrapAngle } from './JetFlight.js';
 import {
-  UPGRADES, TILE_SIZE, UNIT_STATS, UNIT_TUNING, ARMOR_TABLE, DAMAGE_TYPES, ARMOR_MAX, BUILDING_STATS, VETERANCY, CHASE_MAX_SECONDS, CHASE_MAX_TILES,
-} from '../core/constants.js';
+  UPGRADES, TILE_SIZE, UNIT_STATS, UNIT_TUNING, ARMOR_TABLE, DAMAGE_TYPES, ARMOR_MAX, BUILDING_STATS, VETERANCY, CHASE_MAX_SECONDS, CHASE_MAX_TILES, JET, TICKS_PER_SECOND } from '../core/constants.js';
 import { secondsToTicks } from '../core/World.js';
 import { distanceTo, isHidden } from '../core/geometry.js';
 import { getUnitStats } from './unitTypes.js';
@@ -124,7 +124,8 @@ function fire(world, shooter, target, w, forced = false) {
   const bonus = shooter.type === 'gepard' && target.airborne ? 4
     : UNIT_STATS[shooter.type]?.submarine && target.naval ? 1.6
     : shooter.type === 'b21' && target.kind === 'building' ? 1.5 : 1;
-  const damage = w.damage * UNIT_TUNING.ATTACK_INTERVAL_SECONDS * bonus; // damage — soniyasiga
+  const strike = shooter.jet ? JET.STRIKE_MULT : 1; // reaktiv: o'q-dori kam, raketa kuchli (qonun 02, 15-band)
+  const damage = w.damage * UNIT_TUNING.ATTACK_INTERVAL_SECONDS * bonus * strike; // damage — soniyasiga
   shooter.lastShotTick = world.tick; // UnitRenderer uchun (otishda chaqnash)
   if (w.sourceType === 'infantry') {
     if (forced) hitPoint(world, target.x, target.y, damage, shooter.id, shooter.owner, w.sourceType);
@@ -283,6 +284,58 @@ function updateUnit(world, u, hash, buildingHash) {
   }
 }
 
+const JET_SHOT_GAP_TICKS = Math.round(JET.SHOT_GAP_SECONDS * TICKS_PER_SECOND);
+const JET_CONE = (JET.FIRE_CONE_DEG * Math.PI) / 180;
+
+/**
+ * Reaktiv samolyotning jang qarori (qonun 02, 15-band). Harakatni JetFlight.js boshqaradi; bu yerda:
+ * nishon tanlash (yerdagidek, lekin kengroq sezish), otish — faqat nishon burun oldidagi FIRE_CONE ichida,
+ * o'q-dori va bir o'tishdagi raketalar soni bilan. Aerodromga qaytayotgan/qo'ngan samolyot otmaydi.
+ */
+function updateJetCombat(world, u, hash, buildingHash) {
+  if (u.cooldown > 0) u.cooldown -= 1;
+  const f = u.flight;
+  const order = u.order;
+  if (f.mode === 'rtb' || f.mode === 'rearm' || f.ammo <= 0 || order?.type === 'move' || order?.type === 'capture') {
+    u.targetId = null;
+    u.inRange = false;
+    return;
+  }
+  const w = weaponOf(world, u);
+  let t = null;
+  if (order?.type === 'forceFire') {
+    t = order;
+  } else if (order?.type === 'attack') {
+    t = world.getEntity(order.targetId);
+    if (!validTarget(world, u.owner, t)) {
+      u.order = null;
+      u.targetId = null;
+      u.inRange = false;
+      return;
+    }
+  } else {
+    const sightPx = w.rangePx + JET.SIGHT_BONUS_TILES * TILE_SIZE;
+    t = u.targetId !== null && u.targetId !== undefined ? world.getEntity(u.targetId) : null;
+    // Nishon o'lsa, yashirinsa yoki juda uzoqlashsa (2 × sezish) — boshqasini izlaydi
+    if (t && (!validTarget(world, u.owner, t) || distanceTo(u.x, u.y, t) > 2 * sightPx)) t = null;
+    if (!t) t = acquire(world, u, hash, buildingHash, sightPx, 0);
+  }
+  u.targetId = t && t.id !== undefined ? t.id : null;
+  if (!t) {
+    u.inRange = false;
+    return;
+  }
+  const d = distanceTo(u.x, u.y, t);
+  const off = Math.abs(wrapAngle(Math.atan2(t.y - u.y, t.x - u.x) - u.angle));
+  u.inRange = d <= w.rangePx;
+  if (u.inRange && off <= JET_CONE && u.cooldown <= 0 && f.passShots < JET.SHOTS_PER_PASS && f.mode === 'cruise') {
+    fire(world, u, t, w, order?.type === 'forceFire');
+    f.ammo -= 1;
+    f.passShots += 1;
+    u.cooldown = JET_SHOT_GAP_TICKS;
+  }
+}
+
 /** Minora: qurilgan bo'lsa, masofadagi eng yaqin dushmanga otadi (masofa minora markazidan — distanceTo). */
 function updateTower(world, tower, hash, buildingHash) {
   if (tower.cooldown > 0) tower.cooldown -= 1;
@@ -333,7 +386,10 @@ export function updateCombat(world) {
     buildingHash.rebuild(buildings);
     world.units.buildingHashSignature = signature;
   }
-  for (const u of units) updateUnit(world, u, hash, buildingHash);
+  for (const u of units) {
+    if (u.jet) updateJetCombat(world, u, hash, buildingHash);
+    else updateUnit(world, u, hash, buildingHash);
+  }
   for (const b of buildings) {
     if (b.type === 'tower') updateTower(world, b, hash, buildingHash);
   }

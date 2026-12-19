@@ -5,7 +5,7 @@ import { EVENTS } from '../core/Events.js';
 import { REJECT } from '../core/Commands.js';
 import { secondsToTicks } from '../core/World.js';
 import { distanceTo } from '../core/geometry.js';
-import { UPGRADES, TILE_SIZE, ARMOR_MAX, UNIT_CAP, ABILITY_TEMPLATES } from '../core/constants.js';
+import { UPGRADES, TILE_SIZE, ARMOR_MAX, ABILITY_TEMPLATES, unitCapOf } from '../core/constants.js';
 import { abilityCooldownSeconds } from '../balance/costFormula.js';
 import { createUnit } from '../units/Unit.js';
 import { spawnPoint } from './Building.js';
@@ -92,7 +92,7 @@ export function useAbility(world, owner, x, y) {
       // Shtab yonida bepul piyodalar; 60 chegarasidan oshganini yaratmaydi; ular (x,y) ga yo'l oladi
       const hq = world.buildingsOf(owner).find((b) => b.type === 'hq' && b.hp > 0);
       if (!hq) return { ok: false, reason: REJECT.BAD_BUILDING };
-      const free = Math.max(0, UNIT_CAP - unitsWithQueued(world, owner));
+      const free = Math.max(0, unitCapOf(owner, !world.countries[owner]?.controller) - unitsWithQueued(world, owner));
       for (let i = 0; i < Math.min(ability.soldiers, free); i++) {
         const p = spawnPoint(world, hq);
         if (!p) break;
