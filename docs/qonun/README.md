@@ -33,6 +33,9 @@ ma'lumot fayllari (INI), rasmiy qo'llanma va rasmiy strategiya kitobi. Manbalar 
 | [07-bosqichlar.md](07-bosqichlar.md) | Qaysi qoida qachon; yadro va zona; hech kim kutmaydi | Hamma |
 | [08-manbalar.md](08-manbalar.md) | Manbalar, tekshirilgan raqamlar, ishonch darajasi | Raqam yoki qoidaga shubha bo'lganda |
 
+Qonundan chuqurroq, **kod darajasidagi** tafsilot (EA manba kodi o'rganuvi, 2026-12-20): [`../manba-kod/`](../manba-kod/README.md) —
+mexanika qanday ishlagani, bizda holati va ko'chirish rejasi (06-reja). Qonun bilan zid kelsa qonun to'g'ri.
+
 ---
 
 ## 2. Asosiy 12 qoida (qisqa)
