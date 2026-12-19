@@ -2,6 +2,21 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-19 · salohiddin/britaniya-balans · PR yo'q (hali)
+**Holat:** tugadi (brauzerda ko'rish qoldi)
+**Qildim:** Salohiddin: "Germaniyada nimalar bo'lsa, Britaniyada ham shunaqa skinlar bo'lsin". Germaniya zonasi beradigan hamma ko'rinish qismi Britaniyaga ham qo'shildi, faqat `src/countries/britain/` ichida (yadro o'zgarmadi):
+- `architecture` — Germaniyadagidek hamma 12 bino uchun (avval 0 edi, umumiy "5 ustun" ishlardi). Uslub "qal'a va g'isht": shtab va texnologiya markazida soat minorasi, minora/devor/strategik qurolda qal'a tishlari, kazarmada g'isht mo'rilar, bankda 4 ustunli peshayvon, portda mayoq, aerodromda himoya devori. Joylar `detail3D` dagi antenna, mo'ri, kran bilan to'qnashmaydi.
+- `detail3D` — yetishmagan 5 bino: strategik qurol (sariq chiroqlar, chaqmoq qaytargich), bank (to'sin, peshtoq, soat), port (mayoq chirog'i), devor (tosh qopqoq), aerodrom (shamol yengi). Endi hamma 12 binoda bor.
+- `vehicleDetail3D` — yangi texnika: qiruvchi (kanard qanotchalar), zarbdor samolyot (yonilg'i baklari), vertolyot (sponsonlar, kuzatuv shari), dron (ikki dum to'sini, antenna gumbazi), zenit (radar, raketa qutilari), suv osti kemasi (periskop), kema (radar machtasi).
+- Testlar `tests/zona/britain3d.test.js`: 7 yangi texnika turi, "hamma binoga detal va architecture bor", har bino chizmasi boshqa 4 davlatnikidan farqli va model butun (12 ta). Jami 658 test, lint toza, validate ✔.
+- Germaniyaning qo'lda yasalgan alohida modellari (`three/germanSites.js`, `three/bundeswehr.js`, buyruq rasmlari) — yadro (o'qituvchi fayllari), zonadan berib bo'lmaydi.
+**Fayllar:** src/countries/britain/rasm3d.js, src/countries/britain/zona.js, tests/zona/britain3d.test.js, PROGRESS.md, jurnal/salohiddin.md
+**Boshqalarga ta'siri:** yo'q (faqat Britaniya zonasi). `tests/view/Germany.test.js` "har davlat chizmasi farqli" testi Britaniyaning yangi chizmalari bilan ham o'tadi.
+**Keyingi qadam:** `npm run dev` da Britaniya bilan o'ynab binolarni ko'rish (yaqinlashtirib); yoqmagan qism bo'lsa `architecture` raqamlarini o'zgartirish. Balans bo'yicha (2026-12-18 (2) yozuvi) Salohiddin qarori hali kerak.
+**Davom ettirish uchun:** shakl raqamlari `rasm3d.js` oxirida (`architecture`, har qism `[x, z, eni, chuqurligi, balandligi]`), detallar `detail3D` va `vehicleDetail3D` da.
+**To'siq / savol:** Chrome kengaytmasi ulanmagan edi — Claude brauzerda ko'ra olmadi.
+**O'rgandim:** (Salohiddin o'zi yozadi)
+
 ## 2026-12-18 (2) · salohiddin/britaniya-balans · PR yo'q (kod o'zgarmadi)
 **Holat:** to'xtab qoldi (qaror kerak) — tahlil tugadi, AI/config o'zgarishi foyda bermadi
 **Qildim:** PR #77 main'ga qo'shilgani tekshirildi, eski branch o'chirildi, main'dan `salohiddin/britaniya-balans` ochildi. Britaniya ochkosi nega past — o'lchov (main 4f0f969, 6 o'yin × 15 daq, urug' 1000–1005, ochko = qo'shin + o'ldirish + quduq×50):
