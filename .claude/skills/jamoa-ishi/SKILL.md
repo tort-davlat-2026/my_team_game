@@ -335,6 +335,19 @@ Sherikning branch'iga O'ZING push qilma - izoh yoz, u tuzatadi.
 
 ## 6. Bosqichlar, kim kimni kutadi, fayl egalari
 
+### O'qituvchi ruxsati (ruxsat.json)
+
+O'quvchining Claude'i `oqituvchi/*` branchiga faqat o'qituvchi yozuvi main'ga qo'shilgandan keyin commit qiladi.
+Avval `git fetch origin main` qiling. `git show origin/main:.claude/ruxsat.json` orqali login,
+branchning to'liq nomi, fayllar va muddatni tekshiring. Lokal nusxa ruxsat bermaydi.
+Muddat Toshkent vaqti bilan ko'rsatilgan kun oxirigacha amal qiladi. Oxiri `/` bo'lgan yo'l
+papka ichidagi fayllarni bildiradi. Qolgan yo'llar aynan mos kelishi kerak.
+Ruxsatni faqat o'qituvchi o'zgartiradi. Yozuv yo'q, eskirgan yoki mos kelmasa, ishni saqlang
+va o'qituvchidan ruxsat so'rang. O'z akkauntingiz bilan ishlang. Fayllarni alohida stage qiling,
+so'ng commit, `git push -u origin oqituvchi/vertolyot` (o'z vazifangizdagi nomni yozing) va PR.
+Main'ga to'g'ridan-to'g'ri push va xavfli buyruqlar taqiqlangan.
+
+
 **Asosiy g'oya:** hamma faqat kontraktni kutadi, sherigining haqiqiy kodini emas. Kontrakt va stub'lar
 `main`ga tushgach, hamma parallel ishlaydi; sherikning qismi tayyor bo'lmasa, stub bilan ishlayverasan.
 
@@ -629,6 +642,7 @@ Javob kelguncha amaldagi qonun bo'yicha ishlanadi.
 ## 12. Yangilanishlar tarixi
 | Sana | Nima o'zgardi | Manba |
 | --- | --- | --- |
+| 2026-12-17 | 6-bo'limga login, branch, fayllar va muddat bilan cheklangan o'qituvchi ruxsati qo'shildi | O'qituvchi |
 | 2026-12-10 | v2: bitta skill, akkaunt nazorati, qo'riqchi, 25 ta xato | O'qituvchi |
 | 2026-12-10 | Qo'riqchi heredoc/qo'shtirnoq ichidagi matnni buyruq deb olmaydigan qilindi (PR matnidagi `--admin` so'zi tufayli noto'g'ri to'xtatish bo'lgan edi) | Birinchi sinov |
 | 2026-12-10 | Klonlash (2.0) va avtomatik sessiya boshi tekshiruvi (`sessiya-boshi.mjs`: fetch, eskirganlik, main'ni yangilash, skill yangilanganini aytish); `docs/BOSHLASH.md` | O'qituvchi |

@@ -52,7 +52,8 @@ const cwd = process.env.CLAUDE_PROJECT_DIR || process.cwd();
 
 function run(cmd, args) {
   try {
-    return execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 15000 }).trim();
+    const output = execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 15000 });
+    return args.includes('-z') ? output : output.trim();
   } catch {
     return null;
   }
@@ -71,6 +72,27 @@ function block(lines) {
 
 function matches(file, patterns) {
   return patterns.some((p) => (p.endsWith('/') ? file.startsWith(p) : file === p));
+}
+
+// Faqat origin/main dagi ro'yxat. Muddat Toshkent vaqti bilan oxirgi kunni ham qamraydi.
+function permission(login, branch) {
+  const raw = run('git', ['show', 'origin/main:.claude/ruxsat.json']);
+  if (!raw) return { error: "origin/main da ruxsat.json yo'q. git fetch origin main qiling." };
+  let entries;
+  try { entries = JSON.parse(raw)?.ruxsatlar; } catch { /* noto'g'ri JSON */ }
+  if (!Array.isArray(entries)) return { error: "ruxsat.json shakli noto'g'ri." };
+  const mine = entries.filter(r => typeof r?.login === 'string' && r.login.toLowerCase() === login.toLowerCase());
+  if (!mine.length) return { error: login + " uchun ruxsat yo'q." };
+  const exact = mine.filter(r => r.branch === branch);
+  if (!exact.length) return { error: branch + " branchiga ruxsat berilmagan." };
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tashkent' }).format(new Date());
+  const paths = [];
+  for (const { muddat, fayllar } of exact) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(muddat) || !Number.isFinite(Date.parse(muddat)) ||
+        new Date(muddat).toISOString().slice(0, 10) !== muddat || muddat < today) continue;
+    if (Array.isArray(fayllar) && fayllar.every(p => typeof p === 'string' && p)) paths.push(...fayllar);
+  }
+  return paths.length ? { paths } : { error: "Ruxsat muddati o'tgan yoki yozuv yaroqsiz." };
 }
 
 // --- Kirish: Claude Code stdin orqali JSON beradi ---
@@ -143,7 +165,8 @@ function main(input) {
     );
   }
 
-  if (isCommit || isPush) {
+  let grant;
+  if (isCommit || isPush || (isPrCreate && ism !== 'oqituvchi')) {
     const email = run('git', ['config', 'user.email']) || '';
     const want = `${me.id}+${me.login}@users.noreply.github.com`;
     if (ism !== 'oqituvchi' && email.toLowerCase() !== want.toLowerCase()) {
@@ -163,6 +186,27 @@ function main(input) {
     const branch = switches.length ? switches[switches.length - 1] : run('git', ['branch', '--show-current']) || '';
     if (branch === 'main' || branch === 'master') {
       problems.push("Siz `main` branch'idasiz. main'ga to'g'ridan-to'g'ri commit/push yo'q: `git switch -c " + ism + "/<vazifa>`.");
+    } else if (ism !== 'oqituvchi' && ghLogin && branch && !branch.startsWith(ism + '/')) {
+      grant = permission(ghLogin, branch);
+      if (grant.error) problems.push(grant.error);
+      if (grant.paths && isCommit) {
+        // PreToolUse faqat hozirgi indeksni ko'radi. -a va pathspec indeksdan tashqari fayllarni ham oladi.
+        const args = command.match(new RegExp(git + 'commit\\b([^\\n;&|]*)'))[1];
+        const flags = args.replace(/(?:^|\s)(?:-m|--message)(?:=|\s+)\S+/g, ' ').trim();
+        if (flags || /\bgit\s+add\b/.test(command)) {
+          problems.push("Ruxsat bilan avval git add ni alohida bajaring, keyin git commit -m \"izoh\" qiling.");
+        }
+      }
+      if (grant.paths && isPush) {
+        const args = command.match(new RegExp(git + 'push\\b([^\\n;&|]*)'))[1].trim().split(/\s+/);
+        const refs = args.filter(t => !['-u', '--set-upstream'].includes(t));
+        const [remote, ref] = refs;
+        const [src, dst = branch] = (ref || '').split(':');
+        if (refs.length !== 2 || remote !== 'origin' || !['HEAD', branch, 'refs/heads/' + branch].includes(src)
+            || ![branch, 'refs/heads/' + branch].includes(dst)) {
+          problems.push('Ruxsat bilan push: git push -u origin ' + branch);
+        }
+      }
     } else if (!branch.startsWith(ism + '/')) {
       problems.push(`Branch \`${branch}\` ${name}ga tegishli emas. Branch nomi \`${ism}/<vazifa>\` bo'lishi kerak.`);
     }
@@ -177,13 +221,17 @@ function main(input) {
     }
   }
 
-  // 3) Nima? Push va PR ochishda branch'dagi fayllar egasini tekshiramiz
-  if ((isPush || isPrCreate) && ism !== 'oqituvchi') {
-    const diff = run('git', ['diff', '--name-only', 'origin/main...HEAD']);
+  // 3) Nima? Commit, push va PR ochishda branch'dagi fayllar egasini tekshiramiz
+  if ((isPush || isPrCreate || isCommit) && ism !== 'oqituvchi') {
+    const staged = isCommit ? ['--cached', '--merge-base', 'origin/main'] : ['origin/main...HEAD'];
+    const diff = run('git', ['diff', '--no-renames', '--name-only', '-z', ...staged]);
+    if (diff === null) problems.push("Fayllarni tekshirib bo'lmadi. git fetch origin main qiling.");
     if (diff) {
       const contractOnMain = run('git', ['cat-file', '-e', 'origin/main:CONTRACTS.md']) !== null;
       const allowed = [...OWNERS[ism], ...SHARED, `jurnal/${ism}.md`];
-      const foreign = diff.split('\n').filter(Boolean).filter((f) => {
+      const foreign = diff.split('\0').filter(Boolean).filter((f) => {
+        if (f.toLowerCase() === '.claude/ruxsat.json') return true;
+        if (grant?.paths) return !matches(f, grant.paths);
         if (matches(f, TEACHER_ONLY)) return true; // o'qituvchi fayllari (bot ham) - Fozilning .github/workflows/ ichida bo'lsa ham
         if (matches(f, allowed)) return false;
         if (f.startsWith('jurnal/')) return true; // begona jurnal - har doim begona
