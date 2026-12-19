@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-20 · oqituvchi/oquvchi-prlar-2 · PR #101
+**Holat:** main'ga qo'shilmoqda
+**Qildim:** O'quvchilarning to'rt ochiq PR'i (#88 bomba, #90 O'zbekiston 3D shakli, #94 interfeys tuzatishlari — Fozil; #97 jurnal — Sardor) bitta branch'da birlashtirildi, hammasi main bilan konfliktda edi. Konfliktlar: `PROGRESS.md` va `jurnal/fozil.md` — ikkala tomon qoldi; `Minimap.js` — main'dagi `this.docked` (pastki panel hamma davlatda) saqlanib, Fozilning `minimapOrigin` hisobi kuzatuvchi rejimi uchun ulandi. #90 main'dagi yangi `airfield` binosini bilmasdi, test hamma bino turini talab qiladi — Fozil uslubida aerodrom shakli qo'shildi (`uzbekistan/rasm3d.js`). Shu kuni: #36 (bot "kimga") va #68 (muddatli Git ruxsat) merge; #70 (eski strategik qurol branch'i, mazmuni main'da) yopildi. 684 test, lint, validate, build toza.
+**Fayllar:** PROGRESS.md, jurnal/oqituvchi.md, src/countries/uzbekistan/rasm3d.js (aerodrom), qolgani o'quvchilar commit'lari
+**Boshqalarga ta'siri:** Fozil — aerodrom shakli o'qituvchi tomonidan vaqtincha chizildi, o'z zonasida xohlagancha o'zgartirsin; Salohiddin — `salohiddin/britaniya-balans` branch'iga hali PR ochilmagan.
+**Keyingi qadam:** #101 CI yashil bo'lgach merge; Salohiddinga PR ochishni eslatish; qaror kutayotgan Issue'lar: #81, #78, #76, #63, #28; #66, #67 (bo'sh) yopish.
+**Davom ettirish uchun:** birlashtirish tartibi PR #87 va #101 tavsifida.
+**To'siq / savol:** —
+
 ## 2026-12-19 (2) · oqituvchi/zona-3d-model
 **Holat:** main'ga qo'shilmoqda
 **Qildim:** O'qituvchi: Salohiddinning SO'ROV #99 ga javob berib, uni qabul qildi va "globalga chiqar" dedi. Yadro: `src/view/three/zonaKit.js` — `KIT3D` (`THREE`, `Builder`, `unitModel`, `buildingModel`) va `zonaModel3D`/`modelFromZona` (xato, `null` yoki noto'g'ri shakl — umumiy model, bir marta ogohlantirish). `Units3D.modelFor` va `Buildings3D.modelFor` avval `zona.unitModel3D`/`zona.buildingModel3D` ni so'raydi. Germaniya: `three/bundeswehr.js` → `countries/germany/texnika3d.js`, `three/germanSites.js` → `countries/germany/binolar3d.js` (three va Builder endi `kit` dan), `germany/zona.js` ikki ilgakni beradi. `_template/zona.js` ga ilgaklar namunasi. CONTRACTS §9.4: ilgaklar, kit, natija shakli, chaqiruvchilar jadvali; `architecture`, `detail3D`, `vehicleDetail3D` ham kod blokida. Test `tests/zona/model3d.test.js` (6 ta), `GermanRendering.test.js` ilgak orqali. 639 test, lint, validate, build. Material va tanlov halqasi rangi zonaga berilmadi (javobning 4-bandi).
