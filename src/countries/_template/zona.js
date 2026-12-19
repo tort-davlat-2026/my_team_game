@@ -40,4 +40,16 @@ export default {
    * uni shu yerda chizasiz (masalan, 'snowTree', 'fountain').
    */
   drawDecor: null,
+
+  /**
+   * To'liq o'z 3D texnikangiz (CONTRACTS.md §9.4). (type, { lod, loaded, look, camo, team }, kit) →
+   * { hull, turret, pivot, muzzle, height } yoki null (umumiy model). three'ni import qilmang:
+   * kit.Builder, kit.THREE va kit.unitModel ilgakka o'zi keladi.
+   */
+  unitModel3D: null,
+
+  /**
+   * To'liq o'z 3D binolaringiz. (type, { w, h, lod, look, team }, kit) → { body, height } yoki null.
+   */
+  buildingModel3D: null,
 };

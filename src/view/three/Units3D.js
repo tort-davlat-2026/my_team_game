@@ -1,4 +1,3 @@
-import { germanUnit } from './bundeswehr.js';
 // Units3D.js — birliklarning 3D ko'rinishi (egasi: o'qituvchi, yadro ko'rinishi). Faqat CHIZADI: world'ni o'qiydi.
 // Korpus harakat yo'nalishiga, minora/qurol — nishonga (unit.angle) buriladi. Tuman: dushman faqat ko'rinib tursa.
 // Ko'rinish: zona.skin (kamuflyaj, tint, ko'rinish nomi) — kutubxonadagi nomlar 3D modellarga mos (models.js).
@@ -11,6 +10,7 @@ import { resolveSkin, DESIGN } from '../media/library.js';
 import { STYLE3D, CAMO_COLORS, U } from './style3d.js';
 import { vertexMat, flatMat, withFog } from './materials.js';
 import { unitModel } from './models.js';
+import { zonaModel3D } from './zonaKit.js';
 import { JetTrails3D } from './JetTrails3D.js';
 
 const HULL_TYPES = new Set(['tank', 'artillery', 'special', 'builder', 'collector', 'ship', 'sachsen', 'gepard', 'ch53']);
@@ -69,7 +69,9 @@ export class Units3D {
     let m = this.models.get(key);
     if (!m) {
       const detail = COUNTRIES[e.owner]?.zona?.vehicleDetail3D;
-      m = e.owner === 'germany' ? germanUnit(e.type, this.lod, loaded) : unitModel(e.type, look, { camo: p.camo, team: p.team, detail }, loaded, this.lod);
+      // Avval zonaning to'liq modeli (zona.unitModel3D, §9.4), bermasa — umumiy model + zona detali.
+      m = zonaModel3D(e.owner, 'unitModel3D', e.type, { lod: this.lod, loaded, look, camo: p.camo, team: p.team })
+        ?? unitModel(e.type, look, { camo: p.camo, team: p.team, detail }, loaded, this.lod);
       m.key = key;
       this.models.set(key, m);
     }

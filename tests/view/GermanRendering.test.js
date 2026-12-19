@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { BUILDING_STATS, BUILDING_TYPES, UNIT_TYPES } from '../../src/sim/core/constants.js';
 import { portraits, siteTypes, exhibitTypes } from '../../src/view/ui/germanCatalogue.js';
-import { germanBuilding } from '../../src/view/three/germanSites.js';
-import { germanUnit } from '../../src/view/three/bundeswehr.js';
+import germanyZona from '../../src/countries/germany/zona.js';
+import { KIT3D } from '../../src/view/three/zonaKit.js';
 import { commandLayout, placeOrders } from '../../src/view/ui/germanCommand.js';
 
 describe('Germaniya • render',()=>{
@@ -14,7 +14,7 @@ describe('Germaniya • render',()=>{
   it.each(portraits)('%s · both meshes fit the camera',type=>{
     for(const lod of ['hi','lo']){
       const s=BUILDING_STATS[type]??{w:4,h:4};
-      const model=siteTypes.includes(type)?germanBuilding(type,s.w,s.h,lod):germanUnit(type,lod);
+      const model=siteTypes.includes(type)?germanyZona.buildingModel3D(type,{w:s.w,h:s.h,lod},KIT3D):germanyZona.unitModel3D(type,{lod},KIT3D);
       expect(model.height).toBeGreaterThan(0);
       for(const part of [model.body??model.hull,model.turret,model.spin,...(model.legs??[]).map(l=>l.geo)].filter(Boolean)){
         const a=part.attributes;
