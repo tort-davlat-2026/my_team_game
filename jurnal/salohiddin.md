@@ -14,7 +14,7 @@ Eng yangi yozuv tepada. Shakl: [README](README.md).
 **Boshqalarga ta'siri:** yo'q (faqat Britaniya zonasi). `tests/view/Germany.test.js` "har davlat chizmasi farqli" testi Britaniyaning yangi chizmalari bilan ham o'tadi.
 **Keyingi qadam:** `npm run dev` da Britaniya bilan o'ynab binolarni ko'rish (yaqinlashtirib); yoqmagan qism bo'lsa `architecture` raqamlarini o'zgartirish. Balans bo'yicha (2026-12-18 (2) yozuvi) Salohiddin qarori hali kerak.
 **Davom ettirish uchun:** shakl raqamlari `rasm3d.js` oxirida (`architecture`, har qism `[x, z, eni, chuqurligi, balandligi]`), detallar `detail3D` va `vehicleDetail3D` da.
-**To'siq / savol:** Chrome kengaytmasi ulanmagan edi — Claude brauzerda ko'ra olmadi.
+**To'siq / savol:** Chrome kengaytmasi ulanmagan edi — Claude brauzerda ko'ra olmadi. Britaniyaning to'liq o'z modeli (Germaniyadagidek) uchun umumiy ilgak so'raldi: Issue #99 (o'qituvchiga).
 **O'rgandim:** (Salohiddin o'zi yozadi)
 
 ## 2026-12-18 (2) · salohiddin/britaniya-balans · PR yo'q (kod o'zgarmadi)
