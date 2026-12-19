@@ -15,7 +15,27 @@
 //   (0,0) — markaz. colors — {primary, secondary} SON ko'rinishida (0x3b82f6).
 //   true qaytarsa — "men chizdim"; false yoki hech narsa — standart rasm chiziladi.
 
+import { detail3D, vehicleDetail3D } from './rasm3d.js';
+
+/** Burjlar (2D da ko'rinadi; 3D da rasm3d.js dagi dumaloq burj ichida qoladi): [x, z, kenglik, chuqurlik, balandlik]. */
+const FOUR_BASTIONS = [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]].map(([x, z]) => [x, z, 0.1, 0.1, 0.5]);
+const FRONT_BASTIONS = FOUR_BASTIONS.slice(2);
+
 export default {
+  /** Qal'a uslubi: dumaloq burjlar, kungurali devor, peshtoq, feruza gumbazlar (rasm3d.js). */
+  detail3D,
+  vehicleDetail3D,
+  architecture: {
+    default: FOUR_BASTIONS,
+    barracks: FRONT_BASTIONS,
+    factory: FRONT_BASTIONS,
+    supplyCenter: FRONT_BASTIONS,
+    powerPlant: FRONT_BASTIONS,
+    port: FOUR_BASTIONS.slice(0, 2),
+    incomeBuilding: [],
+    wall: [],
+  },
+
   /**
    * O'z AI'ingiz. (countryId, personality, difficulty) → { onTick(view) → buyruqlar[] }.
    * view shakli — CONTRACTS.md §8.5, buyruqlar — §6. null — umumiy AIController ishlaydi.

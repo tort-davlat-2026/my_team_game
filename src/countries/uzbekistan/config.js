@@ -14,7 +14,8 @@
 // Turnir natijasiga qarab faqat shu modifierlar sozlanadi (g'alaba ulushi 15–35%).
 
 export default {
-  superweapon: 'nur',
+  // Strategik qurol: bitta katta portlash — markazda 1750, 6 plitkada 150 gacha kamayadi, har 6 daqiqada (qonun 03, 7-band)
+  superweapon: 'bomba',
   id: 'uzbekistan',
   name: "O'zbekiston",
   colors: { primary: '#22c55e', secondary: '#0e7490' },
