@@ -26,7 +26,6 @@ export function wrapAngle(a) {
 export function newFlight(x, y) {
   return {
     mode: 'cruise',
-    ammo: JET.AMMO,
     passShots: 0, // shu o'tishda otilgan raketalar
     extendLeft: 0, // 'extend' da qolgan masofa (px)
     anchorX: x, // buyruqsiz aylanadigan nuqta
@@ -134,7 +133,7 @@ function rearm(world, u) {
   const pad = world.getEntity(f.padId);
   if (!isPad(pad, u.owner)) {
     // Aerodrom yo'qoldi — havoga ko'tariladi
-    f.mode = f.ammo > 0 ? 'cruise' : 'rtb';
+    f.mode = u.ammo > 0 ? 'cruise' : 'rtb';
     f.padId = null;
     return;
   }
@@ -142,12 +141,12 @@ function rearm(world, u) {
   u.x = p.x;
   u.y = p.y;
   f.timer += 1;
-  if (f.timer >= REARM_TICKS && f.ammo < JET.AMMO) {
-    f.ammo += 1;
+  if (f.timer >= REARM_TICKS && u.ammo < u.clip) {
+    u.ammo += 1; // magazin faqat aerodromda to'ladi (qonun 02, 15-band)
     f.timer = 0;
   }
   u.hp = Math.min(u.maxHp, u.hp + (u.maxHp * JET.REPAIR_PER_SECOND) / TICKS_PER_SECOND);
-  if (f.ammo >= JET.AMMO && u.hp >= u.maxHp) {
+  if (u.ammo >= u.clip && u.hp >= u.maxHp) {
     f.mode = 'cruise';
     f.padId = null;
     f.passShots = 0;
@@ -196,7 +195,7 @@ export function updateJetMovement(world, jets, stepPx) {
       continue;
     }
     const step = stepPx(u, world.tick);
-    if (f.ammo <= 0 && f.mode !== 'extend') f.mode = 'rtb';
+    if (u.ammo <= 0 && f.mode !== 'extend') f.mode = 'rtb';
     if (f.mode === 'rtb') {
       returnToBase(world, u, step);
       continue;
@@ -208,12 +207,12 @@ export function updateJetMovement(world, jets, stepPx) {
         // Zarbadan keyin to'g'ri uchib o'tib ketadi
         f.extendLeft -= step;
         if (f.extendLeft <= 0) {
-          f.mode = f.ammo > 0 ? 'cruise' : 'rtb';
+          f.mode = u.ammo > 0 ? 'cruise' : 'rtb';
           f.passShots = 0;
         }
       } else {
         steer(u, t.x, t.y);
-        const spent = f.passShots >= JET.SHOTS_PER_PASS || f.ammo <= 0;
+        const spent = f.passShots >= JET.SHOTS_PER_PASS || u.ammo <= 0;
         if (d <= JET.BREAK_TILES * TILE_SIZE || spent) {
           f.mode = 'extend';
           f.extendLeft = (spent ? d : 0) + JET.EXTEND_TILES * TILE_SIZE;
@@ -223,7 +222,7 @@ export function updateJetMovement(world, jets, stepPx) {
       continue;
     }
     if (f.mode === 'extend') {
-      f.mode = f.ammo > 0 ? 'cruise' : 'rtb';
+      f.mode = u.ammo > 0 ? 'cruise' : 'rtb';
       f.passShots = 0;
     }
     const o = u.order;

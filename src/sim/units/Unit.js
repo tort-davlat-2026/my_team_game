@@ -2,7 +2,7 @@
 import { newFlight, updateJetMovement } from './JetFlight.js';
 import { applyDamage } from './Combat.js';
 import { EVENTS } from '../core/Events.js';
-import { HEALTH_STATES, TILE_SIZE, TICKS_PER_SECOND, REPATH_SECONDS, UNIT_TUNING, hasTag } from '../core/constants.js';
+import { HEALTH_STATES, TILE_SIZE, TICKS_PER_SECOND, REPATH_SECONDS, UNIT_TUNING, JET, hasTag } from '../core/constants.js';
 import { secondsToTicks } from '../core/World.js';
 import { getUnitStats } from './unitTypes.js';
 import { requestPath, processPathQueue, formationSlots } from './Pathfinding.js';
@@ -49,6 +49,12 @@ export function createUnit(world, owner, type, x, y) {
     path: null, // [{tx,ty}, ...] — null bo'lsa harakat tizimi qayta hisoblaydi
     targetId: null,
     cooldown: 0, // keyingi zarbagacha tiklar
+    // Magazin (qonun 02, 3-band): clip — o'qdon hajmi (0 — cheksiz; reaktivda JET.AMMO), ammo — qolgan o'q,
+    // reloadUntilTick — bo'shagach shu tikgacha qayta yuklanadi (reaktiv faqat aerodromda to'ldiradi)
+    clip: s.clip ?? (s.jet ? JET.AMMO : 0),
+    ammo: s.clip ?? (s.jet ? JET.AMMO : 0),
+    reloadTicks: secondsToTicks(s.reloadSeconds ?? 0),
+    reloadUntilTick: 0,
     angle: 0, // qarash burchagi (radian), faqat chizish uchun
     // Sardorning ichki maydonlari (kontrakt §4.2 ruxsat beradi, boshqalar ishlatmaydi).
     // HAMMASI shu yerda boshlang'ich qiymat bilan: keyinroq birma-bir qo'shilsa, JS dvigateli obyektni

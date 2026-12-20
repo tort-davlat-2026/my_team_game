@@ -115,6 +115,10 @@ function checkSpecial(s, errors) {
       numbersOk = false;
     }
   }
+  // Magazin (qonun 02, 3-band): clip — 0 yoki butun son, reloadSeconds — manfiy emas; clip > 0 bo'lsa reloadSeconds > 0
+  if (s.clip !== undefined && (!isInt(s.clip) || s.clip < 0)) errors.push("special.clip 0 yoki musbat butun son bo'lishi kerak");
+  if (s.reloadSeconds !== undefined && (!isNum(s.reloadSeconds) || s.reloadSeconds < 0)) errors.push("special.reloadSeconds manfiy bo'lmagan son bo'lishi kerak");
+  if (s.clip > 0 && !(s.reloadSeconds > 0)) errors.push("special.clip berilsa reloadSeconds > 0 bo'lishi kerak");
   if (s.projectiles !== undefined && (!isInt(s.projectiles) || s.projectiles < 1)) {
     errors.push("special.projectiles 1 yoki undan katta butun son bo'lishi kerak");
   }

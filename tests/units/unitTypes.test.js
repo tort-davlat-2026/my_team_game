@@ -70,7 +70,7 @@ describe('getUnitStats: maxsus birlik', () => {
     expect(s).toEqual({
       archetype: 'vehicle', hp: 220, damage: 50, range: 11, speed: 0.8, buildTime: 16,
       vsInfantry: 1.2, vsVehicle: 0.8, vsBuilding: 1, // vsBuilding berilmagan → 1
-      minRange: 0, splash: 1, projectiles: 3,
+      minRange: 0, splash: 1, projectiles: 3, clip: 0, reloadSeconds: 0, // magazin yo'q — cheksiz
       cost: specialUnitCost(RUSSIA_LIKE.special),
       tags: ['vehicle', 'hero', 'heavy'], // R-1
     });
