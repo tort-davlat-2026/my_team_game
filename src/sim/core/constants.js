@@ -228,6 +228,12 @@ export const BUILDER_REACH = 2;
 export const SUPPLY_CENTER_GAP = 3;
 /** Ishchi maqsadga yetolmasa shuncha marta qayta yuboriladi, keyin vazifa bekor (tiqilib qolmasin). */
 export const WORKER_RETRIES = 5;
+/**
+ * Bekor quruvchi (qonun 01, 16-band; manba-kod I-4): vazifasiz va buyruqsiz shuncha soniya turgan quruvchi
+ * BUILDER_BORED_TILES (bino chetidan, plitka) ichidagi shikastlangan o'z binosini o'zi ta'mirlaydi.
+ */
+export const BUILDER_BORED_SECONDS = 3;
+export const BUILDER_BORED_TILES = BUILDER_REACH * 3;
 /** Sotilgan bino narxining qaytadigan ulushi va sotish vaqti (qonun 01, 15-band). Qurilayotgan bino — 100%. */
 export const SELL_REFUND_RATIO = 0.5;
 export const SELL_SECONDS = 6;
@@ -656,6 +662,9 @@ export const AI = Object.freeze({
   ACQUIRE_FACTOR: Object.freeze({ easy: 1.0, normal: 1.2, hard: 1.5 }),
   // 06, 10-band: pul to'plab o'tirmaslik — bundan ko'p pul bo'lsa albatta biror narsa qurish/chiqarish
   MONEY_FLOAT: 400,
+  // 06, 2-band (manba-kod A-8): AI sur'ati puldan — kambag'al (POOR_MONEY dan kam) o'ylash oralig'i va navbat ×POOR_FACTOR,
+  // boy (WEALTHY_MONEY dan ko'p) ×WEALTHY_FACTOR. Pul bonusi emas — faqat qaror tezligi.
+  PACE: Object.freeze({ POOR_MONEY: 300, POOR_FACTOR: 0.5, WEALTHY_MONEY: 2000, WEALTHY_FACTOR: 2 }),
   // 06, 7-band: zarba kuchlari va strategik qurol nishoni — "eng qimmat nuqta" (manba-kod A-12). Nomzod nuqta —
   // har ko'rinayotgan dushman obyekti (va arvoh bino); ball = radiusdagi obyektlar narxi × vazn (markazda 1,
   // chetda EDGE_WEIGHT); havodagi birlik hisob emas; dushman strategik quroli SUPERWEAPON_WEIGHT bilan

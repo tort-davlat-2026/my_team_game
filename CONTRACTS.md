@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.19** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.20** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -159,7 +159,7 @@ O‘z birliklariga zarar tegmaydi. Zirh umumiy jang qoidasi bilan hisoblanadi.
 | `archetype` | `'infantry'` \| `'vehicle'` |
 | `tags` | **Teglar** (R-1, Generals KindOf analogi): `UNIT_TAGS[type]` yoki maxsus birlikda `getUnitStats(...).tags`. Nomlar `UNIT_TAG_NAMES`: `infantry`/`vehicle`, `air`, `jet`, `naval`, `submarine`, `worker`, `builder`, `harvester`, `heavy` (tank zirhi), `crusher`, `hero`, `capturer` (quduq/bino egallaydi), `garrison` (xarobaga kiradi). Tekshirish: `hasTag(unit, tag)` — yadro `type === '...'` o'rniga shuni ishlatadi |
 | `cost`, `damage`, `range`, `speed` | `getUnitStats` dan (modifierlar qo'llangan). damage — soniyasiga, range — plitka, speed — plitka/soniya |
-| `order` | `null` \| `{type:'move', x, y}` \| `{type:'attackMove', x, y}` \| `{type:'attack', targetId}`. Buyruqlar yozadi; istisno — birlikni **yaratgan** tizim boshlang'ich buyruqni yozishi mumkin (`updateProduction` rally, `mobilize`, `spawnStressArmy`) |
+| `order` | `null` \| `{type:'move', x, y}` \| `{type:'attackMove', x, y}` \| `{type:'attack', targetId}` \| `{type:'hunt'}` (§6 HUNT). Buyruqlar yozadi; istisno — birlikni **yaratgan** tizim boshlang'ich buyruqni yozishi mumkin (`updateProduction` rally, `mobilize`, `spawnStressArmy`) |
 | `path` | `null` yoki `[{tx,ty}, ...]`. Buyruq kelganda `null` bo'ladi → harakat tizimi qayta hisoblaydi |
 | `targetId` | Joriy nishon yoki `null` |
 | `xp`, `veterancy` | Jang tajribasi va daraja (0–3). Chegaralar va bonuslar: 02-5, VETERANCY |
@@ -308,6 +308,7 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | `ATTACK_MOVE` | `{type:'ATTACK_MOVE', unitIds, x, y}` | Yadro: `unit.order = {type:'attackMove',x,y}` — yo'lda dushman uchrasa hujum qiladi, keyin davom etadi (Sardor) |
 | `ATTACK` | `{type:'ATTACK', unitIds, targetId}` | Yadro: `unit.order = {type:'attack',targetId}`, `targetId`, `path=null` |
 | `STOP` | `{type:'STOP', unitIds}` | Yadro: `order=null`, `path=null`, `targetId=null` |
+| `HUNT` | `{type:'HUNT', unitIds}` | **Ov** (qonun 02, 4-band, Q6): `order={type:'hunt'}` — xaritadagi eng yaqin ko'rinadigan dushmanga (birlik, bino, garnizonli xaroba) masofa cheklovisiz, u o'lsa keyingisiga; dushman qolmasa joyida turadi, buyruq saqlanadi. Ishchi va reaktiv samolyot kirmaydi (`noUnits`). Interfeys: H |
 | `BUILD` | `{type:'BUILD', buildingType, tx, ty, builderId?}` | `placeBuilding` — quruvchiga vazifa beradi; `builderId` bo'lmasa eng yaqin bo'sh quruvchi |
 | `PRODUCE` | `{type:'PRODUCE', buildingId, unitType}` | `queueUnit` (Salohiddin) |
 | `CANCEL` | `{type:'CANCEL', buildingId, index?}` | `cancelUnit` — `index` (butun son) o'rnidagini, bo'lmasa **oxirgi**sini bekor qiladi, 100% qaytadi |
@@ -431,7 +432,8 @@ Zarar ko'paytuvchilari: `ARMOR_TABLE[armorType][damageType]` (02-2). Maxsus birl
 | `buildingTypes.js` | `getBuildingStats(type)` | → `{cost, hp, w, h, produces[], damage?, range?}` |
 | `Building.js` | `createBuilding(world, owner, type, tx, ty, completed = false)` | Faqat joy bo'shligini tekshiradi, plitkalarni band qiladi, `buildingPlaced` (+ completed bo'lsa `buildingCompleted`) chiqaradi. → entity yoki `null`. Yadro bazani shu bilan yuklaydi |
 | `Building.js` | `placeBuilding(world, owner, type, tx, ty, builderId = null)` | BUILD (radius yo'q, qonun 01, 3-band): tur (`badBuilding`), `outOfBounds`, `blocked`, `notExplored`, `notShore` (port), `nearSupply`, `notUnlocked`, `limitReached`, `noBuilder`, `noPath`, `notEnoughMoney` — shu tartibda. Narx **oldindan** olinadi, quruvchiga `task` beriladi → `{ok, reason?, building?}` |
-| `Building.js` | `placementProblem({grid, fog, supplies}, type, tx, ty)` | Joy qoidasi (yagona, `null` yoki REJECT): chegara, band, ko'rilmagan, omborga yaqin. Yadro, AI va BuildMenu shuni ishlatadi |
+| `Building.js` | `placementProblem({grid, fog, supplies, exits?}, type, tx, ty)` | Joy qoidasi (yagona, `null` yoki REJECT): chegara, band, ko'rilmagan, omborga yaqin; `exits` (ixtiyoriy, `producerExits(buildings, owner)`) berilsa — o'z eshikli binosining chiqish plitkasini bosish `blocked` (I-3). Yadro, AI va BuildMenu shuni ishlatadi |
+| `Building.js` | `exitTile(b)`, `producerExits(buildings, owner)`, `doorProblem(grid, type, tx, ty)` | Eshik (I-3, qonun 01, 3-band): bino xarita markaziga qaragan tomon o'rtasi — yangi birlik shu yerda chiqadi (`spawnPoint`); `doorProblem` — eshikli yangi binoning o'z eshigi band bo'lsa `blocked` (port — yo'q). `placeBuilding` va AI `canPlace` `placementProblem` dan keyin chaqiradi; zona AI ham chaqirsin, aks holda BUILD `blocked` qaytishi mumkin |
 | `Building.js` | `unlockProblem(entities, owner, type)` | Zinapoya (`requires`, qurib bo'lingan) va `limit` → `null` / `notUnlocked` / `limitReached` |
 | `Building.js` | `sellBuilding(world, owner, buildingId)` | SELL: shtab sotilmaydi (`badBuilding`), `alreadySelling`. Chala bino — darhol 100%; qurilgan — navbat 100% darhol, `SELL_SECONDS` dan keyin `SELL_REFUND_RATIO` (50%) |
 | `Building.js` | `repairBuilding(world, owner, buildingId, builderId = null)` | REPAIR: `nothingToRepair`, `noBuilder`; quruvchiga `task` |
@@ -777,6 +779,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.20 q6-hunt (o'qituvchi, 2026-12-20) | §6 `HUNT` (A-5), `order {type:'hunt'}`; §5 `exitTile`, `producerExits`, `doorProblem`, `placementProblem` `exits` (I-3); bekor quruvchi `BUILDER_BORED_SECONDS` (3) dan keyin `BUILDER_BORED_TILES` (6) ichidagi shikastlangan bitgan binoga o'zi `repair` oladi (I-4, `unit.idleTicks`); AI sur'ati `AI.PACE` (A-8, `AIController.paceFactor`); `healEntity` — bir tikda eng katta manba qoladi (`healedAmount`) | Manba-kod reja A-5, A-8, I-3, I-4 (Q6), qonun 01-3, 01-16, 02-4, 06-2 |
 | 1.19 q6-nishon (o'qituvchi, 2026-12-20) | REJECT `alreadyResearched` (T-2); `AI.ACQUIRE_FACTOR` — AI birligi avto-nishonni qiyinlik bo'yicha kengroq sezadi (A-7, `country.controller.difficulty`); javob hujumi (A-6): bekor birlik `RETALIATE_TILES` (6) ichida oxirgi `RETALIATE_SECONDS` (2) da zarar olgan o'zinikining hujumchisiga o'zi `order {type:'attack', retaliate:true, origin}` oladi, `CHASE_MAX_TILES` dan uzoq quvmaydi | Manba-kod reja T-2, A-6, A-7 (Q6), qonun 02-4, 03-3, 06-6 |
 | 1.18 q6-davolash (o'qituvchi, 2026-12-20) | §4.1 `healedTick`, `World.healEntity(e, amount, tick)`, `HEALING.STACK`; hamma uzluksiz tuzatish shu orqali (Building ta'miri, zavod/kazarma, general kuchi `heal`, veteran, aerodrom). A-14 arvoh binolar allaqachon bor (`world.ghosts`) — reja yopildi | Manba-kod reja J-5, A-14 (Q6), qonun 01-16 |
 | 1.17 q6-yol-zonalari (o'qituvchi, 2026-12-20) | §5.1 `Grid.regionOf`, `invalidateRegions`; `findPath` hududlar har xil → `null` (A* chaqirilmaydi) | Manba-kod reja A-1 (Q6), qonun 02-14 |

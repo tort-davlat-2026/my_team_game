@@ -7,6 +7,7 @@ import {
 } from '../core/constants.js';
 import { secondsToTicks } from '../core/World.js';
 import { distanceTo, isHidden } from '../core/geometry.js';
+import { isVisibleTo } from '../core/Vision.js';
 import { getUnitStats } from './unitTypes.js';
 import { hasPower } from '../economy/Building.js';
 import { SpatialHash } from './SpatialHash.js';
@@ -212,6 +213,26 @@ function acquire(world, shooter, hash, buildingHash, maxPx, minPx) {
 }
 
 /**
+ * Ov nishoni: butun xaritadagi eng yaqin ko'rinadigan dushman (birlik, bino yoki garnizonli xaroba); teng masofada kichik id.
+ * Ko'rinmaydigan (tumandagi) dushman olinmaydi — ATTACK buyrug'i kabi.
+ */
+function huntTarget(world, u) {
+  let best = null;
+  let bestD = Infinity;
+  const consider = (e) => {
+    if (!validTarget(world, u.owner, e) || !isVisibleTo(world, u.owner, e)) return;
+    const d = distanceTo(u.x, u.y, e);
+    if (d < bestD || (d === bestD && e.id < best.id)) {
+      best = e;
+      bestD = d;
+    }
+  };
+  for (const e of world.entities.values()) consider(e);
+  for (const r of world.ruins) if (r.owner) consider(r);
+  return best;
+}
+
+/**
  * Javob hujumi nishoni: RETALIATE_TILES ichida oxirgi RETALIATE_SECONDS da zarar olgan o'z birligi yoki binosi bo'lsa,
  * uning hujumchisi (tirik, ko'rinadigan, dushman). Eng yaqin jabrlanuvchiniki olinadi; teng bo'lsa kichik id (determinizm).
  */
@@ -271,6 +292,10 @@ function updateUnit(world, u, hash, buildingHash) {
     u.targetId = null;
     order.hold = distanceTo(u.x, u.y, order) <= w.rangePx;
     t = order;
+  } else if (order?.type === 'hunt') {
+    // Ov (manba-kod A-5): joriy nishon tirik bo'lsa — davom, aks holda xaritadagi eng yaqin ko'rinadigan dushman; masofa cheklovi yo'q
+    t = u.targetId != null ? world.getEntity(u.targetId) : null;
+    if (!validTarget(world, u.owner, t)) t = huntTarget(world, u);
   } else if (order?.type === 'attack') {
     t = world.getEntity(order.targetId);
     // Javob hujumi o'z boshlang'ich joyidan CHASE_MAX_TILES dan uzoq quvmaydi (02, 4-band: "artilleriya ortidan ketmasin")
@@ -363,6 +388,10 @@ function updateJetCombat(world, u, hash, buildingHash) {
   let t = null;
   if (order?.type === 'forceFire') {
     t = order;
+  } else if (order?.type === 'hunt') {
+    // Ov (manba-kod A-5): joriy nishon tirik bo'lsa — davom, aks holda xaritadagi eng yaqin ko'rinadigan dushman; masofa cheklovi yo'q
+    t = u.targetId != null ? world.getEntity(u.targetId) : null;
+    if (!validTarget(world, u.owner, t)) t = huntTarget(world, u);
   } else if (order?.type === 'attack') {
     t = world.getEntity(order.targetId);
     // Javob hujumi o'z boshlang'ich joyidan CHASE_MAX_TILES dan uzoq quvmaydi (02, 4-band: "artilleriya ortidan ketmasin")

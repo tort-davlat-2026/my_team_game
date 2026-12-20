@@ -27,14 +27,22 @@ function newStats() {
 }
 
 /**
- * Birlik yoki binoni tuzatish (qonun 01, 16-band): HEALING.STACK false bo'lsa bir tikda faqat birinchi manba
- * (e.healedTick) — davolash tezliklari qo'shilmaydi. Tuzatilsa true.
+ * Birlik yoki binoni tuzatish (qonun 01, 16-band): HEALING.STACK false bo'lsa bir tikda manbalar qo'shilmaydi —
+ * eng kattasi qoladi (e.healedTick, e.healedAmount): kuchliroq manba shu tikda avvalgisini faqat farqigacha to'ldiradi.
+ * Tuzatilsa true.
  */
 export function healEntity(e, amount, tick) {
-  if (e.hp <= 0 || e.hp >= e.maxHp) return false;
-  if (!HEALING.STACK && e.healedTick === tick) return false;
+  if (e.hp <= 0 || amount <= 0) return false;
+  if (!HEALING.STACK && e.healedTick === tick) {
+    if (amount <= e.healedAmount) return false;
+    e.hp = Math.min(e.maxHp, e.hp + amount - e.healedAmount);
+    e.healedAmount = amount;
+    return true;
+  }
+  if (e.hp >= e.maxHp) return false;
   e.hp = Math.min(e.maxHp, e.hp + amount);
   e.healedTick = tick;
+  e.healedAmount = amount;
   return true;
 }
 

@@ -67,12 +67,15 @@ export function rectGap(a, b) {
  */
 export function placementProblem(map, type, tx, ty) {
   const s = getBuildingStats(type);
-  const { grid, fog, supplies } = map;
+  const { grid, fog, supplies, exits } = map;
   if (!s) return REJECT.BAD_BUILDING;
   if (!grid.inBounds(tx, ty) || !grid.inBounds(tx + s.w - 1, ty + s.h - 1)) return REJECT.OUT_OF_BOUNDS;
   // (a) hamma plitkalar o't va bo'sh (ko'prik ustiga bino qurilmaydi)
   if (!grid.isAreaFree(tx, ty, s.w, s.h)) return REJECT.BLOCKED;
   for (let y = ty; y < ty + s.h; y++) for (let x = tx; x < tx + s.w; x++) if (grid.terrainAt(x, y) === TERRAIN.BRIDGE) return REJECT.BLOCKED;
+  // (a2) eshiklar (I-3): yangi bino o'z binolarining chiqish plitkasini (map.exits, ixtiyoriy) bosmaydi
+  const inArea = (p) => p.tx >= tx && p.tx < tx + s.w && p.ty >= ty && p.ty < ty + s.h;
+  if (exits?.some(inArea)) return REJECT.BLOCKED;
   // (b) hech biri "hali ko'rilmagan" emas
   if (fog) {
     for (let y = ty; y < ty + s.h; y++) {
@@ -87,6 +90,17 @@ export function placementProblem(map, type, tx, ty) {
     for (const sp of supplies ?? []) if (rectGap(area, sp) < SUPPLY_CENTER_GAP) return REJECT.NEAR_SUPPLY;
   }
   return null;
+}
+
+/**
+ * Eshikli (birlik chiqaradigan) yangi binoning o'z eshigi bo'sh bo'lishi kerak (I-3) — aks holda `blocked`.
+ * Port eshigi suvda — tekshirilmaydi. `placeBuilding` va AI `canPlace` `placementProblem` dan keyin chaqiradi.
+ */
+export function doorProblem(grid, type, tx, ty) {
+  const s = getBuildingStats(type);
+  if (!s || !(s.produces?.length > 0) || s.produces.every((t) => UNIT_STATS[t]?.naval)) return null;
+  const door = exitTile({ tx, ty, w: s.w, h: s.h });
+  return grid.passable(door.tx, door.ty) ? null : REJECT.BLOCKED;
 }
 
 /** To'rtburchak chetiga (4 tomondan) tegib turgan suv plitkalari soni. */
@@ -162,9 +176,12 @@ export function placeBuilding(world, owner, type, tx, ty, builderId = null) {
   const country = world.countries[owner];
   if (!s || !country) return { ok: false, reason: REJECT.BAD_BUILDING }; // shtab ham — faqat eskisi yo'q bo'lsa (limit)
   const problem = placementProblem(
-    { grid: world.grid, fog: world.vision?.[owner] ?? null, supplies: world.supplies }, type, tx, ty,
+    { grid: world.grid, fog: world.vision?.[owner] ?? null, supplies: world.supplies, exits: producerExits(world.entities.values(), owner) },
+    type, tx, ty,
   );
   if (problem) return { ok: false, reason: problem };
+  const door = doorProblem(world.grid, type, tx, ty);
+  if (door) return { ok: false, reason: door };
   const locked = unlockProblem(world.entities.values(), owner, type);
   if (locked) return { ok: false, reason: locked };
   const area = { tx, ty, w: s.w, h: s.h };
@@ -340,6 +357,30 @@ export function cancelUnit(world, owner, buildingId, index) {
  * Yangi birlik joyi: binoning xarita markaziga qaragan tomonidagi qo'shni plitkadan eng yaqin o'tiladigan plitka.
  * @returns {{x:number, y:number}|null} piksel (plitka markazi) yoki joy topilmasa null
  */
+/**
+ * Binoning chiqish plitkasi (eshigi): xarita markaziga qaragan tomon o'rtasi (qonun 01, 3-band; manba-kod I-3).
+ * Yangi birlik shu yerda (yoki eng yaqin bo'sh plitkada) paydo bo'ladi; birlik chiqaradigan binoning eshigi oldiga
+ * bino qurilmaydi (`placementProblem` → `blocked`). `b` da tx, ty, w, h bo'lishi yetarli (view dagi bino ham).
+ */
+export function exitTile(b) {
+  const cx = (b.tx + b.w / 2) * TILE_SIZE;
+  const cy = (b.ty + b.h / 2) * TILE_SIZE;
+  const dx = MAP_PX / 2 - cx;
+  const dy = MAP_PX / 2 - cy;
+  if (Math.abs(dx) >= Math.abs(dy)) return { tx: dx > 0 ? b.tx + b.w : b.tx - 1, ty: b.ty + Math.floor(b.h / 2) };
+  return { tx: b.tx + Math.floor(b.w / 2), ty: dy > 0 ? b.ty + b.h : b.ty - 1 };
+}
+
+/** Birlik chiqaradigan (eshikli) o'z binolarining chiqish plitkalari — `placementProblem` uchun `exits`. */
+export function producerExits(buildings, owner) {
+  const out = [];
+  for (const b of buildings) {
+    if (b.kind !== 'building' || b.owner !== owner || b.hp <= 0 || !(getBuildingStats(b.type)?.produces?.length > 0)) continue;
+    out.push(exitTile(b));
+  }
+  return out;
+}
+
 export function spawnPoint(world, b, naval = false) {
   if (naval) {
     // Kema: bino atrofidagi eng yaqin suv plitkasi (port qirg'oqda)
@@ -347,17 +388,7 @@ export function spawnPoint(world, b, naval = false) {
     const t = g.nearestPassable(b.tx + Math.floor(b.w / 2), b.ty + Math.floor(b.h / 2), SPAWN_SEARCH_RADIUS);
     return t ? { x: (t.tx + 0.5) * TILE_SIZE, y: (t.ty + 0.5) * TILE_SIZE } : null;
   }
-  const dx = MAP_PX / 2 - b.x;
-  const dy = MAP_PX / 2 - b.y;
-  let tx;
-  let ty;
-  if (Math.abs(dx) >= Math.abs(dy)) {
-    tx = dx > 0 ? b.tx + b.w : b.tx - 1;
-    ty = b.ty + Math.floor(b.h / 2);
-  } else {
-    tx = b.tx + Math.floor(b.w / 2);
-    ty = dy > 0 ? b.ty + b.h : b.ty - 1;
-  }
+  const { tx, ty } = exitTile(b);
   const t = world.grid.nearestPassable(tx, ty, SPAWN_SEARCH_RADIUS);
   if (!t) return null;
   return { x: (t.tx + 0.5) * TILE_SIZE, y: (t.ty + 0.5) * TILE_SIZE };

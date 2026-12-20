@@ -33,7 +33,9 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   boshiga quruvchi qo'yiladi. Eng yaqin bo'sh quruvchi tanlanadi. [T]
 - **Bizda:** aynan shunday: `AI.BUILD_PASS_SECONDS` 2, `AI.REBUILD_DELAY_SECONDS` 30, `AI.SAFE_RADIUS` 10 plitka (kontrakt §8.4).
   Bo'sh quruvchi, xavf bo'lmasa, joni `AI.REPAIR_BELOW` (0,6) dan tushgan bitgan binoni tuzatadi (2026-12-20, A-13);
-  AI bino sotmaydi (Generals skirmish AI ham sotmaydi — qaror).
+  AI bino sotmaydi (Generals skirmish AI ham sotmaydi — qaror). **Sur'at puldan** (2026-12-20, manba-kod A-8; Generals'da
+  "build pace"): pul `AI.PACE.POOR_MONEY` (300) dan kam — o'ylash oralig'i va navbat ×0,5; `WEALTHY_MONEY` (2 000) dan
+  ko'p — ×2. Pul bonusi emas, faqat qaror tezligi.
 - **Holat:** ✅ Q1 (quruvchisiz — BUILD to'g'ridan-to'g'ri, `AIController.buildPass`); Q2 — quruvchi bilan.
 
 ### 3-band. Iqtisod

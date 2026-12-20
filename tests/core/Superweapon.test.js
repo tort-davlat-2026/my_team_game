@@ -86,6 +86,7 @@ it.each([['germany', 'zalp', 300], ['usa', 'bomba', 360], ['russia', 'zalp', 300
       expect(target.hp).toBeLessThan(hp);
     }
     if (weapon === 'nur') {
+      for (const u of w.entities.values()) if (u.kind === 'unit' && u.type === 'builder' && u.owner === target.owner) u.hp = 0; // bekor quruvchi tuzatmasin (I-4)
       for (let i = 0; i < 10 * TICKS_PER_SECOND; i++) sim.step();
       expect(hp - target.hp).toBeCloseTo(2000);
       expect(w.beams).toHaveLength(0);

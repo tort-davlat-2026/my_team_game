@@ -35,7 +35,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
   ombor chetidan kamida `SUPPLY_CENTER_GAP` plitka uzoqda. Burish yo'q (2D, binolar to'rtburchak).
 - **Farq:** burish yo'q — top-down 2D'da shart emas.
 - **Boshlang'ich qiymat:** `SUPPLY_CENTER_GAP` = 3 plitka.
-- **Holat:** ✅ Q2: radius yo'q; `notExplored`, `noPath`, `nearSupply` (`placementProblem`).
+- **Holat:** ✅ Q2: radius yo'q; `notExplored`, `noPath`, `nearSupply` (`placementProblem`). **Eshik** (2026-12-20, manba-kod I-3): birlik chiqaradigan binoning eshigi (xarita markaziga qaragan tomon o'rtasi, `exitTile`) oldiga bino qurilmaydi va eshikli yangi binoning o'z eshigi bo'sh bo'lishi kerak — `blocked` (`doorProblem`, `placementProblem` `exits`). Port eshigi suvda.
   Rad sabablari kontraktga: `notExplored`, `noPath`.
 
 ### 4-band. Narx qachon olinadi
@@ -163,7 +163,8 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
   kelsa, piyoda kazarma yoniga kelsa — soniyasiga 2% tuzaladi (bino ichiga kirish yo'q — 2D soddalashtirish).
 - **Boshlang'ich qiymat:** `REPAIR_RATE` 0,02/s; `REPAIR_REACH` 2 plitka.
 - **Holat:** ✅ Q2 (quruvchi ta'miri, 2%/s, bepul), ✅ Q3 (zavod/kazarma ta'miri). Masofa bino chetidan o'lchanadi. Zavod quruqlik texnikasiga xizmat qiladi. Bir nechta bino ta'siri qo'shilmaydi.
-  **Manbalar qo'shilmaydi (2026-12-20, manba-kod J-5):** bir tikda bitta tuzatish — quruvchi/bino ta'miri, general ta'mir kuchi, veteran o'z-o'zini davolash, aerodrom ta'miri bir vaqtda bo'lsa faqat birinchisi (`HEALING.STACK` false, `unit.healedTick`). Generals'da ham tezliklar yig'ilmaydi.
+  **Manbalar qo'shilmaydi (2026-12-20, manba-kod J-5):** bir tikda tuzatish yig'ilmaydi — quruvchi/bino ta'miri, general ta'mir kuchi, veteran o'z-o'zini davolash, aerodrom ta'miri bir vaqtda bo'lsa **eng kattasi** qoladi (`HEALING.STACK` false, `unit.healedTick/healedAmount`). Generals'da ham tezliklar yig'ilmaydi.
+  **Bekor quruvchi (2026-12-20, manba-kod I-4):** vazifasiz va buyruqsiz `BUILDER_BORED_SECONDS` (3) turgan quruvchi `BUILDER_BORED_TILES` (6, bino chetidan) ichidagi shikastlangan bitgan o'z binosini o'zi ta'mirlaydi (boshqa quruvchi band bo'lmasa) — odam va AI uchun bir xil; Generals'da bekor quruvchi yaqin binoni o'zi tuzatadi.
 
 ### 17-band. Birlik chegarasi
 - **Generals'da:** **umumiy birlik chegarasi yo'q.** Faqat ba'zi turlarga: qahramon 1 ta, ba'zi binolar 1 ta,

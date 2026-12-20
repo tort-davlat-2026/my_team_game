@@ -22,6 +22,7 @@ export const COMMANDS = Object.freeze({
   MOVE: 'MOVE', // {type, unitIds, x, y}
   ATTACK_MOVE: 'ATTACK_MOVE', // {type, unitIds, x, y} — yo'lda uchragan dushmanga hujum qilib boradi
   ATTACK: 'ATTACK', // {type, unitIds, targetId}
+  HUNT: 'HUNT', // {type, unitIds} — xarita bo'ylab eng yaqin ko'rinadigan dushmanga, o'lsa keyingisiga (qonun 02, 4-band)
   STOP: 'STOP', // {type, unitIds}
   BUILD: 'BUILD', // {type, buildingType, tx, ty, builderId?} — builderId bo'lmasa eng yaqin bo'sh quruvchi
   PRODUCE: 'PRODUCE', // {type, buildingId, unitType}
@@ -198,6 +199,17 @@ function execute(world, countryId, cmd) {
         u.order = { type: orderType, x: cmd.x, y: cmd.y };
         u.targetId = null;
         resetMovement(u); // units/ yangi yo'lni o'zi hisoblaydi
+      }
+      return { ok: true };
+    }
+    case COMMANDS.HUNT: {
+      // Ov (manba-kod A-5): qurolsiz ishchi va reaktiv samolyot (o'z parvoz mantig'i) kirmaydi
+      const units = ownUnits(world, countryId, cmd.unitIds).filter((u) => !isWorker(u) && !u.jet);
+      if (units.length === 0) return { ok: false, reason: REJECT.NO_UNITS };
+      for (const u of units) {
+        u.order = { type: 'hunt' };
+        u.targetId = null;
+        resetMovement(u);
       }
       return { ok: true };
     }
