@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.24** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.25** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -620,6 +620,7 @@ export default {
   vehicleDetail3D: null, // (type, hb, tb, { team, pivot }) → void — umumiy 3D texnika ustiga detal (tb — minora, yo'q bo'lsa null)
   unitModel3D: null,   // (type, { lod, loaded, look, camo, team }, kit) → { hull, turret, pivot, muzzle, height, legs? } | null
   buildingModel3D: null, // (type, { w, h, lod, look, team }, kit) → { body, height, emitters?, ... } | null
+  unitGlb3D: null,     // { [birlikTuri]: glbNomi } — tayyor GLB model katalogdan (src/view/three/GlbUnits3D.js, GLB_MODELS)
 }
 ```
 
@@ -637,7 +638,13 @@ export default {
     `vehicleDetail3D` bilan) ishlaydi; konsolda bir marta ogohlantirish. Faqat ko'rinish — kuch `config.js` dan.
   - Rasm va ovoz fayli qo'shilmaydi, model faqat koddan (skill `oyin-dizayni`). Material va tanlov halqasi rangi
     zonadan berilmaydi.
-- 3D tartibi: `unitModel3D` / `buildingModel3D` → (`null` bo'lsa) umumiy model + `skin` + `vehicleDetail3D` /
+- **Tayyor GLB model** (`unitGlb3D`, o'qituvchi qarori 2026-12-20): zona birlik turi uchun **katalogdagi nomni**
+  tanlaydi (`{ tank: 'eisenwolf_a3' }`). Fayl, o'lcham, minora suyagi va animatsiya moslamasi yadroda —
+  `GLB_MODELS` (`src/view/three/GlbUnits3D.js`), fayllar `public/media/model/` (muallifi `MUALLIFLAR.md` da).
+  Model yuklanguncha, yuklanmasa, nom noto'g'ri bo'lsa yoki `maxInstances` to'lsa — `unitModel3D` / umumiy model.
+  Minora va stvol uchi, qoldiq protsedur modeldan (u ko'rinmas holda qoladi). Yangi GLB — faqat o'qituvchi
+  sessiyasida katalogga. Faqat ko'rinish — kuch `config.js` dan.
+- 3D tartibi: (`unitGlb3D` tayyor bo'lsa) → `unitModel3D` / `buildingModel3D` → (`null` bo'lsa) umumiy model + `skin` + `vehicleDetail3D` /
   `architecture` + `detail3D`.
 
 - **`skin`** (2026-12-17): davlat ko'rinishini **o'yinning dizayn kutubxonasidan tanlaydi** (`src/view/media/library.js`).
@@ -783,6 +790,7 @@ Onlayn (`src/view/Online.js`, `server.js`): `Match` har `ONLINE.CHECKSUM_SECONDS
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.25 eisenwolf-glb (o'qituvchi, 2026-12-20) | §9.4 `zona.unitGlb3D` — tayyor GLB model katalogdan; `src/view/three/GlbUnits3D.js` (`GLB_MODELS`, GLTFLoader + DRACOLoader, har birlikka SkeletonUtils nusxa va AnimationMixer); `Units3D.attachGlb`; `public/media/model/` (EISENWOLF A3, Draco dekoder). Germaniya tanki — EISENWOLF A3 va uchta dron | O'qituvchi qarori: o'qituvchi yaratgan 3D model Germaniyaga |
 | 1.24 q6-yiguvchi (o'qituvchi, 2026-12-20) | Yig'uvchi ombor tanlashi (I-1): `Workers.pickSupply` — eng yaqin qutili ombor, yonida (`SUPPLY.AVOID_ENEMY_TILES` 8) ko'rinib turgan dushman jangchisi bo'lgan ombor faqat xavfsizi qolmaganda; bo'sh ombor darhol tashlanadi (bor edi). J-4 — zarar formulasi qonun 02-2 da qotirildi (ko'paytma): kod o'zgarmadi | Manba-kod reja I-1, J-4 (Q6), qonun 01-8, 02-2 |
 | 1.23 q6-checksum (o'qituvchi, 2026-12-20) | §7 `checksum` hodisasi, `World.checksum()`, `ONLINE.CHECKSUM_SECONDS`; §10 onlayn: `Match` yig'indini serverga yuboradi (`{type:'checksum', tick, value}`), server (`server.js`) o'zinikiga solishtiradi, mos kelmasa `{type:'desync', tick}` → `match.status` "Sinxron buzildi", `notify({type:'desync'})` | Manba-kod reja R-2 (Q6) |
 | 1.22 q6-astar (o'qituvchi, 2026-12-20) | §8.1 A* sifati (A-2): `UNIT_TUNING.TURN_COST` (0,2, yo'nalish o'zgarsa), `ALLY_COST` (0,5, bekor turgan o'z birligi plitkasi — `processPathQueue` `costAt` beradi), `SMOOTH_PATH` — navbatda topilgan yo'l `smoothPath` (string-pulling) bilan tekislanadi: `unit.path` endi faqat burilish nuqtalari; `findPath(grid, from, to, costAt?)`, `smoothPath(grid, from, path)`, `lineClear(grid, a, b)` eksport | Manba-kod reja A-2 (Q6), qonun 02-14 |
