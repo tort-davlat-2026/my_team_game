@@ -81,6 +81,7 @@ export class Selection {
       if (b) this.issue({ type: COMMANDS.RESEARCH, buildingId: b.id, upgrade: 'capture' });
     });
     onKey('X', () => this.stop());
+    onKey('H', () => this.hunt()); // ov (HUNT, qonun 02, 4-band)
     onKey('Q', () => this.ability());
     onKey('R', () => this.ability(COMMANDS.USE_POWER));
     DIGIT_KEYS.forEach((name, i) => onKey(name, (ev) => this.groupKey(i + 1, ev.shiftKey)));
@@ -405,6 +406,12 @@ export class Selection {
   stop() {
     if (this.selectedIds.length === 0) return;
     this.issue({ type: COMMANDS.STOP, unitIds: [...this.selectedIds] });
+  }
+
+  /** H — ov: tanlangan jangchilar xaritadagi eng yaqin ko'rinadigan dushmanga, o'lsa keyingisiga (qonun 02, 4-band). */
+  hunt() {
+    if (this.selectedIds.length === 0) return;
+    this.issue({ type: COMMANDS.HUNT, unitIds: [...this.selectedIds] });
   }
 
   ability(type = COMMANDS.ABILITY) {

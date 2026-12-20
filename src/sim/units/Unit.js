@@ -45,7 +45,7 @@ export function createUnit(world, owner, type, x, y) {
     damage: s.damage,
     range: s.range,
     speed: s.speed,
-    order: null, // buyruq: null | {type:'move'|'attackMove'|'guard', x, y, waypoints?} | {type:'attack', targetId}
+    order: null, // buyruq: null | {type:'move'|'attackMove'|'guard', x, y, waypoints?} | {type:'attack', targetId} | {type:'hunt'}
     path: null, // [{tx,ty}, ...] — null bo'lsa harakat tizimi qayta hisoblaydi
     targetId: null,
     cooldown: 0, // keyingi zarbagacha tiklar

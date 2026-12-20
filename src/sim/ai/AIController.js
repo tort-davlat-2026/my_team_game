@@ -9,7 +9,7 @@ import {
 import { Rng } from '../core/Rng.js';
 import { COMMANDS } from '../core/Commands.js';
 import { distanceTo } from '../core/geometry.js';
-import { missingUnitRequirement, placementProblem, unlockProblem } from '../economy/Building.js';
+import { missingUnitRequirement, placementProblem, unlockProblem, producerExits, doorProblem } from '../economy/Building.js';
 import { getUnitStats } from '../units/unitTypes.js';
 import { nextPowerPurchase, viewPowerLevel } from './powers.js';
 
@@ -83,7 +83,8 @@ export class AIController {
       this.buildPass(view, ctx, cmds);
     }
     if (view.tick >= this.nextThinkTick) {
-      this.nextThinkTick = view.tick + ticks(DEFAULT_AI.THINK_SECONDS);
+      // Sur'at puldan (06, 2-band; A-8): kambag'al — sekinroq, boy — tezroq o'ylaydi
+      this.nextThinkTick = view.tick + Math.max(1, Math.round(ticks(DEFAULT_AI.THINK_SECONDS) / this.paceFactor(ctx.money)));
       if (view.tick >= this.nextEnemyTick) {
         this.nextEnemyTick = view.tick + ticks(AI.ENEMY_REASSESS_SECONDS);
         this.chooseEnemy(view);
@@ -180,7 +181,9 @@ export class AIController {
 
   /** Joy qoidaga mosmi (quruvchi va puldan tashqari) — Yadro bilan bir xil funksiya. */
   canPlace(view, type, tx, ty) {
-    return placementProblem({ grid: view.grid, fog: view.fog, supplies: view.supplies ?? [] }, type, tx, ty) === null;
+    return placementProblem({
+      grid: view.grid, fog: view.fog, supplies: view.supplies ?? [], exits: producerExits(view.entities, this.countryId),
+    }, type, tx, ty) === null && doorProblem(view.grid, type, tx, ty) === null;
   }
 
   /** Ro'yxatdagi birinchi qurilmagan va xavfsiz joydagi bino: pul yetsa quriladi, yetmasa — bu safar hech narsa. */
@@ -612,6 +615,13 @@ export class AIController {
     return this.jetBudget(view) <= 0;
   }
 
+  /** AI sur'ati puldan (AI.PACE): kambag'al ×POOR_FACTOR, boy ×WEALTHY_FACTOR, oraliq ×1. */
+  paceFactor(money) {
+    if (money < AI.PACE.POOR_MONEY) return AI.PACE.POOR_FACTOR;
+    if (money > AI.PACE.WEALTHY_MONEY) return AI.PACE.WEALTHY_FACTOR;
+    return 1;
+  }
+
   /** Binoning navbatdagi birlik turi (aylanma tartibda). */
   nextType(view, b) {
     const types = this.producible(view, b);
@@ -683,8 +693,9 @@ export class AIController {
     const researchBudget = this.research(view, ctx, cmds) ?? 0;
     let units = ctx.ownUnits.length + ctx.ships.length + ctx.builders.length + ctx.collectors.length;
     for (const b of ctx.ownBuildings) units += b.queue?.length ?? 0;
-    // Pul MONEY_FLOAT dan oshsa — navbat to'liq to'ldiriladi (qonun 06, 10-band)
-    const target = ctx.money > AI.MONEY_FLOAT ? PRODUCTION_QUEUE_MAX : DEFAULT_AI.QUEUE_TARGET;
+    // Pul MONEY_FLOAT dan oshsa — navbat to'liq to'ldiriladi (qonun 06, 10-band); kambag'al — qisqaroq navbat (A-8)
+    const target = ctx.money > AI.MONEY_FLOAT ? PRODUCTION_QUEUE_MAX
+      : Math.min(PRODUCTION_QUEUE_MAX, Math.max(1, Math.round(DEFAULT_AI.QUEUE_TARGET * this.paceFactor(ctx.money))));
     // Navbati bo'shroq bino birinchi. Navbatdagi birlikka pul yetmasa — bu safar hech kim sotib olmaydi:
     // aks holda arzon piyoda tank uchun pul to'planishiga hech qachon yo'l qo'ymaydi (aralash qo'shin, 06, 10-band).
     const producers = ctx.ownBuildings

@@ -2,7 +2,7 @@
 // Ishchi vazifasi unit.task da: buyruq (MOVE, STOP, ...) uni bekor qiladi (Commands.js), harakatni Unit.js yuritadi —
 // bu yer faqat "qayerga borish" (unit.order = move) va "yetib kelganda nima qilish"ni hal qiladi.
 import {
-  TILE_SIZE, BUILDER_REACH, SUPPLY, WORKER_RETRIES,
+  TILE_SIZE, BUILDER_REACH, SUPPLY, WORKER_RETRIES, BUILDER_BORED_SECONDS, BUILDER_BORED_TILES,
 } from '../core/constants.js';
 import { secondsToTicks, supplyGridId, earn } from '../core/World.js';
 
@@ -80,8 +80,16 @@ export function assignBuilderTask(builder, type, buildingId, goal) {
  */
 export function updateBuilders(world) {
   const working = new Map();
+  const bored = [];
   for (const u of world.entities.values()) {
-    if (u.kind !== 'unit' || u.type !== 'builder' || u.hp <= 0 || !u.task) continue;
+    if (u.kind !== 'unit' || u.type !== 'builder' || u.hp <= 0) continue;
+    if (!u.task) {
+      // Bekor quruvchi (qonun 01, 16-band; I-4): buyruqsiz va vazifasiz turgan vaqtini sanaymiz
+      u.idleTicks = u.order === null && u.garrisonId == null ? (u.idleTicks ?? 0) + 1 : 0;
+      if (u.idleTicks >= secondsToTicks(BUILDER_BORED_SECONDS)) bored.push(u);
+      continue;
+    }
+    u.idleTicks = 0;
     const b = world.entities.get(u.task.buildingId);
     const done = !b || b.owner !== u.owner || b.hp <= 0 || b.selling
       || (u.task.type === 'build' && b.completed) || (u.task.type === 'repair' && b.hp >= b.maxHp);
@@ -102,7 +110,34 @@ export function updateBuilders(world) {
       else u.task = null;
     }
   }
+  for (const u of bored) boredRepair(world, u, working);
   return working;
+}
+
+/**
+ * Bekor quruvchi yaqinidagi (BUILDER_BORED_TILES, bino chetidan) shikastlangan, bitgan o'z binosini o'zi ta'mirlaydi —
+ * boshqa quruvchi ishlamayotgan yoki yuborilmagan bo'lsa. Eng yaqini; teng bo'lsa kichik id (determinizm).
+ */
+function boredRepair(world, u, working) {
+  const reachPx = BUILDER_BORED_TILES * TILE_SIZE;
+  let best = null;
+  let bestD = Infinity;
+  for (const b of world.entities.values()) {
+    if (b.kind !== 'building' || b.owner !== u.owner || b.hp <= 0 || b.hp >= b.maxHp || !b.completed || b.selling) continue;
+    if (working.has(b.id)) continue;
+    const d = distanceToRectPx(u.x, u.y, b);
+    if (d > reachPx || d > bestD || (d === bestD && b.id >= best.id)) continue;
+    best = b;
+    bestD = d;
+  }
+  if (!best) return;
+  for (const o of world.entities.values()) {
+    if (o.kind === 'unit' && o.type === 'builder' && o.task?.buildingId === best.id) return; // boshqasi yo'lda
+  }
+  const goal = approachTile(world.grid, best, u.x, u.y);
+  if (!goal) return;
+  assignBuilderTask(u, 'repair', best.id, goal);
+  u.idleTicks = 0;
 }
 
 // ---------------------------------------------------------------------------

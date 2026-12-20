@@ -73,8 +73,9 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   jabrlanuvchining o'zi — uzoqdan otgan artilleriyaga yuguradi); boshlang'ich joyidan `CHASE_MAX_TILES` dan uzoq quvmaydi.
   GUARD/ATTACK_MOVE'dagi birlik javob bermaydi — o'z buyrug'ida. **AI sezgirligi** (A-7): AI birligi avto-nishonni
   (range + bonus) × `AI.ACQUIRE_FACTOR` (oson 1,0 / o'rta 1,2 / qiyin 1,5) masofada sezadi — Generals'dagi 1,1 kabi;
-  pul/jon/zarar bonusi emas.
-- **Holat:** 🟡 asosiy buyruqlar ✅; quvish chegarasi, GUARD, yo'l nuqtalari ✅. Alt + o'ng tugma bilan nuqtaga majburiy otish ✅. O'z kuchlariga ham zarar tegadi. Javob hujumi ✅, AI sezgirligi ✅.
+  pul/jon/zarar bonusi emas. **Ov — HUNT** (A-5, Generals'da "hunt"): tanlangan jangchilar xaritadagi eng yaqin
+  ko'rinadigan dushmanga masofa cheklovisiz boradi, u o'lsa keyingisiga; dushman qolmasa joyida kutadi (interfeys: H).
+- **Holat:** 🟡 asosiy buyruqlar ✅; quvish chegarasi, GUARD, yo'l nuqtalari ✅. Alt + o'ng tugma bilan nuqtaga majburiy otish ✅. O'z kuchlariga ham zarar tegadi. Javob hujumi ✅, AI sezgirligi ✅, HUNT ✅.
 
 ### 5-band. Tajriba (veteranlik)
 - **Generals'da:** 4 daraja: **oddiy → tajribali → saralangan → qahramon**. Tajriba **faqat o'ldirib** olinadi:
