@@ -130,7 +130,9 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
 - **Boshlang'ich qiymat:** stansiya narx 200, jon 750, o'lcham 2×3, +5 energiya; "kuchaytirish" yaxshilashi
   (stansiya ustida, 125, 30 s) +5. Iste'mol: shtab 0, kazarma 0, ta'minot markazi 1, zavod 1, minora 3,
   texnologiya markazi 2, daromad binosi 2, strategik qurol 10, devor 0.
-- **Holat:** ✅ Q2 (`country.power`, `powerRate`, minora kamomadda o'chadi, HUD'da energiya qatori).
+- **Holat:** ✅ Q2 (`country.power`, `powerRate`, minora kamomadda o'chadi, HUD'da energiya qatori); ✅ Q4 to'liq
+  (2026-12-20, manba-kod I-6): radar (`hasRadar` → taktik xarita o'chadi), strategik qurol va general kuchi taymeri
+  to'xtaydi. Ro'yxat `POWER.BROWNOUT`, test `tests/economy/Brownout.test.js`.
 
 ### 14-band. Birlik ishlab chiqarish
 - **Generals'da:** har bino **bir vaqtda bittadan** chiqaradi; navbat **9** tagacha; narx navbatga qo'yilganda
@@ -140,7 +142,8 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
 - **Bizda:** xuddi shunday; birlik chiqish joyi va rally — kontrakt §8.2. Energiya kamomadi sekinlashtiradi (13-band).
 - **Farq:** hozir navbat 5 va CANCEL oxirgisini bekor qiladi.
 - **Boshlang'ich qiymat:** `PRODUCTION_QUEUE_MAX` 9.
-- **Holat:** ✅ navbat 9, oldindan to'lov, 100% qaytarish, CANCEL `index`, rally.
+- **Holat:** ✅ navbat 9, oldindan to'lov, 100% qaytarish, CANCEL `index`, rally (`SET_RALLY {buildingId, x, y}`,
+  2026-12-20: bino tanlanganda o'ng tugma — nuqta, bino ustiga — o'chirish; AI ham o'rnatadi).
 
 ### 15-band. Binoni sotish
 - **Generals'da:** istalgan o'z binosini sotish mumkin: **50%** narx, ~6 s "sotish" animatsiyasi tugaganda

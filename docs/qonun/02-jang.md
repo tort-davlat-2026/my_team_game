@@ -132,7 +132,9 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   ko'rinmaslikni buzadi; **minora** — aniqlovchi: har 1 s da o'z ko'rish radiusidagi (`FOG.BUILDING_SIGHT.tower`)
   dushman ko'rinmaslarini ochadi. Raqamlar `CAMOUFLAGE_BREAK` da, hamma davlat uchun bir xil. Kamuflyajga javob —
   bazaga minora qurish yoki ko'rinmas birlik otguncha kutish.
-- **Holat:** ✅ asosiy, buzilish va aniqlash (2026-12-20).
+- **Qayta yashirinish (manba-kod J-6):** otgan yoki zarar olgan birlik `CAMOUFLAGE_BREAK.recloakSeconds` (3 s) davomida
+  qayta yashirina olmaydi — kamuflyaj qobiliyati uni o'tkazib yuboradi. Bor kamuflyaj zarardan o'chmaydi (faqat otishdan).
+- **Holat:** ✅ asosiy, buzilish va aniqlash (2026-12-20); ✅ qayta yashirinish kechikishi (2026-12-20).
 
 ### 11-band. Mina va tuzoqlar
 - **Generals'da:** minalar binolar atrofiga yaxshilash bilan yoki general kuchi bilan tashlanadi; quruvchi ularni

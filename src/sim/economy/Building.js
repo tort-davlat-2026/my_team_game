@@ -231,6 +231,19 @@ function refundQueue(world, b) {
 }
 
 /** Bu bino shu davlat uchun qaysi birliklarni chiqaradi (maxsus birlik — config.special.producedAt). */
+/**
+ * Yig'ilish nuqtasi (qonun 01, 14-band; manba-kod I-5): faqat o'z, tirik, birlik chiqaradigan binoga.
+ * x,y null — o'chirish. @returns {{ok:boolean, reason?:string}}
+ */
+export function setRally(world, owner, buildingId, x, y) {
+  const b = world.entities.get(buildingId);
+  if (!b || b.kind !== 'building' || b.owner !== owner || b.hp <= 0) return { ok: false, reason: REJECT.BAD_BUILDING };
+  if (!producesOf(world, b).length) return { ok: false, reason: REJECT.BAD_BUILDING };
+  b.rallyX = x;
+  b.rallyY = y;
+  return { ok: true };
+}
+
 export function producesOf(world, building) {
   const list = [...(getBuildingStats(building.type)?.produces ?? [])];
   const config = world.countries[building.owner]?.config;

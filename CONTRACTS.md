@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.9** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.10** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -179,7 +179,7 @@ Sardor o'z ichki maydonlarini qo'shishi mumkin (masalan `pathIndex`, `stuckTicks
 | `buildProgress` | 0..1 |
 | `queue` | Ishlab chiqarish navbati: `['tank', 'infantry', ...]` (ko'pi bilan `PRODUCTION_QUEUE_MAX`) |
 | `produceProgress` | Navbatdagi birinchi birlik uchun o'tgan tiklar |
-| `rallyX`, `rallyY` | Yangi birlik boradigan nuqta yoki `null` |
+| `rallyX`, `rallyY` | Yangi birlik boradigan nuqta (piksel) yoki `null`. `SET_RALLY` bilan o'rnatiladi (§6) |
 | `armor` | Zirh ulushi 0..1 (fortify) |
 | `cooldown`, `targetId` | Minora uchun (Sardor). Minora energiya kamomadida, sotilayotganda va chala bo'lsa otmaydi |
 | `selling` | `null` yoki `{untilTick, refund}` — sotilyapti (SELL), shu tikda o'chadi va `refund` qaytadi |
@@ -306,6 +306,7 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | `SELL` | `{type:'SELL', buildingId}` | `sellBuilding` (qonun 01, 14–15-band) |
 | Avtomatik ta'mir | Buyruqsiz | O'z kazarmasida piyoda, zavodida quruqlik texnikasi bino chetidan 2 katak ichida 2%/s tiklanadi. |
 | `REPAIR` | `{type:'REPAIR', buildingId, builderId?}` | `repairBuilding` — chala binoni davom ettirish yoki shikastlanganini bepul ta'mirlash (`REPAIR_RATE` = 2%/s) |
+| `SET_RALLY` | `{type:'SET_RALLY', buildingId, x, y}` (piksel; `x: null` — o'chirish) | `setRally` — yig'ilish nuqtasi, faqat o'z tirik, birlik chiqaradigan binoga (`badBuilding`); xaritadan tashqari — `outOfBounds`. Qonun 01, 14-band |
 | `USE_POWER` | `{type:'USE_POWER', x, y}` (piksel) | `usePower` — strategik qurol, kursor ustida R |
 | `USE_POWER` | `{type:'USE_POWER', power, x, y}` (piksel) | `useGeneralPower` — general kuchi (`GENERAL_POWERS` kaliti: `paradrop`, `strike`, `repair`, `scout`, `heavyStrike`, `ability`), qonun 03, 5–6-band. Shtab kerak (`noHq`), sotib olinmagan — `powerLocked`, taymer — `abilityCooldown`. Nishon atrofi `POWER_REVEAL` soniya ochiq (`world.reveals`) |
 | `ABILITY` | `{type:'ABILITY', x, y}` (piksel) | = `USE_POWER {power:'ability'}` — davlat kuchi (`useAbility`, Salohiddin); 1-unvon kuchi sotib olinmaguncha `powerLocked` |
@@ -407,7 +408,7 @@ Zarar ko'paytuvchilari: `ARMOR_TABLE[armorType][damageType]` (02-2). Maxsus birl
 
 **Bino ostida qolgan birlik:** `updateMovement` o'tib bo'lmaydigan plitkada turgan birlikni `grid.nearestPassable` bilan eng yaqin o'tiladigan plitkaga chiqaradi (Sardor). `placeBuilding` birliklarni tekshirmaydi.
 
-**Ko'rinmas birliklar (`effects.hidden`):** splash zarari **tegadi**; avtomatik nishon tanlanmaydi; `updateCombat` ko'rinmas bo'lib qolgan `targetId` ni `null` qiladi; Yadro ko'rinmas dushmanga `ATTACK` ni `badTarget` bilan rad etadi; `getView` dushmanning ko'rinmas birliklarini ko'rsatmaydi. **Buzilish (qonun 02-10, 2026-12-20):** birlik otsa `hidden` o'chadi (`CAMOUFLAGE_BREAK.onFire`); qurilib bitgan aniqlovchi bino (`CAMOUFLAGE_BREAK.detectors`, hozir `tower`) har `intervalSeconds` da o'z `FOG.BUILDING_SIGHT` radiusidagi dushman ko'rinmaslarini ochadi (`detectHidden`, `Abilities.js`).
+**Ko'rinmas birliklar (`effects.hidden`):** splash zarari **tegadi**; avtomatik nishon tanlanmaydi; `updateCombat` ko'rinmas bo'lib qolgan `targetId` ni `null` qiladi; Yadro ko'rinmas dushmanga `ATTACK` ni `badTarget` bilan rad etadi; `getView` dushmanning ko'rinmas birliklarini ko'rsatmaydi. **Buzilish (qonun 02-10, 2026-12-20):** birlik otsa `hidden` o'chadi (`CAMOUFLAGE_BREAK.onFire`); qurilib bitgan aniqlovchi bino (`CAMOUFLAGE_BREAK.detectors`, hozir `tower`) har `intervalSeconds` da o'z `FOG.BUILDING_SIGHT` radiusidagi dushman ko'rinmaslarini ochadi (`detectHidden`, `Abilities.js`). **Qayta yashirinish:** otgan yoki zarar olgan birlikda `unit.exposedUntilTick = tick + recloakSeconds` (3 s); shu vaqtgacha `camouflage` uni o'tkazib yuboradi (bor `hidden` zarardan o'chmaydi).
 
 ### 8.2. economy/ — yadro (o'qituvchi sessiyasida Claude; qonun 1.1)
 
@@ -552,7 +553,7 @@ Qobiliyat parametrlari (`ABILITY_TEMPLATES`):
 | `type` | Parametrlar |
 | --- | --- |
 | `airStrike` | `radius` 2–4, `damage` 100–250 |
-| `freeze` | `radius` 3–5, `slow` 30–60 (%), `duration` 5–10 (s) |
+| `freeze` | `radius` 3–5, `slow` 30–60 (%), `duration` 5–10 (s). `ABILITY_TEMPLATES.freeze.affects` (hamma uchun): piyodaga ta'sir yo'q, havodagi reaktiv (`jet`) yiqiladi (o'ldirgan — ishlatgan davlat), qolgani sekinlashadi |
 | `camouflage` | `units` 5–15, `duration` 8–15 (s) |
 | `mobilize` | `soldiers` 4–10 |
 | `fortify` | `repair` 20–50 (%), `armor` 20–40 (%) |
@@ -761,6 +762,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.10 q4-yakuni-1 (o'qituvchi, 2026-12-20) | §6 `SET_RALLY` (`Building.setRally`); `unit.exposedUntilTick`, `CAMOUFLAGE_BREAK.recloakSeconds`; `ABILITY_TEMPLATES.freeze.affects`; `POWER.BROWNOUT` ro'yxati (hujjat); `AI.VALUE_TARGET` — `AIController.richestPoint` (strategik qurol, zarba kuchlari, airStrike nishoni); AI `SET_RALLY`; Selection: bino tanlanganda o'ng tugma — yig'ilish nuqtasi, bayroqcha | Manba-kod reja I-5, I-6, J-6, J-8, A-12 |
 | 1.9 general-kuchlari (o'qituvchi, 2026-12-20) | §3.1 `rank`, `rankXp`, `powerPoints`, `powers`, `powerCooldowns`; §6 `BUY_POWER`, `USE_POWER {power}`, ABILITY = power `ability`, `rankTooLow`/`noPowerPoints`/`powerLocked`; §7 `countryPromoted`, `powerBought`, `powerUsed`; §8 `GeneralPowers.js`, `Veterancy.xpValueOf/promoteUnit`, `Abilities.scheduleStrike`; §9 `aiPersonality.powerOrder`; §10 `GeneralPanel` (Z); `constants.js`: `RANK`, `GENERAL_POWERS`, `POWER_REVEAL`, `DEFAULT_AI.POWER_ORDER/REPAIR_POWER_HP_RATIO`; `world.reveals`; `createAI` o'rami zona AI uchun kuch sotib oladi va yopiq kuch buyrug'ini tashlaydi; maxsus birlik `special` kuchi bilan ochiladi | Qonun 03, 4–6-band (Q4), manba-kod reja T-1 |
 | zona-3d-model (o'qituvchi, 2026-12-19) | §9.4: `zona.unitModel3D`, `zona.buildingModel3D` (yadro `kit` beradi: `THREE`, `Builder`, `unitModel`, `buildingModel`), `src/view/three/zonaKit.js` (`KIT3D`, `zonaModel3D`); `detail3D`, `vehicleDetail3D`, `architecture` §9.4 jadvaliga yozildi; Germaniya modellari `src/countries/germany/texnika3d.js`, `binolar3d.js` ga ko'chdi, `Units3D`/`Buildings3D` da `owner === 'germany'` model sharti olib tashlandi | Salohiddinning SO'ROV #99 — o'qituvchi qarori |
 | oquvchi-takliflari (o'qituvchi, 2026-12-19) | `BUILDING_TYPES` + `airfield`; `UNIT_TYPES` + `submarine`, `zenit`, `fighter`, `attackJet`, `helicopter`, `drone` (`UNIT_STATS.sight`); `ANTI_AIR`; `UPGRADES.mines`, `MINES`, `world.mines` (`Mines.js` `updateMines`, tikda `updateSuperweapons` dan keyin); `SUPERWEAPONS.bomba.fire`, `world.fires`; `SUPERWEAPON_KILLS_SUPERWEAPON`; `DAMAGE_TYPES.mine`; JetFlight aerodromi: `techCenter`, `airfield`, Ford; buyruq paneli hamma davlatda (`BuildMenu.nameOf`, `three/portraits.js`); serverda `upgrade` maydoni | O'quvchilar takliflari #96, #84, #80, #73, #74, #79, #95 — o'qituvchi qarori |

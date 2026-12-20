@@ -241,6 +241,10 @@ export const SUPPLY = Object.freeze({
 export const POWER = Object.freeze({
   MIN_RATE: 0.5,
   MAX_RATE: 0.8,
+  // Kam energiya (brownout, qonun 01, 13-band) oqibatlari — hammasi yadroda (hujjat uchun ro'yxat):
+  // radar (hasRadar → minimap o'chadi), minora otmaydi (Combat), strategik qurol va general kuchi taymeri
+  // to'xtaydi (Superweapon, GeneralPowers), qurilish/ishlab chiqarish powerRate bilan sekinlashadi (Building)
+  BROWNOUT: Object.freeze(['radar', 'tower', 'superweapon', 'powerCooldown', 'production']),
 });
 
 // ---------------------------------------------------------------------------
@@ -495,7 +499,8 @@ export const ABILITY_TYPES = Object.freeze(['airStrike', 'freeze', 'camouflage',
 
 export const ABILITY_TEMPLATES = Object.freeze({
   airStrike: Object.freeze({ radius: [2, 4], damage: [100, 250], delaySeconds: 3 }),
-  freeze: Object.freeze({ radius: [3, 5], slow: [30, 60], duration: [5, 10] }),
+  // affects (manba-kod J-8, Generals EMP naqshi): piyodaga ta'sir qilmaydi, havodagi reaktivni yiqitadi, qolganini sekinlashtiradi
+  freeze: Object.freeze({ radius: [3, 5], slow: [30, 60], duration: [5, 10], affects: Object.freeze({ infantry: false, jet: 'kill' }) }),
   camouflage: Object.freeze({ units: [5, 15], duration: [8, 15] }),
   mobilize: Object.freeze({ soldiers: [4, 10] }),
   fortify: Object.freeze({ repair: [20, 50], armor: [20, 40], duration: 10 }),
@@ -513,6 +518,9 @@ export const CAMOUFLAGE_BREAK = Object.freeze({
   onFire: true,
   detectors: Object.freeze(['tower']),
   intervalSeconds: 1,
+  // Otgandan yoki zarar olgandan keyin shuncha soniya qayta yashirina olmaydi (kamuflyaj qobiliyati uni o'tkazib
+  // yuboradi) — Generals'dagi stealth "qaytish vaqti" (manba-kod J-6)
+  recloakSeconds: 3,
 });
 
 /**
@@ -571,6 +579,10 @@ export const AI = Object.freeze({
   TARGETING: Object.freeze({ easy: 'random', normal: 'closest', hard: 'focus' }),
   // 06, 10-band: pul to'plab o'tirmaslik — bundan ko'p pul bo'lsa albatta biror narsa qurish/chiqarish
   MONEY_FLOAT: 400,
+  // 06, 7-band: zarba kuchlari va strategik qurol nishoni — "eng qimmat nuqta" (manba-kod A-12). Nomzod nuqta —
+  // har ko'rinayotgan dushman obyekti (va arvoh bino); ball = radiusdagi obyektlar narxi × vazn (markazda 1,
+  // chetda EDGE_WEIGHT); havodagi birlik hisob emas; dushman strategik quroli SUPERWEAPON_WEIGHT bilan
+  VALUE_TARGET: Object.freeze({ EDGE_WEIGHT: 0.5, SUPERWEAPON_WEIGHT: 3, MIN_VALUE: 300 }),
   // 06, 4-band: to'lqinlar va yo'llar
   TEAM_WAIT_SECONDS: 60, // jamoa to'planish nuqtasida hamma yig'ilguncha, ko'pi bilan shuncha kutadi
   WAVE_MAX: Object.freeze({ easy: 3, normal: 4, hard: 5 }), // to'lqin shu raqamgacha kattalashadi

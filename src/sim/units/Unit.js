@@ -66,6 +66,7 @@ export function createUnit(world, owner, type, x, y) {
     chaseGoal: null, // quvilayotgan nishon plitkasi
     inRange: false, // nishon otish masofasidami (Combat yozadi)
     lastShotTick: null, // oxirgi otish tiki (UnitRenderer chaqnash uchun)
+    exposedUntilTick: 0, // shu tikgacha qayta yashirina olmaydi (otdi/zarar oldi; CAMOUFLAGE_BREAK.recloakSeconds)
     // Ishchilar (yadro, economy/Workers.js): vazifa va yuk. Hamma birlikda bor (yashirin klass o'zgarmasin)
     task: null, // null | {type:'build'|'repair', buildingId, tries} | {type:'collect', state, supplyId, centerId, timer, tries}
     carry: 0, // yig'uvchidagi quti soni

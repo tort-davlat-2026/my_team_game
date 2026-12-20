@@ -93,7 +93,10 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   ta'mir → razvedka → og'ir zarba) bo'yicha sotib oladi va ishlatadi (`usePowers`: zarba — eng zich dushman to'plami,
   og'ir zarba — strategik qurol/shtab, desant — bazaga xavf yoki hujumdagi dushman binosi, ta'mir — joni yarmidan
   tushgan bino, razvedka — to'planishda dushman bazasi). Zona AI'si o'zi sotib olmasa — `createAI` o'rami standart
-  tartibda sotib oladi; sotib olinmagan kuch buyrug'i jim tashlanadi. "Eng qimmat nuqta" hisobi — ⏳ (A-12).
+  tartibda sotib oladi; sotib olinmagan kuch buyrug'i jim tashlanadi. "Eng qimmat nuqta" ✅ (2026-12-20, A-12):
+  `AIController.richestPoint` — nomzod har ko'rinayotgan dushman obyekti va arvoh bino, ball = radiusdagi narx × vazn
+  (markazda 1, chetda 0,5), havodagi birlik hisob emas, dushman strategik quroli ×3 (`AI.VALUE_TARGET`); strategik
+  qurol, zarba kuchlari va `airStrike` shu nuqtaga; `freeze` — eng zich to'plamga.
 
 ### 8-band. Mudofaa joylash
 - **Generals'da:** mudofaa binolari baza markazi atrofidagi **aylana** ustida (radius = baza radiusi + qo'shimcha).

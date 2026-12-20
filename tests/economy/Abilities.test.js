@@ -62,8 +62,8 @@ describe('Muzlatish (freeze)', () => {
     const sim = makeSim();
     const w = sim.world;
     withAbility(w, 'usa', { type: 'freeze', radius: 3, slow: 40, duration: 5 });
-    const enemy = createUnit(w, 'russia', 'infantry', 2000, 2000);
-    const own = createUnit(w, 'usa', 'infantry', 2000, 2000);
+    const enemy = createUnit(w, 'russia', 'tank', 2000, 2000);
+    const own = createUnit(w, 'usa', 'tank', 2000, 2000);
     useAbility(w, 'usa', 2000, 2000);
     expect(enemy.effects.slow).toEqual({ factor: 0.6, untilTick: 5 * TICKS_PER_SECOND });
     expect(own.effects.slow).toBeUndefined();
@@ -74,7 +74,47 @@ describe('Muzlatish (freeze)', () => {
   });
 });
 
+describe('Muzlatish — EMP naqshi (ABILITY_TEMPLATES.freeze.affects)', () => {
+  it("piyodaga ta'sir qilmaydi, havodagi reaktivni yiqitadi (o'ldirgan — ishlatgan davlat)", () => {
+    const sim = makeSim();
+    const w = sim.world;
+    withAbility(w, 'usa', { type: 'freeze', radius: 3, slow: 40, duration: 5 });
+    const inf = createUnit(w, 'russia', 'infantry', 2000, 2000);
+    const jet = createUnit(w, 'russia', 'fighter', 2000, 2000);
+    const tank = createUnit(w, 'russia', 'tank', 2000, 2000);
+    expect(ABILITY_TEMPLATES.freeze.affects).toEqual({ infantry: false, jet: 'kill' });
+    useAbility(w, 'usa', 2000, 2000);
+    expect(inf.effects.slow).toBeUndefined();
+    expect(jet.hp).toBe(0);
+    expect(jet.lastAttackerOwner).toBe('usa');
+    expect(tank.effects.slow).toBeDefined();
+  });
+});
+
 describe('Kamuflyaj (camouflage)', () => {
+  it("yaqinda otgan yoki zarar olgan birlik recloakSeconds ichida yashirinmaydi, keyin yashirinadi", () => {
+    const sim = makeSim();
+    const w = sim.world;
+    withAbility(w, 'usa', { type: 'camouflage', units: 2, duration: 8 });
+    const shooter = createUnit(w, 'usa', 'infantry', 1000, 1000);
+    const hurt = createUnit(w, 'usa', 'infantry', 1000 + TILE_SIZE, 1000);
+    const calm = createUnit(w, 'usa', 'infantry', 1000 + 2 * TILE_SIZE, 1000);
+    const far = createUnit(w, 'usa', 'infantry', 1000 + 3 * TILE_SIZE, 1000);
+    const recloak = CAMOUFLAGE_BREAK.recloakSeconds * TICKS_PER_SECOND;
+    shooter.exposedUntilTick = w.tick + recloak; // Combat.fire shunday yozadi
+    hurt.exposedUntilTick = w.tick + recloak; // Combat.applyDamage shunday yozadi
+    useAbility(w, 'usa', 1000, 1000);
+    expect(shooter.effects.hidden).toBeUndefined();
+    expect(hurt.effects.hidden).toBeUndefined();
+    expect(calm.effects.hidden).toBeDefined();
+    expect(far.effects.hidden).toBeDefined();
+    // Muddat o'tdi — endi yashirinadi
+    w.countries.usa.abilityCooldown = 0;
+    tickTo(w, recloak);
+    useAbility(w, 'usa', 1000, 1000);
+    expect(shooter.effects.hidden).toBeDefined();
+  });
+
   it('nuqtaga eng yaqin `units` ta o\'z birligi ko\'rinmas bo\'ladi', () => {
     const sim = makeSim();
     const w = sim.world;
