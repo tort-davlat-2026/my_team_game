@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-20 (9) · oqituvchi/q5-mudofaa-aylanasi
+**Holat:** main'ga qo'shilmoqda
+**Qildim:** **A-11 mudofaa aylanasi** (qonun 06-8). `AIController.plan`: base.js minoralari `AI.DEFENSE_TOWERS` (3) dan kam bo'lsa qolgani avtomatik `tower` yozuvi (ishlab chiqarish binolaridan keyin — erta ortiqcha mudofaa yo'q). `findSpot('tower')` → `defenseSpot`: shtab markazidan `DEFENSE_RING_TILES` (8) radiusda, yo'nalish `view.approaches[me]` center → side1 → side2 (mavjud minoralar soni bo'yicha navbat), approaches bo'lmasa — xarita markazi; nuqta atrofida `DEFENSE_SEARCH_TILES` (4) ichida bo'sh joy (`spotAround` — eski spiral qidiruv alohida funksiyaga ajratildi, xatti-harakati o'zgarmadi). 2 yangi test (DefenseRing), jami 731; lint, validate, build ✔. **Q5 ning yadro bandlari tugadi** (J-11, J-10, J-9, A-13, J-7, A-11); U-3/U-4/U-7 — Fozil.
+**Fayllar:** src/sim/core/constants.js, src/sim/ai/AIController.js, tests/ai/DefenseRing.test.js, CONTRACTS.md, docs/qonun/{06-ai-taktika,07-bosqichlar}.md, docs/manba-kod/06-reja.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** Zona egalari — base.js da 3 ta minora bersangiz avtomatik qo'shilmaydi; kam bersangiz yadro to'ldiradi. Fozil — AI bazasi endi kirish tomonida minorali, turnirda kuzating.
+**Keyingi qadam:** Q6 (reja §4): R-1 birlik teglari (yadro `type === 'tank'` o'rniga), keyin J-3 magazin/qayta yuklash, A-1 yo'l zonalari, A-14 arvoh binolar.
+**Davom ettirish uchun:** `AIController.defenseSpot`, `spotAround`.
+**To'siq / savol:** —
+
 ## 2026-12-20 (8) · oqituvchi/q5-garnizon
 **Holat:** main'ga qo'shilmoqda
 **Qildim:** **J-7 garnizon** (qonun 02-8, 05-5). Xarobalar endi obyekt: `MapGen` chorakdagi xarobalarni qaytaradi va to'rt burchakka aks ettiradi (`map.ruins`), `World` ulardan `world.ruins` yasaydi (`id` manfiy, `kind:'ruin'`, jon `GARRISON.HP`, `garrison[]`, `owner`), `getEntity` manfiy id'ni xarobadan topadi (o'qlar, ATTACK). Yangi `src/sim/units/Garrison.js`: `ENTER` → `order {type:'enter'}` (yurish nuqtasi — xaroba chetidagi o'tiladigan plitka), chetidan 1,5 plitka ichida kirish: `unit.garrisonId`, markazda turadi, `updateMovement` uni o'tkazib yuboradi (itarilmaydi ham). `Combat`: ichidagi nishon bo'lmaydi (`validTarget`), masofa + 1 plitka, faqat o'q yetadigan dushmanni oladi (quvmaydi); garnizonli xaroba dushman uchun bino kabi nishon (`buildings` ro'yxatiga qo'shiladi, zirh 30 %, `structure` zirh turi), bo'sh xaroba nishon emas va splash olmaydi. Jon 35 % dan tushsa `evictAll` — atrofdagi bo'sh plitkalarga chiqariladi, qayta kirish yopiq. Har qanday harakat buyrug'i (`ownUnits`) ichidagini chiqaradi; `EXIT {unitIds|ruinId}`. `getView`: dushman garnizoni ko'rinmaydi, `view.ruins` bor. Selection (Sardor fayli, kichik): o'ng tugma xarobaga — ENTER, kursor `copy`. 5 yangi test (Garrison), hodisa 22 ta, jami 729; lint, validate, build ✔.

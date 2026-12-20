@@ -5,7 +5,7 @@
 import {
   AI, AI_DIFFICULTIES, DEFAULT_AI, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS, UNIT_STATS,
   PRODUCTION_QUEUE_MAX, COUNTRY_IDS, WORKER_TYPES, SUPPLY_CENTER_GAP,
-  BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH, UNIT_CAP, GENERAL_POWERS, SUPERWEAPONS, JET } from '../core/constants.js';
+  BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH, UNIT_CAP, GENERAL_POWERS, SUPERWEAPONS, JET, MAP_TILES } from '../core/constants.js';
 import { Rng } from '../core/Rng.js';
 import { COMMANDS } from '../core/Commands.js';
 import { distanceTo } from '../core/geometry.js';
@@ -170,6 +170,8 @@ export class AIController {
     push({ type: 'supplyCenter', auto: true });
     for (const b of this.base?.buildings ?? []) if (b.type !== 'hq') at(b.type, b.tx, b.ty);
     for (const type of ['barracks', 'factory', 'techCenter', 'incomeBuilding', 'superweapon']) if (!out.some((s) => s.type === type)) push({ type, auto: true });
+    // Mudofaa aylanasi (qonun 06, 8-band): base.js minoralari yetmasa, qolgani avtomatik — kirish yo'llari tomonga
+    for (let k = out.filter((s) => s.type === 'tower').length; k < AI.DEFENSE_TOWERS; k++) push({ type: 'tower', auto: true });
     // Devor rejasi faqat xarita ruxsat bersa (xarita.js → baseWalls); aks holda baza ochiq qoladi
     if (BASE_WALLS) for (const [lx, ly] of this.base?.walls ?? []) at('wall', lx, ly);
     this.buildPlan = out;
@@ -510,13 +512,23 @@ export class AIController {
       const supply = this.nearestSupply(view, ctx.home.x, ctx.home.y);
       return supply ? this.spotNearSupply(view, supply) : null;
     }
+    const cx = ctx.home.tx + Math.floor(ctx.home.w / 2);
+    const cy = ctx.home.ty + Math.floor(ctx.home.h / 2);
+    // Minora — mudofaa aylanasida, kirish yo'li tomonga (qonun 06, 8-band); joy topilmasa — oddiy spiral
+    if (type === 'tower') {
+      const spot = this.defenseSpot(view, ctx, cx, cy, safeOnly);
+      if (spot) return spot;
+    }
+    return this.spotAround(view, ctx, type, cx, cy, BASE_SIZE, safeOnly);
+  }
+
+  /** Markaz atrofida halqama-halqa (r = 1..maxR) birinchi mos joy: baza hududida, bo'sh (chetida PLACE_MARGIN), rejadagi joylarga tegmaydi. */
+  spotAround(view, ctx, type, cx, cy, maxR, safeOnly) {
     const grid = view.grid;
     const { w, h } = BUILDING_STATS[type];
     const m = DEFAULT_AI.PLACE_MARGIN;
-    const cx = ctx.home.tx + Math.floor(ctx.home.w / 2);
-    const cy = ctx.home.ty + Math.floor(ctx.home.h / 2);
     const planned = this.plan(view).filter((s) => !s.auto); // base.js dagi joylar (devor, darvoza yonidagi minora) band qilinmaydi
-    for (let r = 1; r <= BASE_SIZE; r++) {
+    for (let r = 0; r <= maxR; r++) {
       for (let dy = -r; dy <= r; dy++) {
         for (let dx = -r; dx <= r; dx++) {
           if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
@@ -533,6 +545,28 @@ export class AIController {
       }
     }
     return null;
+  }
+
+  /**
+   * Mudofaa aylanasidagi minora joyi (qonun 06, 8-band; Generals: aylana = baza radiusi + qo'shimcha, "old" — kirish
+   * yo'li yo'nalishi, keyin navbatma-navbat). Yo'nalishlar: approaches center → side1 → side2 (xarita 05-8), ular
+   * bo'lmasa — xarita markazi. Nechanchi minora ekani (mavjud minoralar soni) yo'nalishni tanlaydi; aylanadagi nuqta
+   * atrofida DEFENSE_SEARCH_TILES radiusda eng yaqin bo'sh joy.
+   */
+  defenseSpot(view, ctx, cx, cy, safeOnly) {
+    const dirs = [];
+    const set = view.approaches?.[this.countryId];
+    for (const name of ['center', 'side1', 'side2']) {
+      const p = set?.[name]?.entry;
+      if (p) dirs.push({ dx: p.tx - cx, dy: p.ty - cy });
+    }
+    if (!dirs.length) dirs.push({ dx: MAP_TILES / 2 - cx, dy: MAP_TILES / 2 - cy });
+    const k = ctx.ownBuildings.filter((b) => b.type === 'tower').length;
+    const d = dirs[k % dirs.length];
+    const len = Math.hypot(d.dx, d.dy) || 1;
+    const tx = Math.round(cx + (d.dx / len) * AI.DEFENSE_RING_TILES);
+    const ty = Math.round(cy + (d.dy / len) * AI.DEFENSE_RING_TILES);
+    return this.spotAround(view, ctx, 'tower', tx, ty, AI.DEFENSE_SEARCH_TILES, safeOnly);
   }
 
   // -------------------------------------------------------------------------
