@@ -5,6 +5,7 @@ import {
   TILE_SIZE, BUILDER_REACH, SUPPLY, WORKER_RETRIES, BUILDER_BORED_SECONDS, BUILDER_BORED_TILES,
 } from '../core/constants.js';
 import { secondsToTicks, supplyGridId, earn } from '../core/World.js';
+import { isVisibleTo } from '../core/Vision.js';
 
 /** Qo'shni plitka qidirish halqalari (bino/ombor chetidan, plitka). */
 const APPROACH_RINGS = 3;
@@ -240,22 +241,46 @@ function goNear(world, u, task, rect) {
   return false;
 }
 
-/** Ombor: avval tanlangani (hali bo'sh bo'lmasa), aks holda qutisi bor eng yaqini. */
+/**
+ * Ombor: avval tanlangani (hali bo'sh bo'lmasa), aks holda qutisi bor eng yaqini; xavfli ombor (yonida ko'rinib turgan
+ * dushman jangchisi, SUPPLY.AVOID_ENEMY_TILES) — faqat xavfsizi qolmaganda (qonun 01, 8-band; manba-kod I-1).
+ */
 function pickSupply(world, u, task) {
   let s = task.supplyId !== null ? world.supplies.find((x) => x.id === task.supplyId) : null;
   if (s && s.boxes > 0) return s;
   s = null;
   let bestD = Infinity;
+  let bestSafe = false;
+  const threats = enemyFighters(world, u.owner);
   for (const x of world.supplies) {
     if (x.boxes <= 0) continue;
+    const safe = !supplyThreatened(x, threats);
+    if (bestSafe && !safe) continue; // xavfsizi bor — xavflisi qaralmaydi
     const d = distanceToRectPx(u.x, u.y, x);
-    if (d < bestD) {
+    if ((safe && !bestSafe) || d < bestD) {
       s = x;
       bestD = d;
+      bestSafe = safe;
     }
   }
   task.supplyId = s ? s.id : null;
   return s;
+}
+
+/** Shu davlatga ko'rinib turgan dushman jangchilari (qurolli, tirik, garnizonda emas). */
+function enemyFighters(world, owner) {
+  const out = [];
+  for (const e of world.entities.values()) {
+    if (e.kind !== 'unit' || e.owner === owner || e.hp <= 0 || !(e.damage > 0) || e.garrisonId != null) continue;
+    if (isVisibleTo(world, owner, e)) out.push(e);
+  }
+  return out;
+}
+
+/** Ombor yonida (chetidan SUPPLY.AVOID_ENEMY_TILES ichida) dushman jangchisi bormi. */
+function supplyThreatened(supply, threats) {
+  const r = SUPPLY.AVOID_ENEMY_TILES * TILE_SIZE;
+  return threats.some((e) => distanceToRectPx(e.x, e.y, supply) <= r);
 }
 
 /** Eng yaqin o'z (qurib bo'lingan, sotilmayotgan) ta'minot markazi. */

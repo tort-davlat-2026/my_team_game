@@ -43,6 +43,9 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
     binolar — `structure`; shtab — `hqStructure`; minora — `defense`.
   Maxsus birlik damageType bermasa eski vs* sozlamalari saqlanadi. Fortify zirhi
   (`effects.armor`) jadvaldan keyin qo'llanadi (kontrakt §8.1 formulasi).
+  **Yakuniy formula (2026-12-20, manba-kod J-4; `Combat.applyDamage`):**
+  `zarar = asos × yaxshilash (o'q-dori 1,25 · kompozit 0,8) × veteran (1 / 1,1 / 1,2 / 1,3) × holat (garnizon, kuch) × zirh jadvali × (1 − zirh ulushi)`
+  — hamma bonus **ko'paytma**; Generals'da bonuslar qo'shiluvchi (stack) edi — biz ataylab ko'paytmani tanladik (soddaroq, tartibdan mustaqil). 0 dan kam bo'lmaydi.
 - **Farq:** asl o'yinda 30+ zarar turi bor; bizga 6 tasi yetadi. Raqamlar asl jadvaldan o'zgarmasdan.
 - **Holat:** ✅ Jadval ishlaydi. Balansni to'liq turnirda tekshirish qolgan.
 
