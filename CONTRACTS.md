@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.16** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.17** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -220,6 +220,7 @@ Bino plitkalari `grid.occupiedBy` da bino `id` si bilan band. `removeEntity` ula
 | `baseOrigin(owner)` | Baza hududining chap-yuqori plitkasi |
 | `isInBaseArea(owner, tx, ty)` | 24×24 baza hududidami |
 | `localToMap(owner, lx, ly, w, h)` | `base.js` koordinatasini xaritaga o'giradi |
+| `regionOf(tx, ty)` | **Yo'l hududi** (A-1): o'zaro o'tib boriladigan plitkalar bitta raqam, o'tib bo'lmaydigan — −1. Kesh bino qo'yilganda/olinganda (`occupy`/`release` → `invalidateRegions`) yangilanadi; kema qatlami o'z keshi bilan. `findPath` hududlar har xil bo'lsa darhol `null` qaytaradi (A* ishlamaydi) |
 | `nearestPassable(tx, ty, maxRadius?)` | Eng yaqin o'tiladigan plitka `{tx, ty}` yoki `null` (deterministik) |
 
 ### 5.1. Geometriya (`src/sim/core/geometry.js`, Savron)
@@ -774,6 +775,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.17 q6-yol-zonalari (o'qituvchi, 2026-12-20) | §5.1 `Grid.regionOf`, `invalidateRegions`; `findPath` hududlar har xil → `null` (A* chaqirilmaydi) | Manba-kod reja A-1 (Q6), qonun 02-14 |
 | 1.16 q6-magazin (o'qituvchi, 2026-12-20) | §4.2 `clip`, `ammo`, `reloadUntilTick`; `UNIT_STATS[*].clip/reloadSeconds` (raketachi 3/2 s, zarar 24→32; zenit 5/1 s); reaktiv `flight.ammo` → `unit.ammo` (`clip` = `JET.AMMO`); `special.clip/reloadSeconds` ixtiyoriy (validator) | Manba-kod reja J-3 (Q6), qonun 02-3 |
 | 1.15 q6-teglar (o'qituvchi, 2026-12-20) | §4.2 `unit.tags`; `constants.js`: `UNIT_TAG_NAMES`, `unitTags(type, stats)`, `UNIT_TAGS`, `hasTag`; `getUnitStats(...).tags`; yadro (Combat zirh turi, Commands capturer/garrison/worker, Building builder, Mines, Veterancy, Simulation armyValue, AI builder/harvester/capturer) teglarga qaraydi; `WORKER_TYPES` ro'yxati qoladi (teg manbai) | Manba-kod reja R-1 (Q6) |
 | 1.14 q5-mudofaa-aylanasi (o'qituvchi, 2026-12-20) | §8.4 mudofaa aylanasi: `AI.DEFENSE_TOWERS/DEFENSE_RING_TILES/DEFENSE_SEARCH_TILES`, `AIController.defenseSpot`, `spotAround` (findSpot dan ajratildi) | Manba-kod reja A-11 (Q5), qonun 06-8 |

@@ -193,8 +193,10 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
 - **Bizda:** A*, itarilish, tiqilganda qayta hisoblash ✅ (kontrakt §8.1). Og'ir shikast tezligi — 6-band.
   **Guruh tezligi** (2026-12-20, manba-kod A-3): bir buyruqda bir nuqtaga yuborilgan birliklar eng sekin a'zosi
   tezligida yuradi — birga yetib boradi (`UNIT_TUNING.GROUP_SPEED`, `unit.groupSpeed`); jangga kirgan birlik o'z
-  tezligida; reaktiv samolyot guruhga kirmaydi.
-- **Holat:** ✅; guruh tezligi ✅.
+  tezligida; reaktiv samolyot guruhga kirmaydi. **Yo'l hududlari** (2026-12-20, manba-kod A-1; Generals'da "zone"):
+  bog'langan plitkalar bitta hudud (`grid.regionOf`), boshlanish va manzil hududi har xil bo'lsa yo'l darhol yo'q —
+  A* butun xaritani aylanmaydi (ko'l orqasi, devor bilan o'ralgan joy). Kema qatlami o'z hududlari bilan.
+- **Holat:** ✅; guruh tezligi ✅; yo'l hududlari ✅.
 
 ### 15-band. Havo kuchlari
 - **Generals'da:** samolyotda kichik o'qdon bor, u faqat **o'z aerodromiga** qo'nib to'ldiriladi; aerodromda

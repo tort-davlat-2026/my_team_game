@@ -72,7 +72,7 @@ yangi bosqich); kim — **Yadro** (o'qituvchi sessiyasi) yoki **Zona** (o'quvchi
 
 | Kod | Nima | Qonun | Konstanta / kontrakt | Test | Kim | Hajm |
 | --- | --- | --- | --- | --- | --- | --- |
-| A-1 | **Yo'l zonalari**: `Grid` da bog'langan hudud id (flood-fill, bino qo'yilganda qayta); boshlanish ≠ manzil hududi → `noPath` darhol, A* ishlamaydi; dengiz birligi uchun alohida | 02-14 | `Grid.regionOf(x,y)` | ko'l orqasi → noPath, A* chaqirilmaydi | Yadro | M |
+| A-1 ✅ 2026-12-20 | **Yo'l zonalari** (`Grid.regionOf`, kesh `occupy/release` da): `Grid` da bog'langan hudud id (flood-fill, bino qo'yilganda qayta); boshlanish ≠ manzil hududi → `noPath` darhol, A* ishlamaydi; dengiz birligi uchun alohida | 02-14 | `Grid.regionOf(x,y)` | ko'l orqasi → noPath, A* chaqirilmaydi | Yadro | M |
 | A-2 | A* sifat: burilish jarimasi, ittifoqchi turgan katak jarimasi, string-pulling tekislash | 02-14 | `UNIT_TUNING.TURN_COST`, `ALLY_COST` | yo'l qisqa va silliq | Yadro | M |
 | A-3 ✅ 2026-12-20 | Guruh tezligi = eng sekini (bir buyruqdagi birliklar birga yetib boradi), `MOVE.together` | 02-14 | `UNIT_TUNING.GROUP_SPEED: true` | tank va piyoda birga | Yadro | S |
 | A-4 ✅ 2026-12-20 | Shikastlanganda sekinlashish: REALLYDAMAGED → tezlik × `HEALTH_STATES.slowFactor` (0.75) | 02-6 | `HEALTH_STATES.slowFactor` | jon 30% → sekin | Yadro | S |
