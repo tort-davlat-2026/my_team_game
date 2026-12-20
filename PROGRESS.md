@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-20 | O'qituvchi | **Ko'rish oynasi (V)**: tanlangan bino/texnika alohida oynada katta — aylantirish, zoom, GLB animatsiyasi bilan (`Inspect3D.js`); kamera zoom 2 → 4. CONTRACTS 1.26. 765 test | O'quvchilar o'z zonasidagi modelni V bilan yaqindan tekshira oladi |
 | 2026-12-20 | O'qituvchi | **Germaniya tanki — EISENWOLF A3 GLB modeli, ustida uchta dron** (o'qituvchi yaratgan Blender modeli, LOD3 → 14,6 ming uchburchak, 3 MB). Yangi `zona.unitGlb3D` + yadro `GlbUnits3D.js` (GLTFLoader/Draco, har tankka o'z animatsiyasi: dronlar muallaq, propeller, yurganda gusenitsa, otganda tepki). CONTRACTS 1.25. 762 test | Boshqa davlatlar ham `unitGlb3D` bilan katalogdan tanlay oladi (yangi model — o'qituvchi orqali) |
 | 2026-12-20 | O'qituvchi | Q6 (10): **yig'uvchi xavfli ombordan qochadi** (I-1, `SUPPLY.AVOID_ENEMY_TILES`), zarar formulasi qonunda (J-4). CONTRACTS 1.24. 757 test. **Manba-kod rejasining yadro bandlari hammasi ✅** — qolgani U-1…U-9 (Fozil). | Keyingi: o'quvchi PR/SO'ROV'lari; qonun 07 Q7 (bo'lsa) |
 | 2026-12-20 | O'qituvchi | Q6 (9): **onlayn checksum** (R-2) — `World.checksum()`, `checksum` hodisasi har 5 s, server solishtiradi, `desync` → "Sinxron buzildi". CONTRACTS 1.23. 756 test. **Q6 yadro qismi tugadi** (U-* — Fozil). | Keyingi: Q7 (reja §4) yoki o'quvchi PR'larini ko'rish |

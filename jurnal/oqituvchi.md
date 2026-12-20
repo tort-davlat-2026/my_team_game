@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-20 (21) · oqituvchi/korish-oynasi
+**Holat:** PR ochilmoqda
+**Qildim:** Binolar va texnikani yaqindan ko'rish. (1) `VIEW.ZOOM_MAX` 2 → 4. (2) **V** tugmasi — `src/view/three/Inspect3D.js`: tanlangan birinchi narsa alohida WebGL oynada (DOM ustida), OrbitControls (aylantirish, g'ildirak, surish), avto-aylanish, RoomEnvironment yorug'ligi, soya, nom va davlat. Model o'yindagidek, to'liq detal (lod 'hi'); GLB tank dronlari bilan animatsiyada. Esc / V / × / fon — yopish (Esc bino joylashni bekor qilmaydi). Phaser import qilinmaydi — nomlar GameScene'dan beriladi. Headless Chrome'da tank va shtab tekshirildi, konsol toza.
+**Fayllar:** src/view/three/Inspect3D.js, src/view/three/renderers.js, src/view/GameScene.js, src/sim/core/constants.js, tests/view/Inspect3D.test.js, CONTRACTS.md, docs/qonun/04-interfeys.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** Hamma — V tugmasi band (CONTRACTS §10). Fozil — interfeys yordam matniga V ni qo'shish mumkin. Salohiddin, Sardor — o'z zonangizdagi modellarni V bilan yaqindan tekshiring.
+**Keyingi qadam:** holat paneliga "Ko'rish" tugmasi (Fozil bilan).
+**Davom ettirish uchun:** `g.inspect3d.toggle()` konsoldan ham ochadi.
+**To'siq / savol:** yo'q.
+**O'rgandim:** GLB materialiga o'yin tumani (onBeforeCompile) qo'shilgan — alohida oynada material nusxasi va bo'sh onBeforeCompile kerak.
+
 ## 2026-12-20 (20) · oqituvchi/eisenwolf-glb
 **Holat:** PR ochilmoqda
 **Qildim:** O'qituvchi Blenderda yaratgan **EISENWOLF A3** tank modeli (uchta dron bilan) Germaniya tankiga qo'yildi. `Revision_02/LODs/LOD3` dan Blender orqali yengil nusxa: 14,6 ming uchburchak, 512 px WebP, Draco, 19 klip, 3 MB → `public/media/model/eisenwolf_a3.glb` (+ Draco dekoderi three paketidan). Yadro: `src/view/three/GlbUnits3D.js` — `GLB_MODELS` katalogi, GLTFLoader + DRACOLoader, har birlikka SkeletonUtils nusxa va AnimationMixer: `Drone Hover` + `Propeller Rotation` doim, `Track Movement` faqat yurganda, `Fire Animation` otganda; minora suyagi (`A3 • Azimuth`) nishonga. `Units3D.attachGlb`: GLB yuklanguncha yoki `maxInstances` (48) to'lsa — protsedur model; stvol uchi va qoldiq protsedur modeldan. Zona: `unitGlb3D: { tank: 'eisenwolf_a3' }`. Brauzerda (headless Chrome) tekshirildi: 3 GLB tank, konsol toza.

@@ -5,3 +5,4 @@ export { Buildings3D } from './Buildings3D.js';
 export { Units3D } from './Units3D.js';
 export { Effects3D } from './Effects3D.js';
 export { Overlay3D } from './Overlay3D.js';
+export { Inspect3D } from './Inspect3D.js';
