@@ -32,6 +32,8 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   va quruvchi hisob emas). Yo'q qilingan bino **30 s** dan keyin qayta quriladi. Quruvchi yo'q bo'lsa — navbat
   boshiga quruvchi qo'yiladi. Eng yaqin bo'sh quruvchi tanlanadi. [T]
 - **Bizda:** aynan shunday: `AI.BUILD_PASS_SECONDS` 2, `AI.REBUILD_DELAY_SECONDS` 30, `AI.SAFE_RADIUS` 10 plitka (kontrakt §8.4).
+  Bo'sh quruvchi, xavf bo'lmasa, joni `AI.REPAIR_BELOW` (0,6) dan tushgan bitgan binoni tuzatadi (2026-12-20, A-13);
+  AI bino sotmaydi (Generals skirmish AI ham sotmaydi — qaror).
 - **Holat:** ✅ Q1 (quruvchisiz — BUILD to'g'ridan-to'g'ri, `AIController.buildPass`); Q2 — quruvchi bilan.
 
 ### 3-band. Iqtisod

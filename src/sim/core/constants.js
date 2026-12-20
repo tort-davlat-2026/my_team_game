@@ -181,7 +181,9 @@ export const WELL_CAPTURE_RADIUS = 2;
 export const WELL_CAPTURE_SECONDS = 25;
 // Q4, 03-3. Faqat stansiya kuchaytirishi bino bilan birga yo'qoladi.
 export const UPGRADES = Object.freeze({
-  capture: Object.freeze({ building: 'barracks', cost: 250, seconds: 30 }),
+  // buildingSeconds / buildingRadius — dushman binosini egallash (qonun 02, 9-band, Q5): piyoda bino chetidan shuncha
+  // plitka ichida shuncha soniya tursa — bino egasi almashadi
+  capture: Object.freeze({ building: 'barracks', cost: 250, seconds: 30, buildingSeconds: 20, buildingRadius: 2 }),
   boost: Object.freeze({ building: 'powerPlant', cost: 125, seconds: 30, local: true, power: 5 }),
   ammunition: Object.freeze({ building: 'factory', cost: 400, seconds: 45, damage: 1.25 }),
   training: Object.freeze({ building: 'techCenter', cost: 375, seconds: 60, xp: 2 }),
@@ -578,6 +580,8 @@ export const AI = Object.freeze({
   // EXPAND_OWN_WEIGHT × (o'z bazasigacha masofa)² > EXPAND_ENEMY_WEIGHT × (eng yaqin dushman bazasigacha masofa)²
   EXPAND_OWN_WEIGHT: 0.4,
   EXPAND_ENEMY_WEIGHT: 0.6,
+  // 06, 2-band: bo'sh quruvchi joni shu ulushdan tushgan bitgan binoni tuzatadi (xavf bo'lmasa; manba-kod A-13)
+  REPAIR_BELOW: 0.6,
   // 06, 5-band: dushman tanlash
   ENEMY_REASSESS_SECONDS: 5, // har 5 s qayta baholanadi (joriy dushmanning birlik yoki zavodi qolmasa almashadi)
   ENEMY_TARGETED_PENALTY: 17, // plitka: boshqa AI hujum qilayotgan dushmanga masofa jarimasi

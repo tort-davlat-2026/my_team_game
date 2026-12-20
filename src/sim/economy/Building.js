@@ -17,7 +17,7 @@ import { findPath } from '../units/Pathfinding.js';
 import { secondsToTicks } from '../core/World.js';
 import {
   UPGRADES, UNIT_STATS, TILE_SIZE, MAP_PX, BUILD_TIME_DIVISOR, CANCEL_REFUND_RATIO, PRODUCTION_QUEUE_MAX, FOG,
-  SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, REPAIR_REACH, TICKS_PER_SECOND, POWER, TERRAIN, PORT_SHORE_MIN_WATER, UNLOCK_ALL, unitCapOf, GENERAL_POWERS } from '../core/constants.js';
+  SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, REPAIR_REACH, TICKS_PER_SECOND, POWER, TERRAIN, PORT_SHORE_MIN_WATER, UNLOCK_ALL, unitCapOf, GENERAL_POWERS, JET } from '../core/constants.js';
 import { assignBuilderTask, approachTile, updateBuilders } from './Workers.js';
 
 /** Yangi birlik uchun bo'sh plitka qidirish radiusi (plitka). */
@@ -264,6 +264,26 @@ function unitsWithQueued(world, owner) {
   return n;
 }
 
+/** Reaktiv samolyotlar chegarasi: qo'nish joylari (aerodrom, texnologiya markazi — bitgan, sotilmayotgan) × JET.PAD_SLOTS. */
+export function jetCapOf(world, owner) {
+  let pads = 0;
+  for (const b of world.buildingsOf(owner)) {
+    if ((b.type === 'airfield' || b.type === 'techCenter') && b.completed && !b.selling && b.hp > 0) pads += 1;
+  }
+  return pads * JET.PAD_SLOTS;
+}
+
+/** Tirik reaktivlar + navbatdagi reaktivlar. */
+export function jetsWithQueued(world, owner) {
+  let n = 0;
+  for (const e of world.entities.values()) {
+    if (e.owner !== owner) continue;
+    if (e.kind === 'unit' && e.jet && e.hp > 0) n += 1;
+    else if (e.kind === 'building' && e.queue) n += e.queue.filter((t) => UNIT_STATS[t]?.jet).length;
+  }
+  return n;
+}
+
 export function missingUnitRequirement(buildings, owner, unitType) {
   const requirements = UNIT_STATS[unitType]?.requires;
   if (!requirements || UNLOCK_ALL.countries.includes(owner)) return null; // qonun 03, 12-band
@@ -287,6 +307,8 @@ export function queueUnit(world, owner, buildingId, unitType) {
   if (unitType === 'special' && powerLevel(world, owner, 'special') === 0) return { ok: false, reason: REJECT.NOT_UNLOCKED };
   if (b.queue.length >= PRODUCTION_QUEUE_MAX) return { ok: false, reason: REJECT.QUEUE_FULL };
   if (unitsWithQueued(world, owner) >= unitCapOf(owner, !world.countries[owner]?.controller)) return { ok: false, reason: REJECT.UNIT_CAP };
+  // Reaktiv samolyot soni aerodrom o'rinlari bilan chegaralangan (qonun 02, 15-band): har qo'nish joyi JET.PAD_SLOTS
+  if (UNIT_STATS[unitType]?.jet && jetsWithQueued(world, owner) >= jetCapOf(world, owner)) return { ok: false, reason: REJECT.LIMIT_REACHED };
   const { cost } = getUnitStats(world, owner, unitType);
   if (country.money < cost) return { ok: false, reason: REJECT.NOT_ENOUGH_MONEY };
 

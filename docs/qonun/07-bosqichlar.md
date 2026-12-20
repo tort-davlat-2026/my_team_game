@@ -119,7 +119,7 @@ ochilish. ⏳ qolgani: interfeys (04). AI'ning binoni sotishi qonun 06 da yo'q �
 ## Q5 — Ixtiyoriy (vaqt qolsa, o'qituvchi qarori bilan)
 
 Garnizon binolari (02-8, 05-5), neytral shifoxona va ta'mirxona (05-6), nur strategik qurolini yurgizish (03-7),
-transport vertolyoti (02-15).
+transport vertolyoti (02-15). ✅ 2026-12-20: dushman binosini egallash (02-9), reaktivlar chegarasi (02-15), AI ta'miri (06-2).
 
 ## Q6 — Generals chuqurligi (manba kodi o'rganuvidan, 2026-12-20)
 

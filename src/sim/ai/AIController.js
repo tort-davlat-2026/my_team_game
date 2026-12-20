@@ -5,7 +5,7 @@
 import {
   AI, AI_DIFFICULTIES, DEFAULT_AI, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS, UNIT_STATS,
   PRODUCTION_QUEUE_MAX, COUNTRY_IDS, WORKER_TYPES, SUPPLY_CENTER_GAP,
-  BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH, UNIT_CAP, GENERAL_POWERS, SUPERWEAPONS } from '../core/constants.js';
+  BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH, UNIT_CAP, GENERAL_POWERS, SUPERWEAPONS, JET } from '../core/constants.js';
 import { Rng } from '../core/Rng.js';
 import { COMMANDS } from '../core/Commands.js';
 import { distanceTo } from '../core/geometry.js';
@@ -191,6 +191,12 @@ export class AIController {
       if (b.completed || idle.length === 0) continue;
       if (ctx.builders.some((u) => u.task?.buildingId === b.id)) continue;
       cmds.push({ type: COMMANDS.REPAIR, buildingId: b.id, builderId: idle.shift().id });
+    }
+    // Xavf bo'lmasa bo'sh quruvchi shikastlangan bitgan binoni tuzatadi (qonun 06, 2-band; AI.REPAIR_BELOW) — bittasi
+    if (idle.length > 0 && ctx.threats.length === 0) {
+      const hurt = ctx.ownBuildings.find((b) => b.completed && !b.selling && b.type !== 'wall' && b.hp < b.maxHp * AI.REPAIR_BELOW
+        && !ctx.builders.some((u) => u.task?.buildingId === b.id));
+      if (hurt) cmds.push({ type: COMMANDS.REPAIR, buildingId: hurt.id, builderId: idle.shift().id });
     }
     if (idle.length === 0) return;
     const builder = idle[0];
@@ -545,11 +551,31 @@ export class AIController {
   producible(view, b) {
     // Ishchilar (quruvchi, yig'uvchi) qo'shin aylanmasiga kirmaydi — ular produceWorkers da
     const available = [...(BUILDING_STATS[b.type]?.produces ?? []), ...(view.config?.extraProduction?.[b.type] ?? [])];
-    const list = available.filter((t) => !WORKER_TYPES.includes(t) && !missingUnitRequirement(view.entities, this.countryId, t));
+    const jetsFull = this.jetsFull(view);
+    const list = available.filter((t) => !WORKER_TYPES.includes(t) && !missingUnitRequirement(view.entities, this.countryId, t)
+      && !(jetsFull && UNIT_STATS[t]?.jet)); // reaktivlar aerodrom o'rinlari bilan chegaralangan (qonun 02, 15-band)
     // Maxsus birlik — faqat kuchi sotib olingach (qonun 03, 6-band)
     if (view.config?.special?.producedAt === b.type && viewPowerLevel(view, 'special') > 0) list.push('special');
     const pref = this.personality.preferredUnits ?? [];
     return [...pref.filter((t) => list.includes(t)), ...list.filter((t) => !pref.includes(t))];
+  }
+
+  /** Yana nechta reaktiv olish mumkin: qo'nish joylari × JET.PAD_SLOTS − (tirik + navbatdagi) (Building.jetCapOf bilan bir xil hisob). */
+  jetBudget(view) {
+    let pads = 0;
+    let jets = 0;
+    for (const e of view.entities) {
+      if (e.owner !== this.countryId) continue;
+      if (e.kind === 'building') {
+        if ((e.type === 'airfield' || e.type === 'techCenter') && e.completed && !e.selling && e.hp > 0) pads += 1;
+        if (e.queue) jets += e.queue.filter((t) => UNIT_STATS[t]?.jet).length;
+      } else if (e.jet && e.hp > 0) jets += 1;
+    }
+    return pads * JET.PAD_SLOTS - jets;
+  }
+
+  jetsFull(view) {
+    return this.jetBudget(view) <= 0;
   }
 
   /** Binoning navbatdagi birlik turi (aylanma tartibda). */
@@ -633,6 +659,7 @@ export class AIController {
         || this.unitCost(view, this.nextType(view, b)) - this.unitCost(view, this.nextType(view, a)) || a.id - b.id);
     let savingForHeavy = false;
     let shipsPlanned = ctx.ships.length + this.queuedShips(ctx);
+    let jetsFree = this.jetBudget(view); // bir o'tishda ham chegaradan oshmaymiz
     for (const b of producers) {
       let queued = b.queue.length;
       while (queued < target && units < UNIT_CAP) {
@@ -640,6 +667,7 @@ export class AIController {
         const type = this.nextType(view, b);
         // Kemalar soni chegaralangan (DEFAULT_AI.MAX_SHIPS) — chegarada port bu safar hech narsa chiqarmaydi
         if (UNIT_STATS[type]?.naval && shipsPlanned >= DEFAULT_AI.MAX_SHIPS) break;
+        if (UNIT_STATS[type]?.jet && jetsFree <= 0) break;
         const cost = this.unitCost(view, type);
         const available = ctx.money - this.reserve - researchBudget;
         // Keep one other idle line working while saving for costly aircraft or ships.
@@ -651,6 +679,7 @@ export class AIController {
         if (savingForHeavy && (queued > 0 || available - cost < AI.MONEY_FLOAT)) break;
         cmds.push({ type: COMMANDS.PRODUCE, buildingId: b.id, unitType: type });
         if (UNIT_STATS[type]?.naval) shipsPlanned += 1;
+        if (UNIT_STATS[type]?.jet) jetsFree -= 1;
         this.typeCursor.set(b.id, cursor + 1);
         ctx.money -= cost;
         queued += 1;
