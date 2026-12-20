@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-20 (19) · oqituvchi/q6-yiguvchi
+**Holat:** main'ga qo'shilmoqda
+**Qildim:** **I-1 yig'uvchi ombor tanlashi** (qonun 01-8): `Workers.pickSupply` — qutili eng yaqin ombor; yonida (`SUPPLY.AVOID_ENEMY_TILES` 8, ombor chetidan) shu davlatga ko'rinib turgan dushman jangchisi bo'lsa ombor xavfli, xavfsizi bo'lsa o'shanga; hammasi xavfli bo'lsa — eng yaqini (to'xtab qolmaydi). Bo'sh ombor darhol tashlanishi allaqachon bor edi; `SCAN_TILES` qo'shilmadi (xarita kichik — qaror). **J-4** — zarar formulasi qonun 02-2 da "Yakuniy formula" sifatida qotirildi (ko'paytma; Generals'dagi qo'shiluvchi stackdan farq yozildi), kod o'zgarmadi. 1 yangi test (SupplyPick), jami 757; lint, validate, build ✔. **Manba-kod rejasining (06-reja) yadro bandlari hammasi ✅**; qolgani U-1…U-9 — Fozil.
+**Fayllar:** src/sim/core/constants.js, src/sim/economy/Workers.js, tests/economy/SupplyPick.test.js, CONTRACTS.md, docs/qonun/{01-iqtisod,02-jang}.md, docs/manba-kod/06-reja.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** Salohiddin — yig'uvchi endi dushman turgan ombordan qochadi, Britaniya iqtisod balansida hisobga oling. Fozil — U-1…U-9 rejadagi interfeys bandlari sizda (04-bob).
+**Keyingi qadam:** o'quvchi PR'lari va SO'ROV'larini ko'rish; qonun 07 bo'yicha keyingi bosqich.
+**Davom ettirish uchun:** `Workers.pickSupply`, `supplyThreatened`.
+**To'siq / savol:** —
+
 ## 2026-12-20 (18) · oqituvchi/q6-checksum
 **Holat:** main'ga qo'shilmoqda
 **Qildim:** **R-2 onlayn nazorat yig'indisi** (Generals CRC): `World.checksum()` — 32 bit FNV-1a (tik; davlatlar: pul, tiriklik, unvon; entity'lar: id, egasi, tur, joy, jon, buyruq turi, navbat; xarobalar); `Simulation.step` har `ONLINE.CHECKSUM_SECONDS` (5) da `checksum` hodisasi (23-hodisa). `Online.js` `Match.attach` yig'indini serverga `{type:'checksum', tick, value}` yuboradi; `server.js` o'z simulyatsiyasi yig'indisini saqlaydi (oxirgi 40), o'yinchiniki bilan solishtiradi (server hali yetmagan bo'lsa — keyin), mos kelmasa `{type:'desync', tick}` → `match.status` "Sinxron buzildi (tik N)", `notify`. O'yin to'xtamaydi — ogohlantirish. Testlar: Checksum (1: bir xil urug' → teng, boshqa buyruq/pul → farq, hodisa 50/100-tiklarda), Online.test kengaytirildi (to'g'ri qiymatga javob yo'q, noto'g'risiga desync), Events 23; jami 756; lint (server.js ham), validate, build ✔.

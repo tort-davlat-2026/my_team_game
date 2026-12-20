@@ -80,7 +80,9 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
 - **Bizda:** bitta tur — `collector` (texnika, qurolsiz, ta'minot markazida chiqariladi). Sikl: eng yaqin
   bo'sh bo'lmagan omborga borish → `COLLECTOR_BOXES` quti yuklash (har biri `BOX_LOAD_SECONDS`) → eng yaqin o'z
   ta'minot markaziga borish → `UNLOAD_SECONDS` dan keyin `boxes × BOX_VALUE` pul. Buyruqsiz qolsa sikl o'zi davom etadi.
-  Markaz qurilganda 1 ta bepul yig'uvchi.
+  Markaz qurilganda 1 ta bepul yig'uvchi. **Ombor tanlash** (2026-12-20, manba-kod I-1): narx — masofa (Generals'da masofa²,
+  tartib bir xil); bo'sh ombor darhol tashlanadi; yonida (`SUPPLY.AVOID_ENEMY_TILES` 8) ko'rinib turgan dushman jangchisi
+  bo'lgan ombor — faqat xavfsizi qolmaganda. Qidiruv radiusi cheklanmaydi (xarita kichik — qaror).
 - **Boshlang'ich qiymat:** narx 150, jon 300, tezlik 1.3; `COLLECTOR_BOXES` 4 (80 pul), `BOX_LOAD_SECONDS` 0.5,
   `UNLOAD_SECONDS` 2 (yuk hajmi Generals'dagi o'rta fraksiyadek; vaqtlar — bizning tanlov, turnirda sozlanadi).
 - **Holat:** ✅ Q2 (`UNIT_STATS.collector`, `updateCollectors`; yaratish vaqti 8 s — o'qituvchi tasdiqlagan, 2026-12-16).

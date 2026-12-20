@@ -263,6 +263,9 @@ export const SUPPLY = Object.freeze({
   COLLECTOR_BOXES: 4, // yig'uvchi bir safarda olib ketadigan quti
   BOX_LOAD_SECONDS: 0.5, // bir qutini yuklash
   UNLOAD_SECONDS: 2, // markazda tushirish
+  // Yig'uvchi ombor tanlashi (qonun 01, 8-band; manba-kod I-1): ombor chetidan shuncha plitka ichida ko'rinib turgan
+  // dushman jangchisi bo'lsa ombor xavfli — boshqa xavfsiz ombor bo'lsa o'shanga boradi (narx = masofa, bo'sh ombor darhol tashlanadi)
+  AVOID_ENEMY_TILES: 8,
 });
 
 /**

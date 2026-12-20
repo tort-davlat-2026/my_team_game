@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-20 | O'qituvchi | Q6 (10): **yig'uvchi xavfli ombordan qochadi** (I-1, `SUPPLY.AVOID_ENEMY_TILES`), zarar formulasi qonunda (J-4). CONTRACTS 1.24. 757 test. **Manba-kod rejasining yadro bandlari hammasi ✅** — qolgani U-1…U-9 (Fozil). | Keyingi: o'quvchi PR/SO'ROV'lari; qonun 07 Q7 (bo'lsa) |
 | 2026-12-20 | O'qituvchi | Q6 (9): **onlayn checksum** (R-2) — `World.checksum()`, `checksum` hodisasi har 5 s, server solishtiradi, `desync` → "Sinxron buzildi". CONTRACTS 1.23. 756 test. **Q6 yadro qismi tugadi** (U-* — Fozil). | Keyingi: Q7 (reja §4) yoki o'quvchi PR'larini ko'rish |
 | 2026-12-20 | O'qituvchi | Q6 (8): **A* sifati** (A-2) — burilish jarimasi, bekor ittifoqchi jarimasi, yo'l tekislash (`smoothPath`). CONTRACTS 1.22. 755 test. | Keyingi: R-2 onlayn checksum (Q6 oxirgisi) |
 | 2026-12-20 | O'qituvchi | Q6 (7): **jamoa shablonlari** `aiPersonality.teams` (A-10) — qo'shin shablon nisbatida; A-9 yig'uvchi/ombor testi. CONTRACTS 1.21. 752 test. | Keyingi: A-2 A* sifati, R-2 checksum; zonalar `teams` berishi mumkin |
