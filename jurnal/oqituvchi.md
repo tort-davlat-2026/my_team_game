@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-20 (17) · oqituvchi/q6-astar
+**Holat:** main'ga qo'shilmoqda
+**Qildim:** **A-2 A* sifati** (qonun 02-14): `UNIT_TUNING.TURN_COST` 0,2 — A* da yo'nalish o'zgarsa jarima (`dirOf` scratch; plitka bo'yicha, taxminiy, deterministik); `ALLY_COST` 0,5 — `processPathQueue` bekor turgan (buyruqsiz, yo'lsiz) o'z birliklari plitkalarini `costAt` orqali qimmatlashtiradi (bir tikda bir marta hisoblanadi, egasi va qatlami bo'yicha), `findPath(grid, from, to, costAt?)`; `SMOOTH_PATH` — topilgan yo'l `smoothPath` (string-pulling, `lineClear` yarim plitka qadam, burchak qoidasi) bilan tekislanadi — `unit.path` endi burilish nuqtalari. `findPath`ning o'zi tekislamaydi (testlar va ko'prik marshruti o'zgarmaydi). 3 yangi test (PathQuality), jami 755; lint, validate, build ✔.
+**Fayllar:** src/sim/core/constants.js, src/sim/units/Pathfinding.js, tests/units/PathQuality.test.js, CONTRACTS.md, docs/qonun/02-jang.md, docs/manba-kod/06-reja.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** Sardor — `unit.path` qisqa (burilish nuqtalari); yo'l chizadigan debug/ko'rinish bo'lsa nuqtalar orasini chiziq deb oling. Fozil — birliklar endi to'g'ri chiziqda yuradi (ko'rinishda silliq).
+**Keyingi qadam:** R-2 onlayn checksum (`world.checksum()`, `checksum` hodisasi, server tekshiruvi) — Q6 oxirgisi; keyin Q7 rejasi.
+**Davom ettirish uchun:** `Pathfinding.smoothPath`, `idleAllyTiles`.
+**To'siq / savol:** —
+
 ## 2026-12-20 (16) · oqituvchi/q6-jamoa
 **Holat:** main'ga qo'shilmoqda
 **Qildim:** **A-10 jamoa shablonlari** (qonun 06-4): `aiPersonality.teams = [{units: {tank: 1, infantry: 3}}]` — `AIController.currentTeam()` (to'lqin raqami % teams), `nextType(view, b, ctx)`: bino chiqara oladigan shablon turlaridan bor÷kerak nisbati eng kichigi; **nusxa chegarasi** `teamCopies` — tur `kerak × (tugallangan nusxalar + 1)` ga yetsa kutadi (oldinda ketgan tur orqadagini kutadi); shablonda yo'q tur chiqarilmaydi; shablon yo'q — eski aylanma. `validateCountry` teams shaklini tekshiradi. **A-9**: yig'uvchi soni (markaz × `COLLECTORS_PER_CENTER`, har o'tishda har markazga bittadan) va `tooRisky` formulasi allaqachon bor — test qo'shildi, qonun 06-3 Holat ✅. 4 yangi test (Teams), jami 752; lint, validate, build ✔.
