@@ -5,8 +5,10 @@ import { EVENTS } from '../core/Events.js';
 import {
   TILE_SIZE, TICKS_PER_SECOND, HQ_INCOME_PER_SEC, WELL_CAPTURE_RADIUS, WELL_CAPTURE_SECONDS,
   UPGRADES, INCOME_BUILDING_INTERVAL, INCOME_BUILDING_PAYOUT, WELL_CAPTURE_BONUS, WELL_PAYOUT, WELL_PAYOUT_SECONDS,
+  CAPTURE_RESEARCH,
 } from '../core/constants.js';
 import { secondsToTicks, earn } from '../core/World.js';
+import { distanceTo } from '../core/geometry.js';
 import { updatePower } from './Building.js';
 import { updateCollectors } from './Workers.js';
 
@@ -40,6 +42,7 @@ export function updateEconomy(world) {
     }
   }
   updateWellCapture(world);
+  updateBuildingCapture(world);
   // Shtab puli (Q2 dan 0) har soniyada, quduq to'lovi har WELL_PAYOUT_SECONDS da (butun son, kasr to'planmaydi)
   if (world.tick % TICKS_PER_SECOND === 0) payHqIncome(world);
   if (world.tick > 0 && world.tick % secondsToTicks(WELL_PAYOUT_SECONDS) === 0) payWells(world);
@@ -70,6 +73,65 @@ function payHqIncome(world) {
  * Quduq egallash: o'z PIYODAng quduqdan WELL_CAPTURE_RADIUS ichida WELL_CAPTURE_SECONDS tursa va o'sha doirada
  * boshqa davlatning birligi bo'lmasa — quduq sizniki. Doira bo'shasa yoki talash bo'lsa — jarayon noldan.
  */
+/**
+ * Dushman binosini egallash (qonun 02, 9-band; manba-kod J-11): `capture` yaxshilashi bor piyoda bino chetidan
+ * `buildingRadius` plitka ichida `buildingSeconds` tursa — bino egasi almashadi. Bir vaqtda bir nechta davlat egallasa —
+ * hech kimga. Navbat bekor (pul qaytmaydi), rally va sotish o'chadi, strategik qurol o'rni yangi egaga o'tadi.
+ */
+function updateBuildingCapture(world) {
+  const need = secondsToTicks(CAPTURE_RESEARCH.buildingSeconds);
+  const radiusPx = CAPTURE_RESEARCH.buildingRadius * TILE_SIZE;
+  const capturers = new Map(); // buildingId → Set(owner)
+  for (const u of world.entities.values()) {
+    if (u.kind !== 'unit' || u.hp <= 0 || u.order?.type !== 'capture' || u.order.buildingId === undefined) continue;
+    const b = world.entities.get(u.order.buildingId);
+    if (!b || b.hp <= 0 || b.owner === u.owner || !b.completed || b.selling || !world.countries[u.owner]?.upgrades.has('capture')) {
+      u.order = null;
+      continue;
+    }
+    const near = distanceTo(u.x, u.y, b) <= radiusPx;
+    u.order.hold = near;
+    if (!near || u.type !== 'infantry') continue;
+    let set = capturers.get(b.id);
+    if (!set) {
+      set = new Set();
+      capturers.set(b.id, set);
+    }
+    set.add(u.owner);
+  }
+  for (const b of world.entities.values()) {
+    if (b.kind !== 'building') continue;
+    const owners = capturers.get(b.id);
+    const candidate = owners && owners.size === 1 ? [...owners][0] : null;
+    if (!candidate) {
+      if (b.capture) b.capture = null;
+      continue;
+    }
+    if (b.capture?.owner !== candidate) b.capture = { owner: candidate, progress: 0 };
+    b.capture.progress += 1;
+    if (b.capture.progress >= need) captureBuilding(world, b, candidate);
+  }
+}
+
+/** Bino egasini almashtirish (egallash tugadi). */
+export function captureBuilding(world, b, newOwner) {
+  const prevOwner = b.owner;
+  b.owner = newOwner;
+  b.capture = null;
+  b.queue = [];
+  b.rallyX = null;
+  b.rallyY = null;
+  b.selling = null;
+  b.lastAttackerId = null;
+  b.lastAttackerOwner = null;
+  const slot = world.superweapons.find((s) => s.buildingId === b.id);
+  if (slot) slot.ownerId = newOwner;
+  for (const u of world.entities.values()) {
+    if (u.order?.type === 'capture' && u.order.buildingId === b.id) u.order = null;
+  }
+  world.emit(EVENTS.BUILDING_CAPTURED, { buildingId: b.id, owner: newOwner, prevOwner, type: b.type });
+}
+
 function updateWellCapture(world) {
   const radiusPx = WELL_CAPTURE_RADIUS * TILE_SIZE;
   const need = secondsToTicks(WELL_CAPTURE_SECONDS);

@@ -120,8 +120,11 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
 - **Generals'da:** oddiy piyoda bir martalik yaxshilashdan keyin (kazarmada, 1 000, 30 s) binoni egallay oladi:
   yoniga borib ~25 s "egallash" qiladi; muvaffaqiyatda tajriba oladi. Neytral texno-binolar (quduq va h.k.) va
   dushman binolari egallanadi. [T]
-- **Bizda:** CAPTURE buyrug'i — neft quduqlari va (Q5 da) dushman binolari uchun. Yaxshilash 250, 30 s.
-- **Holat:** quduqlar ✅ Q3 (01, 10-band). Dushman binolari ⏳ Q5.
+- **Bizda:** CAPTURE buyrug'i — neft quduqlari va dushman binolari uchun. Yaxshilash 250, 30 s. Bino: bitgan,
+  sotilmayotgan, ko'rinadigan, devor emas; piyoda bino chetidan **2 plitka** ichida **20 s** tursa (Generals 25) —
+  egasi almashadi; ikki davlat bir vaqtda egallasa — hech kimga; navbat bekor (pul qaytmaydi), strategik qurol o'rni
+  yangi egaga (uning o'z turi bilan). Ko'rinish: **C** + o'ng tugma. Raqamlar `CAPTURE_RESEARCH.buildingSeconds/buildingRadius`.
+- **Holat:** quduqlar ✅ Q3 (01, 10-band). Dushman binolari ✅ Q5 (2026-12-20, manba-kod J-11; hodisa `buildingCaptured`).
 
 ### 10-band. Ko'rinmaslik va aniqlash
 - **Generals'da:** ko'rinmaslik — birlikning moduli: (a) tug'ma yoki yaxshilash bilan; (b) qaysi harakat uni
@@ -146,7 +149,7 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   birligi `TRIGGER_TILES` ga yaqinlashsa portlaydi: `RADIUS_TILES` ichidagi dushman birliklariga `DAMAGE` (portlash).
   Dushman **quruvchisi** minani portlatmasdan tozalaydi. Havodagi va suvdagi birlik minaga tegmaydi.
 - **Boshlang'ich qiymat:** yaxshilash 300, 30 s; 4 mina, 1 plitka tashqarida, sezish 0,7, portlash 1,5 plitka, 160 zarar.
-- **Holat:** ✅ Q4 (`src/sim/economy/Mines.js`).
+- **Holat:** ✅ Q4 (`src/sim/economy/Mines.js`). Quruvchi tozalashi darhol (vaqtsiz) — manba-kod J-9 shu bilan yopildi (2026-12-20).
 
 ### 12-band. Tuman (fog of war)
 - **Generals'da:** har plitka har o'yinchi uchun 3 holatda: **ko'rilmagan** (qora), **tuman** (ilgari ko'rilgan,
@@ -203,6 +206,9 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   **jangovar vertolyot** (o'rin talab qilmaydi, piyodaga kuchli), **razvedka droni** (kuchsiz, ko'rish 14 plitka).
   Zavodda **zenit**. Nomlar o'zimizniki, haqiqiy model nomi yo'q; ko'rinish — dizayn kutubxonasi va `zona.skin`.
   Transport vertolyoti (Fozil, ixtiyoriy) — Q5.
+- **Reaktivlar soni (2026-12-20, manba-kod J-10):** davlatning reaktivlari (tirik + navbatdagi) qo'nish joylari
+  (aerodrom, texnologiya markazi — bitgan, sotilmayotgan) × `PAD_SLOTS` (4) dan oshmaydi — PRODUCE `limitReached`.
+  Qo'nish joyi yo'qolsa mavjud samolyot o'lmaydi: avvalgidek otmasdan aylanib kutadi (qonun o'zgarmadi).
 - **Havoga otadigan qurol (#73, 3-band):** `ANTI_AIR` — havodagi nishonga zarar ko'paytuvchisi: zenit va Gepard ×4,
   minora ×2, raketachi ×1,5. Ro'yxatda yo'q qurol havoga oddiy zarar beradi.
 - **Holat:** ✅ reaktivlar (`src/sim/units/JetFlight.js`, `Combat.js` `updateJetCombat`); ✅ aerodrom va umumiy havo

@@ -142,6 +142,23 @@ function execute(world, countryId, cmd) {
     }
     case COMMANDS.CAPTURE: {
       if (!country.upgrades.has('capture')) return { ok: false, reason: REJECT.NOT_UNLOCKED };
+      if (cmd.buildingId !== undefined) {
+        // Dushman binosini egallash (qonun 02, 9-band): bitgan, sotilmayotgan, ko'rinayotgan, devor emas
+        const b = world.entities.get(cmd.buildingId);
+        if (!b || b.kind !== 'building' || b.owner === countryId || b.hp <= 0 || b.type === 'wall') return { ok: false, reason: REJECT.BAD_TARGET };
+        if (!b.completed || b.selling) return { ok: false, reason: REJECT.NOT_COMPLETED };
+        if (!isVisibleTo(world, countryId, b)) return { ok: false, reason: REJECT.BAD_TARGET };
+        const units = ownUnits(world, countryId, cmd.unitIds).filter(u => u.type === 'infantry');
+        if (!units.length) return { ok: false, reason: REJECT.NO_UNITS };
+        // Bino ichiga yo'l yo'q — markazga eng yaqin o'tiladigan plitka (bino cheti)
+        const t = world.grid.nearestPassable(b.tx + Math.floor(b.w / 2), b.ty + Math.floor(b.h / 2), b.w + b.h) ?? { tx: b.tx, ty: b.ty };
+        for (const u of units) {
+          resetMovement(u);
+          u.targetId = null;
+          u.order = { type: 'capture', buildingId: b.id, x: (t.tx + 0.5) * TILE_SIZE, y: (t.ty + 0.5) * TILE_SIZE };
+        }
+        return { ok: true };
+      }
       const well = world.wells.find(w => w.id === cmd.wellId);
       if (!well || well.owner === countryId) return { ok: false, reason: REJECT.BAD_TARGET };
       const units = ownUnits(world, countryId, cmd.unitIds).filter(u => u.type === 'infantry');

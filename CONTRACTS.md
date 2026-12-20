@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.11** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.12** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -180,6 +180,7 @@ Sardor o'z ichki maydonlarini qo'shishi mumkin (masalan `pathIndex`, `stuckTicks
 | `queue` | Ishlab chiqarish navbati: `['tank', 'infantry', ...]` (ko'pi bilan `PRODUCTION_QUEUE_MAX`) |
 | `produceProgress` | Navbatdagi birinchi birlik uchun o'tgan tiklar |
 | `rallyX`, `rallyY` | Yangi birlik boradigan nuqta (piksel) yoki `null`. `SET_RALLY` bilan o'rnatiladi (§6) |
+| `capture` | `{owner, progress}` — egallanayotgan bo'lsa (§6 CAPTURE buildingId), aks holda `null`/yo'q |
 | `armor` | Zirh ulushi 0..1 (fortify) |
 | `cooldown`, `targetId` | Minora uchun (Sardor). Minora energiya kamomadida, sotilayotganda va chala bo'lsa otmaydi |
 | `selling` | `null` yoki `{untilTick, refund}` — sotilyapti (SELL), shu tikda o'chadi va `refund` qaytadi |
@@ -296,6 +297,7 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | `FORCE_FIRE` | `{type:'FORCE_FIRE', unitIds, x, y}` | Alt + o'ng. Nuqtaga otadi, o'z kuchlariga ham zarar tegadi. |
 | `RESEARCH` | `{type:'RESEARCH', buildingId, upgrade:'capture'}` | Y. Kazarmada 250 pul, 30 s. Kazarma sotilsa yoki vayron bo'lsa bekor qilinadi. |
 | `CAPTURE` | `{type:'CAPTURE', unitIds, wellId}` | Oddiy piyodalar quduqqa boradi va egallaydi. |
+| `CAPTURE` | `{type:'CAPTURE', unitIds, buildingId}` | **Dushman binosini egallash** (qonun 02, 9-band, Q5): `capture` yaxshilashi (`notUnlocked`), bino bitgan va sotilmayapti (`notCompleted`), ko'rinadi, devor emas, o'ziniki emas (`badTarget`), piyoda (`noUnits`). Piyoda bino chetidan `CAPTURE_RESEARCH.buildingRadius` (2) plitka ichida `buildingSeconds` (20 s) tursa — egasi almashadi (`building.capture = {owner, progress}`); ikki davlat bir vaqtda — hech kimga. Natija: `queue` bo'shaydi (pul qaytmaydi), rally va sotish o'chadi, strategik qurol o'rni yangi egaga; `buildingCaptured`. Ko'rinish: **C** + o'ng tugma |
 | `GUARD` | `{type:'GUARD', unitIds, x, y}` | Jangchilar joyni qo'riqlaydi, quvish tugagach qaytadi. |
 | `ATTACK_MOVE` | `{type:'ATTACK_MOVE', unitIds, x, y}` | Yadro: `unit.order = {type:'attackMove',x,y}` — yo'lda dushman uchrasa hujum qiladi, keyin davom etadi (Sardor) |
 | `ATTACK` | `{type:'ATTACK', unitIds, targetId}` | Yadro: `unit.order = {type:'attack',targetId}`, `targetId`, `path=null` |
@@ -368,6 +370,7 @@ Har bir hodisada `tick` maydoni bor (Yadro qo'shadi). Hodisani chiqarish: `world
 | `buildingDestroyed` | `buildingId, owner, type, tx, ty, killerOwner, value` | Yadro (`removeDead`) |
 | `wellCaptured` | `wellId, owner, prevOwner` | `updateEconomy` (Salohiddin) |
 | `abilityUsed` | `owner, ability, x, y` | `useAbility` (Salohiddin) |
+| `buildingCaptured` | `buildingId, owner, prevOwner, type` | `Economy.captureBuilding` (egallash tugadi) |
 | `countryPromoted` | `countryId, rank, powerPoints` | `creditRankXp` (`removeDead` ichida) — unvon oshdi |
 | `powerBought` | `countryId, power, level` | `buyPower` |
 | `powerUsed` | `owner, power, level, x, y` | `useGeneralPower` (`ability` uchun `abilityUsed` bilan birga) |
@@ -762,6 +765,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.12 q5-egallash (o'qituvchi, 2026-12-20) | §6 `CAPTURE {buildingId}`, `building.capture`, §7 `buildingCaptured` (`Economy.updateBuildingCapture/captureBuilding`, `CAPTURE_RESEARCH.buildingSeconds/buildingRadius`); reaktivlar chegarasi `Building.jetCapOf/jetsWithQueued` (qo'nish joyi × `JET.PAD_SLOTS`, PRODUCE → `limitReached`), AI `jetBudget`; AI bo'sh quruvchi `AI.REPAIR_BELOW` dan tushgan binoni tuzatadi; Selection: C + o'ng — egallash | Manba-kod reja J-11, J-10, A-13 (Q5) |
 | 1.11 q4-yakuni-2 (o'qituvchi, 2026-12-20) | `HEALTH_STATES.slowFactor` (0,5 / 0,8 konstantada); `UNIT_TUNING.GROUP_SPEED`, `unit.groupSpeed` — guruh eng sekin a'zo tezligida (`planNewOrders`, `stepPx`); daromad binosi kam energiyada ham to'laydi (qonun 01-12) | Manba-kod reja A-3, A-4, I-2 |
 | 1.10 q4-yakuni-1 (o'qituvchi, 2026-12-20) | §6 `SET_RALLY` (`Building.setRally`); `unit.exposedUntilTick`, `CAMOUFLAGE_BREAK.recloakSeconds`; `ABILITY_TEMPLATES.freeze.affects`; `POWER.BROWNOUT` ro'yxati (hujjat); `AI.VALUE_TARGET` — `AIController.richestPoint` (strategik qurol, zarba kuchlari, airStrike nishoni); AI `SET_RALLY`; Selection: bino tanlanganda o'ng tugma — yig'ilish nuqtasi, bayroqcha | Manba-kod reja I-5, I-6, J-6, J-8, A-12 |
 | 1.9 general-kuchlari (o'qituvchi, 2026-12-20) | §3.1 `rank`, `rankXp`, `powerPoints`, `powers`, `powerCooldowns`; §6 `BUY_POWER`, `USE_POWER {power}`, ABILITY = power `ability`, `rankTooLow`/`noPowerPoints`/`powerLocked`; §7 `countryPromoted`, `powerBought`, `powerUsed`; §8 `GeneralPowers.js`, `Veterancy.xpValueOf/promoteUnit`, `Abilities.scheduleStrike`; §9 `aiPersonality.powerOrder`; §10 `GeneralPanel` (Z); `constants.js`: `RANK`, `GENERAL_POWERS`, `POWER_REVEAL`, `DEFAULT_AI.POWER_ORDER/REPAIR_POWER_HP_RATIO`; `world.reveals`; `createAI` o'rami zona AI uchun kuch sotib oladi va yopiq kuch buyrug'ini tashlaydi; maxsus birlik `special` kuchi bilan ochiladi | Qonun 03, 4–6-band (Q4), manba-kod reja T-1 |

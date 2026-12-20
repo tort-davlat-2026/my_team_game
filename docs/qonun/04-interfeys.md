@@ -64,7 +64,7 @@ yo'q), qoidalari — skill `.claude/skills/oyin-dizayni`.
   | So'nggi xabar joyiga | Space | **V** | ⏳ Q2 |
   | Qo'riqlash | G | **G + chap** | ✅ |
   | Majburiy otish | Ctrl bosib | **Alt** bosib + o'ng | ✅ |
-  | Egallash | — | **Y** tadqiqot, piyoda bilan quduqqa o'ng tugma | ✅ |
+  | Egallash | — | **Y** tadqiqot, piyoda bilan quduqqa o'ng tugma; dushman binosiga **C** + o'ng tugma | ✅ |
   | Yo'l nuqtalari | Alt bosib | **Shift** + o'ng (navbatga qo'shish) | ✅ |
   | Binoni sotish / ta'mir | panel | panel tugmasi | ⏳ Q2 |
 

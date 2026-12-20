@@ -60,7 +60,7 @@ export class Selection {
     ctx.worldLayer.add(this.markerGfx);
 
     const kb = scene.input.keyboard;
-    this.keys = kb.addKeys({ F: 'F', G: 'G', ALT: 'ALT', V: 'V', SHIFT: 'SHIFT' });
+    this.keys = kb.addKeys({ F: 'F', G: 'G', ALT: 'ALT', V: 'V', SHIFT: 'SHIFT', C: 'C' }); // C + o'ng — binoni egallash
 
     this.onPointerDown = (p) => this.pointerDown(p);
     this.onPointerMove = (p) => this.pointerMove(p);
@@ -324,6 +324,7 @@ export class Selection {
     }
     if (this.repairClick(w.x, w.y)) return;
     const enemy = this.entityAt(w.x, w.y, (e) => this.isEnemyTarget(e));
+    if (enemy && enemy.kind === 'building' && this.keys.C.isDown && this.captureBuildingClick(enemy, w)) return;
     if (enemy) {
       this.issue({ type: COMMANDS.ATTACK, unitIds: [...this.selectedIds], targetId: enemy.id });
       this.addMarker(enemy.x, enemy.y, STYLE.MARKER_ATTACK);
@@ -354,6 +355,21 @@ export class Selection {
     const onSelf = this.ownBuildingAt(x, y)?.id === b.id;
     this.issue({ type: COMMANDS.SET_RALLY, buildingId: b.id, x: onSelf ? null : x, y: onSelf ? null : y });
     if (!onSelf) this.addMarker(x, y, STYLE.RALLY_FLAG);
+    return true;
+  }
+
+  /**
+   * C + o'ng tugma dushman binosiga (qonun 02, 9-band): tanlangan piyodalar egallaydi (`capture` yaxshilashi kerak),
+   * qolganlari yoniga yuradi. Buyruq berilsa true.
+   */
+  captureBuildingClick(b, w) {
+    if (!this.world.countries[this.ctx.countryId].upgrades.has('capture')) return false;
+    const infantry = this.selectedIds.filter((id) => this.world.entities.get(id)?.type === 'infantry');
+    if (!infantry.length) return false;
+    this.issue({ type: COMMANDS.CAPTURE, unitIds: infantry, buildingId: b.id });
+    this.addMarker(b.x, b.y, 0xffd36a);
+    const escort = this.selectedIds.filter((id) => !infantry.includes(id));
+    if (escort.length) this.issue({ type: COMMANDS.MOVE, unitIds: escort, x: w.x, y: w.y });
     return true;
   }
 
@@ -430,6 +446,7 @@ export class Selection {
     if (e?.owner === this.ctx.countryId) return 'pointer';
     if (!selected) return 'default';
     if (this.keys.SHIFT.isDown) return 'move';
+    if (e?.kind === 'building' && this.keys.C.isDown && this.selectedIds.some(id => this.world.entities.get(id)?.type === 'infantry')) return 'copy';
     if (e) return canFight() ? 'crosshair' : 'not-allowed';
     if (this.captureWellAt(x, y) && this.selectedIds.some(id => this.world.entities.get(id)?.type === 'infantry')) return 'copy';
     return 'move';
