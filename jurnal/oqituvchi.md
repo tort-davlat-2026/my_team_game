@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-20 (10) · oqituvchi/q6-teglar
+**Holat:** main'ga qo'shilmoqda
+**Qildim:** **R-1 birlik teglari** (Generals KindOf analogi, Q6 birinchi band). `constants.js`: `UNIT_TAG_NAMES`, `unitTags(type, stats)` — teglar ko'rsatkichlardan chiqariladi (archetype, airborne, jet, naval, submarine, WORKER_TYPES, heavyTank; heavy = kema/og'ir tank/tank/maxsus; capturer = oddiy piyoda; garrison = piyoda archetype, maxsus emas), `UNIT_TAGS` (standart turlar), `hasTag(unitOrType, tag)`. `getUnitStats` natijasiga `tags` qo'shildi (maxsus birlik — sozlamadan), `createUnit` → `unit.tags`. Yadro almashtirildi: `Combat.armorType` (`['tank','special','ship','sachsen']` → `heavy`), `Unit.crusher`, Commands (`isWorker`, CAPTURE ×2 → capturer, ENTER → garrison), Economy (capturer ×2), Building `chooseBuilder` (builder), Mines (builder), Veterancy va Simulation armyValue (worker), AI (builder/harvester/capturer, producible worker). `WORKER_TYPES` eksporti qoladi (teg manbai). Yagona xatti-harakat o'zgarishi: raketachi (`rocket`) ham garnizonga kira oladi (Generals'da har piyoda kiradi). 3 yangi test (Tags), unitTypes testlari `tags` bilan, jami 734; lint, validate, build ✔.
+**Fayllar:** src/sim/core/{constants,Commands,Simulation}.js, src/sim/units/{unitTypes,Unit,Combat,Veterancy}.js, src/sim/economy/{Economy,Building,Mines}.js, src/sim/ai/AIController.js, tests/units/{Tags,unitTypes}.test.js, CONTRACTS.md, docs/manba-kod/06-reja.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** Zona AI — `view.entities[i].tags` bilan birlikni ajrating (`hasTag(e, 'air')`), `type` ro'yxatlari shart emas. Sardor/Fozil — renderda ham `tags` ishlatsa bo'ladi. Yangi birlik turi qo'shilsa yadro kodi o'zgarmaydi: teglar o'zi chiqadi.
+**Keyingi qadam:** J-3 magazin/qayta yuklash (02-3), A-1 yo'l zonalari (02-14), A-14 arvoh binolar.
+**Davom ettirish uchun:** `constants.unitTags` — yangi teg shu yerga.
+**To'siq / savol:** —
+
 ## 2026-12-20 (9) · oqituvchi/q5-mudofaa-aylanasi
 **Holat:** main'ga qo'shilmoqda
 **Qildim:** **A-11 mudofaa aylanasi** (qonun 06-8). `AIController.plan`: base.js minoralari `AI.DEFENSE_TOWERS` (3) dan kam bo'lsa qolgani avtomatik `tower` yozuvi (ishlab chiqarish binolaridan keyin — erta ortiqcha mudofaa yo'q). `findSpot('tower')` → `defenseSpot`: shtab markazidan `DEFENSE_RING_TILES` (8) radiusda, yo'nalish `view.approaches[me]` center → side1 → side2 (mavjud minoralar soni bo'yicha navbat), approaches bo'lmasa — xarita markazi; nuqta atrofida `DEFENSE_SEARCH_TILES` (4) ichida bo'sh joy (`spotAround` — eski spiral qidiruv alohida funksiyaga ajratildi, xatti-harakati o'zgarmadi). 2 yangi test (DefenseRing), jami 731; lint, validate, build ✔. **Q5 ning yadro bandlari tugadi** (J-11, J-10, J-9, A-13, J-7, A-11); U-3/U-4/U-7 — Fozil.

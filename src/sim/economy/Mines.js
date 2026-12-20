@@ -4,7 +4,7 @@
 // (devordan tashqari) burchaklari oldiga MINES.PER_BUILDING ta mina qo'yiladi — keyin qurilgan binolarga ham.
 // Mina dushmanga ko'rinmaydi (ko'rinish faqat egasida, kuzatuvchida). Dushmanning yer birligi yaqinlashsa — portlaydi,
 // dushman quruvchisi esa minani portlatmasdan tozalaydi. Havodagi va suvdagi birlik minaga tegmaydi.
-import { MINES, TILE_SIZE } from '../core/constants.js';
+import { MINES, TILE_SIZE, hasTag } from '../core/constants.js';
 import { applyDamage } from '../units/Combat.js';
 
 /** Bino atrofidagi mina nuqtalari (burchaklar oldida, xarita ichida va o'tiladigan plitkada). */
@@ -58,7 +58,7 @@ export function updateMines(world) {
       if (u.owner === mine.owner || u.hp <= 0) continue;
       if (Math.abs(u.x - mine.x) > trigger || Math.abs(u.y - mine.y) > trigger) continue;
       if (Math.hypot(u.x - mine.x, u.y - mine.y) > trigger) continue;
-      if (u.type !== 'builder') explode(world, mine); // quruvchi tozalaydi, boshqasi portlatadi
+      if (!hasTag(u, 'builder')) explode(world, mine); // quruvchi tozalaydi, boshqasi portlatadi
       gone.add(mine.id);
       break;
     }

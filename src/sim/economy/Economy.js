@@ -5,7 +5,7 @@ import { EVENTS } from '../core/Events.js';
 import {
   TILE_SIZE, TICKS_PER_SECOND, HQ_INCOME_PER_SEC, WELL_CAPTURE_RADIUS, WELL_CAPTURE_SECONDS,
   UPGRADES, INCOME_BUILDING_INTERVAL, INCOME_BUILDING_PAYOUT, WELL_CAPTURE_BONUS, WELL_PAYOUT, WELL_PAYOUT_SECONDS,
-  CAPTURE_RESEARCH,
+  CAPTURE_RESEARCH, hasTag,
 } from '../core/constants.js';
 import { secondsToTicks, earn } from '../core/World.js';
 import { distanceTo } from '../core/geometry.js';
@@ -91,7 +91,7 @@ function updateBuildingCapture(world) {
     }
     const near = distanceTo(u.x, u.y, b) <= radiusPx;
     u.order.hold = near;
-    if (!near || u.type !== 'infantry') continue;
+    if (!near || !hasTag(u, 'capturer')) continue;
     let set = capturers.get(b.id);
     if (!set) {
       set = new Set();
@@ -150,7 +150,7 @@ function updateWellCapture(world) {
       }
       if (!near) continue;
       anyOwners.add(e.owner);
-      if (capturing && e.type === 'infantry' && world.countries[e.owner]?.upgrades.has('capture')) infantryOwners.add(e.owner);
+      if (capturing && hasTag(e, 'capturer') && world.countries[e.owner]?.upgrades.has('capture')) infantryOwners.add(e.owner);
     }
     const candidate = infantryOwners.size === 1 ? [...infantryOwners][0] : null;
     const contested = anyOwners.size > 1;

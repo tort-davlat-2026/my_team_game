@@ -2,7 +2,7 @@
 // Shartnoma: CONTRACTS.md §8.1 (updateCombat, zarar ko'paytuvchilari, zirh, masofa, ko'rinmas birliklar), §4.4 (o'q).
 import { wrapAngle } from './JetFlight.js';
 import {
-  UPGRADES, TILE_SIZE, UNIT_STATS, UNIT_TUNING, ARMOR_TABLE, DAMAGE_TYPES, ARMOR_MAX, BUILDING_STATS, VETERANCY, CHASE_MAX_SECONDS, CHASE_MAX_TILES, JET, TICKS_PER_SECOND, ANTI_AIR, CAMOUFLAGE_BREAK, GARRISON,
+  UPGRADES, TILE_SIZE, UNIT_STATS, UNIT_TUNING, ARMOR_TABLE, DAMAGE_TYPES, ARMOR_MAX, BUILDING_STATS, VETERANCY, CHASE_MAX_SECONDS, CHASE_MAX_TILES, JET, TICKS_PER_SECOND, ANTI_AIR, CAMOUFLAGE_BREAK, GARRISON, hasTag,
 } from '../core/constants.js';
 import { secondsToTicks } from '../core/World.js';
 import { distanceTo, isHidden } from '../core/geometry.js';
@@ -34,7 +34,7 @@ function armorType(target) {
     return target.type === 'tower' ? 'defense' : 'structure';
   }
   if (target.archetype === 'infantry') return 'infantry';
-  return target.naval || UNIT_STATS[target.type]?.heavyTank || ['tank', 'special', 'ship', 'sachsen'].includes(target.type) ? 'tank' : 'lightVehicle';
+  return hasTag(target, 'heavy') ? 'tank' : 'lightVehicle'; // teglar (R-1): kema, og'ir tank, tank, maxsus birlik
 }
 
 export function damageMultiplier(world, sourceOwner, sourceType, target) {

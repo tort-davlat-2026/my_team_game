@@ -1,4 +1,4 @@
-import { UPGRADES, VETERANCY, WORKER_TYPES } from '../core/constants.js';
+import { UPGRADES, VETERANCY, hasTag } from '../core/constants.js';
 import { EVENTS } from '../core/Events.js';
 
 /** Qurbonning tajriba qiymati (qonun 02, 5-band): birlik — cost ÷ 10 × daraja ko'paytmasi; bino — 50 / 25; devor va chala bino — 0. */
@@ -31,7 +31,7 @@ export function creditVeterancy(world, victim) {
   const u = world.entities.get(victim.lastAttackerId);
   if (u?.kind !== 'unit' || u.hp <= 0 || u.owner !== victim.lastAttackerOwner ||
       !world.countries[victim.owner] || u.owner === victim.owner ||
-      WORKER_TYPES.includes(u.type) || !(u.cost > 0)) return;
+      hasTag(u, 'worker') || !(u.cost > 0)) return;
   const gain = xpValueOf(victim) * (world.countries[u.owner]?.upgrades?.has('training') ? UPGRADES.training.xp : 1);
   if (!(gain > 0)) return;
   // Narx modifikatorlaridan qoladigan kasr xatosi chegaraga yetishni kechiktirmasin.

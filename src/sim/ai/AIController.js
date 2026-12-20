@@ -4,8 +4,8 @@
 // odam bilan bir xil buyruqlar. AI ALDAMAYDI: qiyinlik pul, jon, zarar yoki tezlik qo'shmaydi — faqat nishon usuli.
 import {
   AI, AI_DIFFICULTIES, DEFAULT_AI, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS, UNIT_STATS,
-  PRODUCTION_QUEUE_MAX, COUNTRY_IDS, WORKER_TYPES, SUPPLY_CENTER_GAP,
-  BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH, UNIT_CAP, GENERAL_POWERS, SUPERWEAPONS, JET, MAP_TILES } from '../core/constants.js';
+  PRODUCTION_QUEUE_MAX, COUNTRY_IDS, SUPPLY_CENTER_GAP,
+  BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH, UNIT_CAP, GENERAL_POWERS, SUPERWEAPONS, JET, MAP_TILES, hasTag } from '../core/constants.js';
 import { Rng } from '../core/Rng.js';
 import { COMMANDS } from '../core/Commands.js';
 import { distanceTo } from '../core/geometry.js';
@@ -120,8 +120,8 @@ export class AIController {
     for (const e of view.entities) {
       if (e.owner === me) {
         if (e.kind === 'building') ownBuildings.push(e);
-        else if (e.type === 'builder') builders.push(e);
-        else if (e.type === 'collector') collectors.push(e);
+        else if (hasTag(e, 'builder')) builders.push(e);
+        else if (hasTag(e, 'harvester')) collectors.push(e);
         else if (e.naval) ships.push(e); // flot — alohida boshqariladi (quruqlikka chiqa olmaydi)
         else ownUnits.push(e); // jangchilar (qo'shin)
       } else if (e.hp > 0) enemies.push(e);
@@ -586,7 +586,7 @@ export class AIController {
     // Ishchilar (quruvchi, yig'uvchi) qo'shin aylanmasiga kirmaydi — ular produceWorkers da
     const available = [...(BUILDING_STATS[b.type]?.produces ?? []), ...(view.config?.extraProduction?.[b.type] ?? [])];
     const jetsFull = this.jetsFull(view);
-    const list = available.filter((t) => !WORKER_TYPES.includes(t) && !missingUnitRequirement(view.entities, this.countryId, t)
+    const list = available.filter((t) => !hasTag(t, 'worker') && !missingUnitRequirement(view.entities, this.countryId, t)
       && !(jetsFull && UNIT_STATS[t]?.jet)); // reaktivlar aerodrom o'rinlari bilan chegaralangan (qonun 02, 15-band)
     // Maxsus birlik — faqat kuchi sotib olingach (qonun 03, 6-band)
     if (view.config?.special?.producedAt === b.type && viewPowerLevel(view, 'special') > 0) list.push('special');
@@ -785,7 +785,7 @@ export class AIController {
       }
       for (let i = guards.length; i < DEFAULT_AI.WELL_GUARDS; i++) {
         const free = ctx.ownUnits
-          .filter((u) => u.type === 'infantry' && !busy.has(u.id) && !u.order)
+          .filter((u) => hasTag(u, 'capturer') && !busy.has(u.id) && !u.order)
           .sort((a, b) => tilesBetween(a.x, a.y, t.x, t.y) - tilesBetween(b.x, b.y, t.x, t.y) || a.id - b.id)[0];
         if (!free) return;
         this.wellGuards.set(free.id, t.well.id);

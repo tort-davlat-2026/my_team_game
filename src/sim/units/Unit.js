@@ -2,7 +2,7 @@
 import { newFlight, updateJetMovement } from './JetFlight.js';
 import { applyDamage } from './Combat.js';
 import { EVENTS } from '../core/Events.js';
-import { HEALTH_STATES, TILE_SIZE, TICKS_PER_SECOND, REPATH_SECONDS, UNIT_TUNING } from '../core/constants.js';
+import { HEALTH_STATES, TILE_SIZE, TICKS_PER_SECOND, REPATH_SECONDS, UNIT_TUNING, hasTag } from '../core/constants.js';
 import { secondsToTicks } from '../core/World.js';
 import { getUnitStats } from './unitTypes.js';
 import { requestPath, processPathQueue, formationSlots } from './Pathfinding.js';
@@ -34,7 +34,8 @@ export function createUnit(world, owner, type, x, y) {
     veterancy: 0,
     lastDamageTick: null,
     archetype: s.archetype,
-    crusher: type === 'tank' || s.heavyTank ? 2 : type === 'special' ? (world.countries[owner]?.config?.special?.crusher ?? 0) : 0,
+    tags: s.tags, // teglar (kontrakt §4.2, R-1): 'infantry'|'vehicle', 'air', 'naval', 'worker', 'heavy', 'capturer'...
+    crusher: hasTag(s.tags ? { tags: s.tags } : type, 'crusher') ? 2 : type === 'special' ? (world.countries[owner]?.config?.special?.crusher ?? 0) : 0,
     crushable: s.archetype === 'infantry' ? 0 : 2,
     airborne: !!s.airborne,
     jet: !!s.jet, // reaktiv samolyot: JetFlight.js uchiradi (qonun 02, 15-band)

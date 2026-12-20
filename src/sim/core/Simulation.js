@@ -4,7 +4,7 @@ import { updateSuperweapons } from '../economy/Superweapon.js';
 import { updateMines } from '../economy/Mines.js';
 import { updateGarrison } from '../units/Garrison.js';
 import {
-  COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE, START_WITH, BASE_WALLS, WORKER_TYPES,
+  COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE, START_WITH, BASE_WALLS, hasTag,
 } from './constants.js';
 import { World, refillUnlimitedMoney } from './World.js';
 import { generateMap } from './MapGen.js';
@@ -283,7 +283,7 @@ export class Simulation {
     }
     for (const e of world.entities.values()) {
       // Qo'shin qiymati — faqat jangchilar (ishchilar qurolsiz, qo'shin emas)
-      if (e.kind === 'unit' && army[e.owner] !== undefined && !WORKER_TYPES.includes(e.type)) army[e.owner] += e.cost ?? 0;
+      if (e.kind === 'unit' && army[e.owner] !== undefined && !hasTag(e, 'worker')) army[e.owner] += e.cost ?? 0;
     }
     for (const w of world.wells) if (w.owner && wells[w.owner] !== undefined) wells[w.owner] += 1;
     for (const [id, c] of Object.entries(world.countries)) {
