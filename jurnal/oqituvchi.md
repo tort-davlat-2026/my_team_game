@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-20 (20) · oqituvchi/eisenwolf-glb
+**Holat:** PR ochilmoqda
+**Qildim:** O'qituvchi Blenderda yaratgan **EISENWOLF A3** tank modeli (uchta dron bilan) Germaniya tankiga qo'yildi. `Revision_02/LODs/LOD3` dan Blender orqali yengil nusxa: 14,6 ming uchburchak, 512 px WebP, Draco, 19 klip, 3 MB → `public/media/model/eisenwolf_a3.glb` (+ Draco dekoderi three paketidan). Yadro: `src/view/three/GlbUnits3D.js` — `GLB_MODELS` katalogi, GLTFLoader + DRACOLoader, har birlikka SkeletonUtils nusxa va AnimationMixer: `Drone Hover` + `Propeller Rotation` doim, `Track Movement` faqat yurganda, `Fire Animation` otganda; minora suyagi (`A3 • Azimuth`) nishonga. `Units3D.attachGlb`: GLB yuklanguncha yoki `maxInstances` (48) to'lsa — protsedur model; stvol uchi va qoldiq protsedur modeldan. Zona: `unitGlb3D: { tank: 'eisenwolf_a3' }`. Brauzerda (headless Chrome) tekshirildi: 3 GLB tank, konsol toza.
+**Fayllar:** src/view/three/GlbUnits3D.js, src/view/three/Units3D.js, src/countries/germany/zona.js, public/media/model/*, public/media/MUALLIFLAR.md, tests/view/GlbUnits3D.test.js, tests/zona/zona.test.js, CONTRACTS.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** Salohiddin — Germaniya tanki endi GLB model; `texnika3d.js` dagi protsedur tank zaxira sifatida qoladi. Hamma — `zona.unitGlb3D` bilan katalogdagi modelni tanlash mumkin; yangi GLB faqat o'qituvchi orqali.
+**Keyingi qadam:** ko'p tankda FPS ni `?test=stress` da kuzatish; kerak bo'lsa `maxInstances` ni kamaytirish.
+**Davom ettirish uchun:** model manbasi `Desktop/game-model/Revision_02`; yengil nusxa Blender skripti bilan (import LOD3 → rasm 512 → glTF eksport, Draco, WEBP).
+**To'siq / savol:** yo'q.
+**O'rgandim:** skeletli GLB uchun har birlikka `SkeletonUtils.clone` kerak (oddiy clone skeletni bo'lishadi); geometriya va material umumiy qoladi.
+
 ## 2026-12-20 (19) · oqituvchi/q6-yiguvchi
 **Holat:** main'ga qo'shilmoqda
 **Qildim:** **I-1 yig'uvchi ombor tanlashi** (qonun 01-8): `Workers.pickSupply` — qutili eng yaqin ombor; yonida (`SUPPLY.AVOID_ENEMY_TILES` 8, ombor chetidan) shu davlatga ko'rinib turgan dushman jangchisi bo'lsa ombor xavfli, xavfsizi bo'lsa o'shanga; hammasi xavfli bo'lsa — eng yaqini (to'xtab qolmaydi). Bo'sh ombor darhol tashlanishi allaqachon bor edi; `SCAN_TILES` qo'shilmadi (xarita kichik — qaror). **J-4** — zarar formulasi qonun 02-2 da "Yakuniy formula" sifatida qotirildi (ko'paytma; Generals'dagi qo'shiluvchi stackdan farq yozildi), kod o'zgarmadi. 1 yangi test (SupplyPick), jami 757; lint, validate, build ✔. **Manba-kod rejasining (06-reja) yadro bandlari hammasi ✅**; qolgani U-1…U-9 — Fozil.

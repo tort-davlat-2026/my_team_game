@@ -12,6 +12,7 @@ import { vertexMat, flatMat, withFog } from './materials.js';
 import { unitModel } from './models.js';
 import { zonaModel3D } from './zonaKit.js';
 import { JetTrails3D } from './JetTrails3D.js';
+import { GLB_MODELS, glbNameFor, readyGlb, createGlbView, updateGlbView, dropGlbView } from './GlbUnits3D.js';
 
 const HULL_TYPES = new Set(['tank', 'artillery', 'special', 'builder', 'collector', 'ship', 'sachsen', 'gepard', 'ch53']);
 const MIN_MOVE = 0.05; // korpus burilishi uchun eng kam siljish (px/tik)
@@ -33,6 +34,7 @@ export class Units3D {
     this.models = new Map(); // kalit → model (geometriya keshi)
     this.views = new Map(); // id → view
     this.palettes = new Map();
+    this.glbCount = new Map(); // GLB nomi → faol nusxalar soni (GLB_MODELS[*].maxInstances)
     this.lod = 'lo'; // kamera zoomiga qarab (updateLod)
     this.ringGeo = new THREE.RingGeometry(1, 1.14, 32);
     this.ringGeo.rotateX(-Math.PI / 2);
@@ -126,7 +128,34 @@ export class Units3D {
     return v;
   }
 
+  /**
+   * Zona `unitGlb3D` tanlagan bo'lsa va GLB yuklangan bo'lsa — protsedur korpus/minora yashiriladi, o'rniga GLB nusxa.
+   * Minora obyekti ko'rinmas holda buriladi: stvol uchi (muzzleOf) va qoldiq protsedur modeldan olinadi.
+   */
+  attachGlb(e, v) {
+    if (v.glb !== undefined) return;
+    const name = glbNameFor(COUNTRIES[e.owner]?.zona, e.type);
+    if (!name) {
+      v.glb = null;
+      return;
+    }
+    const gltf = readyGlb(name);
+    if (!gltf) return; // hali yuklanmoqda — keyingi kadrda yana
+    const used = this.glbCount.get(name) ?? 0;
+    if (used >= GLB_MODELS[name].maxInstances) return; // chegara: biri yo'qolsa, keyingi kadrda shu birlik oladi
+    this.glbCount.set(name, used + 1);
+    v.glb = createGlbView(name, gltf);
+    v.root.add(v.glb.obj);
+    v.hull.visible = false;
+    if (v.turret) v.turret.visible = false;
+  }
+
   dropView(v) {
+    if (v.glb) {
+      dropGlbView(v.glb);
+      this.glbCount.set(v.glb.name, (this.glbCount.get(v.glb.name) ?? 1) - 1);
+      v.glb = null;
+    }
     this.group.remove(v.root);
     this.group.remove(v.ring);
     if (v.shadow) this.group.remove(v.shadow);
@@ -189,6 +218,7 @@ export class Units3D {
       v.ring.visible = visible && selected.has(e.id);
       if (v.shadow) v.shadow.visible = false;
       if (!visible) continue;
+      this.attachGlb(e, v);
       const x = (e.prevX + (e.x - e.prevX) * alpha) * U;
       const z = (e.prevY + (e.y - e.prevY) * alpha) * U;
       // Korpus: harakat yo'nalishiga silliq buriladi; piyoda — butunlay nishonga
@@ -235,9 +265,11 @@ export class Units3D {
       } else v.root.scale.setScalar(1);
       // Otish: stvol uchida chaqnash va ovoz (Effects3D)
       const shotTick = e.lastShotTick ?? null;
+      const fired = shotTick !== null && shotTick !== v.shot && world.tick - shotTick < 2;
+      if (v.glb) updateGlbView(v.glb, { turretYaw: v.turret ? v.turret.rotation.y : 0, moving, fired, deltaMs });
       if (shotTick !== null && shotTick !== v.shot) {
         v.shot = shotTick;
-        if (world.tick - shotTick < 2) {
+        if (fired) {
           this.ctx.fx?.shot?.(e.type, this.muzzleOf(v), e.angle, e.owner);
           if (v.jet) this.ctx.sound?.play('samolyot', e.x, e.y); // sho'ng'ish shovqini
         }
@@ -304,6 +336,7 @@ export class Units3D {
 
   destroy() {
     this.offKilled?.();
+    for (const v of this.views.values()) this.dropView(v);
     this.s3.remove(this.group);
     for (const m of this.models.values()) {
       m.legs?.forEach(({ geo }) => geo.dispose());
