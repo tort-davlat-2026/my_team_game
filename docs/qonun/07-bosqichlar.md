@@ -128,6 +128,11 @@ jamoa shablonlari, arvoh binolar, birlik teglari va boshqalar. To'liq ro'yxat, t
 [docs/manba-kod/06-reja.md](../manba-kod/06-reja.md). Har band avval shu qonunga yoziladi, keyin kod. Q4 yakuni va Q5
 bandlari ham o'sha rejada aniqlashtirilgan (T-1 general kuchlari — eng muhim).
 
+**Holat (2026-12-20):** yadro bandlari hammasi ✅ — R-1 teglar, J-3 magazin, A-1 yo'l hududlari, J-5 davolash stack emas,
+A-14 arvoh binolar (bor edi), A-6 javob hujumi, A-7 AI sezgirligi, T-2, A-5 HUNT, I-3 eshik, I-4 bekor quruvchi, A-8 AI
+sur'ati, A-9, A-10 jamoa shablonlari, A-2 A* sifati, R-2 onlayn checksum, I-1, J-4 (PR #110–#119, CONTRACTS 1.15 → 1.24).
+Qolgani — interfeys U-1…U-9 (04-bob, Fozil zonasi); zonalar `aiPersonality.teams` berishi mumkin.
+
 ---
 
 ## TZ bilan munosabat
