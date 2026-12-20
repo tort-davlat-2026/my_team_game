@@ -215,4 +215,52 @@ export class World {
   emit(name, payload) {
     this.events.emit(name, { tick: this.tick, ...payload });
   }
+
+  /**
+   * Holat nazorat yig'indisi (manba-kod R-2; Generals'dagi CRC): tik, davlatlar (pul, tiriklik, unvon), entity'lar
+   * (id, egasi, tur, joy, jon, buyruq turi, navbat) va xarobalar bo'yicha 32 bitli FNV-1a. Bir xil urug' va bir xil
+   * buyruqlar ketma-ketligida hamma mashinada bir xil; farq — sinxron buzilgani.
+   */
+  checksum() {
+    let h = 0x811c9dc5;
+    const mix = (v) => {
+      // Sonni butun qilib, 4 baytini aralashtiramiz (kasr joy/jon uchun 1/100 aniqlik)
+      let n = typeof v === 'number' ? Math.round(v * 100) : typeof v === 'string' ? strCode(v) : v ? 1 : 0;
+      n = n | 0;
+      for (let i = 0; i < 4; i++) {
+        h ^= (n >>> (i * 8)) & 0xff;
+        h = Math.imul(h, 0x01000193);
+      }
+    };
+    mix(this.tick);
+    for (const id of Object.keys(this.countries).sort()) {
+      const c = this.countries[id];
+      mix(id);
+      mix(c.money);
+      mix(c.alive);
+      mix(c.rank ?? 0);
+    }
+    for (const e of this.entities.values()) {
+      mix(e.id);
+      mix(e.owner ?? '');
+      mix(e.type ?? '');
+      mix(e.x);
+      mix(e.y);
+      mix(e.hp);
+      mix(e.order?.type ?? '');
+      if (e.queue) for (const q of e.queue) mix(q);
+    }
+    for (const r of this.ruins ?? []) {
+      mix(r.owner ?? '');
+      mix(r.hp ?? 0);
+    }
+    return h >>> 0;
+  }
+}
+
+/** Satrning qisqa butun kodi (checksum uchun). */
+function strCode(s) {
+  let n = 0;
+  for (let i = 0; i < s.length; i++) n = Math.imul(n, 31) + s.charCodeAt(i);
+  return n | 0;
 }

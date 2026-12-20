@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-20 | O'qituvchi | Q6 (9): **onlayn checksum** (R-2) — `World.checksum()`, `checksum` hodisasi har 5 s, server solishtiradi, `desync` → "Sinxron buzildi". CONTRACTS 1.23. 756 test. **Q6 yadro qismi tugadi** (U-* — Fozil). | Keyingi: Q7 (reja §4) yoki o'quvchi PR'larini ko'rish |
 | 2026-12-20 | O'qituvchi | Q6 (8): **A* sifati** (A-2) — burilish jarimasi, bekor ittifoqchi jarimasi, yo'l tekislash (`smoothPath`). CONTRACTS 1.22. 755 test. | Keyingi: R-2 onlayn checksum (Q6 oxirgisi) |
 | 2026-12-20 | O'qituvchi | Q6 (7): **jamoa shablonlari** `aiPersonality.teams` (A-10) — qo'shin shablon nisbatida; A-9 yig'uvchi/ombor testi. CONTRACTS 1.21. 752 test. | Keyingi: A-2 A* sifati, R-2 checksum; zonalar `teams` berishi mumkin |
 | 2026-12-20 | O'qituvchi | Q6 (6): **HUNT** buyrug'i (A-5, H), **eshik** qoidasi (I-3, `doorProblem`), **bekor quruvchi ta'miri** (I-4), **AI sur'ati** (A-8, `AI.PACE`); davolash — eng katta manba. CONTRACTS 1.20. 748 test. | Keyingi: A-9, A-10 jamoa shablonlari, A-2 A* sifati, R-2 checksum |

@@ -5,6 +5,7 @@ import { updateMines } from '../economy/Mines.js';
 import { updateGarrison } from '../units/Garrison.js';
 import {
   COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE, START_WITH, BASE_WALLS, hasTag,
+  ONLINE, TICKS_PER_SECOND,
 } from './constants.js';
 import { World, refillUnlimitedMoney } from './World.js';
 import { generateMap } from './MapGen.js';
@@ -193,6 +194,8 @@ export class Simulation {
     refillUnlimitedMoney(world);
     // 9) Ochko va g'alaba tekshiruvi
     world.tick += 1;
+    // Onlayn nazorat yig'indisi (R-2): har ONLINE.CHECKSUM_SECONDS da
+    if (world.tick % (ONLINE.CHECKSUM_SECONDS * TICKS_PER_SECOND) === 0) world.emit(EVENTS.CHECKSUM, { checksum: world.checksum() });
     this.updateScores();
     this.checkVictory();
   }

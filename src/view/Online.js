@@ -1,4 +1,5 @@
 import { COUNTRY_IDS, TICK_MS } from '../sim/core/constants.js';
+import { EVENTS } from '../sim/core/Events.js';
 import { COUNTRIES } from '../countries/index.js';
 
 function clearRoomLink() {
@@ -49,6 +50,11 @@ export class Match {
       }
       if (m.type === 'history') for (const f of m.frames) { this.frames.set(f.tick, f.orders); if (f.orders.length) this.commands.push(f.tick); }
       if (m.type === 'sync') this.until = m.tick;
+      if (m.type === 'desync') { // server bilan holat mos emas (R-2) — o'yinchiga ko'rsatiladi, o'yin davom etadi
+        this.desyncTick = m.tick;
+        this.status = 'Sinxron buzildi (tik ' + m.tick + ')';
+        this.notify(m);
+      }
       if (m.type === 'error') { this.notify({ type: 'error', message: m.message }); this.fail(m.message); }
     };
     ws.onclose = e => {
@@ -70,6 +76,10 @@ export class Match {
 
   attach(sim) {
     this.sim = sim;
+    // Har ONLINE.CHECKSUM_SECONDS da holat yig'indisi serverga (R-2); server solishtirib, mos kelmasa 'desync' yuboradi
+    sim.events.on(EVENTS.CHECKSUM, ({ tick, checksum }) => {
+      if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ type: 'checksum', tick, value: checksum }));
+    });
     this.enqueue = sim.issueCommand.bind(sim);
     sim.issueCommand = (id, command) => {
       if (id !== this.country || this.ws.readyState !== WebSocket.OPEN || this.until - sim.tick > 5) return false;
