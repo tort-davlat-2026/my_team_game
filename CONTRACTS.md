@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.13** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.14** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -490,6 +490,7 @@ AI faqat `view` ni o'qiydi va buyruq qaytaradi. Tasodif kerak bo'lsa — o'zinin
 | Dushman har `AI.ENEMY_REASSESS_SECONDS` da baholanadi, birlik yoki zavodi qolmasa almashadi; eng yaqin bazali; boshqa AI hujum qilayotganiga `+ENEMY_TARGETED_PENALTY` plitka | 5 s; 17 | 06-5 |
 | Nishon: `AI.TARGETING[difficulty]` — `random` / `closest` / `focus` (hammasi bitta nishonga) | — | 06-6 |
 | Pul `AI.MONEY_FLOAT` dan oshsa — albatta qurish yoki chiqarish | 400 | 06-10 |
+| Mudofaa aylanasi: minoralar jami `AI.DEFENSE_TOWERS` (base.js + avtomatik), avtomatiklari shtab markazidan `AI.DEFENSE_RING_TILES` radiusda, `approaches` center → side1 → side2 tomonga, `DEFENSE_SEARCH_TILES` ichida bo'sh joy (`AIController.defenseSpot`) | 3, 8, 4 | 06, 8-band |
 | Qiyinlik pul, jon, zarar yoki tezlik bonusi **bermaydi** | — | 06 (umumiy) |
 
 Standart `AIController` uslubi (qoida emas, zona AI'si o'zinikini tanlaydi): `constants.js` dagi `DEFAULT_AI`.
@@ -771,6 +772,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.14 q5-mudofaa-aylanasi (o'qituvchi, 2026-12-20) | §8.4 mudofaa aylanasi: `AI.DEFENSE_TOWERS/DEFENSE_RING_TILES/DEFENSE_SEARCH_TILES`, `AIController.defenseSpot`, `spotAround` (findSpot dan ajratildi) | Manba-kod reja A-11 (Q5), qonun 06-8 |
 | 1.13 q5-garnizon (o'qituvchi, 2026-12-20) | §3 `world.ruins` (manfiy id, `getEntity`), §4.2 `unit.garrisonId`, §6 `ENTER`/`EXIT`, §7 `garrisonEntered`/`garrisonLeft`; `GARRISON` konstantasi; `src/sim/units/Garrison.js`; `Combat`: garnizonli xaroba bino kabi nishon, ichidagi nishon emas, masofa bonusi; `ATTACK` xarobaga (`getEntity`); `MapGen` → `map.ruins`; Selection: o'ng tugma xarobaga — ENTER | Manba-kod reja J-7 (Q5), qonun 02-8, 05-5 |
 | 1.12 q5-egallash (o'qituvchi, 2026-12-20) | §6 `CAPTURE {buildingId}`, `building.capture`, §7 `buildingCaptured` (`Economy.updateBuildingCapture/captureBuilding`, `CAPTURE_RESEARCH.buildingSeconds/buildingRadius`); reaktivlar chegarasi `Building.jetCapOf/jetsWithQueued` (qo'nish joyi × `JET.PAD_SLOTS`, PRODUCE → `limitReached`), AI `jetBudget`; AI bo'sh quruvchi `AI.REPAIR_BELOW` dan tushgan binoni tuzatadi; Selection: C + o'ng — egallash | Manba-kod reja J-11, J-10, A-13 (Q5) |
 | 1.11 q4-yakuni-2 (o'qituvchi, 2026-12-20) | `HEALTH_STATES.slowFactor` (0,5 / 0,8 konstantada); `UNIT_TUNING.GROUP_SPEED`, `unit.groupSpeed` — guruh eng sekin a'zo tezligida (`planNewOrders`, `stepPx`); daromad binosi kam energiyada ham to'laydi (qonun 01-12) | Manba-kod reja A-3, A-4, I-2 |

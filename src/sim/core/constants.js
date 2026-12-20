@@ -595,6 +595,11 @@ export const AI = Object.freeze({
   EXPAND_ENEMY_WEIGHT: 0.6,
   // 06, 2-band: bo'sh quruvchi joni shu ulushdan tushgan bitgan binoni tuzatadi (xavf bo'lmasa; manba-kod A-13)
   REPAIR_BELOW: 0.6,
+  // 06, 8-band: mudofaa aylanasi (manba-kod A-11). Zona base.js bergan minoralar hisobga kiradi; yetmagani avtomatik —
+  // shtab markazidan DEFENSE_RING_TILES radiusdagi aylanada, kirish yo'llari (approaches: center, side1, side2) tomonga
+  DEFENSE_TOWERS: 3, // jami minora (base.js dagilar + avtomatik)
+  DEFENSE_RING_TILES: 8, // aylana radiusi (plitka, shtab markazidan)
+  DEFENSE_SEARCH_TILES: 4, // aylanadagi nuqta band bo'lsa shu radiusda eng yaqin bo'sh joy
   // 06, 5-band: dushman tanlash
   ENEMY_REASSESS_SECONDS: 5, // har 5 s qayta baholanadi (joriy dushmanning birlik yoki zavodi qolmasa almashadi)
   ENEMY_TARGETED_PENALTY: 17, // plitka: boshqa AI hujum qilayotgan dushmanga masofa jarimasi

@@ -105,8 +105,12 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   "Old" mudofaa markaz yo'li yo'nalishidan boshlanadi va chap/o'ngga navbatma-navbat qo'yiladi (1 — o'rtada,
   2 — chapda, 3 — o'ngda, ...); "yon" mudofaa qanot va orqa eshik yo'nalishlarida navbatma-navbat. Erta
   ortiqcha mudofaa — xato (11-band). [T]
-- **Bizda:** minoralar tepalik kirishlari yo'nalishida, shu tartibda; birinchisi — markaz (diagonal) kirishga.
-- **Holat:** 🟡 minoralar joyi base.js da (davlat zonasi) ✅; avtomatik aylana bo'yicha joylash ⏳ Q2.
+- **Bizda:** minoralar tepalik kirishlari yo'nalishida, shu tartibda; birinchisi — markaz (diagonal) kirishga. Zona
+  `base.js` bergan minoralar o'z joyida; jami `AI.DEFENSE_TOWERS` (3) ga yetmasa qolgani avtomatik: shtab markazidan
+  `DEFENSE_RING_TILES` (8) radiusdagi aylanada, `approaches` center → side1 → side2 tomonga (mavjud minoralar soni
+  yo'nalishni tanlaydi), nuqta band bo'lsa `DEFENSE_SEARCH_TILES` (4) ichida eng yaqin bo'sh joy. Erta ortiqcha mudofaa yo'q:
+  minoralar ishlab chiqarish binolaridan keyin rejada.
+- **Holat:** ✅ base.js minoralari (zona); ✅ Q5 avtomatik aylana (2026-12-20, `AIController.defenseSpot`, manba-kod A-11).
 
 ### 9-band. Ochilish (birinchi daqiqalar)
 - **Generals'da (strategiya qo'llanmalari):** hamma ochilishlar bir naqshda: **energiya birinchi** (kerak bo'lsa),
