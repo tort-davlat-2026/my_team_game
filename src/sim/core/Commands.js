@@ -10,6 +10,7 @@ import {
 } from '../economy/Building.js';
 import { usePower } from '../economy/Superweapon.js';
 import { buyPower, useGeneralPower } from '../economy/GeneralPowers.js';
+import { garrisonProblem, approachPoint, leaveGarrison } from '../units/Garrison.js';
 
 /** Buyruq turlari. */
 export const COMMANDS = Object.freeze({
@@ -31,6 +32,8 @@ export const COMMANDS = Object.freeze({
   USE_POWER: 'USE_POWER', // {type, x, y} — strategik qurol; {type, power, x, y} — general kuchi (qonun 03, 5-band)
   ABILITY: 'ABILITY', // {type, x, y} — davlat kuchi (= USE_POWER {power: 'ability'})
   BUY_POWER: 'BUY_POWER', // {type, power} — general kuchini 1 ochkoga sotib olish (qonun 03, 5–6-band)
+  ENTER: 'ENTER', // {type, unitIds, ruinId} — piyodalar xarobaga kiradi (garnizon, qonun 02, 8-band)
+  EXIT: 'EXIT', // {type, unitIds} yoki {type, ruinId} — garnizondan chiqish
 });
 
 /** Rad etish sabablari. Boshqa matn ishlatilmaydi (yangisi kerak bo'lsa — Savronga SO'ROV). */
@@ -87,13 +90,16 @@ function resetMovement(u) {
   u.noPath = false;
 }
 
-/** unitIds dan shu davlatning tirik birliklarini ajratadi. */
+/** unitIds dan shu davlatning tirik birliklarini ajratadi. Garnizondagi birlik har qanday buyruqda avval chiqadi. */
 function ownUnits(world, countryId, unitIds) {
   if (!Array.isArray(unitIds)) return [];
   const out = [];
   for (const id of new Set(unitIds)) {
     const e = world.entities.get(id);
-    if (e && e.kind === 'unit' && e.owner === countryId && e.hp > 0) out.push(e);
+    if (e && e.kind === 'unit' && e.owner === countryId && e.hp > 0) {
+      if (e.garrisonId != null) leaveGarrison(world, e, 'order');
+      out.push(e);
+    }
   }
   return out;
 }
@@ -194,8 +200,9 @@ function execute(world, countryId, cmd) {
       return { ok: true };
     }
     case COMMANDS.ATTACK: {
-      const target = world.entities.get(cmd.targetId);
+      const target = world.getEntity(cmd.targetId); // bino, birlik yoki garnizonli xaroba (manfiy id)
       if (!target || target.owner === countryId || target.hp <= 0) return { ok: false, reason: REJECT.BAD_TARGET };
+      if (target.kind === 'ruin' && !target.owner) return { ok: false, reason: REJECT.BAD_TARGET }; // bo'sh xaroba — nishon emas
       // Ko'rinmas (camouflage) dushmanni nishonga olib bo'lmaydi
       if (isHidden(target, world.tick)) return { ok: false, reason: REJECT.BAD_TARGET };
       // Tumandagi (ko'rinmayotgan) dushmanga ham hujum buyrug'i berilmaydi
@@ -206,6 +213,34 @@ function execute(world, countryId, cmd) {
       for (const u of units) {
         u.order = { type: 'attack', targetId: target.id };
         u.targetId = target.id;
+        resetMovement(u);
+      }
+      return { ok: true };
+    }
+    case COMMANDS.ENTER: {
+      // Garnizon (qonun 02, 8-band): faqat piyoda; xaroba yaroqli, bo'sh joy bor, boshqa davlat ichida emas
+      const ruin = world.getEntity(cmd.ruinId);
+      const problem = garrisonProblem(ruin, countryId);
+      if (problem) return { ok: false, reason: problem === 'limitReached' ? REJECT.LIMIT_REACHED : REJECT.BAD_TARGET };
+      const units = ownUnits(world, countryId, cmd.unitIds).filter((u) => u.type === 'infantry');
+      if (!units.length) return { ok: false, reason: REJECT.NO_UNITS };
+      const p = approachPoint(world, ruin);
+      for (const u of units) {
+        dropTask(u);
+        resetMovement(u);
+        u.targetId = null;
+        u.order = { type: 'enter', ruinId: ruin.id, x: p.x, y: p.y };
+      }
+      return { ok: true };
+    }
+    case COMMANDS.EXIT: {
+      const ids = Array.isArray(cmd.unitIds) ? cmd.unitIds
+        : (world.getEntity(cmd.ruinId)?.garrison ?? []).filter((id) => world.entities.get(id)?.owner === countryId);
+      const inside = ids.filter((id) => world.entities.get(id)?.garrisonId != null && world.entities.get(id)?.owner === countryId);
+      if (!inside.length) return { ok: false, reason: REJECT.NO_UNITS };
+      const units = ownUnits(world, countryId, inside); // ownUnits o'zi chiqaradi
+      for (const u of units) {
+        u.order = null;
         resetMovement(u);
       }
       return { ok: true };

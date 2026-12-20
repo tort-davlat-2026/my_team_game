@@ -2,7 +2,8 @@
 // Shartnoma: CONTRACTS.md §8.1 (updateCombat, zarar ko'paytuvchilari, zirh, masofa, ko'rinmas birliklar), §4.4 (o'q).
 import { wrapAngle } from './JetFlight.js';
 import {
-  UPGRADES, TILE_SIZE, UNIT_STATS, UNIT_TUNING, ARMOR_TABLE, DAMAGE_TYPES, ARMOR_MAX, BUILDING_STATS, VETERANCY, CHASE_MAX_SECONDS, CHASE_MAX_TILES, JET, TICKS_PER_SECOND, ANTI_AIR, CAMOUFLAGE_BREAK } from '../core/constants.js';
+  UPGRADES, TILE_SIZE, UNIT_STATS, UNIT_TUNING, ARMOR_TABLE, DAMAGE_TYPES, ARMOR_MAX, BUILDING_STATS, VETERANCY, CHASE_MAX_SECONDS, CHASE_MAX_TILES, JET, TICKS_PER_SECOND, ANTI_AIR, CAMOUFLAGE_BREAK, GARRISON,
+} from '../core/constants.js';
 import { secondsToTicks } from '../core/World.js';
 import { distanceTo, isHidden } from '../core/geometry.js';
 import { getUnitStats } from './unitTypes.js';
@@ -27,6 +28,7 @@ const BUILDING_REACH_PX = Math.max(
 // ---------------------------------------------------------------------------
 
 function armorType(target) {
+  if (target.kind === 'ruin') return GARRISON.DAMAGE_TYPE; // garnizon xarobasi (qonun 02, 8-band)
   if (target.kind === 'building') {
     if (target.type === 'hq') return 'hqStructure';
     return target.type === 'tower' ? 'defense' : 'structure';
@@ -50,6 +52,7 @@ export function damageMultiplier(world, sourceOwner, sourceType, target) {
 
 /** Zirh ulushi (faqat binolarda: armor + fortify bonusi, ko'pi bilan ARMOR_MAX). */
 function armorOf(target) {
+  if (target.kind === 'ruin') return GARRISON.ARMOR;
   if (target.kind !== 'building') return 0;
   return Math.min(ARMOR_MAX, (target.armor ?? 0) + (target.effects?.armor?.bonus ?? 0));
 }
@@ -90,10 +93,11 @@ function weaponOf(world, shooter) {
     };
   }
   const s = getUnitStats(world, shooter.owner, shooter.type);
+  const garrisonBonus = shooter.garrisonId != null ? GARRISON.RANGE_BONUS_TILES * TILE_SIZE : 0; // ichidan uzoqroq otadi
   return {
     sourceType: shooter.type,
     damage: shooter.damage, // entity maydoni (kontrakt §4.2) — getUnitStats dan
-    rangePx: shooter.range * TILE_SIZE,
+    rangePx: shooter.range * TILE_SIZE + garrisonBonus,
     minRangePx: (s.minRange ?? 0) * TILE_SIZE,
     splash: s.splash ?? 0,
     projectiles: s.projectiles ?? 1,
@@ -103,9 +107,10 @@ function weaponOf(world, shooter) {
 export function hitPoint(world, x, y, damage, sourceId, owner, type) {
   let hit = null;
   let best = Infinity;
-  for (const e of world.entities.values()) {
-    if (e.hp <= 0 || e.id === sourceId) continue;
-    const radius = e.kind === 'building' ? 0 : UNIT_TUNING.RADIUS_PX[e.archetype];
+  for (const e of [...world.entities.values(), ...world.ruins]) {
+    if (e.hp <= 0 || e.id === sourceId || e.garrisonId != null) continue;
+    if (e.kind === 'ruin' && !e.owner) continue; // bo'sh xaroba zarar olmaydi
+    const radius = e.kind === 'building' || e.kind === 'ruin' ? 0 : UNIT_TUNING.RADIUS_PX[e.archetype];
     const d = distanceTo(x, y, e);
     if (d <= radius && d < best) {
       hit = e;
@@ -170,9 +175,9 @@ function fire(world, shooter, target, w, forced = false) {
 // Nishon tanlash
 // ---------------------------------------------------------------------------
 
-/** Nishon yaroqlimi: bor, tirik, dushman, ko'rinadigan. */
+/** Nishon yaroqlimi: bor, tirik, dushman, ko'rinadigan; garnizondagi piyoda nishon bo'lmaydi (xarobasi otiladi). */
 function validTarget(world, owner, t) {
-  return Boolean(t) && t.hp > 0 && t.owner !== owner && !isHidden(t, world.tick);
+  return Boolean(t) && t.hp > 0 && t.owner !== owner && !isHidden(t, world.tick) && t.garrisonId == null;
 }
 
 /**
@@ -225,13 +230,14 @@ function updateUnit(world, u, hash, buildingHash) {
     return;
   }
   const order = u.order;
-  if (order?.type === 'capture' || order?.type === 'move' || (order?.type === 'guard' && !order.posted)) {
+  if (order?.type === 'capture' || order?.type === 'enter' || order?.type === 'move' || (order?.type === 'guard' && !order.posted)) {
     u.targetId = null;
     u.inRange = false;
     return;
   }
   const w = weaponOf(world, u);
-  const leashPx = w.rangePx + UNIT_TUNING.AUTO_ACQUIRE_BONUS * TILE_SIZE;
+  // Garnizondagi piyoda joyidan qimirlamaydi: faqat o'q yetadigan dushmanni oladi
+  const leashPx = u.garrisonId != null ? w.rangePx : w.rangePx + UNIT_TUNING.AUTO_ACQUIRE_BONUS * TILE_SIZE;
   let t = null;
 
   if (order?.type === 'forceFire') {
@@ -375,6 +381,8 @@ export function updateCombat(world) {
     }
     else buildings.push(e);
   }
+  // Garnizonli xarobalar — dushman uchun bino kabi nishon (qonun 02, 8-band)
+  for (const r of world.ruins) if (r.owner && r.hp > 0) buildings.push(r);
   if (!world.units.combatHash) world.units.combatHash = new SpatialHash();
   if (!world.units.buildingHash) world.units.buildingHash = new SpatialHash();
   const hash = world.units.combatHash;

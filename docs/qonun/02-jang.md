@@ -112,9 +112,12 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
 - **Generals'da:** fuqaro binolariga (odatda 10 tagacha) piyoda kiradi va ichidan masofa/zarar bonusi bilan otadi;
   bino 35% jondan pastga tushsa, hamma chiqariladi va yangi kirish yo'q. Garnizonni olov, zahar kabi maxsus
   qurollar tozalaydi. Bundan tashqari: transport mashinalari (ichida yo'lovchilar) va bunkerlar. [T]
-- **Bizda:** markazdagi xarobalarning bir qismi **garnizonlanadigan bino** bo'ladi (05-xarita, 5-band): 5 tagacha
-  piyoda, ichidan masofa +1 plitka; bino jonli, 35% dan pastda hammani chiqaradi. Transport — yo'q.
-- **Holat:** ⏳ Q5 (ixtiyoriy).
+- **Bizda:** markaz atrofidagi **hamma xaroba** garnizon binosi (05-xarita, 5-band): `ENTER` bilan 5 tagacha piyoda
+  kiradi (bir vaqtda bitta davlat), ichidan masofa +1 plitka, ichidagilar nishon bo'lmaydi va dushmanga ko'rinmaydi —
+  dushman xarobani otadi (jon 1 500, zirh 30 %, egasiz xaroba nishon emas). Xaroba joni 35 % dan tushsa hamma
+  chiqariladi va u qayta kirilmaydi (tiklanmaydi). Har qanday harakat buyrug'i ichidagini chiqaradi. Transport — yo'q.
+  Raqamlar `GARRISON` da. Ko'rinish: o'ng tugma xarobaga (piyoda tanlangan).
+- **Holat:** ✅ Q5 (2026-12-20, `src/sim/units/Garrison.js`, manba-kod J-7). Ko'rinishda garnizon belgisi — Fozil (U).
 
 ### 9-band. Bino egallash (piyoda)
 - **Generals'da:** oddiy piyoda bir martalik yaxshilashdan keyin (kazarmada, 1 000, 30 s) binoni egallay oladi:

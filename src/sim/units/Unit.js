@@ -68,6 +68,7 @@ export function createUnit(world, owner, type, x, y) {
     lastShotTick: null, // oxirgi otish tiki (UnitRenderer chaqnash uchun)
     exposedUntilTick: 0, // shu tikgacha qayta yashirina olmaydi (otdi/zarar oldi; CAMOUFLAGE_BREAK.recloakSeconds)
     groupSpeed: null, // guruh bilan yurganda eng sekin a'zo tezligi (UNIT_TUNING.GROUP_SPEED), yolg'iz — null
+    garrisonId: null, // ichida turgan xaroba id'si (garnizon, qonun 02, 8-band) yoki null
     // Ishchilar (yadro, economy/Workers.js): vazifa va yuk. Hamma birlikda bor (yashirin klass o'zgarmasin)
     task: null, // null | {type:'build'|'repair', buildingId, tries} | {type:'collect', state, supplyId, centerId, timer, tries}
     carry: 0, // yig'uvchidagi quti soni
@@ -90,7 +91,7 @@ function isMoveOrder(order) {
   if (!order) return false;
   if (order.type === 'guard') return !order.posted;
   if (order.type === 'forceFire' || order.type === 'capture') return !order.hold;
-  return order.type === 'move' || order.type === 'attackMove';
+  return order.type === 'move' || order.type === 'attackMove' || order.type === 'enter';
 }
 
 /**
@@ -447,7 +448,7 @@ export function updateMovement(world) {
   const units = []; // yerdagi, suvdagi va vertolyot — yo'l topish bilan
   const jets = []; // reaktiv samolyotlar — o'z parvozi bilan (JetFlight.js)
   for (const e of world.entities.values()) {
-    if (e.kind !== 'unit' || e.hp <= 0) continue;
+    if (e.kind !== 'unit' || e.hp <= 0 || e.garrisonId != null) continue; // garnizondagi qimirlamaydi, itarilmaydi
     all.push(e);
     (e.jet ? jets : units).push(e);
   }

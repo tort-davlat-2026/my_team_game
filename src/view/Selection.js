@@ -300,6 +300,24 @@ export class Selection {
     return true;
   }
 
+  /** Nuqtadagi xaroba (garnizon binosi, qonun 02, 8-band) yoki null. */
+  ruinAt(x, y) {
+    const tx = Math.floor(x / TILE_SIZE);
+    const ty = Math.floor(y / TILE_SIZE);
+    return (this.world.ruins ?? []).find((r) => tx >= r.tx && tx < r.tx + r.w && ty >= r.ty && ty < r.ty + r.h) ?? null;
+  }
+
+  /** O'ng tugma xarobaga: tanlangan piyodalar kiradi (joy va egasi mos bo'lsa), qolganlar yoniga yuradi. */
+  enterRuinClick(ruin, w) {
+    const infantry = this.selectedIds.filter((id) => this.world.entities.get(id)?.type === 'infantry');
+    if (!infantry.length || (ruin.owner && ruin.owner !== this.ctx.countryId)) return false;
+    this.issue({ type: COMMANDS.ENTER, unitIds: infantry, ruinId: ruin.id });
+    this.addMarker(ruin.x, ruin.y, 0xffd36a);
+    const escort = this.selectedIds.filter((id) => !infantry.includes(id));
+    if (escort.length) this.issue({ type: COMMANDS.MOVE, unitIds: escort, x: w.x, y: w.y });
+    return true;
+  }
+
   captureWellAt(x, y) {
     if (!this.world.countries[this.ctx.countryId].upgrades.has('capture')) return null;
     return this.world.wells.find(v => v.owner !== this.ctx.countryId &&
@@ -330,6 +348,8 @@ export class Selection {
       this.addMarker(enemy.x, enemy.y, STYLE.MARKER_ATTACK);
       return;
     }
+    const ruin = this.ruinAt(w.x, w.y);
+    if (ruin && this.enterRuinClick(ruin, w)) return;
     const well = this.captureWellAt(w.x, w.y);
     if (well) {
       const infantry = this.selectedIds.filter(id => this.world.entities.get(id)?.type === 'infantry');
@@ -448,7 +468,9 @@ export class Selection {
     if (this.keys.SHIFT.isDown) return 'move';
     if (e?.kind === 'building' && this.keys.C.isDown && this.selectedIds.some(id => this.world.entities.get(id)?.type === 'infantry')) return 'copy';
     if (e) return canFight() ? 'crosshair' : 'not-allowed';
-    if (this.captureWellAt(x, y) && this.selectedIds.some(id => this.world.entities.get(id)?.type === 'infantry')) return 'copy';
+    const hasInfantry = () => this.selectedIds.some(id => this.world.entities.get(id)?.type === 'infantry');
+    if (this.ruinAt(x, y) && hasInfantry()) return 'copy';
+    if (this.captureWellAt(x, y) && hasInfantry()) return 'copy';
     return 'move';
   }
 
