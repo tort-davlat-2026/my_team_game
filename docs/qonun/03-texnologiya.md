@@ -110,7 +110,7 @@ general kuchlarini **tanlash**da: hammasini olishga ochko yetmaydi.
   | Unvon | Kuch | Darajalar | Qaytish | Ta'siri |
   | --- | --- | --- | --- | --- |
   | 1 | Maxsus birlik | 1 | — | `config.special` ni chiqarishga ruxsat |
-  | 1 | Davlat kuchi | 1 | formula (≥ 60 s) | `config.ability` (5 shablondan biri: `airStrike`, `freeze`, `camouflage`, `mobilize`, `fortify`) |
+  | 1 | Davlat kuchi | 1 | formula (≥ 60 s) | `config.ability` (5 shablondan biri: `airStrike`, `freeze`, `camouflage`, `mobilize`, `fortify`). `freeze` — EMP naqshi: piyodaga ta'sir qilmaydi, havodagi reaktivni yiqitadi, qolganini sekinlashtiradi (`ABILITY_TEMPLATES.freeze.affects`, 2026-12-20) |
   | 1 | Tayyorgarlik | 1 | — | piyoda **tajribali** bo'lib chiqadi |
   | 3 | Desant | 3 | 4:00 | nuqtaga 4 / 8 / 16 piyoda |
   | 3 | Zarba | 3 | 4:00 | 1 / 2 / 3 portlash: har biri 150 zarar, radius 1,5 plitka |

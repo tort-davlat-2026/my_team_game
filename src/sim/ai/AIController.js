@@ -5,7 +5,7 @@
 import {
   AI, AI_DIFFICULTIES, DEFAULT_AI, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS, UNIT_STATS,
   PRODUCTION_QUEUE_MAX, COUNTRY_IDS, WORKER_TYPES, SUPPLY_CENTER_GAP,
-  BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH, UNIT_CAP, GENERAL_POWERS } from '../core/constants.js';
+  BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH, UNIT_CAP, GENERAL_POWERS, SUPERWEAPONS } from '../core/constants.js';
 import { Rng } from '../core/Rng.js';
 import { COMMANDS } from '../core/Commands.js';
 import { distanceTo } from '../core/geometry.js';
@@ -96,7 +96,9 @@ export class AIController {
       this.useAbility(view, ctx, cmds);
       this.usePowers(view, ctx, cmds);
       if (view.superweapons?.some(s => s.ownerId === this.countryId && s.ready && !s.paused)) {
-        const target = ctx.enemies.find(e => e.type === 'superweapon') ?? ctx.enemies.find(e => e.type === 'hq') ?? ctx.enemies[0];
+        // Strategik qurol — "eng qimmat nuqta" (qonun 06, 7-band); hech narsa ko'rinmasa — dushman shtabi arvohi
+        const radius = SUPERWEAPONS[view.config?.superweapon]?.radius ?? 3;
+        const target = this.richestPoint(view, ctx, radius) ?? ctx.enemies.find(e => e.type === 'hq') ?? ctx.enemies[0];
         if (target) cmds.push({ type: COMMANDS.USE_POWER, x: target.x, y: target.y });
       }
     }
@@ -885,6 +887,12 @@ export class AIController {
       const rally = this.rallyPoint(ctx);
       const far = army.filter((u) => !u.order && tilesBetween(u.x, u.y, rally.x, rally.y) > DEFAULT_AI.RALLY_DISTANCE);
       if (far.length) cmds.push({ type: COMMANDS.MOVE, unitIds: far.map((u) => u.id), x: rally.x, y: rally.y });
+      // Ishlab chiqaruvchi binolarning yig'ilish nuqtasi ham shu yerga (SET_RALLY, qonun 01, 14-band) — yangi birlik o'zi keladi
+      for (const b of ctx.ownBuildings) {
+        if (!b.completed || b.selling || !this.producible(view, b).length) continue;
+        if (b.rallyX !== null && tilesBetween(b.rallyX, b.rallyY, rally.x, rally.y) <= DEFAULT_AI.RALLY_DISTANCE) continue;
+        cmds.push({ type: COMMANDS.SET_RALLY, buildingId: b.id, x: rally.x, y: rally.y });
+      }
     }
   }
 
@@ -938,6 +946,8 @@ export class AIController {
     let at = null;
     switch (ability.type) {
       case 'airStrike':
+        at = this.richestPoint(view, ctx, ability.radius); // eng qimmat nuqta (qonun 06, 7-band)
+        break;
       case 'freeze':
         at = this.densestEnemyPoint(ctx, ability.radius, DEFAULT_AI.ABILITY_MIN_TARGETS);
         break;
@@ -979,6 +989,43 @@ export class AIController {
     return best >= min ? at : null;
   }
 
+  /**
+   * "Eng qimmat nuqta" (qonun 06, 7-band; manba-kod A-12): nomzodlar — ko'rinayotgan dushman obyektlari va arvoh
+   * binolar; ball = radiusdagi obyektlar narxi × vazn (markazda 1, chetda EDGE_WEIGHT), havodagi birlik hisob emas,
+   * dushman strategik quroli SUPERWEAPON_WEIGHT. Ball MIN_VALUE dan kam bo'lsa null. Teng bo'lsa — kichik id.
+   */
+  richestPoint(view, ctx, radiusTiles) {
+    const r = radiusTiles * TILE_SIZE;
+    const objects = [];
+    for (const e of ctx.enemies) {
+      if (e.kind === 'unit' && e.airborne) continue;
+      objects.push(e);
+    }
+    const seen = new Set(objects.map((e) => e.id));
+    for (const g of view.ghosts ?? []) {
+      if (!seen.has(g.id) && g.owner !== this.countryId) objects.push(g);
+    }
+    const valueOf = (o) => {
+      const base = o.kind === 'unit' ? (o.cost ?? UNIT_STATS[o.type]?.cost ?? 0) : (BUILDING_STATS[o.type]?.cost ?? 0);
+      return o.type === 'superweapon' ? base * AI.VALUE_TARGET.SUPERWEAPON_WEIGHT : base;
+    };
+    let best = null;
+    let bestScore = 0;
+    for (const c of objects) {
+      let score = 0;
+      for (const o of objects) {
+        const d = Math.hypot(o.x - c.x, o.y - c.y);
+        if (d > r) continue;
+        score += valueOf(o) * (1 - (1 - AI.VALUE_TARGET.EDGE_WEIGHT) * d / r);
+      }
+      if (score > bestScore || (score === bestScore && best && c.id < best.id)) {
+        bestScore = score;
+        best = c;
+      }
+    }
+    return bestScore >= AI.VALUE_TARGET.MIN_VALUE ? { x: best.x, y: best.y, score: bestScore } : null;
+  }
+
   // -------------------------------------------------------------------------
   // General kuchlari (qonun 03, 4–6-band; qonun 06, 7-band)
   // -------------------------------------------------------------------------
@@ -996,12 +1043,11 @@ export class AIController {
     const push = (power, at) => cmds.push({ type: COMMANDS.USE_POWER, power, x: at.x, y: at.y });
     // Og'ir zarba: dushman strategik quroli yoki shtabi, bo'lmasa katta to'plam
     if (ready('heavyStrike')) {
-      const at = ctx.enemies.find((e) => e.type === 'superweapon') ?? ctx.enemies.find((e) => e.type === 'hq')
-        ?? this.densestEnemyPoint(ctx, GENERAL_POWERS.heavyStrike.radius, DEFAULT_AI.ABILITY_MIN_TARGETS);
+      const at = this.richestPoint(view, ctx, GENERAL_POWERS.heavyStrike.radius);
       if (at) return push('heavyStrike', at);
     }
     if (ready('strike')) {
-      const at = this.densestEnemyPoint(ctx, GENERAL_POWERS.strike.radius + GENERAL_POWERS.strike.scatter, DEFAULT_AI.ABILITY_MIN_TARGETS);
+      const at = this.richestPoint(view, ctx, GENERAL_POWERS.strike.radius + GENERAL_POWERS.strike.scatter);
       if (at) return push('strike', at);
     }
     // Desant: bazaga xavf bo'lsa — xavf ustiga; hujumda — ko'rinib turgan dushman binosi yoniga

@@ -71,6 +71,8 @@ export function applyDamage(world, target, baseDamage, sourceId, sourceOwner, so
   target.lastDamageTick = world.tick;
   target.lastAttackerId = sourceId;
   target.lastAttackerOwner = sourceOwner;
+  // Zarar olgan birlik ham recloakSeconds davomida qayta yashirina olmaydi (02, 10-band; bor kamuflyaj saqlanadi)
+  if (target.kind === 'unit') target.exposedUntilTick = world.tick + secondsToTicks(CAMOUFLAGE_BREAK.recloakSeconds);
   return dmg;
 }
 
@@ -128,6 +130,7 @@ function fire(world, shooter, target, w, forced = false) {
   const damage = w.damage * UNIT_TUNING.ATTACK_INTERVAL_SECONDS * bonus * strike; // damage — soniyasiga
   shooter.lastShotTick = world.tick; // UnitRenderer uchun (otishda chaqnash)
   if (CAMOUFLAGE_BREAK.onFire && shooter.effects?.hidden) delete shooter.effects.hidden; // otish kamuflyajni buzadi (qonun 02, 10-band)
+  shooter.exposedUntilTick = world.tick + secondsToTicks(CAMOUFLAGE_BREAK.recloakSeconds); // qayta yashirinish kechikadi
   if (w.sourceType === 'infantry') {
     if (forced) hitPoint(world, target.x, target.y, damage, shooter.id, shooter.owner, w.sourceType);
     else applyDamage(world, target, damage, shooter.id, shooter.owner, w.sourceType);

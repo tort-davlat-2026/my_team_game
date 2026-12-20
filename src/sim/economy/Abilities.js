@@ -76,18 +76,27 @@ export function useAbility(world, owner, x, y) {
       });
       break;
     case 'freeze': {
+      // EMP naqshi (ABILITY_TEMPLATES.freeze.affects): piyodaga ta'sir yo'q, havodagi reaktiv yiqiladi, qolgani sekinlashadi
       const r = ability.radius * TILE_SIZE;
+      const affects = ABILITY_TEMPLATES.freeze.affects;
       const effect = { factor: 1 - ability.slow / 100, untilTick: tick + secondsToTicks(ability.duration) };
       for (const e of world.entities.values()) {
-        if (e.kind === 'unit' && e.owner !== owner && e.hp > 0 && Math.hypot(e.x - x, e.y - y) <= r) {
-          e.effects.slow = { ...effect };
+        if (e.kind !== 'unit' || e.owner === owner || e.hp <= 0 || Math.hypot(e.x - x, e.y - y) > r) continue;
+        if (e.archetype === 'infantry' && affects.infantry === false) continue;
+        if (e.jet && affects.jet === 'kill') {
+          e.hp = 0;
+          e.lastAttackerOwner = owner;
+          e.lastAttackerId = null;
+          continue;
         }
+        e.effects.slow = { ...effect };
       }
       break;
     }
     case 'camouflage': {
-      // Nuqtaga eng yaqin `units` ta o'z birligi ko'rinmas bo'ladi
-      const own = world.unitsOf(owner).filter((u) => u.hp > 0);
+      // Nuqtaga eng yaqin `units` ta o'z birligi ko'rinmas bo'ladi; yaqinda otgan yoki zarar olgan (exposedUntilTick)
+      // birlik hali yashirina olmaydi — o'tkazib yuboriladi (qonun 02, 10-band; CAMOUFLAGE_BREAK.recloakSeconds)
+      const own = world.unitsOf(owner).filter((u) => u.hp > 0 && !(u.exposedUntilTick > tick));
       own.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y) || a.id - b.id);
       const untilTick = tick + secondsToTicks(ability.duration);
       for (const u of own.slice(0, ability.units)) u.effects.hidden = { untilTick };

@@ -6,7 +6,7 @@ import { EVENTS } from './Events.js';
 import { isHidden } from './geometry.js';
 import { isVisibleTo } from './Vision.js';
 import {
-  placeBuilding, queueUnit, cancelUnit, sellBuilding, repairBuilding,
+  placeBuilding, queueUnit, cancelUnit, sellBuilding, repairBuilding, setRally,
 } from '../economy/Building.js';
 import { usePower } from '../economy/Superweapon.js';
 import { buyPower, useGeneralPower } from '../economy/GeneralPowers.js';
@@ -27,6 +27,7 @@ export const COMMANDS = Object.freeze({
   CANCEL: 'CANCEL', // {type, buildingId, index?} — index bo'lmasa navbatdagi oxirgisi
   SELL: 'SELL', // {type, buildingId} — 50% narx SELL_SECONDS dan keyin; qurilayotgan bino — darhol 100%
   REPAIR: 'REPAIR', // {type, buildingId, builderId?} — quruvchi ta'mirlaydi yoki chala binoni quradi
+  SET_RALLY: 'SET_RALLY', // {type, buildingId, x, y} — yig'ilish nuqtasi (piksel); x,y null — o'chirish (qonun 01, 14-band)
   USE_POWER: 'USE_POWER', // {type, x, y} — strategik qurol; {type, power, x, y} — general kuchi (qonun 03, 5-band)
   ABILITY: 'ABILITY', // {type, x, y} — davlat kuchi (= USE_POWER {power: 'ability'})
   BUY_POWER: 'BUY_POWER', // {type, power} — general kuchini 1 ochkoga sotib olish (qonun 03, 5–6-band)
@@ -234,6 +235,11 @@ function execute(world, countryId, cmd) {
     case COMMANDS.REPAIR: {
       const r = repairBuilding(world, countryId, cmd.buildingId, cmd.builderId ?? null);
       return r.ok ? { ok: true } : { ok: false, reason: r.reason };
+    }
+    case COMMANDS.SET_RALLY: {
+      const clear = cmd.x === null || cmd.x === undefined;
+      if (!clear && !inMapPx(cmd.x, cmd.y)) return { ok: false, reason: REJECT.OUT_OF_BOUNDS };
+      return setRally(world, countryId, cmd.buildingId, clear ? null : cmd.x, clear ? null : cmd.y);
     }
     case COMMANDS.USE_POWER:
       if (!inMapPx(cmd.x, cmd.y)) return { ok: false, reason: REJECT.OUT_OF_BOUNDS };

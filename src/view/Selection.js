@@ -30,6 +30,8 @@ const STYLE = Object.freeze({
   MARKER_ATTACK_MOVE: 0xf59e0b,
   MARKER_ABILITY: 0x38bdf8,
   MARKER_REPAIR: 0xfacc15, // quruvchi chala/shikastlangan binoga yuborildi
+  RALLY_FLAG: 0x86efac, // tanlangan binoning yig'ilish nuqtasi bayroqchasi (qonun 04, 6-band)
+  RALLY_FLAG_H: 14, // bayroq ustuni balandligi (piksel, dunyo)
   BUILDING_PICK_TILES: 0.5, // 3D da bino tomiga bosish yerda biroz orqaroqqa tushadi — maydon shuncha kengaytiriladi
   MARKER_LINE_WIDTH: 2,
 });
@@ -37,6 +39,7 @@ const STYLE = Object.freeze({
 const DIGIT_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'ZERO']; // 0 — 10-guruh (#74)
 
 import { activeAbility } from '../sim/economy/Abilities.js';
+import { producesOf } from '../sim/economy/Building.js';
 export class Selection {
   /** @param {Phaser.Scene} scene  @param {object} ctx — GameScene.ctx (countryId — o'yinchi davlati) */
   constructor(scene, ctx) {
@@ -304,8 +307,11 @@ export class Selection {
   }
 
   rightClick(p) {
-    if (this.selectedIds.length === 0) return;
     const w = this.toWorld(p.x, p.y);
+    if (this.selectedIds.length === 0) {
+      this.rallyClick(w.x, w.y); // bino tanlangan (panelda) — yig'ilish nuqtasi
+      return;
+    }
     if (this.keys.ALT.isDown) {
       this.issue({ type: COMMANDS.FORCE_FIRE, unitIds: [...this.selectedIds], x: w.x, y: w.y });
       this.addMarker(w.x, w.y, STYLE.MARKER_ATTACK);
@@ -336,6 +342,19 @@ export class Selection {
     }
     this.issue({ type: COMMANDS.MOVE, unitIds: [...this.selectedIds], x: w.x, y: w.y });
     this.addMarker(w.x, w.y, STYLE.MARKER_MOVE);
+  }
+
+  /**
+   * Panelda ishlab chiqaruvchi bino ko'rsatilgan bo'lsa (`inspectBuilding`), o'ng tugma — SET_RALLY: yangi birlik shu
+   * nuqtaga yuradi (qonun 01, 14-band; 04, 6-band). Bino ustiga o'zi bosilsa — nuqta o'chadi. Buyruq berilsa true.
+   */
+  rallyClick(x, y) {
+    const b = this.world.entities.get(this.inspectBuilding);
+    if (!b || b.owner !== this.ctx.countryId || b.hp <= 0 || !producesOf(this.world, b).length) return false;
+    const onSelf = this.ownBuildingAt(x, y)?.id === b.id;
+    this.issue({ type: COMMANDS.SET_RALLY, buildingId: b.id, x: onSelf ? null : x, y: onSelf ? null : y });
+    if (!onSelf) this.addMarker(x, y, STYLE.RALLY_FLAG);
+    return true;
   }
 
   attackMove(p) {
@@ -482,6 +501,20 @@ export class Selection {
       mg.lineStyle(STYLE.MARKER_LINE_WIDTH, m.color, k);
       mg.strokeCircle(m.x, m.y, STYLE.MARKER_RADIUS * k + 2);
     }
+    this.drawRallyFlag(mg);
+  }
+
+  /** Panelda ko'rsatilgan binoning yig'ilish nuqtasi — bayroqcha (ustun + uchburchak) va binodan chiziq. */
+  drawRallyFlag(mg) {
+    const b = this.world.entities.get(this.inspectBuilding);
+    if (!b || b.owner !== this.ctx.countryId || b.rallyX === null || b.rallyX === undefined) return;
+    const h = STYLE.RALLY_FLAG_H;
+    mg.lineStyle(1, STYLE.RALLY_FLAG, 0.5);
+    mg.lineBetween(b.x, b.y, b.rallyX, b.rallyY);
+    mg.lineStyle(2, STYLE.RALLY_FLAG, 0.95);
+    mg.lineBetween(b.rallyX, b.rallyY, b.rallyX, b.rallyY - h);
+    mg.fillStyle(STYLE.RALLY_FLAG, 0.9);
+    mg.fillTriangle(b.rallyX, b.rallyY - h, b.rallyX + 8, b.rallyY - h + 3.5, b.rallyX, b.rallyY - h + 7);
   }
 
   destroy() {

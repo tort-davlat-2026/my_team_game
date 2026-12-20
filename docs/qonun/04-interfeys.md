@@ -94,7 +94,8 @@ yo'q), qoidalari — skill `.claude/skills/oyin-dizayni`.
   faol. Qurilayotgan bino ustida foiz yozuvi va **ko'k–moviy** chiziq. Rad etilgan buyruq — matn (pul yetmasa —
   ovoz ham). Tanlangan binoning yig'ilish nuqtasi bayroqcha bilan ko'rinadi. [T]
 - **Bizda:** xuddi shunday (o'z rasmimiz bilan). `commandRejected` → HUD xabar lentasida matn.
-- **Holat:** 🟡 navbat ✅; "soat", 5 holat, bekor qilish ikonkasi ⏳ Q2.
+- **Holat:** 🟡 navbat ✅; yig'ilish nuqtasi bayroqchasi ✅ (2026-12-20: bino tanlanganda o'ng tugma); "soat", 5 holat,
+  bekor qilish ikonkasi ⏳ Q2.
 
 ### 7-band. Birlik belgilari
 - **Generals'da:** [T]
