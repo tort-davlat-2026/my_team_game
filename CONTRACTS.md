@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.25** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.26** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -742,13 +742,14 @@ GameScene ochiq API: `scene.speed`, `scene.paused`, `setSpeed(1|2|5|10)`, `chang
 
 | Tugma | Modul | Vazifa |
 | --- | --- | --- |
-| W A S D, ekran chetlari, g'ildirak | CameraControl / Camera3D | Kamera, zoom 0.5–2 |
+| W A S D, ekran chetlari, g'ildirak | CameraControl / Camera3D | Kamera, zoom 0.5–4 |
 | Z, C, o'rta tugma bilan sudrash, R / Home | Camera3D | Kamerani burish, standart holat (qonun 04-4) |
 | O'ng tugmani bosib sudrash | Camera3D, CameraControl | Xaritani surish; qisqa bosish (`VIEW.RIGHT_DRAG_MIN_PX` dan kam) — buyruq, Selection (qonun 04-2) |
 | Space, `,` `.` | GameScene | Pauza, tezlik −/+ |
 | F + chap, X, 1..9, Shift+1..9, Q | Selection | ATTACK_MOVE, STOP, guruhlar, qobiliyat |
 | Esc | BuildMenu | Bino joylashni bekor qilish |
 | M | SoundDirector | Ovozni o'chirish/yoqish |
+| V | Inspect3D (GameScene) | Tanlangan bino/texnikani katta oynada ko'rish (aylantirish, zoom); Esc / V — yopish. Faqat 3D |
 
 Ctrl+raqam ishlatilmaydi (brauzer tab almashtiradi).
 
@@ -790,6 +791,7 @@ Onlayn (`src/view/Online.js`, `server.js`): `Match` har `ONLINE.CHECKSUM_SECONDS
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.26 korish-oynasi (o'qituvchi, 2026-12-20) | §10 klaviatura: **V** — `src/view/three/Inspect3D.js` (tanlangan bino/texnika alohida WebGL oynada, OrbitControls, GLB animatsiyasi bilan); `VIEW.ZOOM_MAX` 2 → 4 | O'qituvchi: binolar va texnikani katta qilib yaxshilab ko'rish |
 | 1.25 eisenwolf-glb (o'qituvchi, 2026-12-20) | §9.4 `zona.unitGlb3D` — tayyor GLB model katalogdan; `src/view/three/GlbUnits3D.js` (`GLB_MODELS`, GLTFLoader + DRACOLoader, har birlikka SkeletonUtils nusxa va AnimationMixer); `Units3D.attachGlb`; `public/media/model/` (EISENWOLF A3, Draco dekoder). Germaniya tanki — EISENWOLF A3 va uchta dron | O'qituvchi qarori: o'qituvchi yaratgan 3D model Germaniyaga |
 | 1.24 q6-yiguvchi (o'qituvchi, 2026-12-20) | Yig'uvchi ombor tanlashi (I-1): `Workers.pickSupply` — eng yaqin qutili ombor, yonida (`SUPPLY.AVOID_ENEMY_TILES` 8) ko'rinib turgan dushman jangchisi bo'lgan ombor faqat xavfsizi qolmaganda; bo'sh ombor darhol tashlanadi (bor edi). J-4 — zarar formulasi qonun 02-2 da qotirildi (ko'paytma): kod o'zgarmadi | Manba-kod reja I-1, J-4 (Q6), qonun 01-8, 02-2 |
 | 1.23 q6-checksum (o'qituvchi, 2026-12-20) | §7 `checksum` hodisasi, `World.checksum()`, `ONLINE.CHECKSUM_SECONDS`; §10 onlayn: `Match` yig'indini serverga yuboradi (`{type:'checksum', tick, value}`), server (`server.js`) o'zinikiga solishtiradi, mos kelmasa `{type:'desync', tick}` → `match.status` "Sinxron buzildi", `notify({type:'desync'})` | Manba-kod reja R-2 (Q6) |

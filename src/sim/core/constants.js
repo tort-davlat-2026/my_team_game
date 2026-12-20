@@ -744,7 +744,7 @@ export const VIEW = Object.freeze({
   SPEED_OPTIONS: Object.freeze([1, 2, 5, 10]), // tezlik tugmalari
   MAX_STEPS_PER_FRAME: 40, // bir kadrda eng ko'p tik (sekin kompyuterda qotib qolmaslik uchun)
   ZOOM_MIN: 0.5,
-  ZOOM_MAX: 2,
+  ZOOM_MAX: 4, // yaqindan ko'rish (2026-12-20: 2 → 4)
   ZOOM_STEP: 0.1, // g'ildirak bir marta aylanganda
   PAN_SPEED: 900, // kamera tezligi, px/soniya (zoom 1 da)
   EDGE_SCROLL_MARGIN: 12, // ekran chetidan necha px ichida kamera suriladi

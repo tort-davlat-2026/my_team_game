@@ -74,7 +74,7 @@ yo'q), qoidalari — skill `.claude/skills/oyin-dizayni`.
 ### 4-band. Kamera
 - **Generals'da:** chetga surish, o'ng-sudrash, g'ildirak bilan zoom, burish (o'rta tugma), bir bosishda standart
   holatga qaytarish; qiyalik o'zgarmaydi. [T]
-- **Bizda:** 3D (Three.js) qiya kamera: chet, WASD, o'ng tugma bilan sudrash, g'ildirak (0,5–2) ✅; **burish** — o'rta tugma bilan sudrash yoki Z / C,
+- **Bizda:** 3D (Three.js) qiya kamera: chet, WASD, o'ng tugma bilan sudrash, g'ildirak (0,5–4) ✅; **V** — tanlangan bino/texnikani katta oynada aylantirib ko'rish ✅; **burish** — o'rta tugma bilan sudrash yoki Z / C,
   **R** (Home) — standart holat (shimol yuqorida) ✅; qiyalik o'zgarmaydi. Minimapni bosish — kamera o'sha joyga ✅.
   `?view=2d` yoki WebGL yo'q bo'lsa — eski 2D ko'rinish (burishsiz).
 - **Holat:** ✅.
