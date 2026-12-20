@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.18** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.19** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -341,6 +341,7 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | `notExplored` | Joy hali ko'rilmagan (tuman `HIDDEN`) |
 | `noPath` | Quruvchi joyga yetib bora olmaydi |
 | `noBuilder` | Quruvchi yo'q (yoki `builderId` quruvchi emas) |
+| `alreadyResearched` | RESEARCH: bu yaxshilash allaqachon olingan (bir martalik, qonun 03, 3-band). Tadqiqot band bo'lsa — `limitReached` |
 | `nearSupply` | Ta'minot markazi omborga `SUPPLY_CENTER_GAP` (3) plitkadan yaqin |
 | `notShore` | Port qirg'oqda emas: chetiga `PORT_SHORE_MIN_WATER` dan kam suv plitkasi tegadi |
 | `notUnlocked` | `BUILDING_STATS[type].requires` dagi bino qurib bo'linmagan |
@@ -776,6 +777,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.19 q6-nishon (o'qituvchi, 2026-12-20) | REJECT `alreadyResearched` (T-2); `AI.ACQUIRE_FACTOR` — AI birligi avto-nishonni qiyinlik bo'yicha kengroq sezadi (A-7, `country.controller.difficulty`); javob hujumi (A-6): bekor birlik `RETALIATE_TILES` (6) ichida oxirgi `RETALIATE_SECONDS` (2) da zarar olgan o'zinikining hujumchisiga o'zi `order {type:'attack', retaliate:true, origin}` oladi, `CHASE_MAX_TILES` dan uzoq quvmaydi | Manba-kod reja T-2, A-6, A-7 (Q6), qonun 02-4, 03-3, 06-6 |
 | 1.18 q6-davolash (o'qituvchi, 2026-12-20) | §4.1 `healedTick`, `World.healEntity(e, amount, tick)`, `HEALING.STACK`; hamma uzluksiz tuzatish shu orqali (Building ta'miri, zavod/kazarma, general kuchi `heal`, veteran, aerodrom). A-14 arvoh binolar allaqachon bor (`world.ghosts`) — reja yopildi | Manba-kod reja J-5, A-14 (Q6), qonun 01-16 |
 | 1.17 q6-yol-zonalari (o'qituvchi, 2026-12-20) | §5.1 `Grid.regionOf`, `invalidateRegions`; `findPath` hududlar har xil → `null` (A* chaqirilmaydi) | Manba-kod reja A-1 (Q6), qonun 02-14 |
 | 1.16 q6-magazin (o'qituvchi, 2026-12-20) | §4.2 `clip`, `ammo`, `reloadUntilTick`; `UNIT_STATS[*].clip/reloadSeconds` (raketachi 3/2 s, zarar 24→32; zenit 5/1 s); reaktiv `flight.ammo` → `unit.ammo` (`clip` = `JET.AMMO`); `special.clip/reloadSeconds` ixtiyoriy (validator) | Manba-kod reja J-3 (Q6), qonun 02-3 |

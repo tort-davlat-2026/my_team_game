@@ -3,6 +3,7 @@
 import { wrapAngle } from './JetFlight.js';
 import {
   UPGRADES, TILE_SIZE, UNIT_STATS, UNIT_TUNING, ARMOR_TABLE, DAMAGE_TYPES, ARMOR_MAX, BUILDING_STATS, VETERANCY, CHASE_MAX_SECONDS, CHASE_MAX_TILES, JET, TICKS_PER_SECOND, ANTI_AIR, CAMOUFLAGE_BREAK, GARRISON, hasTag,
+  RETALIATE_TILES, RETALIATE_SECONDS, AI,
 } from '../core/constants.js';
 import { secondsToTicks } from '../core/World.js';
 import { distanceTo, isHidden } from '../core/geometry.js';
@@ -211,6 +212,30 @@ function acquire(world, shooter, hash, buildingHash, maxPx, minPx) {
 }
 
 /**
+ * Javob hujumi nishoni: RETALIATE_TILES ichida oxirgi RETALIATE_SECONDS da zarar olgan o'z birligi yoki binosi bo'lsa,
+ * uning hujumchisi (tirik, ko'rinadigan, dushman). Eng yaqin jabrlanuvchiniki olinadi; teng bo'lsa kichik id (determinizm).
+ */
+function retaliationTarget(world, u, hash, buildingHash) {
+  const radiusPx = RETALIATE_TILES * TILE_SIZE;
+  const since = world.tick - secondsToTicks(RETALIATE_SECONDS);
+  let best = null;
+  let bestD = Infinity;
+  const consider = (victim) => {
+    if (victim.owner !== u.owner || victim.hp <= 0 || victim.lastDamageTick == null || victim.lastDamageTick < since) return;
+    if (victim.lastAttackerOwner === u.owner) return; // o'z zarari (ezish, kuch) — javob yo'q
+    const d = distanceTo(u.x, u.y, victim);
+    if (d > radiusPx || d > bestD || (d === bestD && victim.id >= best.id)) return;
+    const attacker = world.getEntity(victim.lastAttackerId);
+    if (!validTarget(world, u.owner, attacker)) return;
+    best = victim;
+    bestD = d;
+  };
+  for (const e of hash.query(u.x, u.y, radiusPx)) consider(e);
+  for (const b of buildingHash.query(u.x, u.y, radiusPx + BUILDING_REACH_PX)) consider(b);
+  return best ? world.getEntity(best.lastAttackerId) : null;
+}
+
+/**
  * Bitta birlikning jang qarori.
  * - 'move': jang qilmaydi (targetId = null).
  * - 'attack': buyruqdagi nishon; masofasiz cheklovsiz quvadi. Nishon o'lsa/ko'rinmas bo'lsa — buyruq tugaydi.
@@ -237,7 +262,9 @@ function updateUnit(world, u, hash, buildingHash) {
   }
   const w = weaponOf(world, u);
   // Garnizondagi piyoda joyidan qimirlamaydi: faqat o'q yetadigan dushmanni oladi
-  const leashPx = u.garrisonId != null ? w.rangePx : w.rangePx + UNIT_TUNING.AUTO_ACQUIRE_BONUS * TILE_SIZE;
+  // AI birligi (qiyinlik bo'yicha) kengroq sezadi — AI.ACQUIRE_FACTOR (manba-kod A-7); odam va zona AI'si (difficulty yo'q) ×1
+  const acquireFactor = AI.ACQUIRE_FACTOR[world.countries[u.owner]?.controller?.difficulty] ?? 1;
+  const leashPx = u.garrisonId != null ? w.rangePx : (w.rangePx + UNIT_TUNING.AUTO_ACQUIRE_BONUS * TILE_SIZE) * acquireFactor;
   let t = null;
 
   if (order?.type === 'forceFire') {
@@ -246,6 +273,8 @@ function updateUnit(world, u, hash, buildingHash) {
     t = order;
   } else if (order?.type === 'attack') {
     t = world.getEntity(order.targetId);
+    // Javob hujumi o'z boshlang'ich joyidan CHASE_MAX_TILES dan uzoq quvmaydi (02, 4-band: "artilleriya ortidan ketmasin")
+    if (order.retaliate && Math.hypot(u.x - order.origin.x, u.y - order.origin.y) > CHASE_MAX_TILES * TILE_SIZE) t = null;
     if (!validTarget(world, u.owner, t)) {
       // Nishon o'ldi, yo'qoldi yoki ko'rinmas bo'ldi — buyruq tugadi (kontrakt §8.1: targetId → null)
       u.order = null;
@@ -263,6 +292,16 @@ function updateUnit(world, u, hash, buildingHash) {
       if (!validTarget(world, u.owner, prev) || d <= w.rangePx || d > leashPx) u.ignoredTarget = null;
     }
     if (!t) t = acquire(world, u, hash, buildingHash, leashPx, w.minRangePx);
+    // Javob hujumi (manba-kod A-6): bekor turgan birlik yaqinda zarar olgan o'zinikini ko'rsa, hujumchiga buyruqsiz qarshi chiqadi
+    if (!t && !order && u.garrisonId == null) {
+      const attacker = retaliationTarget(world, u, hash, buildingHash);
+      if (attacker) {
+        u.order = { type: 'attack', targetId: attacker.id, retaliate: true, origin: { x: u.x, y: u.y } };
+        u.path = null;
+        u.plannedOrder = null;
+        t = attacker;
+      }
+    }
     if (t && distanceTo(u.x, u.y, t) > w.rangePx) {
       u.autoChase ??= { start: world.tick, remaining: CHASE_MAX_TILES * TILE_SIZE };
       if (world.tick - u.autoChase.start >= secondsToTicks(CHASE_MAX_SECONDS) || u.autoChase.remaining < 1e-6) {
@@ -326,6 +365,8 @@ function updateJetCombat(world, u, hash, buildingHash) {
     t = order;
   } else if (order?.type === 'attack') {
     t = world.getEntity(order.targetId);
+    // Javob hujumi o'z boshlang'ich joyidan CHASE_MAX_TILES dan uzoq quvmaydi (02, 4-band: "artilleriya ortidan ketmasin")
+    if (order.retaliate && Math.hypot(u.x - order.origin.x, u.y - order.origin.y) > CHASE_MAX_TILES * TILE_SIZE) t = null;
     if (!validTarget(world, u.owner, t)) {
       u.order = null;
       u.targetId = null;

@@ -41,7 +41,7 @@ yangi bosqich); kim — **Yadro** (o'qituvchi sessiyasi) yoki **Zona** (o'quvchi
 | Kod | Nima | Qonun | Konstanta / kontrakt | Test | Kim | Hajm |
 | --- | --- | --- | --- | --- | --- | --- |
 | **T-1** ✅ 2026-12-20 | **General unvoni va kuchlar menyusi.** Ochko: o'ldirish (`UNIT_STATS[*].skillPoints` — narxga bog'liq), qobiliyat ishlatish; darajalar `RANK.levels` (nom, kerakli ochko, beriladigan ochko); kuchlar `GENERAL_POWERS` (narx 1 ochko, daraja 1/3/8 kabi 3 pog'ona, shartlar); `BUY_POWER`, `USE_POWER` buyruqlari; har kuchning **umumiy taymeri** (bir davlat bir kuch — bitta cooldown, Generals SharedSyncedTimer); kam energiyada taymer pauza (I-6). Hozirgi `config.ability` = 1-pog'ona kuchi bo'lib qoladi. Hodisalar: `rankUp`, `powerBought`, `powerUsed`. | 03-4, 03-5, 03-6 | `RANK`, `GENERAL_POWERS`, `country.rank`, `country.skillPoints`, `country.powers` | ochko hisobi; daraja oshishi; sotib olish sharti (daraja, ochko, takror yo'q); taymer; kam energiya pauza; AI `powerOrder` | Yadro; Zona: `config.aiPersonality.powerOrder`, Fozil: HUD paneli (yulduz yonib-o'chadi, XP chizig'i) | **L** |
-| T-2 | Yaxshilash ziddiyati va bir martalik: `UPGRADES[*].conflictsWith` (kerak bo'lsa), ko'rinish `REJECT.alreadyResearched` | 03-3 | `UPGRADES` | ikkinchi marta rad | Yadro | S |
+| T-2 ✅ 2026-12-20 (`REJECT.alreadyResearched`; `conflictsWith` hozircha kerak emas — ziddiyatli yaxshilash yo'q) | Yaxshilash ziddiyati va bir martalik: `UPGRADES[*].conflictsWith` (kerak bo'lsa), ko'rinish `REJECT.alreadyResearched` | 03-3 | `UPGRADES` | ikkinchi marta rad | Yadro | S |
 
 ### 3.2 Jang (J)
 
@@ -77,8 +77,8 @@ yangi bosqich); kim — **Yadro** (o'qituvchi sessiyasi) yoki **Zona** (o'quvchi
 | A-3 ✅ 2026-12-20 | Guruh tezligi = eng sekini (bir buyruqdagi birliklar birga yetib boradi), `MOVE.together` | 02-14 | `UNIT_TUNING.GROUP_SPEED: true` | tank va piyoda birga | Yadro | S |
 | A-4 ✅ 2026-12-20 | Shikastlanganda sekinlashish: REALLYDAMAGED → tezlik × `HEALTH_STATES.slowFactor` (0.75) | 02-6 | `HEALTH_STATES.slowFactor` | jon 30% → sekin | Yadro | S |
 | A-5 | `HUNT` buyrug'i: xarita bo'ylab eng yaqin dushmanga, o'lsa keyingisi (AI to'lqini uchun) | 02-4, 06-4 | `HUNT` | dushman almashadi | Yadro | S |
-| A-6 | Javob hujumi: bekor turgan o'z birliklari `RETALIATE_TILES` (6) ichida hujumchiga qarshi (odam o'yinchisi uchun) | 02-4 | `RETALIATE_TILES` | yaqin birlik javob beradi | Yadro | S |
-| A-7 | Kayfiyat orqali qiyinlik: `AI_DIFFICULTIES` ga `acquireFactor` (easy 1.0, normal 1.2, hard 1.5) — avto-nishon radiusi | 06-6 | `AI.DIFFICULTY[*].acquireFactor` | hard uzoqroqdan ko'radi | Yadro | S |
+| A-6 ✅ 2026-12-20 (`RETALIATE_TILES/SECONDS`, `order.retaliate`) | Javob hujumi: bekor turgan o'z birliklari `RETALIATE_TILES` (6) ichida hujumchiga qarshi (odam o'yinchisi uchun) | 02-4 | `RETALIATE_TILES` | yaqin birlik javob beradi | Yadro | S |
+| A-7 ✅ 2026-12-20 (`AI.ACQUIRE_FACTOR`, Combat.js) | Kayfiyat orqali qiyinlik: `AI_DIFFICULTIES` ga `acquireFactor` (easy 1.0, normal 1.2, hard 1.5) — avto-nishon radiusi | 06-6 | `AI.DIFFICULTY[*].acquireFactor` | hard uzoqroqdan ko'radi | Yadro | S |
 | A-8 | AI sur'ati puldan: `AI.PACE` (poor 300 → ×0.5 tezlik, wealthy 2000 → ×2) | 06-2 | `AI.PACE` | pul ko'p → tez navbat | Yadro | S |
 | A-9 | Yig'uvchi soni va xavfsiz ombor tanlash tekshiruvi (qiyinlik + har markazga 1) | 06-3 | `AI.GATHERERS` | soni to'g'ri | Yadro | S |
 | A-10 | Jamoa shablonlari zonada: `config.aiPersonality.teams = [{units:{tank:2,rocket:3}, priority, onSuccess, onFail}]` — yadro o'qiydi, bo'lmasa hozirgi aralash tur | 06-4 | `aiPersonality.teams` | shablon bo'yicha navbat | Yadro ilgak; Zona hamma | M |
