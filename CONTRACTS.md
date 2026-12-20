@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.17** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.18** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -149,6 +149,7 @@ O‘z birliklariga zarar tegmaydi. Zirh umumiy jang qoidasi bilan hisoblanadi.
 | `prevX`, `prevY` | Oldingi tikdagi joy (Yadro yozadi; view interpolyatsiya qiladi) |
 | `hp`, `maxHp` | Jon |
 | `lastAttackerId`, `lastAttackerOwner` | Oxirgi zarar bergan (ochko uchun; jang yozadi) |
+| `healedTick` | Oxirgi tuzatilgan tik. **Davolash manbalari qo'shilmaydi** (`HEALING.STACK` false, qonun 01, 16-band): har uzluksiz tuzatish (`World.healEntity`) bir tikda bitta — quruvchi/bino ta'miri → general kuchi → veteran → aerodrom tartibida birinchisi oladi |
 | `effects` | Qobiliyat ta'sirlari (Salohiddin yozadi, Sardor hisobga oladi, `untilTick` o'tgach Salohiddin o'chiradi):<br>`slow: {factor, untilTick}` — **tezlik ko'paytuvchisi** (0.5 = 50% sekin, freeze);<br>`hidden: {untilTick}` — dushman nishonga ololmaydi (camouflage);<br>`armor: {bonus, untilTick}` — qo'shimcha zirh ulushi 0..1 (fortify) |
 
 ### 4.2. Birlik (`kind: 'unit'`) — `createUnit` yaratadi
@@ -775,6 +776,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.18 q6-davolash (o'qituvchi, 2026-12-20) | §4.1 `healedTick`, `World.healEntity(e, amount, tick)`, `HEALING.STACK`; hamma uzluksiz tuzatish shu orqali (Building ta'miri, zavod/kazarma, general kuchi `heal`, veteran, aerodrom). A-14 arvoh binolar allaqachon bor (`world.ghosts`) — reja yopildi | Manba-kod reja J-5, A-14 (Q6), qonun 01-16 |
 | 1.17 q6-yol-zonalari (o'qituvchi, 2026-12-20) | §5.1 `Grid.regionOf`, `invalidateRegions`; `findPath` hududlar har xil → `null` (A* chaqirilmaydi) | Manba-kod reja A-1 (Q6), qonun 02-14 |
 | 1.16 q6-magazin (o'qituvchi, 2026-12-20) | §4.2 `clip`, `ammo`, `reloadUntilTick`; `UNIT_STATS[*].clip/reloadSeconds` (raketachi 3/2 s, zarar 24→32; zenit 5/1 s); reaktiv `flight.ammo` → `unit.ammo` (`clip` = `JET.AMMO`); `special.clip/reloadSeconds` ixtiyoriy (validator) | Manba-kod reja J-3 (Q6), qonun 02-3 |
 | 1.15 q6-teglar (o'qituvchi, 2026-12-20) | §4.2 `unit.tags`; `constants.js`: `UNIT_TAG_NAMES`, `unitTags(type, stats)`, `UNIT_TAGS`, `hasTag`; `getUnitStats(...).tags`; yadro (Combat zirh turi, Commands capturer/garrison/worker, Building builder, Mines, Veterancy, Simulation armyValue, AI builder/harvester/capturer) teglarga qaraydi; `WORKER_TYPES` ro'yxati qoladi (teg manbai) | Manba-kod reja R-1 (Q6) |

@@ -4,7 +4,7 @@
 // Taymer davlatga bitta (har kuch alohida), kam energiyada to'xtaydi; shtab yo'q — kuch ishlatilmaydi.
 import { EVENTS } from '../core/Events.js';
 import { REJECT } from '../core/Commands.js';
-import { secondsToTicks } from '../core/World.js';
+import { secondsToTicks, healEntity } from '../core/World.js';
 import { distanceTo } from '../core/geometry.js';
 import { RANK, GENERAL_POWERS, POWER_REVEAL, TILE_SIZE, TICKS_PER_SECOND, UNLOCK_ALL, unitCapOf } from '../core/constants.js';
 import { useAbility, scheduleStrike } from './Abilities.js';
@@ -171,6 +171,6 @@ export function updateGeneralPowers(world) {
       delete e.effects.heal;
       continue;
     }
-    e.hp = Math.min(e.maxHp, e.hp + e.maxHp * heal.perTick);
+    healEntity(e, e.maxHp * heal.perTick, tick); // bitta manba (qonun 01, 16-band)
   }
 }

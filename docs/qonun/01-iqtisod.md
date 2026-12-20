@@ -163,6 +163,7 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
   kelsa, piyoda kazarma yoniga kelsa — soniyasiga 2% tuzaladi (bino ichiga kirish yo'q — 2D soddalashtirish).
 - **Boshlang'ich qiymat:** `REPAIR_RATE` 0,02/s; `REPAIR_REACH` 2 plitka.
 - **Holat:** ✅ Q2 (quruvchi ta'miri, 2%/s, bepul), ✅ Q3 (zavod/kazarma ta'miri). Masofa bino chetidan o'lchanadi. Zavod quruqlik texnikasiga xizmat qiladi. Bir nechta bino ta'siri qo'shilmaydi.
+  **Manbalar qo'shilmaydi (2026-12-20, manba-kod J-5):** bir tikda bitta tuzatish — quruvchi/bino ta'miri, general ta'mir kuchi, veteran o'z-o'zini davolash, aerodrom ta'miri bir vaqtda bo'lsa faqat birinchisi (`HEALING.STACK` false, `unit.healedTick`). Generals'da ham tezliklar yig'ilmaydi.
 
 ### 17-band. Birlik chegarasi
 - **Generals'da:** **umumiy birlik chegarasi yo'q.** Faqat ba'zi turlarga: qahramon 1 ta, ba'zi binolar 1 ta,

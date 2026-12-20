@@ -55,6 +55,7 @@ export function createUnit(world, owner, type, x, y) {
     ammo: s.clip ?? (s.jet ? JET.AMMO : 0),
     reloadTicks: secondsToTicks(s.reloadSeconds ?? 0),
     reloadUntilTick: 0,
+    healedTick: -1, // oxirgi tuzatilgan tik (davolash manbalari qo'shilmaydi — HEALING.STACK)
     angle: 0, // qarash burchagi (radian), faqat chizish uchun
     // Sardorning ichki maydonlari (kontrakt §4.2 ruxsat beradi, boshqalar ishlatmaydi).
     // HAMMASI shu yerda boshlang'ich qiymat bilan: keyinroq birma-bir qo'shilsa, JS dvigateli obyektni
