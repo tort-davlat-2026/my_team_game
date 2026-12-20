@@ -46,7 +46,7 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   urilsa "iqtisodim hujumda" deb eslab qoladi va jamoani markaz qo'riqlashiga yuboradi. [T]
 - **Bizda:** aynan shu qoidalar (`AI.COLLECTORS_PER_CENTER` 2, Q2). Q1 da: quduqlarni egallash (eng yaqin, dushmanga
   yaqinroq bo'lmagani — xuddi shu formula bilan).
-- **Holat:** 🟡 quduq egallash ✅ Q1 (`AIController.captureWells`); ombor va yig'uvchi ⏳ Q2.
+- **Holat:** ✅ quduq egallash Q1 (`AIController.captureWells`); ✅ ombor va yig'uvchi Q2 (`expand`, `tooRisky`, `produceWorkers`: markaz × `COLLECTORS_PER_CENTER`), 2026-12-20 (A-9) test bilan tasdiqlandi.
 
 ### 4-band. Jamoalar, to'lqinlar va yo'llar
 - **Generals'da:** jamoa shabloni: tarkib (min/max), ustuvorlik, shart. Jamoa quriladi, agar: sharti rost, nusxalari
@@ -62,7 +62,7 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   `AI.WAVE_MAX` (3/4/5) to'lqindan keyin o'smaydi; yo'l navbat bilan: markaz → qanot → orqa eshik; qo'shin yo'l boshida
   (`gather`) to'planadi, hamma yig'ilsa yoki `AI.TEAM_WAIT_SECONDS` (60) o'tsa birga kirish nuqtasiga hujum qiladi, kirgach —
   shtab yoki eng yaqin bino (arvohi ham). Bazaga xavf bo'lsa to'planish bekor. `RETREAT_RATIO` dan tushsa — orqaga, keyingi
-  to'lqin. ⏳ Q3: bir nechta jamoa shabloni (`{units, minSize, priority}`) va atrofdagi birliklarni jalb qilish.
+  to'lqin. ✅ Q6 (2026-12-20, A-10): jamoa shablonlari `aiPersonality.teams = [{units: {tur: soni}}]` — to'lqin raqami bo'yicha navbatma-navbat, qo'shin shu nisbatda chiqariladi (oldinda ketgan tur orqadagini kutadi; shablonda yo'q tur chiqarilmaydi); zona bermasa — `preferredUnits` aylanmasi. `minSize/priority/onSuccess/onFail` va atrofdagi birliklarni jalb qilish — hozircha yo'q (to'lqin chegarasi `attackWhenArmyValue` shu vazifani bajaradi).
 
 ### 5-band. Dushman tanlash
 - **Generals'da:** dushman har **5 s** qayta baholanadi, lekin faqat joriy dushmanning birliklari yoki ishlab
