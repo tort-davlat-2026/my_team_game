@@ -9,7 +9,7 @@ import {
   placeBuilding, queueUnit, cancelUnit, sellBuilding, repairBuilding,
 } from '../economy/Building.js';
 import { usePower } from '../economy/Superweapon.js';
-import { useAbility } from '../economy/Abilities.js';
+import { buyPower, useGeneralPower } from '../economy/GeneralPowers.js';
 
 /** Buyruq turlari. */
 export const COMMANDS = Object.freeze({
@@ -27,8 +27,9 @@ export const COMMANDS = Object.freeze({
   CANCEL: 'CANCEL', // {type, buildingId, index?} — index bo'lmasa navbatdagi oxirgisi
   SELL: 'SELL', // {type, buildingId} — 50% narx SELL_SECONDS dan keyin; qurilayotgan bino — darhol 100%
   REPAIR: 'REPAIR', // {type, buildingId, builderId?} — quruvchi ta'mirlaydi yoki chala binoni quradi
-  USE_POWER: 'USE_POWER', // {type, x, y}
-  ABILITY: 'ABILITY', // {type, x, y}
+  USE_POWER: 'USE_POWER', // {type, x, y} — strategik qurol; {type, power, x, y} — general kuchi (qonun 03, 5-band)
+  ABILITY: 'ABILITY', // {type, x, y} — davlat kuchi (= USE_POWER {power: 'ability'})
+  BUY_POWER: 'BUY_POWER', // {type, power} — general kuchini 1 ochkoga sotib olish (qonun 03, 5–6-band)
 });
 
 /** Rad etish sabablari. Boshqa matn ishlatilmaydi (yangisi kerak bo'lsa — Savronga SO'ROV). */
@@ -49,6 +50,9 @@ export const REJECT = Object.freeze({
   NO_POWER: 'noPower',
   ABILITY_COOLDOWN: 'abilityCooldown',
   NO_HQ: 'noHq', // shtab yo'q — general kuchi ishlatilmaydi (qonun 03, 10-band)
+  RANK_TOO_LOW: 'rankTooLow', // kuch uchun unvon yetmaydi (qonun 03, 6-band)
+  NO_POWER_POINTS: 'noPowerPoints', // sotib olish ochkosi yo'q (qonun 03, 4-band)
+  POWER_LOCKED: 'powerLocked', // kuch hali sotib olinmagan (qonun 03, 5-band)
   NOT_EXPLORED: 'notExplored', // joy hali ko'rilmagan (tumanda) — avval razvedka (qonun 01, 3-band)
   NO_PATH: 'noPath', // quruvchi u yerga yetib bora olmaydi
   NO_BUILDER: 'noBuilder', // tirik quruvchi yo'q (yoki builderId quruvchi emas)
@@ -233,12 +237,13 @@ function execute(world, countryId, cmd) {
     }
     case COMMANDS.USE_POWER:
       if (!inMapPx(cmd.x, cmd.y)) return { ok: false, reason: REJECT.OUT_OF_BOUNDS };
+      if (cmd.power !== undefined) return useGeneralPower(world, countryId, cmd.power, cmd.x, cmd.y);
       return usePower(world, countryId, cmd.x, cmd.y);
-    case COMMANDS.ABILITY: {
+    case COMMANDS.ABILITY:
       if (!inMapPx(cmd.x, cmd.y)) return { ok: false, reason: REJECT.OUT_OF_BOUNDS };
-      const r = useAbility(world, countryId, cmd.x, cmd.y);
-      return r.ok ? { ok: true } : { ok: false, reason: r.reason };
-    }
+      return useGeneralPower(world, countryId, 'ability', cmd.x, cmd.y);
+    case COMMANDS.BUY_POWER:
+      return buyPower(world, countryId, cmd.power);
     default:
       return { ok: false, reason: REJECT.UNKNOWN_COMMAND };
   }

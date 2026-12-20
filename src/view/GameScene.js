@@ -22,6 +22,7 @@ import { Minimap } from './Minimap.js';
 import { StatsPanel } from './StatsPanel.js';
 import { FRAME_W, FRAME_H } from './ui/germanCatalogue.js';
 import { COMMAND_SHEET, commandLayout } from './ui/germanCommand.js';
+import { GeneralPanel } from './ui/GeneralPanel.js';
 import { Media, preloadMedia } from './media/Media.js';
 import { Effects } from './media/Effects.js';
 import { SoundDirector } from './media/Sound.js';
@@ -143,7 +144,8 @@ export class GameScene extends Phaser.Scene {
     if (this.countryId) {
       this.selection = new Selection(this, this.ctx);
       this.buildMenu = new BuildMenu(this, this.ctx);
-      this.uiModules.push(this.selection, this.buildMenu);
+      this.generalPanel = new GeneralPanel(this, this.ctx); // general kuchlari menyusi (Z), qonun 03, 5-band
+      this.uiModules.push(this.selection, this.buildMenu, this.generalPanel);
     }
     this.hud = new HUD(this, this.ctx);
     this.minimap = new Minimap(this, this.ctx);

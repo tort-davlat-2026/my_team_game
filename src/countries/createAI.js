@@ -2,6 +2,7 @@
 // Davlat zona.js da createAI bersa — uning AI'si, bermasa — umumiy AIController (yadro).
 // GameScene va tools/tournament.js shu funksiyani ishlatadi.
 import { AIController } from '../sim/ai/AIController.js';
+import { nextPowerPurchase, dropLockedPowerCommands } from '../sim/ai/powers.js';
 import { COUNTRIES } from './index.js';
 
 /**
@@ -28,6 +29,9 @@ export function createAI(id, difficulty = 'normal', countries = COUNTRIES) {
 /**
  * O'quvchi AI'sini o'raydi: onTick xato bersa yoki massiv qaytarmasa — o'sha tikda buyruq yo'q.
  * Shunda bitta davlat AI'sidagi xato butun o'yinni to'xtatmaydi.
+ * General kuchlari (qonun 03, 4–6-band; "zona bermagan narsa — standart ishlaydi"): zona AI o'zi BUY_POWER bermasa,
+ * o'ram ochko bo'lganda `aiPersonality.powerOrder` (yo'q bo'lsa DEFAULT_AI.POWER_ORDER) tartibida sotib oladi;
+ * sotib olinmagan kuchni ishlatish buyrug'i (ABILITY, USE_POWER {power}) jim tashlanadi — rad etilmaydi.
  */
 function guardAI(id, ai) {
   let warned = false;
@@ -35,8 +39,13 @@ function guardAI(id, ai) {
     inner: ai,
     onTick(view) {
       try {
-        const cmds = ai.onTick(view);
-        return Array.isArray(cmds) ? cmds : [];
+        const raw = ai.onTick(view);
+        const cmds = dropLockedPowerCommands(view, Array.isArray(raw) ? raw : []);
+        if (!cmds.some((c) => c?.type === 'BUY_POWER')) {
+          const buy = nextPowerPurchase(view, view.config?.aiPersonality?.powerOrder);
+          if (buy) cmds.push(buy);
+        }
+        return cmds;
       } catch (err) {
         if (!warned) {
           warned = true;

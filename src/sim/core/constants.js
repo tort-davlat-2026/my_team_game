@@ -515,6 +515,38 @@ export const CAMOUFLAGE_BREAK = Object.freeze({
   intervalSeconds: 1,
 });
 
+/**
+ * General unvoni (qonun 03, 4-band; manba-kod 03 §5): davlat tajribasi faqat dushman birlik va binolarini yo'q
+ * qilishdan keladi (xpValue — qonun 02, 5-band, qurbon darajasi bo'yicha). 5 unvon; har unvon kuch sotib olish
+ * ochkosi beradi. Boshlang'ich: 1-unvon va 1 ochko. Raqamlar Generals ÷ 4.
+ */
+export const RANK = Object.freeze({
+  XP: Object.freeze([0, 200, 375, 625, 1250]), // 1..5-unvon uchun kerakli tajriba
+  POINTS: Object.freeze([1, 1, 1, 1, 3]), // har unvon beradigan ochko (jami 7)
+  SUPERWEAPON_XP: 100, // strategik qurol binosi yo'q qilinganda beriladigan tajriba
+});
+
+/**
+ * General kuchlari (qonun 03, 5–6-band). Har daraja 1 ochko turadi; `rank` — ochiladigan unvon; `levels` — darajalar.
+ * Taymer davlatga bitta va har kuch uchun alohida (`cooldownSeconds`), kam energiyada to'xtaydi; shtab yo'q — kuch yo'q.
+ * `passive` kuchlar ishlatilmaydi, o'zi ta'sir qiladi: `special` — maxsus birlikka ruxsat, `drill` — piyoda tajribali
+ * (`veterancy` daraja) chiqadi. `ability` — davlat kuchi (`config.ability`), taymeri `abilityCooldownSeconds`.
+ * Hamma davlat uchun bir xil menyu; UNLOCK_ALL dagi davlatda hammasi eng yuqori darajada ochiq (qonun 03, 12-band).
+ */
+export const GENERAL_POWERS = Object.freeze({
+  special: Object.freeze({ rank: 1, levels: 1, passive: true }),
+  ability: Object.freeze({ rank: 1, levels: 1 }),
+  drill: Object.freeze({ rank: 1, levels: 1, passive: true, veterancy: 1 }),
+  paradrop: Object.freeze({ rank: 3, levels: 3, cooldownSeconds: 240, soldiers: Object.freeze([4, 8, 16]), unitType: 'infantry' }),
+  strike: Object.freeze({ rank: 3, levels: 3, cooldownSeconds: 240, blasts: Object.freeze([1, 2, 3]), damage: 150, radius: 1.5, scatter: 1, delaySeconds: 3 }),
+  repair: Object.freeze({ rank: 3, levels: 3, cooldownSeconds: 240, radius: 3, percentPerSecond: Object.freeze([3, 5, 8]), seconds: 10 }),
+  scout: Object.freeze({ rank: 3, levels: 1, cooldownSeconds: 90, radius: 6, seconds: 30 }),
+  heavyStrike: Object.freeze({ rank: 5, levels: 1, cooldownSeconds: 360, damage: 1000, radius: 3, delaySeconds: 3 }),
+});
+
+/** Kuch ishlatilgan nuqta atrofi shuncha vaqt ko'rinib turadi (qonun 03, 5-band). Plitka, soniya. */
+export const POWER_REVEAL = Object.freeze({ radius: 3, seconds: 30 });
+
 // ---------------------------------------------------------------------------
 // AI qoidalari (O'yin qonuni 06-ai-taktika.md, Q1). Hamma AI uchun bir xil: umumiy AIController ham,
 // davlatning zona.createAI si ham. Qiyinlik pul, jon yoki zarar bonusi BERMAYDI.
@@ -567,6 +599,9 @@ export const DEFAULT_AI = Object.freeze({
   PORT_SEARCH_TILES: 140, // plitka: port joyi shtabdan shu radiusda (daryo xarita o'rtasida), asosiy suv qirg'og'ida
   MAX_SHIPS: 4, // AI kemalari soni (tirik + navbatda) shundan oshmaydi
   FLEET_MIN: 2, // shuncha kema yig'ilsa — flot dushman tomonga daryo bo'ylab suzadi
+  // General kuchlari (qonun 06, 7-band): sotib olish tartibi (zona `aiPersonality.powerOrder` bersa — o'shaniki)
+  POWER_ORDER: Object.freeze(['special', 'ability', 'drill', 'strike', 'paradrop', 'repair', 'scout', 'heavyStrike']),
+  REPAIR_POWER_HP_RATIO: 0.5, // o'z binosi joni shu ulushdan tushsa — shoshilinch ta'mir kuchi
 });
 
 // ---------------------------------------------------------------------------

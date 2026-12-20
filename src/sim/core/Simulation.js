@@ -16,6 +16,7 @@ import { updateEconomy } from '../economy/Economy.js';
 import { updateProduction, createBuilding, spawnPoint, hasRadar } from '../economy/Building.js';
 import { createUnit } from '../units/Unit.js';
 import { updateAbilities } from '../economy/Abilities.js';
+import { updateGeneralPowers, creditRankXp } from '../economy/GeneralPowers.js';
 import { updateMovement } from '../units/Unit.js';
 import { creditVeterancy } from '../units/Veterancy.js';
 import { updateCombat } from '../units/Combat.js';
@@ -176,6 +177,7 @@ export class Simulation {
     updateEconomy(world);
     updateProduction(world);
     updateAbilities(world);
+    updateGeneralPowers(world);
     updateSuperweapons(world);
     updateMines(world);
     // 5) Harakat → 6) jang → 7) o'qlar
@@ -202,6 +204,7 @@ export class Simulation {
     for (const e of dead) {
       if (!world.entities.has(e.id)) continue; // davlat chiqib ketganda allaqachon o'chgan
       const killerOwner = e.lastAttackerOwner;
+      creditRankXp(world, e); // general unvoni (qonun 03, 4-band)
       creditVeterancy(world, e);
       if (e.kind === 'unit') {
         const value = e.cost ?? 0;
@@ -254,6 +257,7 @@ export class Simulation {
     if (!c || !c.alive) return;
     c.alive = false;
     c.abilityCooldown = 0;
+    c.powerCooldowns = {};
     for (const e of [...world.entities.values()]) if (e.owner === countryId) world.removeEntity(e.id);
     world.projectiles = world.projectiles.filter((p) => p.owner !== countryId);
     for (const w of world.wells) {
@@ -329,6 +333,7 @@ export class Simulation {
         upgrades: new Set(c.upgrades), research: c.research && { ...c.research },
         id, money: c.money, unlimitedMoney: Boolean(c.unlimitedMoney), alive: c.alive, score: c.score, wells: c.wells,
         armyValue: c.armyValue, killValue: c.killValue, abilityCooldown: c.abilityCooldown,
+        rank: c.rank, rankXp: c.rankXp, powerPoints: c.powerPoints, powers: { ...c.powers }, powerCooldowns: { ...c.powerCooldowns },
         power: { ...(c.power ?? { produced: 0, used: 0 }) },
         stats: { ...c.stats },
       };

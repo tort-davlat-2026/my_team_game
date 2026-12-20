@@ -39,6 +39,11 @@ function applyDamage(world, target, amount, owner) {
   target.lastAttackerId = null;
 }
 
+/** Kechikkan zarba (general kuchlari ham ishlatadi): delaySeconds dan keyin radius ichidagi DUSHMANga zarar. */
+export function scheduleStrike(world, owner, x, y, radius, damage, delaySeconds) {
+  state(world).strikes.push({ owner, x, y, radius, damage, atTick: world.tick + secondsToTicks(delaySeconds) });
+}
+
 /**
  * ABILITY buyrug'i (Q tugmasi): config.ability bo'yicha qobiliyatni (x,y) nuqtaga ishlatadi.
  * Qayta tiklanish: country.abilityCooldown (tiklarda). Muvaffaqiyatda 'abilityUsed' hodisasi.

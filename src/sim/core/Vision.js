@@ -134,6 +134,13 @@ export function updateVision(world) {
   for (const w of world.wells) {
     if (w.owner && world.vision[w.owner]) light(world, w.owner, w.tx + 0.5, w.ty + 0.5, FOG.WELL_SIGHT * FOG.CLEAR_FACTOR);
   }
+  // Vaqtli ochish (general kuchlari: razvedka, kuch ishlatilgan nuqta — qonun 03, 5–6-band)
+  if (world.reveals?.length) {
+    world.reveals = world.reveals.filter((r) => r.end > tick);
+    for (const r of world.reveals) {
+      if (world.vision[r.owner] && world.countries[r.owner]?.alive) light(world, r.owner, r.x / TILE_SIZE, r.y / TILE_SIZE, r.radius);
+    }
+  }
   updateGhosts(world);
 }
 

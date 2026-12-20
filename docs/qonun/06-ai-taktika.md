@@ -88,7 +88,12 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
 - **Bizda:** `config.aiPersonality.powerOrder` — sotib olish tartibi (03, 6-band); zarba kuchlari va strategik qurol
   — "eng qimmat nuqta" qoidasi bilan (faqat ko'rinayotgan yoki arvohi bor dushman obyektlari, 02, 12-band).
   Hozirgi qobiliyat (Q) uchun ham shu qoida.
-- **Holat:** 🟡 qobiliyat ✅ Q1 (`AIController.useAbility`); kuchlar ⏳ Q4.
+- **Holat:** 🟡 qobiliyat ✅ Q1 (`AIController.useAbility`); kuchlar ✅ Q4 (2026-12-20): standart AI ochko bo'lganda
+  `powerOrder` (yo'q bo'lsa `DEFAULT_AI.POWER_ORDER`: maxsus birlik → davlat kuchi → tayyorgarlik → zarba → desant →
+  ta'mir → razvedka → og'ir zarba) bo'yicha sotib oladi va ishlatadi (`usePowers`: zarba — eng zich dushman to'plami,
+  og'ir zarba — strategik qurol/shtab, desant — bazaga xavf yoki hujumdagi dushman binosi, ta'mir — joni yarmidan
+  tushgan bino, razvedka — to'planishda dushman bazasi). Zona AI'si o'zi sotib olmasa — `createAI` o'rami standart
+  tartibda sotib oladi; sotib olinmagan kuch buyrug'i jim tashlanadi. "Eng qimmat nuqta" hisobi — ⏳ (A-12).
 
 ### 8-band. Mudofaa joylash
 - **Generals'da:** mudofaa binolari baza markazi atrofidagi **aylana** ustida (radius = baza radiusi + qo'shimcha).

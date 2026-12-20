@@ -3,7 +3,7 @@
 // Har xato — aniq, o'zbekcha, qaysi maydon va nima kerakligi bilan.
 import {
   SUPERWEAPONS, COUNTRY_IDS, BALANCE, EMBLEMS, ABILITY_TYPES, ABILITY_TEMPLATES, UNIT_TYPES, BUILDING_TYPES, BUILDING_STATS,
-  BASE_SIZE, BASE_RULES,
+  BASE_SIZE, BASE_RULES, GENERAL_POWERS,
 } from '../core/constants.js';
 import { powerRatio } from './costFormula.js';
 
@@ -164,6 +164,10 @@ function checkPersonality(p, errors) {
   }
   if (!isNum(p.attackWhenArmyValue) || p.attackWhenArmyValue <= 0) {
     errors.push("aiPersonality.attackWhenArmyValue musbat son bo'lishi kerak");
+  }
+  // General kuchlari tartibi (qonun 06, 7-band) — ixtiyoriy
+  if (p.powerOrder !== undefined && (!Array.isArray(p.powerOrder) || p.powerOrder.some((k) => !Object.hasOwn(GENERAL_POWERS, k)))) {
+    errors.push(`aiPersonality.powerOrder faqat ${Object.keys(GENERAL_POWERS).join(', ')} dan iborat ro'yxat bo'lishi kerak`);
   }
 }
 

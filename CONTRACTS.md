@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.8** · 2026-12-17 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.9** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -99,6 +99,8 @@ Metodlar: `addEntity(fields) → entity` (id, prevX, prevY, effects, lastAttacke
 | `armyValue` | Yadro | Tirik birliklar `cost` yig'indisi |
 | `killValue` | Yadro | Yo'q qilingan dushman birlik/binolari qiymati |
 | `abilityCooldown` | Salohiddin | Qobiliyat qayta tiklanishigacha qolgan **tiklar** |
+| `rank`, `rankXp`, `powerPoints` | Yadro (`GeneralPowers.js`) | General unvoni 1..5, davlat tajribasi (faqat dushman birlik/binosini yo'q qilishdan, `xpValueOf`; strategik qurol binosi `RANK.SUPERWEAPON_XP`), kuch sotib olish ochkosi. Chegaralar `RANK.XP`, ochkolar `RANK.POINTS` (qonun 03, 4-band). Boshida 1-unvon, 1 ochko |
+| `powers`, `powerCooldowns` | Yadro (`GeneralPowers.js`) | `{power: daraja}` va `{power: qolgan tiklar}` — `GENERAL_POWERS` kalitlari. `UNLOCK_ALL` davlatida hamma kuch eng yuqori darajada (`powerLevel`). Kam energiyada taymer to'xtaydi; yengilganda 0 |
 | `power` | Yadro (`updatePower`) | `{produced, used}` — faqat **qurib bo'lingan** binolar `BUILDING_STATS[type].power` yig'indisi (+ — beradi, − — yeydi). O'zgarsa `powerChanged` |
 | `decor` | Yadro | Bezaklar xarita koordinatasida `{kind, tx, ty, w, h}` |
 
@@ -305,7 +307,9 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | Avtomatik ta'mir | Buyruqsiz | O'z kazarmasida piyoda, zavodida quruqlik texnikasi bino chetidan 2 katak ichida 2%/s tiklanadi. |
 | `REPAIR` | `{type:'REPAIR', buildingId, builderId?}` | `repairBuilding` — chala binoni davom ettirish yoki shikastlanganini bepul ta'mirlash (`REPAIR_RATE` = 2%/s) |
 | `USE_POWER` | `{type:'USE_POWER', x, y}` (piksel) | `usePower` — strategik qurol, kursor ustida R |
-| `ABILITY` | `{type:'ABILITY', x, y}` (piksel) | `useAbility` (Salohiddin) |
+| `USE_POWER` | `{type:'USE_POWER', power, x, y}` (piksel) | `useGeneralPower` — general kuchi (`GENERAL_POWERS` kaliti: `paradrop`, `strike`, `repair`, `scout`, `heavyStrike`, `ability`), qonun 03, 5–6-band. Shtab kerak (`noHq`), sotib olinmagan — `powerLocked`, taymer — `abilityCooldown`. Nishon atrofi `POWER_REVEAL` soniya ochiq (`world.reveals`) |
+| `ABILITY` | `{type:'ABILITY', x, y}` (piksel) | = `USE_POWER {power:'ability'}` — davlat kuchi (`useAbility`, Salohiddin); 1-unvon kuchi sotib olinmaguncha `powerLocked` |
+| `BUY_POWER` | `{type:'BUY_POWER', power}` | `buyPower` — 1 ochkoga keyingi daraja (`GENERAL_POWERS[power].levels` gacha). `rankTooLow`, `noPowerPoints`, `limitReached`. Passiv kuchlar: `special` — maxsus birlik navbati ochiladi (aks holda `notUnlocked`), `drill` — piyoda `GENERAL_POWERS.drill.veterancy` darajada chiqadi |
 
 > ⚠️ TZ'da `BUILD{type,tx,ty}` deb yozilgan, lekin `type` maydoni buyruq turi uchun band. Shuning uchun bino turi **`buildingType`** deb ataladi.
 
@@ -339,7 +343,10 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | `notCompleted` | Bino hali qurilmagan |
 | `abilityCooldown` | Qobiliyat hali tiklanmagan |
 | `noPower` | USE_POWER uchun energiya yetmaydi. Bino yo‘q yoki sotilmoqda — `badBuilding`, taymer tugamagan — `abilityCooldown` |
-| `noHq` | ABILITY: qurib bo'lingan shtab yo'q |
+| `noHq` | ABILITY / USE_POWER {power}: qurib bo'lingan shtab yo'q |
+| `rankTooLow` | BUY_POWER: kuch uchun unvon yetmaydi |
+| `noPowerPoints` | BUY_POWER: ochko yo'q |
+| `powerLocked` | USE_POWER {power} / ABILITY: kuch sotib olinmagan |
 | `notImplemented` | Stub hali almashtirilmagan |
 
 Economy funksiyalari (`placeBuilding`, `queueUnit`, `cancelUnit`, `sellBuilding`, `repairBuilding`, `useAbility`) **`{ok: true}` yoki `{ok: false, reason}`** qaytaradi, `reason` — shu jadvaldan. `commandRejected` hodisasini ular emas, Yadro chiqaradi.
@@ -360,6 +367,9 @@ Har bir hodisada `tick` maydoni bor (Yadro qo'shadi). Hodisani chiqarish: `world
 | `buildingDestroyed` | `buildingId, owner, type, tx, ty, killerOwner, value` | Yadro (`removeDead`) |
 | `wellCaptured` | `wellId, owner, prevOwner` | `updateEconomy` (Salohiddin) |
 | `abilityUsed` | `owner, ability, x, y` | `useAbility` (Salohiddin) |
+| `countryPromoted` | `countryId, rank, powerPoints` | `creditRankXp` (`removeDead` ichida) — unvon oshdi |
+| `powerBought` | `countryId, power, level` | `buyPower` |
+| `powerUsed` | `owner, power, level, x, y` | `useGeneralPower` (`ability` uchun `abilityUsed` bilan birga) |
 | `buildingSold` | `buildingId, owner, type, refund` | `sellBuilding` / `updateProduction` (sotish tugaganda) |
 | `superweaponBuilt` | `owner, buildingId, weapon` | Bino bitdi, hisob boshlandi |
 | `superweaponReady` | `owner, buildingId, weapon` | Har zaryadga bir marta |
@@ -419,6 +429,11 @@ Zarar ko'paytuvchilari: `ARMOR_TABLE[armorType][damageType]` (02-2). Maxsus birl
 | `Economy.js` | `updateEconomy(world)` | `updatePower` → `updateCollectors` → quduqlar. Shtab daromadi `HQ_INCOME_PER_SEC = 0` (Generals: pul ta'minotdan); quduq to'lovi §3.2 (o'yindan chiqqan davlatga yo'q). Quduq egallash §3.2: doirada faqat bitta davlatning piyodasi va boshqa davlat birligi yo'q bo'lsa `captureProgress` o'sadi, aks holda 0 |
 | `Abilities.js` | `useAbility(world, owner, x, y)` | ABILITY → `{ok, reason?}`, `abilityUsed`. `airStrike` — `delaySeconds` dan keyin radius ichidagi **dushman** birlik va binolariga zarar (zirh formulasi bilan); `freeze` — dushman birliklariga `effects.slow`; `camouflage` — nuqtaga eng yaqin `units` ta o'z birligiga `effects.hidden`; `mobilize` — shtab yonida bepul piyoda (60 chegarasigacha), `order = move (x,y)`; `fortify` — hamma o'z binolari `repair`% ta'mir va `effects.armor`. Qayta tiklanish `abilityCooldownSeconds` |
 | `Abilities.js` | `updateAbilities(world)` | Faol ta'sirlar, `abilityCooldown` kamayishi |
+| `Abilities.js` | `scheduleStrike(world, owner, x, y, radius, damage, delaySeconds)` | Kechikkan zarba (general kuchlari ham ishlatadi) |
+| `GeneralPowers.js` (yadro) | `creditRankXp(world, victim)` | Qurbon uchun o'ldirgan davlatga tajriba (`xpValueOf`), unvon oshsa `countryPromoted`. Tikda `removeDead` ichida, `creditVeterancy` dan oldin |
+| `GeneralPowers.js` | `buyPower(world, owner, power)` / `useGeneralPower(world, owner, power, x, y)` / `powerLevel(world, owner, power)` | §6 BUY_POWER / USE_POWER {power}. `paradrop` — nuqta atrofida `grid.nearestPassable` bilan `soldiers[level-1]` piyoda (UNIT_CAP ichida); `strike` — `blasts[level-1]` portlash, birinchisi nuqtada, qolganlari `scatter` ichida `world.rng`; `repair` — radiusdagi o'z texnikasi (`archetype 'vehicle'`) va bitgan binolariga `effects.heal` (`seconds` davomida har tik); `scout` — `world.reveals` ga yozuv; `heavyStrike` — bitta katta zarba |
+| `GeneralPowers.js` | `updateGeneralPowers(world)` | Tikda `updateAbilities` dan keyin: `powerCooldowns` kamayadi (faqat `hasPower`), `effects.heal` ta'siri |
+| `Veterancy.js` | `xpValueOf(victim)`, `promoteUnit(world, unit, level)` | Qurbon tajriba qiymati (02, 5-band); birlikni darajaga ko'tarish (`unitPromoted`) |
 
 ### 8.3. balance/ — yadro (o'qituvchi sessiyasida Claude)
 
@@ -474,7 +489,7 @@ Standart `AIController` uslubi (qoida emas, zona AI'si o'zinikini tanlaydi): `co
 ```js
 {
   tick, countryId,
-  me,         // {id, money, unlimitedMoney, alive, score, wells, armyValue, killValue, abilityCooldown, power, stats} yoki null
+  me,         // {id, money, unlimitedMoney, alive, score, wells, armyValue, killValue, abilityCooldown, rank, rankXp, powerPoints, powers, powerCooldowns, power, stats} yoki null
   config,     // o'z davlatining config.js
   countries,  // {id: me bilan bir xil shakl} — hamma davlatlar (tuman yo'q)
   entities,   // barcha entity'larning NUSXASI (path = null)
@@ -526,7 +541,7 @@ Papkadagi kod faqat o'z papkasidan va `src/sim/core/constants.js`, `src/sim/core
   },
   superweapon: 'bomba', // 'nur' | 'zalp' | 'bomba', 8 ballik byudjetdan tashqari
   ability: { type: 'airStrike', radius: 3, damage: 180 },   // shablon parametrlari (pastda)
-  aiPersonality: { aggression, expandPriority, preferredUnits: [...], attackWhenArmyValue },
+  aiPersonality: { aggression, expandPriority, preferredUnits: [...], attackWhenArmyValue, powerOrder?: [...] }, // powerOrder — GENERAL_POWERS kalitlari, sotib olish tartibi (06, 7-band); yo'q bo'lsa DEFAULT_AI.POWER_ORDER
 }
 ```
 
@@ -678,6 +693,7 @@ Interpolyatsiya: `x = prevX + (x − prevX) × alpha`.
 | `HUD` | yadro | ui | doim. Tezlik tugmalari `scene.setSpeed(n)`, `scene.togglePause()` |
 | `Minimap` | yadro | ui | doim. `ctx.camera.jumpTo`, `ctx.camera.getViewRect()` |
 | `StatsPanel` | yadro | ui | faqat `observe` |
+| `GeneralPanel` (`ui/GeneralPanel.js`) | yadro | ui | faqat `play`. **Z** — general kuchlari menyusi: unvon, tajriba chizig'i, ochko, 8 kuch qatori. "SOTIB OL" — `BUY_POWER`; faol kuch nomi — nishonlash rejimi (`containsPoint` butun ekranga `true`, kursor nishon), xaritani bosish — `USE_POWER {power, x, y}`, o'ng tugma / ESC — bekor. Unvon oshsa o'zi ochiladi. Fozil HUD bilan birlashtirib qayta bezashi mumkin (manba-kod reja U-1) |
 | `RelyefRenderer` | O'qituvchi | world | doim. Tepalik qoyasi va xarobalar, xarita ustida, binolar ostida |
 | `CloudRenderer` | O'qituvchi | world | doim. Bulutlar (bezak), birliklar ustida |
 | `FogRenderer` | O'qituvchi | world | doim (faqat `play` da chizadi). Tuman, eng ustida |
@@ -745,6 +761,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.9 general-kuchlari (o'qituvchi, 2026-12-20) | §3.1 `rank`, `rankXp`, `powerPoints`, `powers`, `powerCooldowns`; §6 `BUY_POWER`, `USE_POWER {power}`, ABILITY = power `ability`, `rankTooLow`/`noPowerPoints`/`powerLocked`; §7 `countryPromoted`, `powerBought`, `powerUsed`; §8 `GeneralPowers.js`, `Veterancy.xpValueOf/promoteUnit`, `Abilities.scheduleStrike`; §9 `aiPersonality.powerOrder`; §10 `GeneralPanel` (Z); `constants.js`: `RANK`, `GENERAL_POWERS`, `POWER_REVEAL`, `DEFAULT_AI.POWER_ORDER/REPAIR_POWER_HP_RATIO`; `world.reveals`; `createAI` o'rami zona AI uchun kuch sotib oladi va yopiq kuch buyrug'ini tashlaydi; maxsus birlik `special` kuchi bilan ochiladi | Qonun 03, 4–6-band (Q4), manba-kod reja T-1 |
 | zona-3d-model (o'qituvchi, 2026-12-19) | §9.4: `zona.unitModel3D`, `zona.buildingModel3D` (yadro `kit` beradi: `THREE`, `Builder`, `unitModel`, `buildingModel`), `src/view/three/zonaKit.js` (`KIT3D`, `zonaModel3D`); `detail3D`, `vehicleDetail3D`, `architecture` §9.4 jadvaliga yozildi; Germaniya modellari `src/countries/germany/texnika3d.js`, `binolar3d.js` ga ko'chdi, `Units3D`/`Buildings3D` da `owner === 'germany'` model sharti olib tashlandi | Salohiddinning SO'ROV #99 — o'qituvchi qarori |
 | oquvchi-takliflari (o'qituvchi, 2026-12-19) | `BUILDING_TYPES` + `airfield`; `UNIT_TYPES` + `submarine`, `zenit`, `fighter`, `attackJet`, `helicopter`, `drone` (`UNIT_STATS.sight`); `ANTI_AIR`; `UPGRADES.mines`, `MINES`, `world.mines` (`Mines.js` `updateMines`, tikda `updateSuperweapons` dan keyin); `SUPERWEAPONS.bomba.fire`, `world.fires`; `SUPERWEAPON_KILLS_SUPERWEAPON`; `DAMAGE_TYPES.mine`; JetFlight aerodromi: `techCenter`, `airfield`, Ford; buyruq paneli hamma davlatda (`BuildMenu.nameOf`, `three/portraits.js`); serverda `upgrade` maydoni | O'quvchilar takliflari #96, #84, #80, #73, #74, #79, #95 — o'qituvchi qarori |
 | reaktiv-samolyot (o'qituvchi, 2026-12-18) | `UNIT_STATS`/arsenal `jet: true`; `constants.js`: `JET`; birlikda `jet`, `flight` (`mode`: cruise/extend/rtb/rearm, `ammo`, `passShots`, `padId`, `slot`); `JetFlight.js` `updateJetMovement`; `Combat.js` reaktiv otishi; ko'rinish: balandlik, qiyshayish, `JetTrails3D`, ovoz `otish-raketa`; `?test=havo` | O'qituvchi qarori: samolyot real parvoz qiladi (qonun 02, 15-band) |
