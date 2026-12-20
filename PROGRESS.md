@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-20 | O'qituvchi | Q6 (3): **yo'l hududlari** (A-1) — `Grid.regionOf` (flood-fill, kesh bino qo'yilganda yangilanadi), `findPath` hududlar har xil bo'lsa darhol null. CONTRACTS 1.17. 738 test. | Keyingi: A-14 arvoh binolar, J-5, A-2 A* sifati |
 | 2026-12-20 | O'qituvchi | Q6 (2): **magazin** (J-3) — `UNIT_STATS[*].clip/reloadSeconds`, `unit.clip/ammo/reloadUntilTick`; raketachi 3 o'q / 2 s (zarar 32, o'rtacha 24/s saqlandi), zenit 5 / 1 s; reaktiv o'q-dori `unit.ammo` (JET.AMMO). CONTRACTS 1.16. 736 test. | Fozil: o'q pips; keyingi: A-1 yo'l zonalari, A-14 arvoh binolar |
 | 2026-12-20 | O'qituvchi | Q6 (1): **birlik teglari** (R-1) — `UNIT_TAGS`, `hasTag`, `unit.tags`; yadro `type === 'tank'/'infantry'/'builder'` o'rniga teglarga qaraydi (zirh turi, egallash, garnizon, ishchi, AI). Xatti-harakat o'zgarmadi (raketachi endi garnizonga kira oladi). CONTRACTS 1.15. 734 test. | Keyingi: J-3 magazin, A-1 yo'l zonalari, A-14 arvoh binolar |
 | 2026-12-20 | O'qituvchi | Q5 (3): **mudofaa aylanasi** — AI minoralari jami 3 (base.js + avtomatik), avtomatiklari shtabdan 8 plitka aylanada kirish yo'llari tomonga (`AI.DEFENSE_*`, `defenseSpot`). CONTRACTS 1.14. 731 test. Q5 yadro bandlari tugadi. | Keyingi: Q6 — R-1 birlik teglari, keyin J-3 magazin, A-1 yo'l zonalari |

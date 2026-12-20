@@ -125,6 +125,9 @@ export function findPath(grid, from, to) {
     return rest === null ? null : [exit, ...rest];
   }
 
+  // Yo'l hududlari (qonun 02, 14-band; A-1): boshlanish va manzil bog'lanmagan bo'lsa — darhol yo'q, A* ishlamaydi
+  if (typeof grid.regionOf === 'function' && grid.regionOf(from.tx, from.ty) !== grid.regionOf(goal.tx, goal.ty)) return null;
+
   // Daryo bilan ajralgan boshqa "orol"ga — ko'priklar orqali bo'lakma-bo'lak (butun xaritani qidirmaslik uchun)
   const routed = routeViaBridges(grid, from, goal);
   if (routed) return routed;

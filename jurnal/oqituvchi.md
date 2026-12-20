@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-20 (12) · oqituvchi/q6-yol-zonalari
+**Holat:** main'ga qo'shilmoqda
+**Qildim:** **A-1 yo'l hududlari** (qonun 02-14; Generals "zone"). `Grid.regionOf(tx, ty)`: `passable` bo'yicha to'rt tomonlama flood-fill, bog'langan plitkalar bitta raqam, o'tib bo'lmaydigan −1; kesh `regionCache` — `occupy`/`release` da `invalidateRegions` (asosiy va kema qatlami; havo qatlami hamma o'tadi). `findPath`: boshlanish va manzil (yaqin o'tiladigan plitkaga keltirilgach) hududi har xil → darhol `null`, A* va ko'prik marshruti chaqirilmaydi — ko'l orqasi yoki devor bilan o'ralgan joyga yo'l so'ralganda butun xarita aylanmaydi. Soxta test grid'ida (`regionOf` yo'q) eski yo'l. 2 yangi test (PathRegions), jami 738; lint, validate, build ✔.
+**Fayllar:** src/sim/core/Grid.js, src/sim/units/Pathfinding.js, tests/units/PathRegions.test.js, CONTRACTS.md, docs/qonun/02-jang.md, docs/manba-kod/06-reja.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** Sardor — `findPath` tezroq rad etadi; `unit.noPath` oldingidek. Zona AI — `view.grid.regionOf(tx, ty)` bilan manzil yetib boriladimi tekshirsa bo'ladi (A-2 A* sifati keyingi).
+**Keyingi qadam:** A-14 arvoh binolar (02-12), J-5 davolash stack emas (01-16), A-2 A* sifati.
+**Davom ettirish uchun:** `Grid.regionOf`; kesh `invalidateRegions`.
+**To'siq / savol:** —
+
 ## 2026-12-20 (11) · oqituvchi/q6-magazin
 **Holat:** main'ga qo'shilmoqda
 **Qildim:** **J-3 magazin va qayta yuklash** (qonun 02-3). `UNIT_STATS[type].clip` (0/yo'q — cheksiz) va `reloadSeconds`; `createUnit` → `unit.clip`, `ammo`, `reloadTicks`, `reloadUntilTick`. `Combat.updateUnit`: o'qdon bo'shasa `reloadUntilTick` gacha otmaydi (nishon va `inRange` saqlanadi), keyin to'la o'qdon. Generals'dagidek qayta yuklash oxirgi o'qdan keyingi oraliqni almashtiradi: sikl = (clip − 1) × 1 s + reload. Balans: raketachi clip 3 / 2 s, zarar 24 → 32 (3 × 32 / 4 s = 24/s — o'rtacha o'zgarmadi), zenit clip 5 / 1 s, zarar 14 (5 × 14 / 5 s). Reaktivlar: `flight.ammo` olib tashlandi, `unit.ammo` (clip = `JET.AMMO`), aerodromda `u.ammo < u.clip` to'ladi — xatti-harakat o'zgarmadi. Maxsus birlik `special.clip/reloadSeconds` ixtiyoriy (`SPECIAL_DEFAULTS` 0, validator: clip butun ≥ 0, reloadSeconds ≥ 0, clip > 0 → reload > 0). 2 yangi test (Magazine), JetFlight/Takliflar/unitTypes testlari `unit.ammo`/`clip` ga, jami 736; lint, validate, build ✔.
