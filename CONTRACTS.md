@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.10** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.11** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -762,6 +762,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.11 q4-yakuni-2 (o'qituvchi, 2026-12-20) | `HEALTH_STATES.slowFactor` (0,5 / 0,8 konstantada); `UNIT_TUNING.GROUP_SPEED`, `unit.groupSpeed` — guruh eng sekin a'zo tezligida (`planNewOrders`, `stepPx`); daromad binosi kam energiyada ham to'laydi (qonun 01-12) | Manba-kod reja A-3, A-4, I-2 |
 | 1.10 q4-yakuni-1 (o'qituvchi, 2026-12-20) | §6 `SET_RALLY` (`Building.setRally`); `unit.exposedUntilTick`, `CAMOUFLAGE_BREAK.recloakSeconds`; `ABILITY_TEMPLATES.freeze.affects`; `POWER.BROWNOUT` ro'yxati (hujjat); `AI.VALUE_TARGET` — `AIController.richestPoint` (strategik qurol, zarba kuchlari, airStrike nishoni); AI `SET_RALLY`; Selection: bino tanlanganda o'ng tugma — yig'ilish nuqtasi, bayroqcha | Manba-kod reja I-5, I-6, J-6, J-8, A-12 |
 | 1.9 general-kuchlari (o'qituvchi, 2026-12-20) | §3.1 `rank`, `rankXp`, `powerPoints`, `powers`, `powerCooldowns`; §6 `BUY_POWER`, `USE_POWER {power}`, ABILITY = power `ability`, `rankTooLow`/`noPowerPoints`/`powerLocked`; §7 `countryPromoted`, `powerBought`, `powerUsed`; §8 `GeneralPowers.js`, `Veterancy.xpValueOf/promoteUnit`, `Abilities.scheduleStrike`; §9 `aiPersonality.powerOrder`; §10 `GeneralPanel` (Z); `constants.js`: `RANK`, `GENERAL_POWERS`, `POWER_REVEAL`, `DEFAULT_AI.POWER_ORDER/REPAIR_POWER_HP_RATIO`; `world.reveals`; `createAI` o'rami zona AI uchun kuch sotib oladi va yopiq kuch buyrug'ini tashlaydi; maxsus birlik `special` kuchi bilan ochiladi | Qonun 03, 4–6-band (Q4), manba-kod reja T-1 |
 | zona-3d-model (o'qituvchi, 2026-12-19) | §9.4: `zona.unitModel3D`, `zona.buildingModel3D` (yadro `kit` beradi: `THREE`, `Builder`, `unitModel`, `buildingModel`), `src/view/three/zonaKit.js` (`KIT3D`, `zonaModel3D`); `detail3D`, `vehicleDetail3D`, `architecture` §9.4 jadvaliga yozildi; Germaniya modellari `src/countries/germany/texnika3d.js`, `binolar3d.js` ga ko'chdi, `Units3D`/`Buildings3D` da `owner === 'germany'` model sharti olib tashlandi | Salohiddinning SO'ROV #99 — o'qituvchi qarori |

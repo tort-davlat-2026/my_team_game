@@ -4,7 +4,7 @@ import { World } from '../../src/sim/core/World.js';
 import { createUnit, updateMovement } from '../../src/sim/units/Unit.js';
 import { SpatialHash } from '../../src/sim/units/SpatialHash.js';
 import {
-  MAP_TILES, TERRAIN, TILE_SIZE, TICKS_PER_SECOND, REPATH_SECONDS, UNIT_TUNING, UNIT_STATS,
+  MAP_TILES, TERRAIN, TILE_SIZE, TICKS_PER_SECOND, REPATH_SECONDS, UNIT_TUNING, UNIT_STATS, HEALTH_STATES,
 } from '../../src/sim/core/constants.js';
 import { STUCK_MAX_REPATHS } from '../../src/sim/units/tuning.js';
 
@@ -83,6 +83,39 @@ describe('updateMovement: oddiy yurish', () => {
     const before = u.x;
     run(world, TICKS_PER_SECOND);
     expect(u.x - before).toBeCloseTo(UNIT_STATS.infantry.speed * TILE_SIZE, 0);
+  });
+
+  it("og'ir shikast (jon < reallyDamaged): piyoda HEALTH_STATES.slowFactor.infantry, texnika .vehicle tezlikda", () => {
+    const world = makeWorld();
+    const inf = createUnit(world, 'usa', 'infantry', px(10), px(10));
+    const tank = createUnit(world, 'usa', 'tank', px(10), px(30));
+    inf.hp = inf.maxHp * (HEALTH_STATES.reallyDamaged - 0.05);
+    tank.hp = tank.maxHp * (HEALTH_STATES.reallyDamaged - 0.05);
+    order([inf], 'move', px(60), px(10));
+    order([tank], 'move', px(60), px(30));
+    run(world, TICKS_PER_SECOND);
+    expect(inf.x - px(10)).toBeCloseTo(UNIT_STATS.infantry.speed * TILE_SIZE * HEALTH_STATES.slowFactor.infantry, 0);
+    expect(tank.x - px(10)).toBeCloseTo(UNIT_STATS.tank.speed * TILE_SIZE * HEALTH_STATES.slowFactor.vehicle, 0);
+  });
+
+  it('guruh tezligi: bir buyruqdagi piyoda va tank eng sekini tezligida birga yuradi; yolg\'iz — o\'z tezligida', () => {
+    const world = makeWorld();
+    const inf = createUnit(world, 'usa', 'infantry', px(10), px(10));
+    const tank = createUnit(world, 'usa', 'tank', px(10), px(12));
+    const alone = createUnit(world, 'usa', 'infantry', px(10), px(40));
+    order([inf, tank], 'move', px(70), px(11));
+    order([alone], 'move', px(70), px(40));
+    run(world, TICKS_PER_SECOND);
+    const slowest = Math.min(UNIT_STATS.infantry.speed, UNIT_STATS.tank.speed);
+    expect(inf.groupSpeed).toBe(slowest);
+    // Yo'l plitkalar bo'ylab biroz qiyshiq — bosib o'tilgan masofa sekin tezlikdan oshmaydi, undan ancha kam ham emas
+    const went = (u) => Math.hypot(u.x - px(10), u.y - (u === inf ? px(10) : px(12)));
+    expect(went(inf)).toBeLessThanOrEqual(slowest * TILE_SIZE * 1.05);
+    expect(went(inf)).toBeGreaterThan(slowest * TILE_SIZE * 0.7);
+    expect(went(tank)).toBeLessThanOrEqual(slowest * TILE_SIZE * 1.05);
+    expect(alone.groupSpeed).toBeNull();
+    expect(alone.x - px(10)).toBeCloseTo(UNIT_STATS.infantry.speed * TILE_SIZE, 0);
+    expect(UNIT_TUNING.GROUP_SPEED).toBe(true);
   });
 
   it('attackMove ham nuqtaga yuradi', () => {
