@@ -17,6 +17,8 @@ const SPECIAL_DEFAULTS = Object.freeze({
   minRange: 0,
   splash: 0,
   projectiles: 1,
+  clip: 0, // magazin: 0 — cheksiz (qonun 02, 3-band)
+  reloadSeconds: 0,
 });
 
 /** Maxsus birlikdan olinadigan asosiy ko'rsatkichlar (qolgan maydonlar — name, producedAt — bu yerga kirmaydi). */

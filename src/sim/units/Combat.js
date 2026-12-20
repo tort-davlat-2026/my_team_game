@@ -288,9 +288,18 @@ function updateUnit(world, u, hash, buildingHash) {
   u.inRange = d <= w.rangePx && d >= w.minRangePx;
   if (!u.inRange) return;
   u.angle = Math.atan2(t.y - u.y, t.x - u.x);
+  // Magazin (qonun 02, 3-band): o'qdon bo'shagan — reloadTicks kutadi (nishonni ushlab turadi), keyin to'la o'qdon
+  if (u.clip > 0 && u.ammo <= 0) {
+    if (world.tick < u.reloadUntilTick) return;
+    u.ammo = u.clip;
+  }
   if (u.cooldown <= 0) {
     fire(world, u, t, w, order?.type === 'forceFire');
     u.cooldown = ATTACK_INTERVAL_TICKS + remaining / 10;
+    if (u.clip > 0) {
+      u.ammo -= 1;
+      if (u.ammo <= 0) u.reloadUntilTick = world.tick + u.reloadTicks;
+    }
   }
 }
 
@@ -306,7 +315,7 @@ function updateJetCombat(world, u, hash, buildingHash) {
   if (u.cooldown > 0) u.cooldown -= 1;
   const f = u.flight;
   const order = u.order;
-  if (f.mode === 'rtb' || f.mode === 'rearm' || f.ammo <= 0 || order?.type === 'move' || order?.type === 'capture') {
+  if (f.mode === 'rtb' || f.mode === 'rearm' || u.ammo <= 0 || order?.type === 'move' || order?.type === 'capture') {
     u.targetId = null;
     u.inRange = false;
     return;
@@ -340,7 +349,7 @@ function updateJetCombat(world, u, hash, buildingHash) {
   u.inRange = d <= w.rangePx;
   if (u.inRange && off <= JET_CONE && u.cooldown <= 0 && f.passShots < JET.SHOTS_PER_PASS && f.mode === 'cruise') {
     fire(world, u, t, w, order?.type === 'forceFire');
-    f.ammo -= 1;
+    u.ammo -= 1;
     f.passShots += 1;
     u.cooldown = JET_SHOT_GAP_TICKS;
   }

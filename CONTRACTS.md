@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.15** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.16** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -163,6 +163,7 @@ O‘z birliklariga zarar tegmaydi. Zirh umumiy jang qoidasi bilan hisoblanadi.
 | `targetId` | Joriy nishon yoki `null` |
 | `xp`, `veterancy` | Jang tajribasi va daraja (0–3). Chegaralar va bonuslar: 02-5, VETERANCY |
 | `lastDamageTick` | Oxirgi zarar tiki yoki null. 2–3-daraja 5 soniyadan so'ng 10 jon/s tiklaydi |
+| `clip`, `ammo`, `reloadUntilTick` | **Magazin** (qonun 02, 3-band): `clip` — o'qdon (`UNIT_STATS[type].clip`, 0 — cheksiz; reaktivda `JET.AMMO`), `ammo` — qolgan o'q, bo'shagach `reloadUntilTick` gacha otmaydi (`reloadSeconds`; sikl = (clip − 1) × zarba oralig'i + reload). Reaktiv faqat aerodromda to'ldiradi (`flight.ammo` yo'q — endi `unit.ammo`). Ko'rinish: o'q pips — Fozil |
 | `cooldown` | Keyingi o'q uchun qolgan vaqt, oddiy birlik tiklarida. Daraja tezligi bilan kamayadi |
 | `angle` | Qarash burchagi, radian (chizish uchun) |
 | `task` | Ishchi vazifasi (`WORKER_TYPES`, Q2) yoki `null`. Quruvchi: `{type:'build'\|'repair', buildingId, tries}`; yig'uvchi: `{type:'collect', state:'toSupply'\|'loading'\|'toCenter'\|'unloading', supplyId, centerId, timer}`. `MOVE`/`ATTACK_MOVE`/`STOP` uni `null` qiladi |
@@ -773,6 +774,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.16 q6-magazin (o'qituvchi, 2026-12-20) | §4.2 `clip`, `ammo`, `reloadUntilTick`; `UNIT_STATS[*].clip/reloadSeconds` (raketachi 3/2 s, zarar 24→32; zenit 5/1 s); reaktiv `flight.ammo` → `unit.ammo` (`clip` = `JET.AMMO`); `special.clip/reloadSeconds` ixtiyoriy (validator) | Manba-kod reja J-3 (Q6), qonun 02-3 |
 | 1.15 q6-teglar (o'qituvchi, 2026-12-20) | §4.2 `unit.tags`; `constants.js`: `UNIT_TAG_NAMES`, `unitTags(type, stats)`, `UNIT_TAGS`, `hasTag`; `getUnitStats(...).tags`; yadro (Combat zirh turi, Commands capturer/garrison/worker, Building builder, Mines, Veterancy, Simulation armyValue, AI builder/harvester/capturer) teglarga qaraydi; `WORKER_TYPES` ro'yxati qoladi (teg manbai) | Manba-kod reja R-1 (Q6) |
 | 1.14 q5-mudofaa-aylanasi (o'qituvchi, 2026-12-20) | §8.4 mudofaa aylanasi: `AI.DEFENSE_TOWERS/DEFENSE_RING_TILES/DEFENSE_SEARCH_TILES`, `AIController.defenseSpot`, `spotAround` (findSpot dan ajratildi) | Manba-kod reja A-11 (Q5), qonun 06-8 |
 | 1.13 q5-garnizon (o'qituvchi, 2026-12-20) | §3 `world.ruins` (manfiy id, `getEntity`), §4.2 `unit.garrisonId`, §6 `ENTER`/`EXIT`, §7 `garrisonEntered`/`garrisonLeft`; `GARRISON` konstantasi; `src/sim/units/Garrison.js`; `Combat`: garnizonli xaroba bino kabi nishon, ichidagi nishon emas, masofa bonusi; `ATTACK` xarobaga (`getEntity`); `MapGen` → `map.ruins`; Selection: o'ng tugma xarobaga — ENTER | Manba-kod reja J-7 (Q5), qonun 02-8, 05-5 |

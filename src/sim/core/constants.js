@@ -354,7 +354,10 @@ export const WORKER_TYPES = Object.freeze(['builder', 'collector']);
 
 export const UNIT_STATS = Object.freeze({
   ...ARSENAL,
-  rocket: Object.freeze({ cost: 100, hp: 80, damage: 24, range: 5, speed: 1.4, buildTime: 8, archetype: 'infantry' }),
+  // Magazin (qonun 02, 3-band; manba-kod J-3): clip — o'qdon (0/yo'q = cheksiz), reloadSeconds — bo'shagach qayta yuklash.
+  // Sikl = (clip − 1) × zarba oralig'i + reloadSeconds (Generals: qayta yuklash oxirgi o'qdan keyingi oraliqni almashtiradi).
+  // Zarar/soniya o'rtacha o'zgarmaydi: raketachi 3 × 32 har 4 s = 24/s (avval 24 har soniya); zenit 5 × 14 har 5 s = 14/s.
+  rocket: Object.freeze({ cost: 100, hp: 80, damage: 32, range: 5, speed: 1.4, buildTime: 8, archetype: 'infantry', clip: 3, reloadSeconds: 2 }),
   infantry: Object.freeze({ cost: 50, hp: 100, damage: 10, range: 4, speed: 1.6, buildTime: 5, archetype: 'infantry' }),
   tank: Object.freeze({ cost: 200, hp: 450, damage: 35, range: 5, speed: 1.2, buildTime: 12, archetype: 'vehicle' }),
   artillery: Object.freeze({
@@ -382,7 +385,7 @@ export const UNIT_STATS = Object.freeze({
   // Zenit (havo hujumiga qarshi; Sardor #73, 3-band): zavodda, yerdagiga kuchsiz, havodagiga ANTI_AIR bo'yicha kuchli
   // Suv osti kemasi hamma davlatga (Salohiddin #79, 2-band): portda, kemaga kuchli
   submarine: Object.freeze({ cost: 650, hp: 520, damage: 58, range: 8, speed: 1.7, buildTime: 26, archetype: 'vehicle', naval: true, submarine: true }),
-  zenit: Object.freeze({ cost: 300, hp: 300, damage: 14, range: 8, speed: 1.4, buildTime: 14, archetype: 'vehicle' }),
+  zenit: Object.freeze({ cost: 300, hp: 300, damage: 14, range: 8, speed: 1.4, buildTime: 14, archetype: 'vehicle', clip: 5, reloadSeconds: 1 }),
 });
 /**
  * Birlik teglari (Generals KindOf analogi; manba-kod R-1). Yadro `type === 'tank'` kabi tekshiruv o'rniga teglarga
@@ -474,7 +477,7 @@ export const CHASE_MAX_TILES = 8;
  */
 export const JET = Object.freeze({
   TURN_DEG_PER_SEC: 120, // burilish tezligi
-  AMMO: 4, // bir parvozdagi raketalar
+  AMMO: 4, // bir parvozdagi raketalar — reaktivning magazini (`unit.clip/ammo`), faqat aerodromda to'ladi (J-3)
   SHOTS_PER_PASS: 2, // bir o'tishda ko'pi bilan
   SHOT_GAP_SECONDS: 0.4, // bir o'tishdagi raketalar orasi
   STRIKE_MULT: 2.5, // raketa zarari = damage × ATTACK_INTERVAL × shu (o'q-dori kam — zarba kuchli)

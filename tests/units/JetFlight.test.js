@@ -39,7 +39,8 @@ describe('Reaktiv samolyot: turlari', () => {
 
   it('yangi samolyotda parvoz holati bor, oddiy birlikda yo\'q', () => {
     const { w, jet } = scene();
-    expect(jet.flight).toMatchObject({ mode: 'cruise', ammo: JET.AMMO, passShots: 0 });
+    expect(jet.flight).toMatchObject({ mode: 'cruise', passShots: 0 });
+    expect(jet.ammo).toBe(JET.AMMO); // magazin — unit.ammo (J-3)
     expect(createUnit(w, 'germany', 'tank', 100, 100).flight).toBe(null);
   });
 });
@@ -93,7 +94,7 @@ describe('Reaktiv samolyot: parvoz', () => {
     sim.world.removeEntity(pad.id);
     sim.issueCommand('germany', { type: COMMANDS.ATTACK_MOVE, unitIds: [jet.id], x: tank.x, y: tank.y });
     run(sim, jet, 300);
-    expect(jet.flight.ammo).toBe(0);
+    expect(jet.ammo).toBe(0);
     expect(jet.flight.mode).toBe('rtb');
     const hp = tank.hp;
     run(sim, jet, 50);
@@ -105,7 +106,7 @@ describe('Reaktiv samolyot: parvoz', () => {
     const jets = [];
     for (let i = 0; i < JET.PAD_SLOTS + 2; i++) {
       const j = createUnit(w, 'germany', 'typhoon', pad.x, pad.y + (i + 2) * TILE_SIZE);
-      j.flight.ammo = 0; // hammasi darhol qo'nishga
+      j.ammo = 0; // hammasi darhol qo'nishga
       jets.push(j);
     }
     let maxLanded = 0;
@@ -124,7 +125,7 @@ describe('Reaktiv samolyot: parvoz', () => {
       const { sim, jet, tank } = scene(11);
       sim.issueCommand('germany', { type: COMMANDS.ATTACK_MOVE, unitIds: [jet.id], x: tank.x, y: tank.y });
       run(sim, jet, 300);
-      return [jet.x, jet.y, jet.angle, jet.flight.mode, jet.flight.ammo, tank.hp].join('|');
+      return [jet.x, jet.y, jet.angle, jet.flight.mode, jet.ammo, tank.hp].join('|');
     };
     expect(trace()).toBe(trace());
   });

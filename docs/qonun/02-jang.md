@@ -51,9 +51,13 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   eng kam masofa; o'qlar orasidagi vaqt; o'qdon (klip) hajmi va qayta o'qlash; snaryad (uchadigan) yoki bir zumda
   tegish; piyodaga qarshi tarqalish; havoga/yerga ota oladimi. Tipik: asosiy tank — har 2 s da 60 zarar, masofa 150
   (≈ 15 katak). [T]
-- **Bizda:** qurol = `{damage (soniyasiga), damageType, range, minRange?, splash?, projectiles?}` (kontrakt §4.2,
-  §9.1). Zarba oralig'i `UNIT_TUNING.ATTACK_INTERVAL_SECONDS`. Klip va tarqalish — yo'q (soddalashtirish).
-- **Holat:** ✅ Zarar turi manba qurolidan olinadi.
+- **Bizda:** qurol = `{damage (soniyasiga), damageType, range, minRange?, splash?, projectiles?, clip?, reloadSeconds?}`
+  (kontrakt §4.2, §9.1). Zarba oralig'i `UNIT_TUNING.ATTACK_INTERVAL_SECONDS`. **Magazin (2026-12-20):** `clip` ta o'q
+  ketma-ket, bo'shagach `reloadSeconds` jim (nishonni ushlab turadi) — Generals'dagidek qayta yuklash oxirgi o'qdan keyingi
+  oraliqni almashtiradi: sikl = (clip − 1) × oraliq + reload. Zarar/soniya o'rtacha saqlanadi: raketachi 3 × 32 / 4 s,
+  zenit 5 × 14 / 5 s; qolganlari cheksiz. Reaktiv samolyot magazini `JET.AMMO`, faqat aerodromda to'ladi (15-band).
+  Maxsus birlik `special.clip/reloadSeconds` berishi mumkin. Tarqalish — yo'q.
+- **Holat:** ✅ Zarar turi manba qurolidan. ✅ Magazin (manba-kod J-3; `unit.clip/ammo/reloadUntilTick`). Pips — Fozil.
 
 ### 4-band. Nishon tanlash va buyruqlar
 - **Generals'da:** bo'sh turgan birlik ko'rish radiusidagi dushmanga o'zi hujum qiladi. Buyruqlar: yurish, hujum,

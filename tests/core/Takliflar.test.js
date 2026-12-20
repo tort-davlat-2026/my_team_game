@@ -133,7 +133,7 @@ it('#73: reaktiv samolyot o\'z aerodromiga qo\'nib to\'ldiradi', () => {
   const { sim, w, add } = base('usa');
   const airfield = add('airfield', 12, 12);
   const jet = createUnit(w, 'usa', 'fighter', airfield.x + 10 * TILE_SIZE, airfield.y);
-  jet.flight.ammo = 0;
+  jet.ammo = 0;
   let landed = false;
   for (let i = 0; i < 40 * TICKS_PER_SECOND && !landed; i++) {
     sim.step();

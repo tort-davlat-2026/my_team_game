@@ -47,7 +47,7 @@ yangi bosqich); kim — **Yadro** (o'qituvchi sessiyasi) yoki **Zona** (o'quvchi
 
 | Kod | Nima | Qonun | Konstanta / kontrakt | Test | Kim | Hajm |
 | --- | --- | --- | --- | --- | --- | --- |
-| J-3 | **Magazin va qayta yuklash** umumiy mexanika: `UNIT_STATS[*].clip` (o'q soni, 0 = cheksiz) va `reloadSeconds`; samolyot `JET.AMMO` shu tizimga o'tadi; "qayta yuklash" holati `unit.reloadUntil`; ko'rinish: o'q pips | 02-3 | `UNIT_STATS.clip/reloadSeconds`, `getView` da `ammo` | otish → bo'sh → kutish → yana | Yadro; Fozil: pips | M |
+| J-3 ✅ 2026-12-20 | **Magazin va qayta yuklash** (`unit.clip/ammo/reloadUntilTick`; raketachi, zenit, reaktivlar) umumiy mexanika: `UNIT_STATS[*].clip` (o'q soni, 0 = cheksiz) va `reloadSeconds`; samolyot `JET.AMMO` shu tizimga o'tadi; "qayta yuklash" holati `unit.reloadUntil`; ko'rinish: o'q pips | 02-3 | `UNIT_STATS.clip/reloadSeconds`, `getView` da `ammo` | otish → bo'sh → kutish → yana | Yadro; Fozil: pips | M |
 | J-4 | Bonus formulasi qonunda qotiriladi: zarar = asos × yaxshilash × veteran × holat (ko'paytma; Generals qo'shiluvchi — farq yoziladi) | 02-2, 02-5 | — | mavjud testlar | Yadro (hujjat) | S |
 | J-5 | Davolash manbalari stack bo'lmaydi: bir vaqtda bitta (quruvchi ta'miri / veteran o'z-o'zini davolash / kuch); `unit.healSource` | 01-16 | `HEAL_STACK: false` | ikki manba → bitta tezlik | Yadro | S |
 | J-6 ✅ 2026-12-20 | Kamuflyaj: otgandan/zarar olgandan keyin `CAMOUFLAGE_BREAK.recloakSeconds` (3 s) yashirina olmaydi; harakat ochmaydi (bizda qoladi) | 02-10 | `CAMOUFLAGE_BREAK.recloakSeconds` | otish → N s → yana yashirin | Yadro | S |
