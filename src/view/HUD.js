@@ -21,6 +21,7 @@ const REASON_TEXT = Object.freeze({
   [REJECT.NOT_SHORE]: "Port qirg'oqda quriladi: bir tomoni daryo yoki ko'lga tegib tursin",
   [REJECT.NOT_UNLOCKED]: "Avval kerakli binoni quring",
   [REJECT.LIMIT_REACHED]: "Bu turdagi binolar chegarasi",
+  [REJECT.ALREADY_RESEARCHED]: "Bu yaxshilash allaqachon olingan",
   [REJECT.NOTHING_TO_REPAIR]: "Bino butun — ta'mir kerak emas",
   [REJECT.ALREADY_SELLING]: "Bino allaqachon sotilyapti",
   [REJECT.BLOCKED]: "Joy band yoki o'tib bo'lmaydi",

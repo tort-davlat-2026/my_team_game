@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-20 | O'qituvchi | Q6 (5): **javob hujumi** (A-6, `RETALIATE_TILES` 6), **AI sezgirligi** (A-7, `AI.ACQUIRE_FACTOR`), RESEARCH ikkinchi marta `alreadyResearched` (T-2). CONTRACTS 1.19. 744 test. | Keyingi: A-5 HUNT, A-8 AI sur'ati, A-9, A-10, I-3, I-4, A-2, R-2 |
 | 2026-12-20 | O'qituvchi | Q6 (4): **davolash manbalari qo'shilmaydi** (J-5) — `World.healEntity`, `HEALING.STACK`, `unit.healedTick`; bir tikda bitta tuzatish (bino ta'miri → kuch → veteran → aerodrom). A-14 arvoh binolar allaqachon bor edi — yopildi. CONTRACTS 1.18. 740 test. | Keyingi: A-2 A* sifati, A-5 HUNT, A-6 javob hujumi, A-7/A-8 AI |
 | 2026-12-20 | O'qituvchi | Q6 (3): **yo'l hududlari** (A-1) — `Grid.regionOf` (flood-fill, kesh bino qo'yilganda yangilanadi), `findPath` hududlar har xil bo'lsa darhol null. CONTRACTS 1.17. 738 test. | Keyingi: A-14 arvoh binolar, J-5, A-2 A* sifati |
 | 2026-12-20 | O'qituvchi | Q6 (2): **magazin** (J-3) — `UNIT_STATS[*].clip/reloadSeconds`, `unit.clip/ammo/reloadUntilTick`; raketachi 3 o'q / 2 s (zarar 32, o'rtacha 24/s saqlandi), zenit 5 / 1 s; reaktiv o'q-dori `unit.ammo` (JET.AMMO). CONTRACTS 1.16. 736 test. | Fozil: o'q pips; keyingi: A-1 yo'l zonalari, A-14 arvoh binolar |

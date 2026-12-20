@@ -78,8 +78,10 @@ qiladi (ko'rmagan dushmanni bilmaydi); odam bilan **bir xil** buyruq va qoidalar
   hujumchini ~20 katakdan uzoq quvmaydi. **Qiyinlik pul, jon yoki zarar bonusi bermaydi** — farq faqat qaysi
   jamoalar, to'lqinlar va nishon usuli ishlashida. [T]
 - **Bizda:** `difficulty`: `easy` — tasodifiy nishon (AI o'z urug'li `Rng` i), kam jamoa, 3 to'lqin; `normal` — eng
-  yaqin, 4 to'lqin; `hard` — jamlangan o'q, 5 to'lqin. Hech qaysi darajada bonus yo'q.
-- **Holat:** ✅ Q1 nishon usuli (`AIController.engage`); ⏳ Q2 to'lqinlar.
+  yaqin, 4 to'lqin; `hard` — jamlangan o'q, 5 to'lqin. Hech qaysi darajada pul/jon/zarar bonusi yo'q. Farq yana
+  sezgirlikda (2026-12-20, manba-kod A-7): AI birligi avto-nishonni `AI.ACQUIRE_FACTOR` (1,0 / 1,2 / 1,5) baravar
+  kengroq sezadi (02, 4-band) — Generals'dagi "ko'rish radiusining 1,1 baravari" kabi.
+- **Holat:** ✅ Q1 nishon usuli (`AIController.engage`); ✅ Q2 to'lqinlar; ✅ sezgirlik (Q6).
 
 ### 7-band. General kuchlari va strategik qurol
 - **Generals'da:** har fraksiyada 2 ta tartiblangan kuch ro'yxati (7 tadan); AI birinchi ochkoda bittasini tasodifan

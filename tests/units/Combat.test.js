@@ -236,6 +236,7 @@ describe("Artilleriya: yaqin masofa va splash", () => {
     const rocket = createUnit(world, 'russia', 'special', px(10), px(20));
     const target = createUnit(world, 'usa', 'infantry', px(16), px(20));
     target.hp = target.maxHp = 1000;
+    target.order = { type: 'guard', x: px(16), y: px(20), posted: true }; // joyida tursin — javob hujumi (A-6) bilan raketaga yugurmasin
     run(world, 1);
     expect(world.projectiles).toHaveLength(3);
     for (const p of world.projectiles) {

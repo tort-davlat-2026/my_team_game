@@ -60,6 +60,7 @@ export const REJECT = Object.freeze({
   NOT_EXPLORED: 'notExplored', // joy hali ko'rilmagan (tumanda) — avval razvedka (qonun 01, 3-band)
   NO_PATH: 'noPath', // quruvchi u yerga yetib bora olmaydi
   NO_BUILDER: 'noBuilder', // tirik quruvchi yo'q (yoki builderId quruvchi emas)
+  ALREADY_RESEARCHED: 'alreadyResearched', // bu yaxshilash allaqachon olingan (qonun 03, 3-band — bir martalik)
   NEAR_SUPPLY: 'nearSupply', // ta'minot markazi omborga SUPPLY_CENTER_GAP dan yaqin
   NOT_SHORE: 'notShore', // port qirg'oqda emas (chetiga PORT_SHORE_MIN_WATER suv plitkasi tegmaydi)
   NOT_UNLOCKED: 'notUnlocked', // kerakli bino (requires) qurilmagan (qonun 03, 1-band)
@@ -130,7 +131,8 @@ function execute(world, countryId, cmd) {
         return { ok: false, reason: REJECT.BAD_BUILDING };
       if (!b.completed) return { ok: false, reason: REJECT.NOT_COMPLETED };
       const scope = spec.local ? b : country;
-      if (country.research || scope.upgrades.has(cmd.upgrade)) return { ok: false, reason: REJECT.LIMIT_REACHED };
+      if (scope.upgrades.has(cmd.upgrade)) return { ok: false, reason: REJECT.ALREADY_RESEARCHED }; // bir martalik (manba-kod T-2)
+      if (country.research) return { ok: false, reason: REJECT.LIMIT_REACHED }; // bir vaqtda bitta tadqiqot
       if (country.money < spec.cost) return { ok: false, reason: REJECT.NOT_ENOUGH_MONEY };
       country.money -= spec.cost;
       country.research = { buildingId: b.id, upgrade: cmd.upgrade, remaining: spec.seconds * TICKS_PER_SECOND };

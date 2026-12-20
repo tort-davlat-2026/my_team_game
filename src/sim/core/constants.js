@@ -474,6 +474,12 @@ export const REPATH_SECONDS = 3;
 /** Birliklar tizimi sozlamalari (Sardor ishlatadi; o'zgartirish — Savronga SO'ROV). */
 export const CHASE_MAX_SECONDS = 10;
 export const CHASE_MAX_TILES = 8;
+/**
+ * Javob hujumi (qonun 02, 4-band; manba-kod A-6): bekor turgan birlik shu radiusda (plitka) o'z birligi yoki binosi
+ * oxirgi RETALIATE_SECONDS ichida zarar olganini ko'rsa, hujumchiga o'zi qarshi chiqadi. Quvish — CHASE_MAX_TILES.
+ */
+export const RETALIATE_TILES = 6;
+export const RETALIATE_SECONDS = 2;
 
 /**
  * Reaktiv samolyot parvozi (o'qituvchi qarori 2026-12-18; qonun 02, 15-band). Samolyot to'xtamaydi: burilish tezligi
@@ -645,6 +651,9 @@ export const AI = Object.freeze({
   ENEMY_TARGETED_PENALTY: 17, // plitka: boshqa AI hujum qilayotgan dushmanga masofa jarimasi
   // 06, 6-band: nishon tanlash usuli qiyinlik bo'yicha
   TARGETING: Object.freeze({ easy: 'random', normal: 'closest', hard: 'focus' }),
+  // 06, 6-band / 02, 4-band (manba-kod A-7): AI birligi avto-nishonni (range + bonus) × shuncha masofada sezadi.
+  // Generals'da AI ko'rish radiusining 1,1 baravarida jangga kiradi. Pul/jon/zarar bonusi emas — faqat sezgirlik.
+  ACQUIRE_FACTOR: Object.freeze({ easy: 1.0, normal: 1.2, hard: 1.5 }),
   // 06, 10-band: pul to'plab o'tirmaslik — bundan ko'p pul bo'lsa albatta biror narsa qurish/chiqarish
   MONEY_FLOAT: 400,
   // 06, 7-band: zarba kuchlari va strategik qurol nishoni — "eng qimmat nuqta" (manba-kod A-12). Nomzod nuqta —

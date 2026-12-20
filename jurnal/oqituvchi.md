@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-20 (14) · oqituvchi/q6-nishon
+**Holat:** main'ga qo'shilmoqda
+**Qildim:** **A-6 javob hujumi** (qonun 02-4): `Combat.retaliationTarget` — buyruqsiz birlik `RETALIATE_TILES` (6) ichida oxirgi `RETALIATE_SECONDS` (2) da zarar olgan o'z birligi/binosini (o'zini ham) ko'rsa, hujumchiga `order {type:'attack', retaliate:true, origin}` oladi; boshlang'ich joyidan `CHASE_MAX_TILES` dan uzoqlashsa buyruq tugaydi. O'z zarari (ezish/kuch) javob bermaydi. **A-7 AI sezgirligi**: `AI.ACQUIRE_FACTOR` (1,0/1,2/1,5) — `world.countries[owner].controller.difficulty` bo'yicha avto-nishon leash kengayadi; odam va zona AI'si (difficulty yo'q) ×1. **T-2**: RESEARCH olingan yaxshilashga `REJECT.ALREADY_RESEARCHED`, band tadqiqotga `limitReached` qoladi; HUD matni. Combat.test "raketa 3 snaryad" nishoniga posted guard berildi (javob hujumi bilan yugurmasin). 4 yangi test (Retaliate), jami 744; lint, validate, build ✔.
+**Fayllar:** src/sim/core/{constants,Commands}.js, src/sim/units/Combat.js, src/view/HUD.js, tests/units/{Retaliate,Combat}.test.js, CONTRACTS.md, docs/qonun/{02-jang,06-ai-taktika}.md, docs/manba-kod/06-reja.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** Sardor — bekor birlik endi o'zi javob beradi (testlarda birlikni joyida ushlash uchun posted `guard` bering). Fozil — zona AI'siga sezgirlik kerak bo'lsa controller'da `difficulty` maydoni bo'lsin. Salohiddin — BuildMenu'da `alreadyResearched` sababini ko'rsatish mumkin.
+**Keyingi qadam:** A-5 HUNT buyrug'i, A-8 AI sur'ati puldan, A-9 yig'uvchi soni, A-10 jamoa shablonlari, I-3/I-4, A-2, R-2.
+**Davom ettirish uchun:** `Combat.retaliationTarget`, `AI.ACQUIRE_FACTOR`.
+**To'siq / savol:** —
+
 ## 2026-12-20 (13) · oqituvchi/q6-davolash
 **Holat:** main'ga qo'shilmoqda
 **Qildim:** **J-5 davolash manbalari qo'shilmaydi** (qonun 01-16). `HEALING.STACK` (false) va `World.healEntity(e, amount, tick)`: bir tikda `e.healedTick` bilan faqat birinchi manba tuzatadi. Hamma uzluksiz tuzatish shu orqali: quruvchi bino ta'miri va zavod/kazarma dala ta'miri (`Building.updateProduction`), general ta'mir kuchi (`GeneralPowers.effects.heal`), veteran o'z-o'zini davolash (`Veterancy.regenerate`), aerodrom ta'miri (`JetFlight.rearm`). Tartib — sikl tartibi: iqtisod (bino/zavod) → kuchlar → jang (veteran). Qobiliyatning bir martalik `fortify.repair` tegilmadi. **A-14 arvoh binolar** tekshirildi — allaqachon to'liq (`world.ghosts`, `ghostsOf`, qayta ko'rilguncha turadi, BuildingRenderer/Minimap chizadi) — reja yopildi. 2 yangi test (Healing), FieldRepair testi tik oshirib tuzatildi (bir tikda ikki chaqiruv endi bitta tuzatish), jami 740; lint, validate, build ✔.
