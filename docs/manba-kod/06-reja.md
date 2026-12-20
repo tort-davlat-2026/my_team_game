@@ -105,7 +105,7 @@ yangi bosqich); kim — **Yadro** (o'qituvchi sessiyasi) yoki **Zona** (o'quvchi
 
 | Kod | Nima | Qayerda | Kim | Hajm |
 | --- | --- | --- | --- | --- |
-| R-1 | `UNIT_STATS[*].tags` (KindOf analogi: `infantry`, `vehicle`, `air`, `naval`, `builder`, `harvester`, `hero`, `countsForVictory`…) — yadro funksiyalari `type === 'tank'` o'rniga teglarga qaraydi; zona yangi birlik bersa yadro kodi o'zgarmaydi | `constants.js`, `Combat.js`, `AIController.js`, `validateCountry.js` | Yadro | M |
+| R-1 ✅ 2026-12-20 | `UNIT_TAGS[type]` / `getUnitStats().tags`, `hasTag` (`UNIT_STATS` ga yozilmadi — teglar ko'rsatkichlardan chiqariladi) (KindOf analogi: `infantry`, `vehicle`, `air`, `naval`, `builder`, `harvester`, `hero`, `countsForVictory`…) — yadro funksiyalari `type === 'tank'` o'rniga teglarga qaraydi; zona yangi birlik bersa yadro kodi o'zgarmaydi | `constants.js`, `Combat.js`, `AIController.js`, `validateCountry.js` | Yadro | M |
 | R-2 | Onlayn: davriy holat nazorat yig'indisi (`world.checksum()` har 5 s) va mos kelmasa ogohlantirish (Generals CRC) | `Simulation.js`, `Online.js` | Yadro | M (Q6) |
 
 ## 4. Bosqichlar va tartib

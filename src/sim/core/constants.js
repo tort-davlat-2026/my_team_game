@@ -385,6 +385,38 @@ export const UNIT_STATS = Object.freeze({
   zenit: Object.freeze({ cost: 300, hp: 300, damage: 14, range: 8, speed: 1.4, buildTime: 14, archetype: 'vehicle' }),
 });
 /**
+ * Birlik teglari (Generals KindOf analogi; manba-kod R-1). Yadro `type === 'tank'` kabi tekshiruv o'rniga teglarga
+ * qaraydi — zona yangi birlik bersa yadro kodi o'zgarmaydi. Teglar ko'rsatkichlardan chiqariladi:
+ *   infantry/vehicle — archetype; air — airborne; jet; naval; submarine; worker — qurolsiz ishchi (builder, harvester);
+ *   heavy — tank zirhi (kema, og'ir tank, tank, maxsus birlik); crusher — piyodani ezadi; hero — maxsus birlik;
+ *   capturer — quduq va binoni egallaydi (oddiy piyoda); garrison — xarobaga kiradi (piyoda archetype, maxsus emas).
+ */
+export const UNIT_TAG_NAMES = Object.freeze(['infantry', 'vehicle', 'air', 'jet', 'naval', 'submarine', 'worker', 'builder', 'harvester', 'heavy', 'crusher', 'hero', 'capturer', 'garrison']);
+export function unitTags(type, s) {
+  const tags = [s.archetype];
+  if (s.airborne) tags.push('air');
+  if (s.jet) tags.push('jet');
+  if (s.naval) tags.push('naval');
+  if (s.submarine) tags.push('submarine');
+  if (WORKER_TYPES.includes(type)) tags.push('worker');
+  if (type === 'builder') tags.push('builder');
+  if (type === 'collector') tags.push('harvester');
+  if (type === 'special') tags.push('hero');
+  if (s.naval || s.heavyTank || type === 'tank' || type === 'special') tags.push('heavy');
+  if (type === 'tank' || s.heavyTank) tags.push('crusher');
+  if (type === 'infantry') tags.push('capturer');
+  if (s.archetype === 'infantry' && type !== 'special') tags.push('garrison');
+  return Object.freeze(tags);
+}
+/** Standart turlar teglari: type → teglar. Maxsus birlik (`special`) teglari davlat sozlamasidan (`getUnitStats(...).tags`). */
+export const UNIT_TAGS = Object.freeze(Object.fromEntries(Object.entries(UNIT_STATS).map(([type, s]) => [type, unitTags(type, s)])));
+/** Birlik (entity, `tags` maydoni bilan) yoki tur nomi shu tegga egami. Bino uchun doim false. */
+export function hasTag(unitOrType, tag) {
+  if (typeof unitOrType === 'string') return UNIT_TAGS[unitOrType]?.includes(tag) ?? false;
+  return (unitOrType?.tags ?? UNIT_TAGS[unitOrType?.type] ?? []).includes(tag);
+}
+
+/**
  * Havoga otadigan qurollar (Sardor #73, 3-band; qonun 02, 15-band): havodagi (airborne) nishonga zarar ko'paytuvchisi.
  * Ro'yxatda yo'q qurol havoga oddiy zarar beradi.
  */

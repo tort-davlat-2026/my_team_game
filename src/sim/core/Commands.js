@@ -1,7 +1,7 @@
 // Commands.js — buyruqlarni tekshirish va bajarish (egasi: Savron).
 // Simulyatsiyani o'zgartirishning yagona yo'li: sim.issueCommand(countryId, cmd) → shu yerda bajariladi.
 // Noto'g'ri buyruq rad etiladi va 'commandRejected' hodisasi chiqadi (sabab bilan).
-import { TILE_SIZE, TICKS_PER_SECOND, UPGRADES, MAP_PX, BUILDING_TYPES, UNIT_TYPES, WORKER_TYPES } from './constants.js';
+import { TILE_SIZE, TICKS_PER_SECOND, UPGRADES, MAP_PX, BUILDING_TYPES, UNIT_TYPES, hasTag } from './constants.js';
 import { EVENTS } from './Events.js';
 import { isHidden } from './geometry.js';
 import { isVisibleTo } from './Vision.js';
@@ -73,7 +73,7 @@ const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const inMapPx = (x, y) => isNum(x) && isNum(y) && x >= 0 && y >= 0 && x < MAP_PX && y < MAP_PX;
 
 /** Ishchi (quruvchi/yig'uvchi) — qurolsiz birlik. */
-const isWorker = (u) => WORKER_TYPES.includes(u.type);
+const isWorker = (u) => hasTag(u, 'worker');
 
 /** Yangi buyruq ishchining vazifasini (qurish, yig'ish) bekor qiladi. */
 function dropTask(u) {
@@ -154,7 +154,7 @@ function execute(world, countryId, cmd) {
         if (!b || b.kind !== 'building' || b.owner === countryId || b.hp <= 0 || b.type === 'wall') return { ok: false, reason: REJECT.BAD_TARGET };
         if (!b.completed || b.selling) return { ok: false, reason: REJECT.NOT_COMPLETED };
         if (!isVisibleTo(world, countryId, b)) return { ok: false, reason: REJECT.BAD_TARGET };
-        const units = ownUnits(world, countryId, cmd.unitIds).filter(u => u.type === 'infantry');
+        const units = ownUnits(world, countryId, cmd.unitIds).filter(u => hasTag(u, 'capturer'));
         if (!units.length) return { ok: false, reason: REJECT.NO_UNITS };
         // Bino ichiga yo'l yo'q — markazga eng yaqin o'tiladigan plitka (bino cheti)
         const t = world.grid.nearestPassable(b.tx + Math.floor(b.w / 2), b.ty + Math.floor(b.h / 2), b.w + b.h) ?? { tx: b.tx, ty: b.ty };
@@ -167,7 +167,7 @@ function execute(world, countryId, cmd) {
       }
       const well = world.wells.find(w => w.id === cmd.wellId);
       if (!well || well.owner === countryId) return { ok: false, reason: REJECT.BAD_TARGET };
-      const units = ownUnits(world, countryId, cmd.unitIds).filter(u => u.type === 'infantry');
+      const units = ownUnits(world, countryId, cmd.unitIds).filter(u => hasTag(u, 'capturer'));
       if (!units.length) return { ok: false, reason: REJECT.NO_UNITS };
       for (const u of units) {
         resetMovement(u);
@@ -222,7 +222,7 @@ function execute(world, countryId, cmd) {
       const ruin = world.getEntity(cmd.ruinId);
       const problem = garrisonProblem(ruin, countryId);
       if (problem) return { ok: false, reason: problem === 'limitReached' ? REJECT.LIMIT_REACHED : REJECT.BAD_TARGET };
-      const units = ownUnits(world, countryId, cmd.unitIds).filter((u) => u.type === 'infantry');
+      const units = ownUnits(world, countryId, cmd.unitIds).filter((u) => hasTag(u, 'garrison'));
       if (!units.length) return { ok: false, reason: REJECT.NO_UNITS };
       const p = approachPoint(world, ruin);
       for (const u of units) {
