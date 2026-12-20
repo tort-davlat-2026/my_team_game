@@ -522,6 +522,11 @@ export const UNIT_TUNING = Object.freeze({
   STUCK_MAX_REPATHS: 2, // ketma-ket shuncha qayta hisoblashdan keyin ham yurmasa — idle
   SPATIAL_CELL_TILES: 4, // itarilish uchun spatial hash katagi, plitka
   GROUP_SPEED: true, // bir buyruqdagi guruh eng sekin a'zosi tezligida yuradi — birga yetib boradi (qonun 02, 14-band; manba-kod A-3)
+  // A* sifati (qonun 02, 14-band; manba-kod A-2): burilish jarimasi (teng uzunlikda to'g'riroq yo'l), bekor turgan
+  // o'z birligi turgan plitka jarimasi (aylanib o'tadi, lekin yo'l yopilmaydi), yo'lni tekislash (ko'rinadigan nuqtalargacha to'g'ri)
+  TURN_COST: 0.2, // plitka birligida, har yo'nalish o'zgarishiga
+  ALLY_COST: 0.5, // bekor turgan ittifoqchi plitkasi uchun qo'shimcha narx
+  SMOOTH_PATH: true, // yo'l navbatida topilgan yo'l tekislanadi (string-pulling)
 });
 
 /** Sinov rejimi (?test=stress): 4 davlat × 60 birlik = 240 birlik — unumdorlikni tekshirish uchun. */

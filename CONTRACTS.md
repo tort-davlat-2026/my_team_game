@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.21** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.22** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -408,7 +408,7 @@ Ro'yxatda yo'q nom bilan `on`/`emit` — xato.
 | `unitTypes.js` | `getUnitStats(world, owner, type)` | → `{cost, hp, damage, range, speed, buildTime, archetype, minRange?, splash?, projectiles?, vsInfantry?, vsVehicle?, vsBuilding?}`. Asosiy qiymat × (1 + modifier/100). `special` — `config.special` + narx `specialUnitCost` dan |
 | `Unit.js` | `createUnit(world, owner, type, x, y)` | Entity yaratadi (`world.addEntity`), `unitCreated` chiqaradi, entity qaytaradi. 60 chegarasini **chaqiruvchi** tekshiradi: `queueUnit` (navbatdagilar bilan), `mobilize` qobiliyati (Salohiddin — chegaradan oshganini yaratmaydi); `spawnStressArmy` — sinov, istisno |
 | `Unit.js` | `updateMovement(world)` | `order` bo'yicha yurish, A*, itarilish, 3 s tiqilsa qayta hisoblash, `effects.slow` |
-| `Pathfinding.js` | `findPath(grid, from, to)` | `from`, `to`: `{tx, ty}`. → `[{tx,ty}, ...]` (from kirmaydi, to kiradi). **`from === to` — `[]`, yo'l yo'q — `null`.** `to` o'tib bo'lmaydigan bo'lsa (bino, ko'l) — unga eng yaqin o'tiladigan plitkagacha yo'l |
+| `Pathfinding.js` | `findPath(grid, from, to, costAt?)` | `from`, `to`: `{tx, ty}`. → `[{tx,ty}, ...]` (from kirmaydi, to kiradi). **`from === to` — `[]`, yo'l yo'q — `null`.** `to` o'tib bo'lmaydigan bo'lsa (bino, ko'l) — unga eng yaqin o'tiladigan plitkagacha yo'l |
 | `Combat.js` | `updateCombat(world)` | Nishon tanlash, zarar (soniyasiga ÷ 10 har tik yoki cooldown bilan), ko'paytuvchilar, minoralar, `lastAttacker*` |
 | `Projectile.js` | `updateProjectiles(world)` | O'qlarni siljitish, yetganda zarar (splash) |
 
@@ -780,6 +780,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.22 q6-astar (o'qituvchi, 2026-12-20) | §8.1 A* sifati (A-2): `UNIT_TUNING.TURN_COST` (0,2, yo'nalish o'zgarsa), `ALLY_COST` (0,5, bekor turgan o'z birligi plitkasi — `processPathQueue` `costAt` beradi), `SMOOTH_PATH` — navbatda topilgan yo'l `smoothPath` (string-pulling) bilan tekislanadi: `unit.path` endi faqat burilish nuqtalari; `findPath(grid, from, to, costAt?)`, `smoothPath(grid, from, path)`, `lineClear(grid, a, b)` eksport | Manba-kod reja A-2 (Q6), qonun 02-14 |
 | 1.21 q6-jamoa (o'qituvchi, 2026-12-20) | §9 `aiPersonality.teams` (A-10): `AIController.currentTeam/nextType/teamCopies`, `validateCountry` tekshiradi; A-9 — yig'uvchi soni (`COLLECTORS_PER_CENTER`) va `tooRisky` formulasi test bilan tasdiqlandi, yangi konstanta yo'q | Manba-kod reja A-9, A-10 (Q6), qonun 06-3, 06-4 |
 | 1.20 q6-hunt (o'qituvchi, 2026-12-20) | §6 `HUNT` (A-5), `order {type:'hunt'}`; §5 `exitTile`, `producerExits`, `doorProblem`, `placementProblem` `exits` (I-3); bekor quruvchi `BUILDER_BORED_SECONDS` (3) dan keyin `BUILDER_BORED_TILES` (6) ichidagi shikastlangan bitgan binoga o'zi `repair` oladi (I-4, `unit.idleTicks`); AI sur'ati `AI.PACE` (A-8, `AIController.paceFactor`); `healEntity` — bir tikda eng katta manba qoladi (`healedAmount`) | Manba-kod reja A-5, A-8, I-3, I-4 (Q6), qonun 01-3, 01-16, 02-4, 06-2 |
 | 1.19 q6-nishon (o'qituvchi, 2026-12-20) | REJECT `alreadyResearched` (T-2); `AI.ACQUIRE_FACTOR` — AI birligi avto-nishonni qiyinlik bo'yicha kengroq sezadi (A-7, `country.controller.difficulty`); javob hujumi (A-6): bekor birlik `RETALIATE_TILES` (6) ichida oxirgi `RETALIATE_SECONDS` (2) da zarar olgan o'zinikining hujumchisiga o'zi `order {type:'attack', retaliate:true, origin}` oladi, `CHASE_MAX_TILES` dan uzoq quvmaydi | Manba-kod reja T-2, A-6, A-7 (Q6), qonun 02-4, 03-3, 06-6 |

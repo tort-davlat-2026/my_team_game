@@ -203,7 +203,10 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   tezligida; reaktiv samolyot guruhga kirmaydi. **Yo'l hududlari** (2026-12-20, manba-kod A-1; Generals'da "zone"):
   bog'langan plitkalar bitta hudud (`grid.regionOf`), boshlanish va manzil hududi har xil bo'lsa yo'l darhol yo'q —
   A* butun xaritani aylanmaydi (ko'l orqasi, devor bilan o'ralgan joy). Kema qatlami o'z hududlari bilan.
-- **Holat:** ✅; guruh tezligi ✅; yo'l hududlari ✅.
+  **A* sifati** (2026-12-20, manba-kod A-2): burilish jarimasi `TURN_COST` 0,2 (teng uzunlikda to'g'riroq yo'l), bekor
+  turgan o'z birligi plitkasi `ALLY_COST` 0,5 (aylanib o'tadi, yo'l yopilmaydi — Generals'da bo'sh ittifoqchi yo'l beradi),
+  yo'l tekislash `SMOOTH_PATH` (ko'rinadigan nuqtagacha to'g'ri chiziq — zinapoya emas).
+- **Holat:** ✅; guruh tezligi ✅; yo'l hududlari ✅; A* sifati ✅.
 
 ### 15-band. Havo kuchlari
 - **Generals'da:** samolyotda kichik o'qdon bor, u faqat **o'z aerodromiga** qo'nib to'ldiriladi; aerodromda
