@@ -207,9 +207,9 @@ function buildQuarter(rng, withNature) {
     }
   }
 
-  // 5) Egasiz xaroba binolar: markaziy ko'l atrofida, o'rta yo'laklardan tashqarida (to'siq va pana)
+  // 5) Egasiz xaroba binolar: markaziy ko'l atrofida, o'rta yo'laklardan tashqarida (to'siq, pana va garnizon — qonun 05, 5-band)
+  const ruins = [];
   if (withNature) {
-    const ruins = [];
     for (let k = 0; k < MAPGEN.RUINS_PER_QUADRANT; k++) {
       const w = rng.int(MAPGEN.RUIN_SIZE_MIN, MAPGEN.RUIN_SIZE_MAX);
       const h = rng.int(MAPGEN.RUIN_SIZE_MIN, MAPGEN.RUIN_SIZE_MAX);
@@ -311,7 +311,7 @@ function buildQuarter(rng, withNature) {
       }
     }
   }
-  return { terrain: t, wells, supplies };
+  return { terrain: t, wells, supplies, ruins };
 }
 
 /** Chorakdagi ombor joylari (chap-yuqori burchak, plitka): uy, kengayish, markaz uyumi. */
@@ -368,6 +368,20 @@ function mirror(seed, quarter) {
       });
     }
   }
+  // Xarobalar (garnizon binolari): to'rt burchakka aks ettiriladi (to'rtburchak burchagi o'lcham − 1 ga suriladi)
+  const ruins = [];
+  for (const country of COUNTRY_IDS) {
+    const c = CORNERS[country];
+    if (c.shift) continue; // surilgan (shimoliy) zona uchun alohida chorak yo'q
+    for (const r of quarter.ruins ?? []) {
+      ruins.push({
+        tx: c.flipX ? last - r.x - (r.w - 1) : r.x,
+        ty: c.flipY ? last - r.y - (r.h - 1) : r.y,
+        w: r.w,
+        h: r.h,
+      });
+    }
+  }
   // AI yo'llari: har davlat burchagiga aks ettiriladi (o'tiladigan plitkaga World suradi)
   const approaches = {};
   const q = quarterApproaches();
@@ -377,7 +391,7 @@ function mirror(seed, quarter) {
     approaches[country] = {};
     for (const [name, a] of Object.entries(q)) approaches[country][name] = { entry: flip(c, a.entry), gather: flip(c, a.gather) };
   }
-  return { seed, terrain, wells, supplies, approaches };
+  return { seed, terrain, wells, supplies, approaches, ruins };
 }
 
 /** Har bazadan har quduqqa va boshqa bazalarga yo'l bormi (BFS, relyef bo'yicha). */

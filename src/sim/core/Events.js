@@ -21,6 +21,8 @@ export const EVENTS = Object.freeze({
   POWER_BOUGHT: 'powerBought', // {countryId, power, level} (qonun 03, 5-band)
   POWER_USED: 'powerUsed', // {owner, power, level, x, y}
   BUILDING_CAPTURED: 'buildingCaptured', // {buildingId, owner, prevOwner, type} (qonun 02, 9-band)
+  GARRISON_ENTERED: 'garrisonEntered', // {unitId, owner, ruinId} (qonun 02, 8-band)
+  GARRISON_LEFT: 'garrisonLeft', // {unitId, owner, ruinId, reason: 'order'|'evicted'|'destroyed'}
   COMMAND_REJECTED: 'commandRejected',
   COUNTRY_ELIMINATED: 'countryEliminated',
   GAME_OVER: 'gameOver',

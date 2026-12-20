@@ -62,9 +62,9 @@ hammaga bir xil masofada. Bizda soddalik uchun xarita 4 tomonga aks ettiriladi (
 ### 5-band. Fuqaro binolari (garnizon va pana)
 - **Generals'da:** deyarli har fuqaro binosiga 10 tagacha piyoda kiradi; qo'llanma ularni "kichik kuch katta kuchni
   to'xtatadigan" vosita deydi, tor joylar yoniga qo'yiladi. Ular buziladi; 35% jondan pastda garnizon chiqariladi. [T]
-- **Bizda:** markaz atrofidagi xarobalar (`ruins: 5`) — hozir o'tib bo'lmaydigan pana ✅. Q5 da ularning bir qismi
-  garnizonlanadigan bino bo'ladi (02, 8-band).
-- **Holat:** 🟡 ✅ pana; ⏳ Q5 garnizon.
+- **Bizda:** markaz atrofidagi xarobalar (`ruins`, xarita.js) — o'tib bo'lmaydigan pana ✅ va **garnizon binosi**
+  (02, 8-band): `world.ruins` ro'yxati, hammasi kiriladigan, xarita to'rt burchakka aks ettiriladi (adolat).
+- **Holat:** ✅ pana; ✅ Q5 garnizon (2026-12-20).
 
 ### 6-band. Neytral texno-binolar
 - **Generals'da:** egasiz, piyoda egallaydigan binolar; foydasi butun o'yinchiga: **neft qudug'i** (+1 000 bir marta,

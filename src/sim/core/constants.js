@@ -204,6 +204,19 @@ export const MINES = Object.freeze({
   DAMAGE: 160,
 });
 export const CAPTURE_RESEARCH = UPGRADES.capture;
+/**
+ * Garnizon (qonun 02, 8-band; 05, 5-band): markaz atrofidagi xaroba binolarga piyoda kiradi va ichidan otadi.
+ * Xaroba egasiz, joni bor; joni EVICT_HP_RATIO dan tushsa hamma chiqariladi va qayta kirib bo'lmaydi (tiklanmaydi).
+ */
+export const GARRISON = Object.freeze({
+  SLOTS: 5, // bitta xarobaga nechta piyoda
+  RANGE_BONUS_TILES: 1, // ichidan otish masofasi + shuncha plitka
+  HP: 1500, // xaroba joni
+  ARMOR: 0.3, // xaroba zirhi (zarar × (1 − shu))
+  EVICT_HP_RATIO: 0.35, // joni shu ulushdan tushsa — hamma chiqadi, kirish yopiq
+  ENTER_TILES: 1.5, // piyoda xaroba chetidan shuncha plitka ichida bo'lsa kiradi
+  DAMAGE_TYPE: 'structure', // zirh jadvalida xaroba oddiy bino kabi
+});
 /** Quruvchi binodan shu masofada (plitka, bino chetidan) tursa quradi/ta'mirlaydi; yig'uvchi ham shu masofada yuklaydi. */
 export const BUILDER_REACH = 2;
 /** Ta'minot markazi ombor chetidan kamida shuncha plitka uzoqda quriladi (qonun 01, 3-band). */

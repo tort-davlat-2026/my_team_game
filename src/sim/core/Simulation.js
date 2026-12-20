@@ -2,6 +2,7 @@
 // Har step() = 1 tik (100 ms o'yin vaqti). Tizimlar CONTRACTS.md dagi qat'iy tartibda chaqiriladi.
 import { updateSuperweapons } from '../economy/Superweapon.js';
 import { updateMines } from '../economy/Mines.js';
+import { updateGarrison } from '../units/Garrison.js';
 import {
   COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE, START_WITH, BASE_WALLS, WORKER_TYPES,
 } from './constants.js';
@@ -180,6 +181,7 @@ export class Simulation {
     updateGeneralPowers(world);
     updateSuperweapons(world);
     updateMines(world);
+    updateGarrison(world); // garnizon: kirish, chiqarish (qonun 02, 8-band)
     // 5) Harakat → 6) jang → 7) o'qlar
     updateMovement(world);
     updateCombat(world);
@@ -342,6 +344,7 @@ export class Simulation {
     for (const e of world.entities.values()) {
       // Dushmanning ko'rinmas (camouflage) va tumandagi birlik/binolari AI ga ko'rsatilmaydi
       if (e.owner !== countryId && isHidden(e, world.tick)) continue;
+      if (e.owner !== countryId && e.garrisonId != null) continue; // garnizondagi dushman ko'rinmaydi (xarobasi ko'rinadi)
       if (!isVisibleTo(world, countryId, e)) continue;
       const copy = { ...e };
       if (e.upgrades) copy.upgrades = new Set(e.upgrades);
@@ -362,6 +365,7 @@ export class Simulation {
       entities,
       superweapons: world.superweapons.map(s => ({ ...s })),
       wells: world.wells.map((w) => ({ ...w })),
+      ruins: world.ruins.map((r) => ({ ...r, garrison: [...r.garrison] })), // garnizon xarobalari (qonun 02, 8-band)
       supplies: world.supplies.map((s) => ({ ...s })),
       approaches: this.approachesView(), // AI yo'llari (qonun 05, 8-band): id → {center, side1, side2} // ta'minot omborlari (xarita obyekti, tumanda ham ko'rinadi)
       grid: world.grid, // faqat o'qish uchun (passable, worldToTile, ...)

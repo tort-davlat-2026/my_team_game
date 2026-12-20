@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.12** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.13** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -75,6 +75,7 @@ const sim = new Simulation({ seed, countries, controllers });
 | `entities` | `Map<id, entity>` | Barcha birlik va binolar. Aylanish tartibi = qo'shilish tartibi (determinizm uchun) |
 | `projectiles` | `object[]` | Uchayotgan o'qlar (Sardor) |
 | `wells` | `object[]` | `WELL_COUNT` ta quduq: `{id, tx, ty, home, owner, captureOwner, captureProgress}`; `home` — uy qudug'i bo'lsa davlat ID'si, aks holda null (§5.4) |
+| `ruins` | `object[]` | **Garnizon xarobalari** (qonun 02, 8-band): `{id (manfiy), kind:'ruin', tx, ty, w, h, x, y, hp, maxHp, owner, garrison: unitId[]}`. `world.getEntity(id)` manfiy id'ni shu yerdan topadi. Plitkalari `TERRAIN.RUIN` (o'tib bo'lmaydi). `owner` — ichidagilarning davlati yoki `null` |
 | `supplies` | `object[]` | Ta'minot omborlari (Q2, §3.3): `{id, kind, tx, ty, w, h, boxes, home, loaderId}` |
 | `countries` | `{id: CountryState}` | Davlatlar holati |
 | `units` | `object` | **Sardorning** ichki joyi (masalan `world.units.pathQueue`, `world.units.spatialHash`). Boshqalar tegmaydi |
@@ -165,6 +166,7 @@ O‘z birliklariga zarar tegmaydi. Zirh umumiy jang qoidasi bilan hisoblanadi.
 | `angle` | Qarash burchagi, radian (chizish uchun) |
 | `task` | Ishchi vazifasi (`WORKER_TYPES`, Q2) yoki `null`. Quruvchi: `{type:'build'\|'repair', buildingId, tries}`; yig'uvchi: `{type:'collect', state:'toSupply'\|'loading'\|'toCenter'\|'unloading', supplyId, centerId, timer}`. `MOVE`/`ATTACK_MOVE`/`STOP` uni `null` qiladi |
 | `carry` | Yig'uvchidagi quti soni (0..`COLLECTOR_BOXES`) |
+| `garrisonId` | Ichida turgan xaroba id'si yoki `null` (§6 ENTER). Ichidagi: qimirlamaydi, nishon bo'lmaydi, dushman ko'rinishida yo'q, masofa + `GARRISON.RANGE_BONUS_TILES` |
 
 Ishchilar (`builder`, `collector`) qurolsiz (`damage: 0`): jang qilmaydi, `ATTACK` ularni tashlab ketadi, `armyValue` va ochkoga kirmaydi, lekin `UNIT_CAP` ga kiradi.
 
@@ -312,6 +314,8 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 | `USE_POWER` | `{type:'USE_POWER', x, y}` (piksel) | `usePower` — strategik qurol, kursor ustida R |
 | `USE_POWER` | `{type:'USE_POWER', power, x, y}` (piksel) | `useGeneralPower` — general kuchi (`GENERAL_POWERS` kaliti: `paradrop`, `strike`, `repair`, `scout`, `heavyStrike`, `ability`), qonun 03, 5–6-band. Shtab kerak (`noHq`), sotib olinmagan — `powerLocked`, taymer — `abilityCooldown`. Nishon atrofi `POWER_REVEAL` soniya ochiq (`world.reveals`) |
 | `ABILITY` | `{type:'ABILITY', x, y}` (piksel) | = `USE_POWER {power:'ability'}` — davlat kuchi (`useAbility`, Salohiddin); 1-unvon kuchi sotib olinmaguncha `powerLocked` |
+| `ENTER` | `{type:'ENTER', unitIds, ruinId}` | **Garnizon** (qonun 02, 8-band): piyodalar xarobaga yuradi (`order {type:'enter'}`), chetidan `GARRISON.ENTER_TILES` ichida kirsa `garrisonId` yoziladi. Rad: joy to'la (`limitReached`), boshqa davlat ichida yoki jon ≤ 35 % (`badTarget`), piyoda yo'q (`noUnits`). Bir xarobada `GARRISON.SLOTS` (5) |
+| `EXIT` | `{type:'EXIT', unitIds}` yoki `{type:'EXIT', ruinId}` | Garnizondan chiqish. Har qanday harakat buyrug'i (MOVE, ATTACK, STOP, GUARD, CAPTURE...) ichidagini o'zi chiqaradi. Xaroba joni `EVICT_HP_RATIO` dan tushsa hamma chiqariladi (`garrisonLeft {reason:'evicted'}`) va kirish yopiladi |
 | `BUY_POWER` | `{type:'BUY_POWER', power}` | `buyPower` — 1 ochkoga keyingi daraja (`GENERAL_POWERS[power].levels` gacha). `rankTooLow`, `noPowerPoints`, `limitReached`. Passiv kuchlar: `special` — maxsus birlik navbati ochiladi (aks holda `notUnlocked`), `drill` — piyoda `GENERAL_POWERS.drill.veterancy` darajada chiqadi |
 
 > ⚠️ TZ'da `BUILD{type,tx,ty}` deb yozilgan, lekin `type` maydoni buyruq turi uchun band. Shuning uchun bino turi **`buildingType`** deb ataladi.
@@ -370,6 +374,8 @@ Har bir hodisada `tick` maydoni bor (Yadro qo'shadi). Hodisani chiqarish: `world
 | `buildingDestroyed` | `buildingId, owner, type, tx, ty, killerOwner, value` | Yadro (`removeDead`) |
 | `wellCaptured` | `wellId, owner, prevOwner` | `updateEconomy` (Salohiddin) |
 | `abilityUsed` | `owner, ability, x, y` | `useAbility` (Salohiddin) |
+| `garrisonEntered` | `unitId, owner, ruinId` | `Garrison.enterGarrison` |
+| `garrisonLeft` | `unitId, owner, ruinId, reason ('order'\|'evicted'\|'destroyed')` | `Garrison.leaveGarrison` |
 | `buildingCaptured` | `buildingId, owner, prevOwner, type` | `Economy.captureBuilding` (egallash tugadi) |
 | `countryPromoted` | `countryId, rank, powerPoints` | `creditRankXp` (`removeDead` ichida) — unvon oshdi |
 | `powerBought` | `countryId, power, level` | `buyPower` |
@@ -765,6 +771,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.13 q5-garnizon (o'qituvchi, 2026-12-20) | §3 `world.ruins` (manfiy id, `getEntity`), §4.2 `unit.garrisonId`, §6 `ENTER`/`EXIT`, §7 `garrisonEntered`/`garrisonLeft`; `GARRISON` konstantasi; `src/sim/units/Garrison.js`; `Combat`: garnizonli xaroba bino kabi nishon, ichidagi nishon emas, masofa bonusi; `ATTACK` xarobaga (`getEntity`); `MapGen` → `map.ruins`; Selection: o'ng tugma xarobaga — ENTER | Manba-kod reja J-7 (Q5), qonun 02-8, 05-5 |
 | 1.12 q5-egallash (o'qituvchi, 2026-12-20) | §6 `CAPTURE {buildingId}`, `building.capture`, §7 `buildingCaptured` (`Economy.updateBuildingCapture/captureBuilding`, `CAPTURE_RESEARCH.buildingSeconds/buildingRadius`); reaktivlar chegarasi `Building.jetCapOf/jetsWithQueued` (qo'nish joyi × `JET.PAD_SLOTS`, PRODUCE → `limitReached`), AI `jetBudget`; AI bo'sh quruvchi `AI.REPAIR_BELOW` dan tushgan binoni tuzatadi; Selection: C + o'ng — egallash | Manba-kod reja J-11, J-10, A-13 (Q5) |
 | 1.11 q4-yakuni-2 (o'qituvchi, 2026-12-20) | `HEALTH_STATES.slowFactor` (0,5 / 0,8 konstantada); `UNIT_TUNING.GROUP_SPEED`, `unit.groupSpeed` — guruh eng sekin a'zo tezligida (`planNewOrders`, `stepPx`); daromad binosi kam energiyada ham to'laydi (qonun 01-12) | Manba-kod reja A-3, A-4, I-2 |
 | 1.10 q4-yakuni-1 (o'qituvchi, 2026-12-20) | §6 `SET_RALLY` (`Building.setRally`); `unit.exposedUntilTick`, `CAMOUFLAGE_BREAK.recloakSeconds`; `ABILITY_TEMPLATES.freeze.affects`; `POWER.BROWNOUT` ro'yxati (hujjat); `AI.VALUE_TARGET` — `AIController.richestPoint` (strategik qurol, zarba kuchlari, airStrike nishoni); AI `SET_RALLY`; Selection: bino tanlanganda o'ng tugma — yig'ilish nuqtasi, bayroqcha | Manba-kod reja I-5, I-6, J-6, J-8, A-12 |
