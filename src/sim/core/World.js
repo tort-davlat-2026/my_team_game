@@ -3,7 +3,7 @@
 import { Rng } from './Rng.js';
 import { Grid } from './Grid.js';
 import { EventBus } from './Events.js';
-import { START_MONEY, TICKS_PER_SECOND, CORNERS, UNLIMITED_MONEY } from './constants.js';
+import { START_MONEY, TICKS_PER_SECOND, CORNERS, UNLIMITED_MONEY, RANK } from './constants.js';
 
 /** Soniyani tikka o'giradi (butun songa yaxlitlab). */
 export function secondsToTicks(seconds) {
@@ -113,6 +113,11 @@ export class World {
       armyValue: 0, // tirik birliklar narxlari yig'indisi
       killValue: 0, // yo'q qilingan dushman birlik va binolari qiymati
       abilityCooldown: 0, // qobiliyat qayta tiklanishigacha qolgan tiklar
+      rank: 1, // general unvoni 1..5 (qonun 03, 4-band)
+      rankXp: 0, // davlat tajribasi (dushmanni yo'q qilishdan)
+      powerPoints: RANK.POINTS[0], // kuch sotib olish ochkosi
+      powers: {}, // kuch → daraja (GENERAL_POWERS)
+      powerCooldowns: {}, // kuch → qolgan tiklar
       power: { produced: 0, used: 0 }, // energiya (qonun 01, 13-band), Yadro har tik hisoblaydi
       stats: newStats(), // natija jadvali uchun 7 raqam (qonun 03, 11-band)
       decor: [], // bazadagi bezaklar, xarita koordinatasida

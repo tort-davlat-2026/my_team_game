@@ -55,6 +55,7 @@ yo'q), qoidalari — skill `.claude/skills/oyin-dizayni`.
   | Hujum bilan yurish | A | **F** + chap | ✅ |
   | To'xtash | S | **X** | ✅ |
   | Qobiliyat / general kuchi | panel | **Q** | ✅ |
+  | General kuchlari menyusi (sotib olish, nishonlash) | yon panel | **Z**, ESC — bekor | ✅ Q4 |
   | Kamera | strelkalar, chet | **WASD**, chet, g'ildirak | ✅ |
   | Pauza, tezlik | — | Space, `,` `.` | ✅ |
   | Kamera shtabga | H | **H** | ⏳ Q2 |

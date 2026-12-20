@@ -151,6 +151,11 @@ describe('queueUnit / cancelUnit (PRODUCE / CANCEL)', () => {
     w.countries.usa.money = 10000;
     expect(queueUnit(w, 'usa', b.id, 'special').reason).toBe(REJECT.BAD_UNIT_TYPE);
     const { tx, ty } = freeSpotNear(w, 'usa', 'factory');
+    // Maxsus birlik 1-unvon general kuchi bilan ochiladi (qonun 03, 6-band)
+    const locked = createBuilding(w, 'usa', 'factory', tx, ty, true);
+    expect(queueUnit(w, 'usa', locked.id, 'special').reason).toBe(REJECT.NOT_UNLOCKED);
+    w.removeEntity(locked.id);
+    w.countries.usa.powers.special = 1;
     const f = createBuilding(w, 'usa', 'factory', tx, ty, true);
     expect(queueUnit(w, 'usa', f.id, 'special').ok).toBe(true);
   });

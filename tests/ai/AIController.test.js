@@ -34,7 +34,7 @@ function fingerprint(sim) {
 
 describe('Standart AI o\'yini (4 davlat, 4 daqiqa)', () => {
   // Haqiqiy jang bor: binolar buzilishi mumkin, shuning uchun "qurdimi / chiqardimi" hodisalar bo'yicha tekshiriladi
-  const { sim, rejected, completed, created, killed } = aiGame();
+  const { sim, rejected, completed, created, killed, controllers } = aiGame();
 
   it('hamma buyruqlari qoidaga mos — birorta ham rad etilmaydi', () => {
     expect(rejected).toEqual([]);
@@ -73,6 +73,9 @@ describe('Standart AI o\'yini (4 davlat, 4 daqiqa)', () => {
         + sim.world.buildingsOf(id).reduce((n, b) => n + (b.queue?.length ?? 0), 0);
       // Cheksiz pulli davlat (qonun 01, 20-band) har doim to'la — tekshirilmaydi
       if (sim.world.countries[id].unlimitedMoney) continue;
+      // Qimmat bino (strategik qurol, 1 250) uchun ataylab yig'ayotgan AI — bu to'plab o'tirish emas (qonun 06, 2-band)
+      const ai = controllers[id].inner ?? controllers[id];
+      if ((ai.reserve ?? 0) > AI.MONEY_FLOAT) continue;
       if (sim.world.countries[id].alive && units < UNIT_CAP) expect(sim.world.countries[id].money).toBeLessThan(AI.MONEY_FLOAT * 2);
     }
   });

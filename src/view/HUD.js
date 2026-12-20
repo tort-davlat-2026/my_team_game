@@ -3,6 +3,7 @@
 // uslub — ui/military.js, skill oyin-dizayni 17-bo'lim). Faqat o'qiydi va scene.setSpeed / togglePause ni chaqiradi.
 import { TICKS_PER_SECOND, UNIT_CAP, VIEW, unitCapOf } from '../sim/core/constants.js';
 import { activeAbility } from '../sim/economy/Abilities.js';
+import { powerLevelOf } from '../sim/economy/GeneralPowers.js';
 import { abilityCooldownSeconds } from '../sim/balance/costFormula.js';
 import { colorToNumber } from '../countries/index.js';
 import { MIL, MIL_TEXT, plate, buttonPlate, gauge, hazard, stencil } from './ui/military.js';
@@ -35,7 +36,7 @@ const REASON_TEXT = Object.freeze({
   [REJECT.BAD_UNIT_TYPE]: "Bu bino bunday birlik chiqarmaydi",
   [REJECT.BAD_BUILDING]: "Bino topilmadi",
 });
-const ABILITY_NAMES = Object.freeze({
+export const ABILITY_NAMES = Object.freeze({
   airStrike: 'havo zarbasi', freeze: 'muzlatish', camouflage: 'kamuflyaj', mobilize: 'safarbarlik', fortify: 'mustahkam mudofaa',
 });
 
@@ -318,6 +319,9 @@ export class HUD {
       const ready = c.abilityCooldown <= 0;
       let cd = ready ? 'TAYYOR' : `${Math.ceil(c.abilityCooldown / TICKS_PER_SECOND)} s`;
       if (!hq) cd = "SHTAB YO'Q";
+      // Davlat kuchi 1-unvon general kuchi bilan ochiladi (qonun 03, 5-band) — menyu: Z
+      const abilityUnlocked = powerLevelOf(countryId, c.powers, 'ability') > 0;
+      if (!abilityUnlocked) cd = 'Z · SOTIB OL';
       cells.push(
         { key: 'units', w: STYLE.CELL_W, flex: true, label: 'BIRLIK', value: `${units}/${cap === Infinity ? '∞' : cap}`,
           gauge: cap === Infinity ? 0 : units / cap, gaugeColor: units >= cap ? MIL.RED : MIL.KHAKI },
@@ -328,8 +332,8 @@ export class HUD {
         { key: 'wells', w: STYLE.CELL_W, flex: true, label: 'QUDUQ', value: `${c.wells}` },
         { key: 'score', w: STYLE.CELL_W, flex: true, label: 'OCHKO', value: `${c.score}` },
         { key: 'ability', w: STYLE.ABILITY_W, flex: true, label: stencil(`Q · ${ab?.name ?? ABILITY_NAMES[ab?.type] ?? 'qobiliyat'}`), value: cd,
-          color: ready && hq ? MIL.TEXT_GREEN : MIL.TEXT_DIM,
-          gauge: hq ? 1 - Math.max(0, c.abilityCooldown) / this.abilityMax : 0, gaugeColor: ready && hq ? MIL.GREEN : MIL.AMBER },
+          color: ready && hq && abilityUnlocked ? MIL.TEXT_GREEN : MIL.TEXT_DIM,
+          gauge: hq && abilityUnlocked ? 1 - Math.max(0, c.abilityCooldown) / this.abilityMax : 0, gaugeColor: ready && hq ? MIL.GREEN : MIL.AMBER },
       );
     } else if (c) {
       cells.push({ key: 'status', w: STYLE.STATUS_W, flex: true, label: "DAVLATINGIZ YENGILDI",

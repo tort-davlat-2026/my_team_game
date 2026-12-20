@@ -76,10 +76,11 @@ general kuchlarini **tanlash**da: hammasini olishga ochko yetmaydi.
   **0 / 800 / 1 500 / 2 500 / 5 000**. Har unvon "sotib olish ochkosi" beradi: **1, 1, 1, 1, 3** — jami 7
   (o'yin boshida 1-unvon bilan 1 ochko bor). Strategik qurol binosi o'ldiruvchiga 400 beradi. [T]
 - **Bizda:** `country.rankXp`, `country.rank` (1..5), `country.powerPoints`. O'ldirish tajribasi 02, 5-banddagi
-  `xpValue` bilan bir xil. Hodisa `countryPromoted {countryId, rank}`.
-- **Boshlang'ich qiymat:** chegaralar Generals ÷ 4: **0 / 200 / 375 / 625 / 1 250**; ochkolar 1, 1, 1, 1, 3.
-  Strategik qurol binosi `xpValue` 100.
-- **Holat:** ⏳ Q4.
+  `xpValue` bilan bir xil (`Veterancy.xpValueOf`). Hodisa `countryPromoted {countryId, rank, powerPoints}`.
+- **Boshlang'ich qiymat:** chegaralar Generals ÷ 4: **0 / 200 / 375 / 625 / 1 250** (`RANK.XP`); ochkolar 1, 1, 1, 1, 3
+  (`RANK.POINTS`). Strategik qurol binosi `xpValue` 100 (`RANK.SUPERWEAPON_XP`).
+- **Holat:** ✅ Q4 (2026-12-20): `GeneralPowers.creditRankXp` — `removeDead` ichida har qurbon uchun; `UNLOCK_ALL`
+  davlatida unvon oddiy yuradi, lekin kuchlar baribir ochiq (12-band).
 
 ### 5-band. General kuchlari: umumiy qoidalar
 - **Generals'da:** har kuch **1 ochko** turadi. Uch pog'ona: 1-unvon, 3-unvon, 5-unvon kuchlari. Ba'zilari 3
@@ -91,9 +92,12 @@ general kuchlarini **tanlash**da: hammasini olishga ochko yetmaydi.
   taymeri boshqalarga ko'rinmaydi. Samolyot bilan keladigan kuchni yo'lda urib tushirish mumkin. Tanlov o'yin
   oxirigacha o'zgarmaydi. [T]
 - **Bizda:** aynan shunday: `BUY_POWER {power}` va `USE_POWER {power, x, y}`; qaytish vaqti har kuch uchun
-  `GENERAL_POWERS[power].cooldown`; shtab yo'q bo'lsa kuch ishlatilmaydi (`noHq`). Nishon atrofi 30 s ko'rinadi.
-  Yetkazib beruvchi samolyot yo'q (Q5 gacha) — ta'sir kechikish bilan nuqtada.
-- **Holat:** ⏳ Q4. Hozirgi bitta qobiliyat (Q tugmasi, `config.ability`) shu tizimning birinchi bo'lagi ✅.
+  `GENERAL_POWERS[power].cooldownSeconds` (davlat kuchi — `abilityCooldownSeconds` formulasi); taymer davlatga bitta,
+  **kam energiyada to'xtaydi** (strategik qurol kabi); shtab yo'q bo'lsa kuch ishlatilmaydi (`noHq`); sotib olinmagan
+  kuch — `powerLocked`. Nishon atrofi 30 s ko'rinadi (`POWER_REVEAL`: radius 3, `world.reveals`). Yetkazib beruvchi
+  samolyot yo'q (Q5 gacha) — ta'sir kechikish bilan nuqtada (`delaySeconds` 3). Menyu: **Z** (04, 3-band).
+- **Holat:** ✅ Q4 (2026-12-20). Davlat kuchi (Q) endi 1-unvon kuchi sifatida **sotib olinadi** (1 ochko bor —
+  boshidanoq mumkin). Sotib olingan daraja o'yin oxirigacha qoladi.
 
 ### 6-band. General kuchlari menyusi
 - **Generals'da:** kuch turlari: (1) birlik ochish, (2) "tayyorgarlik" — tanlangan tur tajribali bo'lib chiqadi,
@@ -116,7 +120,11 @@ general kuchlarini **tanlash**da: hammasini olishga ochko yetmaydi.
 
   Raqamlar — Generals naqshi (desant 5/10/20 ga yaqin, zarba darajasi soni bilan), lekin miqdori — bizning tanlov
   (turnir bilan sozlanadi). AI uchun `config.aiPersonality.powerOrder` — sotib olish tartibi (06, 7-band).
-- **Holat:** ⏳ Q4. Q4 gacha `config.ability` hozirgidek darhol mavjud ✅.
+  Kalitlar: `special`, `ability`, `drill`, `paradrop`, `strike`, `repair`, `scout`, `heavyStrike` (`GENERAL_POWERS`).
+- **Holat:** ✅ Q4 (2026-12-20). Tafsilot: Zarba — 1-portlash nuqtada, qolganlari 1 plitka ichida tasodifiy
+  (`world.rng`); Desant — birlik chegarasi (UNIT_CAP) ichida, nuqta atrofidagi o'tiladigan plitkalarga; Shoshilinch
+  ta'mir — piyodaga emas (texnika va bitgan binolar); Tayyorgarlik — piyoda arxetipi 1-darajada chiqadi. Maxsus birlik
+  kuchsiz navbatga olinmaydi (`notUnlocked`). Testlar: `tests/economy/GeneralPowers.test.js`.
 
 ### 7-band. Strategik qurol
 - **Generals'da:** har fraksiyada bitta: narx 5 000, qurilish 60 s, 10 energiya, texnologiya markazini talab qiladi,

@@ -5,12 +5,13 @@
 import {
   AI, AI_DIFFICULTIES, DEFAULT_AI, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS, UNIT_STATS,
   PRODUCTION_QUEUE_MAX, COUNTRY_IDS, WORKER_TYPES, SUPPLY_CENTER_GAP,
-  BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH, UNIT_CAP } from '../core/constants.js';
+  BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH, UNIT_CAP, GENERAL_POWERS } from '../core/constants.js';
 import { Rng } from '../core/Rng.js';
 import { COMMANDS } from '../core/Commands.js';
 import { distanceTo } from '../core/geometry.js';
 import { missingUnitRequirement, placementProblem, unlockProblem } from '../economy/Building.js';
 import { getUnitStats } from '../units/unitTypes.js';
+import { nextPowerPurchase, viewPowerLevel } from './powers.js';
 
 /** Soniya → tik. */
 const ticks = (seconds) => Math.max(1, Math.round(seconds * TICKS_PER_SECOND));
@@ -91,7 +92,9 @@ export class AIController {
       this.captureWells(view, ctx, cmds);
       this.commandArmy(view, ctx, cmds);
       this.commandFleet(view, ctx, cmds);
+      this.buyPowers(view, cmds);
       this.useAbility(view, ctx, cmds);
+      this.usePowers(view, ctx, cmds);
       if (view.superweapons?.some(s => s.ownerId === this.countryId && s.ready && !s.paused)) {
         const target = ctx.enemies.find(e => e.type === 'superweapon') ?? ctx.enemies.find(e => e.type === 'hq') ?? ctx.enemies[0];
         if (target) cmds.push({ type: COMMANDS.USE_POWER, x: target.x, y: target.y });
@@ -541,7 +544,8 @@ export class AIController {
     // Ishchilar (quruvchi, yig'uvchi) qo'shin aylanmasiga kirmaydi — ular produceWorkers da
     const available = [...(BUILDING_STATS[b.type]?.produces ?? []), ...(view.config?.extraProduction?.[b.type] ?? [])];
     const list = available.filter((t) => !WORKER_TYPES.includes(t) && !missingUnitRequirement(view.entities, this.countryId, t));
-    if (view.config?.special?.producedAt === b.type) list.push('special');
+    // Maxsus birlik — faqat kuchi sotib olingach (qonun 03, 6-band)
+    if (view.config?.special?.producedAt === b.type && viewPowerLevel(view, 'special') > 0) list.push('special');
     const pref = this.personality.preferredUnits ?? [];
     return [...pref.filter((t) => list.includes(t)), ...list.filter((t) => !pref.includes(t))];
   }
@@ -929,26 +933,14 @@ export class AIController {
     const ability = view.config?.strategicStrike && ctx.ownBuildings.some(b =>
       b.type === 'techCenter' && b.completed && b.hp > 0 && !b.selling)
       ? view.config.strategicStrike : view.config?.ability;
-    // Shtab (qurib bo'lingan) yo'q — general kuchi yo'q (qonun 03, 10-band)
-    if (!ability || view.me.abilityCooldown > 0 || !ctx.hq?.completed) return;
+    // Shtab (qurib bo'lingan) yo'q — general kuchi yo'q (qonun 03, 10-band); kuch sotib olinmagan — yo'q (03, 5-band)
+    if (!ability || view.me.abilityCooldown > 0 || !ctx.hq?.completed || viewPowerLevel(view, 'ability') === 0) return;
     let at = null;
     switch (ability.type) {
       case 'airStrike':
-      case 'freeze': {
-        // Eng ko'p dushman birligi to'plangan nuqta
-        const r = ability.radius;
-        const units = ctx.enemies.filter((e) => e.kind === 'unit');
-        let best = 0;
-        for (const c of units) {
-          const n = units.filter((e) => tilesBetween(e.x, e.y, c.x, c.y) <= r).length;
-          if (n > best) {
-            best = n;
-            at = c;
-          }
-        }
-        if (best < DEFAULT_AI.ABILITY_MIN_TARGETS) at = null;
+      case 'freeze':
+        at = this.densestEnemyPoint(ctx, ability.radius, DEFAULT_AI.ABILITY_MIN_TARGETS);
         break;
-      }
       case 'camouflage': {
         // Hujum paytida qo'shin markazida
         const army = ctx.ownUnits.filter((u) => !this.wellGuards.has(u.id));
@@ -970,5 +962,62 @@ export class AIController {
         break;
     }
     if (at) cmds.push({ type: COMMANDS.ABILITY, x: at.x, y: at.y });
+  }
+
+  /** Eng ko'p dushman birligi to'plangan nuqta (radius plitka); kamida `min` ta bo'lmasa null. */
+  densestEnemyPoint(ctx, radius, min) {
+    const units = ctx.enemies.filter((e) => e.kind === 'unit');
+    let best = 0;
+    let at = null;
+    for (const c of units) {
+      const n = units.filter((e) => tilesBetween(e.x, e.y, c.x, c.y) <= radius).length;
+      if (n > best) {
+        best = n;
+        at = c;
+      }
+    }
+    return best >= min ? at : null;
+  }
+
+  // -------------------------------------------------------------------------
+  // General kuchlari (qonun 03, 4–6-band; qonun 06, 7-band)
+  // -------------------------------------------------------------------------
+
+  /** Ochko bo'lsa — `aiPersonality.powerOrder` (yo'q bo'lsa DEFAULT_AI.POWER_ORDER) tartibida bitta kuch sotib oladi. */
+  buyPowers(view, cmds) {
+    const buy = nextPowerPurchase(view, this.personality.powerOrder);
+    if (buy) cmds.push(buy);
+  }
+
+  /** Sotib olingan faol kuchlardan bittasini ishlatadi (tayyor bo'lsa va nishon bo'lsa). */
+  usePowers(view, ctx, cmds) {
+    if (!ctx.hq?.completed) return;
+    const ready = (p) => viewPowerLevel(view, p) > 0 && !(view.me.powerCooldowns?.[p] > 0);
+    const push = (power, at) => cmds.push({ type: COMMANDS.USE_POWER, power, x: at.x, y: at.y });
+    // Og'ir zarba: dushman strategik quroli yoki shtabi, bo'lmasa katta to'plam
+    if (ready('heavyStrike')) {
+      const at = ctx.enemies.find((e) => e.type === 'superweapon') ?? ctx.enemies.find((e) => e.type === 'hq')
+        ?? this.densestEnemyPoint(ctx, GENERAL_POWERS.heavyStrike.radius, DEFAULT_AI.ABILITY_MIN_TARGETS);
+      if (at) return push('heavyStrike', at);
+    }
+    if (ready('strike')) {
+      const at = this.densestEnemyPoint(ctx, GENERAL_POWERS.strike.radius + GENERAL_POWERS.strike.scatter, DEFAULT_AI.ABILITY_MIN_TARGETS);
+      if (at) return push('strike', at);
+    }
+    // Desant: bazaga xavf bo'lsa — xavf ustiga; hujumda — ko'rinib turgan dushman binosi yoniga
+    if (ready('paradrop')) {
+      const at = ctx.threats[0] ?? (this.phase === 'attacking' ? ctx.enemies.find((e) => e.kind === 'building' && e.type !== 'wall') : null);
+      if (at) return push('paradrop', at);
+    }
+    // Shoshilinch ta'mir: joni yarmidan tushgan o'z binosi ustiga
+    if (ready('repair')) {
+      const hurt = ctx.ownBuildings.find((b) => b.completed && b.type !== 'wall' && b.hp < b.maxHp * DEFAULT_AI.REPAIR_POWER_HP_RATIO);
+      if (hurt) return push('repair', hurt);
+    }
+    // Razvedka: to'planish paytida dushman bazasi markazi
+    if (ready('scout') && this.phase === 'gathering' && this.enemy && view.grid?.baseOrigin) {
+      const o = view.grid.baseOrigin(this.enemy);
+      if (o) return push('scout', { x: (o.tx + BASE_SIZE / 2) * TILE_SIZE, y: (o.ty + BASE_SIZE / 2) * TILE_SIZE });
+    }
   }
 }

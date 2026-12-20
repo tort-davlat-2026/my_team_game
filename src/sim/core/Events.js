@@ -17,6 +17,9 @@ export const EVENTS = Object.freeze({
   BUILDING_SOLD: 'buildingSold', // {buildingId, owner, type, refund} (qonun 01, 15-band)
   POWER_CHANGED: 'powerChanged', // {countryId, produced, used} (qonun 01, 13-band)
   ABILITY_USED: 'abilityUsed',
+  COUNTRY_PROMOTED: 'countryPromoted', // {countryId, rank, powerPoints} (qonun 03, 4-band)
+  POWER_BOUGHT: 'powerBought', // {countryId, power, level} (qonun 03, 5-band)
+  POWER_USED: 'powerUsed', // {owner, power, level, x, y}
   COMMAND_REJECTED: 'commandRejected',
   COUNTRY_ELIMINATED: 'countryEliminated',
   GAME_OVER: 'gameOver',

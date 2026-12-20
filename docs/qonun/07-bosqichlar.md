@@ -106,7 +106,7 @@ ochilish. ⏳ qolgani: interfeys (04). AI'ning binoni sotishi qonun 06 da yo'q �
 | --- | --- | --- | --- |
 | Texnologiya markazi, daromad binosi | 03-1, 01-12 | `BUILDING_STATS.techCenter`, `incomeBuilding` | baza tartibi |
 | Yaxshilashlar | 03-3 | `RESEARCH`, `UPGRADES`, `country.upgrades` | AI: yaxshilash tartibi |
-| General unvoni va kuchlari (davlat kuchi = `config.ability`) | 03-4…6 | `country.rank*`, `RANK.*`, `BUY_POWER`, `USE_POWER`, `GENERAL_POWERS` | `config.aiPersonality.powerOrder` |
+| ✅ General unvoni va kuchlari (davlat kuchi = `config.ability`; 2026-12-20, manba-kod T-1) | 03-4…6 | `country.rank*`, `RANK.*`, `BUY_POWER`, `USE_POWER {power}`, `GENERAL_POWERS`, `GeneralPanel` (Z) | `config.aiPersonality.powerOrder` |
 | Strategik qurol, ochiq taymer, ogohlantirishlar | 03-7, 03-8, 04-11 | `world.superweapons`, `superweapon*` hodisalari | `config.superweapon`: nur / zalp / bomba |
 | Artilleriya va maxsus birlik talablari | 03-2 | `UNIT_STATS[*].requires` | — |
 | Minalar (Salohiddin #80, o'qituvchi qarori 2026-12-19: Q5 dan Q4 ga) | 02-11 | `UPGRADES.mines`, `MINES`, `world.mines` | AI: yaxshilash tartibi |

@@ -11,11 +11,13 @@ import { REJECT } from '../core/Commands.js';
 import { getBuildingStats } from './buildingTypes.js';
 import { getUnitStats } from '../units/unitTypes.js';
 import { createUnit } from '../units/Unit.js';
+import { promoteUnit } from '../units/Veterancy.js';
+import { powerLevel } from './GeneralPowers.js';
 import { findPath } from '../units/Pathfinding.js';
 import { secondsToTicks } from '../core/World.js';
 import {
   UPGRADES, UNIT_STATS, TILE_SIZE, MAP_PX, BUILD_TIME_DIVISOR, CANCEL_REFUND_RATIO, PRODUCTION_QUEUE_MAX, FOG,
-  SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, REPAIR_REACH, TICKS_PER_SECOND, POWER, TERRAIN, PORT_SHORE_MIN_WATER, UNLOCK_ALL, unitCapOf } from '../core/constants.js';
+  SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, REPAIR_REACH, TICKS_PER_SECOND, POWER, TERRAIN, PORT_SHORE_MIN_WATER, UNLOCK_ALL, unitCapOf, GENERAL_POWERS } from '../core/constants.js';
 import { assignBuilderTask, approachTile, updateBuilders } from './Workers.js';
 
 /** Yangi birlik uchun bo'sh plitka qidirish radiusi (plitka). */
@@ -268,6 +270,8 @@ export function queueUnit(world, owner, buildingId, unitType) {
   if (!b.completed) return { ok: false, reason: REJECT.NOT_COMPLETED };
   if (!producesOf(world, b).includes(unitType)) return { ok: false, reason: REJECT.BAD_UNIT_TYPE };
   if (missingUnitRequirement(world.buildingsOf(owner), owner, unitType)) return { ok: false, reason: REJECT.NOT_UNLOCKED };
+  // Maxsus birlik — 1-unvon general kuchi bilan ochiladi (qonun 03, 6-band)
+  if (unitType === 'special' && powerLevel(world, owner, 'special') === 0) return { ok: false, reason: REJECT.NOT_UNLOCKED };
   if (b.queue.length >= PRODUCTION_QUEUE_MAX) return { ok: false, reason: REJECT.QUEUE_FULL };
   if (unitsWithQueued(world, owner) >= unitCapOf(owner, !world.countries[owner]?.controller)) return { ok: false, reason: REJECT.UNIT_CAP };
   const { cost } = getUnitStats(world, owner, unitType);
@@ -453,6 +457,8 @@ function advanceQueue(world, b, rate) {
   const p = spawnPoint(world, b, getUnitStats(world, b.owner, unitType).naval === true);
   if (!p) return; // atrof to'la — kutadi
   const unit = createUnit(world, b.owner, unitType, p.x, p.y);
+  // "Tayyorgarlik" kuchi (qonun 03, 6-band): piyoda tajribali bo'lib chiqadi
+  if (unit.archetype === 'infantry' && powerLevel(world, b.owner, 'drill') > 0) promoteUnit(world, unit, GENERAL_POWERS.drill.veterancy);
   if (b.rallyX !== null && b.rallyY !== null) unit.order = { type: 'move', x: b.rallyX, y: b.rallyY };
   b.queue.shift();
   b.produceProgress = 0;
