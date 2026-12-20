@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.22** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.23** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -394,6 +394,7 @@ Har bir hodisada `tick` maydoni bor (Yadro qo'shadi). Hodisani chiqarish: `world
 | `commandRejected` | `countryId, cmd, reason` | Yadro (`processCommand`) |
 | `countryEliminated` | `countryId, byCountryId` | Yadro |
 | `gameOver` | `winner, reason ('conquest'\|'timeout'), scores {id: score}, stats {id: country.stats nusxasi}` | Yadro |
+| `checksum` | `tick, checksum` — holat nazorat yig'indisi (`World.checksum()`, 32 bit FNV-1a: tik, davlatlar, entity'lar, xarobalar), har `ONLINE.CHECKSUM_SECONDS` (5) da | Yadro (`Simulation.step`), manba-kod R-2 |
 
 Ro'yxatda yo'q nom bilan `on`/`emit` — xato.
 
@@ -746,6 +747,8 @@ Ctrl+raqam ishlatilmaydi (brauzer tab almashtiradi).
 
 Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, difficulty?, seed?})`. O'yin tugagach GameScene → `ResultScene` ga `{winner, reason, scores, tick, seed, mode, countryId, difficulty}` beradi. Urug' bo'lmasa `?seed=` URL dan, u ham bo'lmasa tasodifiy.
 
+Onlayn (`src/view/Online.js`, `server.js`): `Match` har `ONLINE.CHECKSUM_SECONDS` da `checksum` hodisasini serverga yuboradi; server o'z simulyatsiyasi yig'indisi bilan solishtiradi, mos kelmasa `desync` qaytaradi — `match.status` "Sinxron buzildi (tik N)", `notify({type:'desync', tick})` (o'yin to'xtamaydi; sabab — deterministik bo'lmagan kod, `src/sim` da `Math.random`/`Date.now` taqiqi shuning uchun).
+
 ---
 
 ## 11. Asboblar
@@ -780,6 +783,7 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.23 q6-checksum (o'qituvchi, 2026-12-20) | §7 `checksum` hodisasi, `World.checksum()`, `ONLINE.CHECKSUM_SECONDS`; §10 onlayn: `Match` yig'indini serverga yuboradi (`{type:'checksum', tick, value}`), server (`server.js`) o'zinikiga solishtiradi, mos kelmasa `{type:'desync', tick}` → `match.status` "Sinxron buzildi", `notify({type:'desync'})` | Manba-kod reja R-2 (Q6) |
 | 1.22 q6-astar (o'qituvchi, 2026-12-20) | §8.1 A* sifati (A-2): `UNIT_TUNING.TURN_COST` (0,2, yo'nalish o'zgarsa), `ALLY_COST` (0,5, bekor turgan o'z birligi plitkasi — `processPathQueue` `costAt` beradi), `SMOOTH_PATH` — navbatda topilgan yo'l `smoothPath` (string-pulling) bilan tekislanadi: `unit.path` endi faqat burilish nuqtalari; `findPath(grid, from, to, costAt?)`, `smoothPath(grid, from, path)`, `lineClear(grid, a, b)` eksport | Manba-kod reja A-2 (Q6), qonun 02-14 |
 | 1.21 q6-jamoa (o'qituvchi, 2026-12-20) | §9 `aiPersonality.teams` (A-10): `AIController.currentTeam/nextType/teamCopies`, `validateCountry` tekshiradi; A-9 — yig'uvchi soni (`COLLECTORS_PER_CENTER`) va `tooRisky` formulasi test bilan tasdiqlandi, yangi konstanta yo'q | Manba-kod reja A-9, A-10 (Q6), qonun 06-3, 06-4 |
 | 1.20 q6-hunt (o'qituvchi, 2026-12-20) | §6 `HUNT` (A-5), `order {type:'hunt'}`; §5 `exitTile`, `producerExits`, `doorProblem`, `placementProblem` `exits` (I-3); bekor quruvchi `BUILDER_BORED_SECONDS` (3) dan keyin `BUILDER_BORED_TILES` (6) ichidagi shikastlangan bitgan binoga o'zi `repair` oladi (I-4, `unit.idleTicks`); AI sur'ati `AI.PACE` (A-8, `AIController.paceFactor`); `healEntity` — bir tikda eng katta manba qoladi (`healedAmount`) | Manba-kod reja A-5, A-8, I-3, I-4 (Q6), qonun 01-3, 01-16, 02-4, 06-2 |

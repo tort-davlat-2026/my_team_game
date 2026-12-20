@@ -33,6 +33,11 @@ export const CORNERS = Object.freeze({
 export const TICKS_PER_SECOND = 10;
 /** Bitta tik necha millisekund. */
 export const TICK_MS = 1000 / TICKS_PER_SECOND;
+/**
+ * Onlayn (manba-kod R-2; Generals'da davriy CRC): har CHECKSUM_SECONDS da simulyatsiya holatining nazorat yig'indisi
+ * (`world.checksum()`) `checksum` hodisasi bilan chiqadi; server o'zinikiga solishtiradi, mos kelmasa `desync` yuboradi.
+ */
+export const ONLINE = Object.freeze({ CHECKSUM_SECONDS: 5 });
 /** O'yinning eng uzun davomiyligi: 25 daqiqa. */
 export const MAX_GAME_SECONDS = 25 * 60;
 /** 25 daqiqa = 15000 tik. Shundan keyin ochko bo'yicha g'olib. */

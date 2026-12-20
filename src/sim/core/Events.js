@@ -26,6 +26,7 @@ export const EVENTS = Object.freeze({
   COMMAND_REJECTED: 'commandRejected',
   COUNTRY_ELIMINATED: 'countryEliminated',
   GAME_OVER: 'gameOver',
+  CHECKSUM: 'checksum', // {tick, checksum} — har ONLINE.CHECKSUM_SECONDS da holat nazorat yig'indisi (manba-kod R-2)
 });
 
 const KNOWN = new Set(Object.values(EVENTS));

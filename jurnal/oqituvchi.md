@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-20 (18) · oqituvchi/q6-checksum
+**Holat:** main'ga qo'shilmoqda
+**Qildim:** **R-2 onlayn nazorat yig'indisi** (Generals CRC): `World.checksum()` — 32 bit FNV-1a (tik; davlatlar: pul, tiriklik, unvon; entity'lar: id, egasi, tur, joy, jon, buyruq turi, navbat; xarobalar); `Simulation.step` har `ONLINE.CHECKSUM_SECONDS` (5) da `checksum` hodisasi (23-hodisa). `Online.js` `Match.attach` yig'indini serverga `{type:'checksum', tick, value}` yuboradi; `server.js` o'z simulyatsiyasi yig'indisini saqlaydi (oxirgi 40), o'yinchiniki bilan solishtiradi (server hali yetmagan bo'lsa — keyin), mos kelmasa `{type:'desync', tick}` → `match.status` "Sinxron buzildi (tik N)", `notify`. O'yin to'xtamaydi — ogohlantirish. Testlar: Checksum (1: bir xil urug' → teng, boshqa buyruq/pul → farq, hodisa 50/100-tiklarda), Online.test kengaytirildi (to'g'ri qiymatga javob yo'q, noto'g'risiga desync), Events 23; jami 756; lint (server.js ham), validate, build ✔.
+**Fayllar:** src/sim/core/{constants,Events,World,Simulation}.js, src/view/Online.js, server.js, tests/core/{Checksum,Events}.test.js, tests/Online.test.js, CONTRACTS.md, docs/manba-kod/06-reja.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** Fozil — `notify({type:'desync', tick})` keladi, GameScene/HUD'da ko'rsatish mumkin (hozir `match.status` orqali chiqadi). Hamma — `src/sim` da deterministik bo'lmagan kod (Math.random, Date.now, Map tartibi o'zgarishi) endi onlaynda `desync` sifatida ko'rinadi.
+**Keyingi qadam:** Q6 yadro qismi tugadi (U-1…U-9 — Fozil). Keyin: reja §4 Q7 (bo'lsa) yoki o'quvchi PR'lari/SO'ROV'larini ko'rish.
+**Davom ettirish uchun:** `World.checksum`, `server.js` `room.checksums`.
+**To'siq / savol:** —
+
 ## 2026-12-20 (17) · oqituvchi/q6-astar
 **Holat:** main'ga qo'shilmoqda
 **Qildim:** **A-2 A* sifati** (qonun 02-14): `UNIT_TUNING.TURN_COST` 0,2 — A* da yo'nalish o'zgarsa jarima (`dirOf` scratch; plitka bo'yicha, taxminiy, deterministik); `ALLY_COST` 0,5 — `processPathQueue` bekor turgan (buyruqsiz, yo'lsiz) o'z birliklari plitkalarini `costAt` orqali qimmatlashtiradi (bir tikda bir marta hisoblanadi, egasi va qatlami bo'yicha), `findPath(grid, from, to, costAt?)`; `SMOOTH_PATH` — topilgan yo'l `smoothPath` (string-pulling, `lineClear` yarim plitka qadam, burchak qoidasi) bilan tekislanadi — `unit.path` endi burilish nuqtalari. `findPath`ning o'zi tekislamaydi (testlar va ko'prik marshruti o'zgarmaydi). 3 yangi test (PathQuality), jami 755; lint, validate, build ✔.
