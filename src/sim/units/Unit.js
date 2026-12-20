@@ -67,6 +67,7 @@ export function createUnit(world, owner, type, x, y) {
     inRange: false, // nishon otish masofasidami (Combat yozadi)
     lastShotTick: null, // oxirgi otish tiki (UnitRenderer chaqnash uchun)
     exposedUntilTick: 0, // shu tikgacha qayta yashirina olmaydi (otdi/zarar oldi; CAMOUFLAGE_BREAK.recloakSeconds)
+    groupSpeed: null, // guruh bilan yurganda eng sekin a'zo tezligi (UNIT_TUNING.GROUP_SPEED), yolg'iz — null
     // Ishchilar (yadro, economy/Workers.js): vazifa va yuk. Hamma birlikda bor (yashirin klass o'zgarmasin)
     task: null, // null | {type:'build'|'repair', buildingId, tries} | {type:'collect', state, supplyId, centerId, timer, tries}
     carry: 0, // yig'uvchidagi quti soni
@@ -143,6 +144,7 @@ function arrive(unit) {
 /** Birlikni to'xtatish (buyruq tugadi yoki yo'l yo'q). */
 function makeIdle(unit) {
   unit.arrivedKey = null;
+  unit.groupSpeed = null;
   unit.order = null;
   unit.path = null;
   unit.pathIndex = 0;
@@ -157,8 +159,11 @@ function makeIdle(unit) {
 /** Bir tikda birlik nechta piksel yuradi. */
 function stepPx(unit, tick) {
   const critical = unit.hp / unit.maxHp < HEALTH_STATES.reallyDamaged;
-  const mobility = critical ? (unit.archetype === 'infantry' ? 0.5 : 0.8) : 1;
-  return (unit.speed * mobility * TILE_SIZE * slowFactor(unit, tick)) / TICKS_PER_SECOND;
+  const mobility = critical ? (HEALTH_STATES.slowFactor[unit.archetype] ?? HEALTH_STATES.slowFactor.vehicle) : 1;
+  // Guruh tezligi: faqat buyruq bo'yicha yurganda (jangga kirgan birlik o'z tezligida)
+  const grouped = unit.groupSpeed !== null && isMoveOrder(unit.order) && !isEngaged(unit);
+  const speed = grouped ? Math.min(unit.speed, unit.groupSpeed) : unit.speed;
+  return (speed * mobility * TILE_SIZE * slowFactor(unit, tick)) / TICKS_PER_SECOND;
 }
 
 /**
@@ -236,8 +241,11 @@ function planNewOrders(world, units) {
       const c = world.grid.tileToWorld(s.tx, s.ty);
       return Math.max(m, Math.hypot(c.x - x, c.y - y));
     }, 0);
+    // Guruh tezligi (qonun 02, 14-band): hamma eng sekin a'zo tezligida — birga yetib boradi; reaktiv guruhga kirmaydi
+    const groupSpeed = UNIT_TUNING.GROUP_SPEED && g.length > 1 ? Math.min(...g.filter((u) => !u.jet).map((u) => u.speed)) : null;
     g.forEach((u, i) => {
       u.formationRadius = formationRadius;
+      u.groupSpeed = Number.isFinite(groupSpeed) ? groupSpeed : null;
       // Joy yetmasa (juda tor joy) — oxirgi topilgan plitka; itarilish ularni ajratadi
       const goal = slots[Math.min(i, slots.length - 1)];
       u.plannedOrder = u.order;

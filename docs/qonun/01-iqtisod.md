@@ -109,9 +109,11 @@ zavodmi, yangi ombormi, energiyami. Pul to'plab o'tirish xato (06-ai-taktika, 3-
 - **Generals'da:** har fraksiyada xaritaga bog'liq bo'lmagan "tomchi" daromad bor: masalan bino har 2 daqiqada
   1 500, yoki bino har 2 s 20, yoki birlik har 2 s 5. O'yin oxirida omborlar tugaganda shu asosiy daromad bo'ladi. [T]
 - **Bizda:** bitta umumiy bino — **daromad binosi** (`incomeBuilding`): texnologiya markazidan keyin ochiladi,
-  har `INCOME_BUILDING_INTERVAL` soniyada pul beradi, 2 energiya yeydi.
+  har `INCOME_BUILDING_INTERVAL` soniyada pul beradi, 2 energiya yeydi. Kam energiyada ham to'laydi (Generals'da
+  tomchi daromad energiyaga bog'liq emas) — faqat chala, sotilayotgan yoki vayron bino to'lamaydi.
 - **Boshlang'ich qiymat:** narx 600, har 10 s +25 (≈ 2,5/s).
-- **Holat:** ⏳ Q4.
+- **Holat:** ✅ Q4 (2026-12-20, manba-kod I-2): `updateEconomy`, texnologiya markazidan keyin (03-1), testlar
+  `tests/economy/Technology.test.js`.
 
 ### 13-band. Energiya
 - **Generals'da:** oddiy balans: **ishlab chiqarilgan ≥ iste'mol** bo'lishi kerak. Stansiya +5 (bir martalik

@@ -94,7 +94,8 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   Og'ir shikastda harakat sekinlashadi (piyoda 2 baravar, tank ~0,83, yengil texnika 2 baravar). Shikastda tutun
   va olov ko'rinadi; garnizonli bino 35% dan pastda ichidagilarni chiqarib yuboradi. Yo'q qilingan texnika qisqa
   vaqt (≈ 1,5 s) bezak "qoldiq" bo'lib qoladi. [T]
-- **Bizda:** `HEALTH_STATES = {damaged: 0.7, reallyDamaged: 0.35}`; og'ir shikastda tezlik: piyoda ×0,5, texnika ×0,8.
+- **Bizda:** `HEALTH_STATES = {damaged: 0.7, reallyDamaged: 0.35, slowFactor: {infantry: 0.5, vehicle: 0.8}}`; og'ir
+  shikastda tezlik: piyoda ×0,5, texnika ×0,8 (raqamlar konstantada, 2026-12-20 A-4).
   Ko'rinishda: shikastlangan — tutun, og'ir — olov va ko'proq tutun (UnitRenderer, BuildingRenderer).
 - **Holat:** ✅ Q3. Tezlik va 2D/3D jon ranglari tayyor. Texnika va bitgan binolarda (devordan tashqari) 35–70% da tutun, 35% dan pastda olov va quyuq tutun ko'rinadi.
 
@@ -180,7 +181,10 @@ oladimi, va ezish. Shuning uchun yangi birlik qo'shish — yangi jadval yozish e
   og'ir shikastdagi tezlik. Yo'l topish katakli to'rda; bo'sh turgan o'z birliklari yo'l beradi, dushman va binolar
   to'sadi. [T]
 - **Bizda:** A*, itarilish, tiqilganda qayta hisoblash ✅ (kontrakt §8.1). Og'ir shikast tezligi — 6-band.
-- **Holat:** ✅.
+  **Guruh tezligi** (2026-12-20, manba-kod A-3): bir buyruqda bir nuqtaga yuborilgan birliklar eng sekin a'zosi
+  tezligida yuradi — birga yetib boradi (`UNIT_TUNING.GROUP_SPEED`, `unit.groupSpeed`); jangga kirgan birlik o'z
+  tezligida; reaktiv samolyot guruhga kirmaydi.
+- **Holat:** ✅; guruh tezligi ✅.
 
 ### 15-band. Havo kuchlari
 - **Generals'da:** samolyotda kichik o'qdon bor, u faqat **o'z aerodromiga** qo'nib to'ldiriladi; aerodromda

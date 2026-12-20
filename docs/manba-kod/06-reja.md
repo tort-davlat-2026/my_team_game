@@ -62,7 +62,7 @@ yangi bosqich); kim — **Yadro** (o'qituvchi sessiyasi) yoki **Zona** (o'quvchi
 | Kod | Nima | Qonun | Konstanta / kontrakt | Test | Kim | Hajm |
 | --- | --- | --- | --- | --- | --- | --- |
 | I-1 | Yig'uvchi manba tanlashi tekshiruvi: narx = masofa²; bo'sh ombor darhol tashlanadi; xavfli ombor (dushman `AI.SAFE_RADIUS`) chetga | 01-8 | `SUPPLY.SCAN_TILES` | bo'sh ombor → keyingisi | Yadro | S |
-| I-2 | Daromad binosi (`incomeBuilding`) yakunlash: `INCOME_BUILDING_INTERVAL/PAYOUT` ishlaydi, kam energiyada to'xtaydi, 03-1 zinapoyasida | 01-12 | mavjud | kam energiya → pul yo'q | Yadro | S |
+| I-2 ✅ 2026-12-20 | Daromad binosi (`incomeBuilding`) yakunlash: `INCOME_BUILDING_INTERVAL/PAYOUT` ishlaydi, 03-1 zinapoyasida. *Qaror:* kam energiyada **to'xtamaydi** — qonun 01-12 va Generals (tomchi daromad energiyaga bog'liq emas) | 01-12 | mavjud | kam energiya → pul yo'q | Yadro | S |
 | I-3 | Zavod oldidagi chiqish joyi bo'sh bo'lishi (`BUILDING_STATS[*].exit`), joylashda `blocked` sababi | 01-3 | `BUILDING_STATS.factory.exit` | chiqish joyiga bino rad | Yadro | S |
 | I-4 | Bekor quruvchi yaqindagi (`BUILDER_REACH × 3`) shikastlangan binoni o'zi tuzatadi (AI va odam uchun) | 01-16 | `BUILDER_BORED_SECONDS`, `BUILDER_BORED_TILES` | bekor quruvchi → ta'mir | Yadro | S |
 | I-5 ✅ 2026-12-20 | **Yig'ilish nuqtasi** `SET_RALLY` (bino uchun), yangi birlik shu nuqtaga yuradi; ko'rinish bayroqchasi | 01-14, 04-6 | `SET_RALLY`, `building.rally` | chiqqan birlik nuqtaga | Yadro; Fozil: bayroqcha | S |
@@ -74,8 +74,8 @@ yangi bosqich); kim — **Yadro** (o'qituvchi sessiyasi) yoki **Zona** (o'quvchi
 | --- | --- | --- | --- | --- | --- | --- |
 | A-1 | **Yo'l zonalari**: `Grid` da bog'langan hudud id (flood-fill, bino qo'yilganda qayta); boshlanish ≠ manzil hududi → `noPath` darhol, A* ishlamaydi; dengiz birligi uchun alohida | 02-14 | `Grid.regionOf(x,y)` | ko'l orqasi → noPath, A* chaqirilmaydi | Yadro | M |
 | A-2 | A* sifat: burilish jarimasi, ittifoqchi turgan katak jarimasi, string-pulling tekislash | 02-14 | `UNIT_TUNING.TURN_COST`, `ALLY_COST` | yo'l qisqa va silliq | Yadro | M |
-| A-3 | Guruh tezligi = eng sekini (bir buyruqdagi birliklar birga yetib boradi), `MOVE.together` | 02-14 | `UNIT_TUNING.GROUP_SPEED: true` | tank va piyoda birga | Yadro | S |
-| A-4 | Shikastlanganda sekinlashish: REALLYDAMAGED → tezlik × `HEALTH_STATES.slowFactor` (0.75) | 02-6 | `HEALTH_STATES.slowFactor` | jon 30% → sekin | Yadro | S |
+| A-3 ✅ 2026-12-20 | Guruh tezligi = eng sekini (bir buyruqdagi birliklar birga yetib boradi), `MOVE.together` | 02-14 | `UNIT_TUNING.GROUP_SPEED: true` | tank va piyoda birga | Yadro | S |
+| A-4 ✅ 2026-12-20 | Shikastlanganda sekinlashish: REALLYDAMAGED → tezlik × `HEALTH_STATES.slowFactor` (0.75) | 02-6 | `HEALTH_STATES.slowFactor` | jon 30% → sekin | Yadro | S |
 | A-5 | `HUNT` buyrug'i: xarita bo'ylab eng yaqin dushmanga, o'lsa keyingisi (AI to'lqini uchun) | 02-4, 06-4 | `HUNT` | dushman almashadi | Yadro | S |
 | A-6 | Javob hujumi: bekor turgan o'z birliklari `RETALIATE_TILES` (6) ichida hujumchiga qarshi (odam o'yinchisi uchun) | 02-4 | `RETALIATE_TILES` | yaqin birlik javob beradi | Yadro | S |
 | A-7 | Kayfiyat orqali qiyinlik: `AI_DIFFICULTIES` ga `acquireFactor` (easy 1.0, normal 1.2, hard 1.5) — avto-nishon radiusi | 06-6 | `AI.DIFFICULTY[*].acquireFactor` | hard uzoqroqdan ko'radi | Yadro | S |

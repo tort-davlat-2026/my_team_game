@@ -310,7 +310,12 @@ export const PORT_SHORE_MIN_WATER = 3;
 
 // ---------------------------------------------------------------------------
 // Q3, 02-6: 35% va 70% chegaralari shikastlangan holatga kiradi.
-export const HEALTH_STATES = Object.freeze({ damaged: 0.7, reallyDamaged: 0.35 });
+export const HEALTH_STATES = Object.freeze({
+  damaged: 0.7,
+  reallyDamaged: 0.35,
+  // Og'ir shikastda tezlik ko'paytuvchisi arxetip bo'yicha (qonun 02, 6-band; manba-kod A-4)
+  slowFactor: Object.freeze({ infantry: 0.5, vehicle: 0.8 }),
+});
 
 // Q3, 02-5. Bonuslar boshlang'ich ko'rsatkichlarga nisbatan.
 export const VETERANCY = Object.freeze({
@@ -449,6 +454,7 @@ export const UNIT_TUNING = Object.freeze({
   STUCK_MIN_MOVE_TILES: 0.3, // REPATH_SECONDS ichida shundan kam yurgan birlik "tiqilgan"
   STUCK_MAX_REPATHS: 2, // ketma-ket shuncha qayta hisoblashdan keyin ham yurmasa — idle
   SPATIAL_CELL_TILES: 4, // itarilish uchun spatial hash katagi, plitka
+  GROUP_SPEED: true, // bir buyruqdagi guruh eng sekin a'zosi tezligida yuradi — birga yetib boradi (qonun 02, 14-band; manba-kod A-3)
 });
 
 /** Sinov rejimi (?test=stress): 4 davlat × 60 birlik = 240 birlik — unumdorlikni tekshirish uchun. */
