@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-20 (13) · oqituvchi/q6-davolash
+**Holat:** main'ga qo'shilmoqda
+**Qildim:** **J-5 davolash manbalari qo'shilmaydi** (qonun 01-16). `HEALING.STACK` (false) va `World.healEntity(e, amount, tick)`: bir tikda `e.healedTick` bilan faqat birinchi manba tuzatadi. Hamma uzluksiz tuzatish shu orqali: quruvchi bino ta'miri va zavod/kazarma dala ta'miri (`Building.updateProduction`), general ta'mir kuchi (`GeneralPowers.effects.heal`), veteran o'z-o'zini davolash (`Veterancy.regenerate`), aerodrom ta'miri (`JetFlight.rearm`). Tartib — sikl tartibi: iqtisod (bino/zavod) → kuchlar → jang (veteran). Qobiliyatning bir martalik `fortify.repair` tegilmadi. **A-14 arvoh binolar** tekshirildi — allaqachon to'liq (`world.ghosts`, `ghostsOf`, qayta ko'rilguncha turadi, BuildingRenderer/Minimap chizadi) — reja yopildi. 2 yangi test (Healing), FieldRepair testi tik oshirib tuzatildi (bir tikda ikki chaqiruv endi bitta tuzatish), jami 740; lint, validate, build ✔.
+**Fayllar:** src/sim/core/{constants,World}.js, src/sim/units/{Unit,Veterancy,JetFlight}.js, src/sim/economy/{Building,GeneralPowers}.js, tests/units/Healing.test.js, tests/economy/FieldRepair.test.js, CONTRACTS.md, docs/qonun/01-iqtisod.md, docs/manba-kod/06-reja.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** Salohiddin — yangi davolash manbasi yozsangiz `healEntity` orqali yozing (to'g'ridan-to'g'ri `hp +=` emas). Sardor — veteran davolash zavod yonida ishlamaydi (zavod oladi), balans jadvalida hisobga oling.
+**Keyingi qadam:** Q6 qolgani: A-2 A* sifati (burilish/ittifoqchi jarimasi, string-pulling), A-5 HUNT, A-6 javob hujumi, A-7 acquireFactor, A-8 AI sur'ati, A-9, A-10 jamoa shablonlari, I-3, I-4, T-2, R-2, U-*.
+**Davom ettirish uchun:** `World.healEntity`.
+**To'siq / savol:** —
+
 ## 2026-12-20 (12) · oqituvchi/q6-yol-zonalari
 **Holat:** main'ga qo'shilmoqda
 **Qildim:** **A-1 yo'l hududlari** (qonun 02-14; Generals "zone"). `Grid.regionOf(tx, ty)`: `passable` bo'yicha to'rt tomonlama flood-fill, bog'langan plitkalar bitta raqam, o'tib bo'lmaydigan −1; kesh `regionCache` — `occupy`/`release` da `invalidateRegions` (asosiy va kema qatlami; havo qatlami hamma o'tadi). `findPath`: boshlanish va manzil (yaqin o'tiladigan plitkaga keltirilgach) hududi har xil → darhol `null`, A* va ko'prik marshruti chaqirilmaydi — ko'l orqasi yoki devor bilan o'ralgan joyga yo'l so'ralganda butun xarita aylanmaydi. Soxta test grid'ida (`regionOf` yo'q) eski yo'l. 2 yangi test (PathRegions), jami 738; lint, validate, build ✔.

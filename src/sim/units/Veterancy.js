@@ -1,4 +1,5 @@
 import { UPGRADES, VETERANCY, hasTag } from '../core/constants.js';
+import { healEntity } from '../core/World.js';
 import { EVENTS } from '../core/Events.js';
 
 /** Qurbonning tajriba qiymati (qonun 02, 5-band): birlik — cost ÷ 10 × daraja ko'paytmasi; bino — 50 / 25; devor va chala bino — 0. */
@@ -45,6 +46,6 @@ export function creditVeterancy(world, victim) {
 export function regenerate(u, tick) {
   if (u.veterancy >= 2 && u.hp > 0 && u.hp < u.maxHp &&
       (u.lastDamageTick == null || tick - u.lastDamageTick >= VETERANCY.healDelay)) {
-    u.hp = Math.min(u.maxHp, u.hp + VETERANCY.healPerTick);
+    healEntity(u, VETERANCY.healPerTick, tick); // boshqa manba shu tikda tuzatgan bo'lsa — qo'shilmaydi
   }
 }

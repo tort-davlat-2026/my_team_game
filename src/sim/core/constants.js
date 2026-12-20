@@ -217,6 +217,11 @@ export const GARRISON = Object.freeze({
   ENTER_TILES: 1.5, // piyoda xaroba chetidan shuncha plitka ichida bo'lsa kiradi
   DAMAGE_TYPE: 'structure', // zirh jadvalida xaroba oddiy bino kabi
 });
+/**
+ * Davolash manbalari (qonun 01, 16-band; manba-kod J-5): STACK false — bir tikda bitta manba tuzatadi (quruvchi/bino
+ * ta'miri → general kuchi → veteran o'z-o'zini davolash tartibida, birinchisi oladi), tezliklar qo'shilmaydi.
+ */
+export const HEALING = Object.freeze({ STACK: false });
 /** Quruvchi binodan shu masofada (plitka, bino chetidan) tursa quradi/ta'mirlaydi; yig'uvchi ham shu masofada yuklaydi. */
 export const BUILDER_REACH = 2;
 /** Ta'minot markazi ombor chetidan kamida shuncha plitka uzoqda quriladi (qonun 01, 3-band). */

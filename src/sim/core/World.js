@@ -3,7 +3,7 @@
 import { Rng } from './Rng.js';
 import { Grid } from './Grid.js';
 import { EventBus } from './Events.js';
-import { START_MONEY, TICKS_PER_SECOND, CORNERS, UNLIMITED_MONEY, RANK, TILE_SIZE, TERRAIN, GARRISON } from './constants.js';
+import { START_MONEY, TICKS_PER_SECOND, CORNERS, UNLIMITED_MONEY, RANK, TILE_SIZE, TERRAIN, GARRISON, HEALING } from './constants.js';
 
 /** Soniyani tikka o'giradi (butun songa yaxlitlab). */
 export function secondsToTicks(seconds) {
@@ -24,6 +24,18 @@ function newStats() {
   const s = {};
   for (const k of STAT_KEYS) s[k] = 0;
   return s;
+}
+
+/**
+ * Birlik yoki binoni tuzatish (qonun 01, 16-band): HEALING.STACK false bo'lsa bir tikda faqat birinchi manba
+ * (e.healedTick) — davolash tezliklari qo'shilmaydi. Tuzatilsa true.
+ */
+export function healEntity(e, amount, tick) {
+  if (e.hp <= 0 || e.hp >= e.maxHp) return false;
+  if (!HEALING.STACK && e.healedTick === tick) return false;
+  e.hp = Math.min(e.maxHp, e.hp + amount);
+  e.healedTick = tick;
+  return true;
 }
 
 /** Topilgan pul (ta'minot, quduq): pulga ham, statistikaga ham yoziladi. Qaytarilgan pul (sotish, bekor) bunga kirmaydi. */

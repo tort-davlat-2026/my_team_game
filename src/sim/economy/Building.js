@@ -14,7 +14,7 @@ import { createUnit } from '../units/Unit.js';
 import { promoteUnit } from '../units/Veterancy.js';
 import { powerLevel } from './GeneralPowers.js';
 import { findPath } from '../units/Pathfinding.js';
-import { secondsToTicks } from '../core/World.js';
+import { secondsToTicks, healEntity } from '../core/World.js';
 import {
   UPGRADES, UNIT_STATS, TILE_SIZE, MAP_PX, BUILD_TIME_DIVISOR, CANCEL_REFUND_RATIO, PRODUCTION_QUEUE_MAX, FOG,
   SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, REPAIR_REACH, TICKS_PER_SECOND, POWER, TERRAIN, PORT_SHORE_MIN_WATER, UNLOCK_ALL, unitCapOf, GENERAL_POWERS, JET, hasTag } from '../core/constants.js';
@@ -439,7 +439,7 @@ export function updateProduction(world) {
       if (working.get(b.id) === 'build') advanceConstruction(world, b, rate);
       continue;
     }
-    if (working.get(b.id) === 'repair') b.hp = Math.min(b.maxHp, b.hp + (b.maxHp * REPAIR_RATE) / TICKS_PER_SECOND);
+    if (working.get(b.id) === 'repair') healEntity(b, (b.maxHp * REPAIR_RATE) / TICKS_PER_SECOND, world.tick);
     if (b.type === 'barracks' || b.type === 'factory') {
       if (!stations.has(b.owner)) stations.set(b.owner, { infantry: [], vehicle: [] });
       const group = b.type === 'barracks' ? 'infantry' : 'vehicle';
@@ -453,7 +453,7 @@ export function updateProduction(world) {
     if (u.kind !== 'unit' || u.hp <= 0 || u.hp >= u.maxHp || u.naval) continue;
     const nearby = stations.get(u.owner)?.[u.archetype];
     if (nearby?.some(b => distanceTo(u.x, u.y, b) <= REPAIR_REACH * TILE_SIZE)) {
-      u.hp = Math.min(u.maxHp, u.hp + u.maxHp * REPAIR_RATE / TICKS_PER_SECOND);
+      healEntity(u, u.maxHp * REPAIR_RATE / TICKS_PER_SECOND, world.tick);
     }
   }
 }

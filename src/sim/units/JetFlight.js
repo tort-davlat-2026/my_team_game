@@ -8,6 +8,7 @@
 // Otish qarorini Combat.js (updateJetCombat) qiladi; bu fayl faqat harakat va holatni boshqaradi.
 // Tasodif yo'q: hamma narsa joy, burchak va tikdan — o'yin determinik.
 import { JET, TILE_SIZE, TICKS_PER_SECOND, MAP_PX } from '../core/constants.js';
+import { healEntity } from '../core/World.js';
 
 const TURN_PER_TICK = (JET.TURN_DEG_PER_SEC * Math.PI) / 180 / TICKS_PER_SECOND;
 const REARM_TICKS = Math.round(JET.REARM_SECONDS_PER_SHOT * TICKS_PER_SECOND);
@@ -145,7 +146,7 @@ function rearm(world, u) {
     u.ammo += 1; // magazin faqat aerodromda to'ladi (qonun 02, 15-band)
     f.timer = 0;
   }
-  u.hp = Math.min(u.maxHp, u.hp + (u.maxHp * JET.REPAIR_PER_SECOND) / TICKS_PER_SECOND);
+  healEntity(u, (u.maxHp * JET.REPAIR_PER_SECOND) / TICKS_PER_SECOND, world.tick); // aerodrom ta'miri — bitta manba
   if (u.ammo >= u.clip && u.hp >= u.maxHp) {
     f.mode = 'cruise';
     f.padId = null;
