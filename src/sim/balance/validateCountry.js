@@ -166,6 +166,14 @@ function checkPersonality(p, errors) {
   if (!Array.isArray(p.preferredUnits) || p.preferredUnits.some((t) => !UNIT_TYPES.includes(t))) {
     errors.push(`aiPersonality.preferredUnits faqat ${UNIT_TYPES.join(', ')} dan iborat ro'yxat bo'lishi kerak`);
   }
+  if (p.teams !== undefined) {
+    // Jamoa shablonlari (qonun 06, 4-band; manba-kod A-10): [{units: {tur: soni}}], tur — UNIT_TYPES yoki 'special'
+    const okType = (t) => UNIT_TYPES.includes(t) || t === 'special';
+    const bad = !Array.isArray(p.teams) || p.teams.length === 0 || p.teams.some((team) => !team || typeof team.units !== 'object'
+      || Object.keys(team.units).length === 0
+      || Object.entries(team.units).some(([t, n]) => !okType(t) || !Number.isInteger(n) || n <= 0));
+    if (bad) errors.push("aiPersonality.teams — [{units: {tur: musbat butun son}}] ro'yxati bo'lishi kerak (tur — birlik turi yoki 'special')");
+  }
   if (!isNum(p.attackWhenArmyValue) || p.attackWhenArmyValue <= 0) {
     errors.push("aiPersonality.attackWhenArmyValue musbat son bo'lishi kerak");
   }

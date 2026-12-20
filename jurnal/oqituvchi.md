@@ -2,6 +2,15 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-20 (16) · oqituvchi/q6-jamoa
+**Holat:** main'ga qo'shilmoqda
+**Qildim:** **A-10 jamoa shablonlari** (qonun 06-4): `aiPersonality.teams = [{units: {tank: 1, infantry: 3}}]` — `AIController.currentTeam()` (to'lqin raqami % teams), `nextType(view, b, ctx)`: bino chiqara oladigan shablon turlaridan bor÷kerak nisbati eng kichigi; **nusxa chegarasi** `teamCopies` — tur `kerak × (tugallangan nusxalar + 1)` ga yetsa kutadi (oldinda ketgan tur orqadagini kutadi); shablonda yo'q tur chiqarilmaydi; shablon yo'q — eski aylanma. `validateCountry` teams shaklini tekshiradi. **A-9**: yig'uvchi soni (markaz × `COLLECTORS_PER_CENTER`, har o'tishda har markazga bittadan) va `tooRisky` formulasi allaqachon bor — test qo'shildi, qonun 06-3 Holat ✅. 4 yangi test (Teams), jami 752; lint, validate, build ✔.
+**Fayllar:** src/sim/ai/AIController.js, src/sim/balance/validateCountry.js, tests/ai/Teams.test.js, CONTRACTS.md, docs/qonun/06-ai-taktika.md, docs/manba-kod/06-reja.md, PROGRESS.md, jurnal/oqituvchi.md
+**Boshqalarga ta'siri:** Hamma zona — `config.js` da `aiPersonality.teams` berib o'z AI qo'shini tarkibini boshqarsa bo'ladi (ixtiyoriy; `npm run validate` tekshiradi). Fozil — zona AI'si yadro `AIController` dan foydalansa shablon o'zi ishlaydi.
+**Keyingi qadam:** A-2 A* sifati (burilish/ittifoqchi jarimasi, tekislash), R-2 onlayn checksum.
+**Davom ettirish uchun:** `AIController.nextType/teamCopies`.
+**To'siq / savol:** —
+
 ## 2026-12-20 (15) · oqituvchi/q6-hunt
 **Holat:** main'ga qo'shilmoqda
 **Qildim:** **A-5 HUNT** (qonun 02-4): `COMMANDS.HUNT {unitIds}` → `order {type:'hunt'}`; `Combat.huntTarget` — xaritadagi eng yaqin ko'rinadigan dushman (birlik/bino/garnizonli xaroba), masofa cheklovisiz, o'lsa keyingisi; ishchi va reaktiv kirmaydi; Selection'da H. **I-3 eshik** (01-3): `Building.exitTile(b)` (spawnPoint shu formulaga o'tdi), `producerExits`, `doorProblem`; `placementProblem` `map.exits` (ixtiyoriy) — o'z eshikli binosining eshigini bosish `blocked`; `placeBuilding` va AI `canPlace` `doorProblem` ham chaqiradi. **I-4 bekor quruvchi** (01-16): `Workers.boredRepair` — `unit.idleTicks` ≥ `BUILDER_BORED_SECONDS` (3) bo'lsa `BUILDER_BORED_TILES` (6) ichidagi shikastlangan bitgan binoga `repair` vazifasi (boshqa quruvchi band bo'lmasa). **A-8 AI sur'ati** (06-2): `AI.PACE`, `AIController.paceFactor(money)` — o'ylash oralig'i va navbat ×0,5 / ×2. **J-5 tuzatish:** `healEntity` bir tikda eng katta manbani qoldiradi (`healedAmount`) — aks holda quruvchining 2 %/s ta'miri general kuchining ta'mirini to'sardi. Testlar: Hunt (1), BoredBuilder (1), ExitTile (1), Pace (1); Healing va Superweapon (nur — quruvchi tuzatmasin) moslandi; jami 748; lint, validate, build ✔.

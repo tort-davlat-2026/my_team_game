@@ -622,10 +622,62 @@ export class AIController {
     return 1;
   }
 
-  /** Binoning navbatdagi birlik turi (aylanma tartibda). */
-  nextType(view, b) {
+  /** Joriy to'lqinning jamoa shabloni (`aiPersonality.teams`, qonun 06, 4-band; manba-kod A-10) yoki null. */
+  currentTeam() {
+    const teams = this.personality.teams;
+    if (!Array.isArray(teams) || teams.length === 0) return null;
+    return teams[this.wave % teams.length] ?? null;
+  }
+
+  /**
+   * Binoning navbatdagi birlik turi. Shablon bo'lsa — shu bino chiqara oladigan shablon turlaridan
+   * (tirik + navbatdagi) ÷ kerak nisbati eng kichigi (teng bo'lsa shablon tartibi); tur "nusxa" chegarasiga
+   * (kerak × (tugallangan nusxalar + 1)) yetgan bo'lsa olinmaydi — oldinda ketgan tur orqadagilarni kutadi.
+   * Shablonda bu bino turi bo'lmasa (yoki hammasi chegarada) — null: bino qo'shin uchun hech narsa chiqarmaydi.
+   * Shablon bo'lmasa — aylanma tartib (preferredUnits birinchi).
+   */
+  nextType(view, b, ctx = null) {
     const types = this.producible(view, b);
+    const team = this.currentTeam();
+    if (team?.units && ctx) {
+      const copies = this.teamCopies(view, ctx, team);
+      let best = null;
+      let bestRatio = Infinity;
+      for (const [type, want] of Object.entries(team.units)) {
+        if (!(want > 0) || !types.includes(type)) continue;
+        const have = ctx.typeCounts.get(type) ?? 0;
+        if (have >= want * (copies + 1)) continue;
+        const ratio = have / want;
+        if (ratio < bestRatio) {
+          best = type;
+          bestRatio = ratio;
+        }
+      }
+      return best;
+    }
     return types[(this.typeCursor.get(b.id) ?? 0) % types.length];
+  }
+
+  /** Shablonning tugallangan nusxalari: chiqarsa bo'ladigan turlar bo'yicha min(bor ÷ kerak) (butun). */
+  teamCopies(view, ctx, team) {
+    let copies = Infinity;
+    for (const [type, want] of Object.entries(team.units)) {
+      if (!(want > 0)) continue;
+      if (!ctx.ownBuildings.some((b) => b.completed && !b.selling && this.producible(view, b).includes(type))) continue; // hali chiqarib bo'lmaydi — hisobga kirmaydi
+      copies = Math.min(copies, Math.floor((ctx.typeCounts.get(type) ?? 0) / want));
+    }
+    return copies === Infinity ? 0 : copies;
+  }
+
+  /** Har turdan nechta bor: tirik o'z birliklari + hamma navbatdagilar (shablon nisbati uchun). */
+  typeCounts(view) {
+    const counts = new Map();
+    for (const e of view.entities) {
+      if (e.owner !== this.countryId || e.hp <= 0) continue;
+      if (e.kind === 'unit') counts.set(e.type, (counts.get(e.type) ?? 0) + 1);
+      else for (const t of e.queue ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
+    }
+    return counts;
   }
 
   /** Ishchilar: DEFAULT_AI.BUILDERS quruvchi (shtabda), har markazga COLLECTORS_PER_CENTER yig'uvchi. Qo'shindan oldin. */
@@ -698,10 +750,11 @@ export class AIController {
       : Math.min(PRODUCTION_QUEUE_MAX, Math.max(1, Math.round(DEFAULT_AI.QUEUE_TARGET * this.paceFactor(ctx.money))));
     // Navbati bo'shroq bino birinchi. Navbatdagi birlikka pul yetmasa — bu safar hech kim sotib olmaydi:
     // aks holda arzon piyoda tank uchun pul to'planishiga hech qachon yo'l qo'ymaydi (aralash qo'shin, 06, 10-band).
+    ctx.typeCounts = this.typeCounts(view); // jamoa shabloni nisbati uchun (A-10)
     const producers = ctx.ownBuildings
-      .filter((b) => b.completed && !b.selling && this.producible(view, b).length > 0)
+      .filter((b) => b.completed && !b.selling && this.producible(view, b).length > 0 && this.nextType(view, b, ctx) !== null)
       .sort((a, b) => a.queue.length - b.queue.length
-        || this.unitCost(view, this.nextType(view, b)) - this.unitCost(view, this.nextType(view, a)) || a.id - b.id);
+        || this.unitCost(view, this.nextType(view, b, ctx)) - this.unitCost(view, this.nextType(view, a, ctx)) || a.id - b.id);
     let savingForHeavy = false;
     let shipsPlanned = ctx.ships.length + this.queuedShips(ctx);
     let jetsFree = this.jetBudget(view); // bir o'tishda ham chegaradan oshmaymiz
@@ -709,7 +762,8 @@ export class AIController {
       let queued = b.queue.length;
       while (queued < target && units < UNIT_CAP) {
         const cursor = this.typeCursor.get(b.id) ?? 0;
-        const type = this.nextType(view, b);
+        const type = this.nextType(view, b, ctx);
+        if (type === null) break; // shablonda bu bino turi yo'q
         // Kemalar soni chegaralangan (DEFAULT_AI.MAX_SHIPS) — chegarada port bu safar hech narsa chiqarmaydi
         if (UNIT_STATS[type]?.naval && shipsPlanned >= DEFAULT_AI.MAX_SHIPS) break;
         if (UNIT_STATS[type]?.jet && jetsFree <= 0) break;
@@ -726,6 +780,7 @@ export class AIController {
         if (UNIT_STATS[type]?.naval) shipsPlanned += 1;
         if (UNIT_STATS[type]?.jet) jetsFree -= 1;
         this.typeCursor.set(b.id, cursor + 1);
+        ctx.typeCounts.set(type, (ctx.typeCounts.get(type) ?? 0) + 1);
         ctx.money -= cost;
         queued += 1;
         units += 1;

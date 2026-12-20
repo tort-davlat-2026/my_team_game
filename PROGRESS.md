@@ -4,6 +4,7 @@ Har qadamdan keyin 1–2 qator qo'shiladi (eng yangisi tepada).
 
 | Sana | Kim | Nima qilindi | To'siq / savol |
 | --- | --- | --- | --- |
+| 2026-12-20 | O'qituvchi | Q6 (7): **jamoa shablonlari** `aiPersonality.teams` (A-10) — qo'shin shablon nisbatida; A-9 yig'uvchi/ombor testi. CONTRACTS 1.21. 752 test. | Keyingi: A-2 A* sifati, R-2 checksum; zonalar `teams` berishi mumkin |
 | 2026-12-20 | O'qituvchi | Q6 (6): **HUNT** buyrug'i (A-5, H), **eshik** qoidasi (I-3, `doorProblem`), **bekor quruvchi ta'miri** (I-4), **AI sur'ati** (A-8, `AI.PACE`); davolash — eng katta manba. CONTRACTS 1.20. 748 test. | Keyingi: A-9, A-10 jamoa shablonlari, A-2 A* sifati, R-2 checksum |
 | 2026-12-20 | O'qituvchi | Q6 (5): **javob hujumi** (A-6, `RETALIATE_TILES` 6), **AI sezgirligi** (A-7, `AI.ACQUIRE_FACTOR`), RESEARCH ikkinchi marta `alreadyResearched` (T-2). CONTRACTS 1.19. 744 test. | Keyingi: A-5 HUNT, A-8 AI sur'ati, A-9, A-10, I-3, I-4, A-2, R-2 |
 | 2026-12-20 | O'qituvchi | Q6 (4): **davolash manbalari qo'shilmaydi** (J-5) — `World.healEntity`, `HEALING.STACK`, `unit.healedTick`; bir tikda bitta tuzatish (bino ta'miri → kuch → veteran → aerodrom). A-14 arvoh binolar allaqachon bor edi — yopildi. CONTRACTS 1.18. 740 test. | Keyingi: A-2 A* sifati, A-5 HUNT, A-6 javob hujumi, A-7/A-8 AI |
