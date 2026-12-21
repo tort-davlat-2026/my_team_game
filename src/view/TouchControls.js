@@ -389,7 +389,7 @@ export class TouchControls {
       this.mode = 'done';
       return;
     }
-    navigator.vibrate?.(TOUCH.VIBRATE_MS);
+    globalThis.navigator?.vibrate?.(TOUCH.VIBRATE_MS); // Node (testlar) va iPhone da yo'q
     const w = sel.toWorld(t.x, t.y);
     const me = this.ctx.countryId;
     const unit = sel.entityAt(w.x, w.y, (e) => e.kind === 'unit' && e.owner === me);
