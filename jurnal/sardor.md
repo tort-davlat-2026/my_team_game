@@ -2,6 +2,16 @@
 
 Eng yangi yozuv tepada. Shakl: [README](README.md).
 
+## 2026-12-21 · sardor/rossiya-tank · PR (yangi)
+**Holat:** tugadi (review kutyapti)
+**Qildim:** Ustoz Issue'larni yopdi: #74 holat paneli va #96 (strategik qurol qurolni bir zarbada yo'q qiladi) — PR #98 da hamma uchun qilindi; #65 rad (Razvedka general kuchi bor); #69 — "o'z zonangizda 3D model chizing". Shu bo'yicha `src/countries/russia/texnika3d.js`: `zona.unitModel3D` tank va maxsus birlik uchun o'z modeli (kit.Builder bilan, three import qilinmaydi), qolgan turlar — null (umumiy model + skin). Brauzerda alohida sahnada ko'rildi. `sardor/rossiya` main'dan 41 commit orqada edi; merge commit'ni qo'riqchi begona fayl deb to'xtatdi — shuning uchun main'dan yangi branch ochildi.
+**Fayllar:** src/countries/russia/texnika3d.js, src/countries/russia/zona.js, tests/units/russiaModel3D.test.js, PROGRESS.md, jurnal/sardor.md
+**Boshqalarga ta'siri:** yo'q (faqat Rossiya ko'rinishi). Qo'riqchi: merge paytida `git diff --cached --merge-base origin/main` main'dan kelgan fayllarni ham ko'rsatadi — SKILL-TAKLIF bo'lishi mumkin.
+**Keyingi qadam:** Rossiya AI'si (aiEconomy tayyor, aiArmy va ai.js — `git stash` da), benchmark, keyin zona.createAI yoqiladi; `aiPersonality.powerOrder` (#65 maslahati).
+**Davom ettirish uchun:** `git stash list` → "russia AI wip (3 agent)".
+**To'siq / savol:** yo'q.
+**O'rgandim:** (Claude yozdi) Zona three.js ni import qilmaydi — yadro `kit` (THREE, Builder) beradi, shunda zona kodi turnirda (brauzersiz) ham yuklanadi.
+
 ## 2026-12-18 (4) · sardor/rossiya · Issue #96
 **Holat:** kutyapti (o'qituvchi javobi)
 **Qildim:** Sardor: "yadro qurolim juda kuchsiz, 1 zarbada raqib yadro qurolini yo'q qilsin". Strategik qurol (Rossiya — `zalp`) hali main'da yo'q (PR #70). Qonun 03-texnologiya 7-band: bino joni 2 000, eng kuchli zarba ham bir o'zi yiqitolmaydi — yadro qoidasi, hamma uchun bir xil. Kod o'zgartirilmadi; QONUN-TAKLIF Issue #96 ochildi (o'qituvchiga), muqobil: bino jonini kamaytirish yoki `vsBuilding` — hamma uchun.
