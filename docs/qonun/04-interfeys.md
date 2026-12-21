@@ -175,3 +175,26 @@ yo'q), qoidalari — skill `.claude/skills/oyin-dizayni`.
 ### 15-band. Vaqt
 - **Generals'da:** simulyatsiya qat'iy **30 kadr/s**; "tezlik" — kadr chegarasi, qoidalar o'zgarmaydi. [T]
 - **Bizda:** 10 tik/s, x1–x10 — simulyatsiya bir xil, faqat tezroq yuradi ✅ (TZ).
+
+### 16-band. Sensorli ekran (telefon, planshet) — o'qituvchi qarori 2026-12-21
+- **Generals'da:** faqat sichqoncha va klaviatura (kompyuter o'yini). Mobil RTS'larda odatiy tartib: bosish — tanlash
+  yoki buyruq, bir barmoq — xaritani surish, ikki barmoq — zoom, buyruqlar ekrandagi tugmalarda. [T]
+- **Bizda (faqat kiritish usuli, o'yin qoidasi o'zgarmaydi — buyruqlar sichqonchadagi bilan bir xil yo'ldan):**
+  - **Bosish:** o'z birligi — tanlash (ikki marta — ekrandagi shu turdagi hammasi); o'z binosi — panelda ko'rsatish
+    (quruvchi tanlangan va bino chala/shikastlangan bo'lsa — ta'mir); tanlov bor bo'lsa yer/dushman — o'ng tugma bilan
+    bir xil (MOVE, ATTACK, kirish, egallash); tanlov yo'q, bo'sh joy — tozalash.
+  - **Bir barmoq sudrash** — kamerani surish (qo'yib yuborilsa sekinlashib to'xtaydi). **Bosib turish** (0,45 s) +
+    sudrash — ramka bilan tanlash; birlik ustida bosib turish — ekrandagi shu turdagi hammasi.
+  - **Ikki barmoq** — zoom (cho'zish), surish, burish (faqat 3D; qiyalik o'zgarmaydi — 4-band).
+  - **Bino qo'yish:** bino tugmasi → soya ekran o'rtasida → barmoq bilan joyi tanlanadi → **"Qurish"** (tasodifan qo'yib
+    yubormaslik uchun alohida tugma). "Yana" — Shift o'rnida (devor qatori).
+  - **Ekrandagi tugmalar** (faqat sensorli qurilmada; kompyuterda yashirin): chap tepada — Hammasi (ekrandagi
+    jangchilar), Ramka, Navbat (Shift: qo'shib tanlash, yo'l nuqtasi, guruhni saqlash), Kuch (Q), General (Z), Zarba (R,
+    strategik qurol tayyor bo'lsa), Ekran (to'liq ekran); pastda tanlovga qarab — To'xta (X), Hujum (F), Qo'riq (G),
+    Ov (H), Otish (Alt), Egalla (C), Ko'rish (V), Bayroq (yig'ilish nuqtasi), Tozalash, Bekor (Esc). Nishonli amal:
+    avval tugma, keyin xaritadagi nuqta.
+  - **Ekran:** 640×360 dan kichik ekranda butun interfeys mutanosib kichrayadi; menyu ekranga sig'adi; telefonda
+    birinchi bosishda to'liq ekran (iloji bo'lsa yotiq qulf); tik holatda "telefonni yotqizing" (baribir davom etish
+    mumkin); "Bosh ekranga qo'shish" (PWA) — to'liq ekranli ilova. 3D aniqligi telefonda 1,5× (FPS va batareya).
+  - Raqamlar: `TOUCH`, `SCREEN` (`constants.js`). Kod: `src/view/TouchControls.js`, `src/view/screen.js`.
+- **Holat:** ✅ (2026-12-21).

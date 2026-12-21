@@ -53,3 +53,9 @@ tenglashtirilgan (loudnorm), mono, 44.1 kHz, `.ogg` + `.mp3`, o'zbekcha nom beri
 
 Warzone 2100 (GPL, Wikimedia Commons) va 0 A.D. (CC BY-SA 3.0, Wildfire Games) ekran suratlari — faqat yorug'lik,
 sifat va kayfiyat namunasi. Ulardan rasm ham, ovoz ham o'yinga olinmaydi.
+
+## Ilova belgisi (`public/icon.svg`, `icon-192.png`, `icon-512.png`) — loyihaning o'z ishi
+
+| Fayl | Muallif | Litsenziya | O'zgartirish |
+| --- | --- | --- | --- |
+| `icon.svg` — qalqon va besh yulduz (telefon bosh ekrani, PWA, brauzer belgisi) | o'qituvchi sessiyasidagi Claude (2026-12-21) | CC0 | PNG'lar shu SVG'dan Chrome'da chizilgan. Bayroq va haqiqiy belgi yo'q |

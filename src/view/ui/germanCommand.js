@@ -178,7 +178,8 @@ export class CommandPreview {
   press(x,y,right){
     const key=this.hotkeys.find(k=>x>=k.x&&x<k.x+k.w&&y>=k.y&&y<k.y+k.h);
     if(!key)return false;
-    if(key.group){this.scene.selection?.groupKey(key.group,right);this.last=null;return true;}
+    // Guruhni saqlash: o'ng tugma yoki sensorli ekranda "Navbat" yoqilgan holda bosish (qonun 04, 16-band)
+    if(key.group){this.scene.selection?.groupKey(key.group,right||Boolean(this.ctx.touch?.mods.has('SHIFT')));this.last=null;return true;}
     if(key.gallery){
       const n=exhibitTypes.length+1;
       this.index=(this.index+1+(right?n-1:1))%n-1;
@@ -196,7 +197,7 @@ export class CommandPreview {
     const buttons=menu.buttons.filter(b=>!b.hidden);
     const tick=Math.floor(world.tick/(TICKS_PER_SECOND/5));
     const signature=[r.y,r.w,me.money,tick,focus?.type,focus?.mode,focus?.label,focus?.kind,obj?.id,obj?.hp,
-      this.index,menu.mode?.type,menu.mode?.kind,menu.showResearch,menu.arsenalPage,this.scene.speed,this.scene.paused,
+      this.index,menu.mode?.type,menu.mode?.kind,Boolean(this.ctx.touch?.visible),menu.showResearch,menu.arsenalPage,this.scene.speed,this.scene.paused,
       ...buttons.map(b=>b.state+b.description),...[...(this.scene.selection?.groups?.values()??[])].map(g=>g.length),sel?.selectedIds?.length].join('|');
     if(this.last===signature)return;
     this.last=signature;
@@ -311,12 +312,13 @@ export class CommandPreview {
       line(many??(!obj.completed&&obj.kind==='building'?'Qurilish  '+Math.round(100*obj.buildProgress)+'%':obj.queue?.length?'Ishlab chiqarilmoqda':obj.order?.type?orderName(obj.order.type):me.config.name),3,dim);
     }else{
       line(gallery?'Ko‘rgazma':'Qo‘mondonlik',0,gold);
-      line(gallery?'Faqat ko‘rish':'V  ·  Ta’sir doirasi',1);
-      line(gallery?(this.index+1)+' / '+exhibitTypes.length:'Y  ·  Egallash',2);
+      const touch=Boolean(this.ctx.touch?.visible); // sensorli ekranda klaviatura yozuvlari o'rniga tugmalar haqida
+      line(gallery?'Faqat ko‘rish':touch?'Tugmalar  ·  chap tepada':'V  ·  Ta’sir doirasi',1);
+      line(gallery?(this.index+1)+' / '+exhibitTypes.length:touch?'Bosib turish  ·  ramka':'Y  ·  Egallash',2);
       if(this.german){
         line('Texnika albomi  ›',3,ink);
         this.hotkeys.push({gallery:true,x,y:r.y+head,w,h:ph+4*u});
-      }else line('Shift+1…0 · guruh',3,dim);
+      }else line(touch?'Navbat + 1…0 · guruh':'Shift+1…0 · guruh',3,dim);
     }
     // Guruh tugmalari 1…0 (Sardor #74): chap tugma — tanlash, o'ng — tanlanganlarni guruhga saqlash
     const groups=this.scene.selection?.groups;
@@ -330,7 +332,7 @@ export class CommandPreview {
     if(menu.mode){
       const hint=menu.mode.kind==='place'?'Joyni tanlang':menu.mode.kind==='boost'?'Stansiyani tanlang':'Binoni tanlang';
       c.fillStyle=red;c.fillRect(x+5*u,py+ph-16*u,w-10*u,16*u);
-      label(c,hint+'   /   Esc',x+w/2,py+ph-8*u,11*u,ink,w-12*u,'center');
+      label(c,hint+(this.ctx.touch?.visible?'':'   /   Esc'),x+w/2,py+ph-8*u,11*u,ink,w-12*u,'center');
     }
   }
   destroy(){

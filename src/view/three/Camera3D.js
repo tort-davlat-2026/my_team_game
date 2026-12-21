@@ -144,6 +144,23 @@ export class Camera3D {
     this.apply();
   }
 
+  /** Barmoq bilan surish: ekrandagi (ax,ay) nuqta ostidagi yer (bx,by) ga ko'chadi (TouchControls). */
+  panBy(ax, ay, bx, by) {
+    this.zoomGoal = null;
+    const a = this.groundAt(ax, ay);
+    const b = this.groundAt(bx, by);
+    this.target.x += a.x - b.x;
+    this.target.z += a.z - b.z;
+    this.clamp();
+    this.apply();
+  }
+
+  /** Ikki barmoq bilan burish (radian; soat mili bo'yicha +). Qiyalik o'zgarmaydi — qonun 04, 4-band. */
+  rotateBy(rad) {
+    this.yaw += rad;
+    this.apply();
+  }
+
   /** Kamerani (x,y) px nuqtaga markazlaydi. */
   jumpTo(x, y) {
     this.zoomGoal = null;
@@ -199,7 +216,8 @@ export class Camera3D {
     if (k.W.isDown) fy += 1;
     if (k.S.isDown) fy -= 1;
     const p = this.scene.input.activePointer;
-    if (this.edgeScroll && !this.drag && !this.pan?.active && this.scene.game.input.isOver && p) {
+    // Barmoq ko'tarilsa ham ko'rsatkich chetda qoladi — sensorli ekranda chetdan surish yo'q
+    if (this.edgeScroll && !this.drag && !this.pan?.active && this.scene.game.input.isOver && p && !p.wasTouch) {
       const m = VIEW.EDGE_SCROLL_MARGIN;
       if (p.x <= m) fx -= 1;
       else if (p.x >= this.scene.scale.width - m) fx += 1;
