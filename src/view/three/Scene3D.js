@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { MAP_TILES, FOG, SKY } from '../../sim/core/constants.js';
 import { STYLE3D } from './style3d.js';
 import { FOW, disposeMaterials } from './materials.js';
+import { renderPixelRatio } from '../screen.js';
 
 export class Scene3D {
   /** @param {Phaser.Scene} scene  @param {object} ctx */
@@ -20,7 +21,7 @@ export class Scene3D {
     phaserCanvas.style.position = 'relative';
     phaserCanvas.style.zIndex = '1';
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(renderPixelRatio()); // telefonda 1.5, kompyuterda 2 gacha (screen.js)
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -104,7 +105,10 @@ export class Scene3D {
   resize() {
     const w = this.scene.scale.width;
     const h = this.scene.scale.height;
-    this.renderer.setSize(w, h, true);
+    // Kichik ekranda Phaser mantiqiy o'lchami CSS'dan katta (zoom < 1, screen.js): 3D kanvas CSS o'lchamda chiziladi,
+    // nisbat bir xil — nur (raycast) koordinatani 0..1 ga keltirib hisoblaydi
+    const z = this.scene.scale.zoom || 1;
+    this.renderer.setSize(Math.round(w * z), Math.round(h * z), true);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
   }

@@ -752,6 +752,34 @@ export const VIEW = Object.freeze({
   RESULT_DELAY_MS: 1500, // o'yin tugagach natija sahnasigacha kutish
 });
 
+/**
+ * Sensorli ekran (telefon, planshet) — qonun 04, 16-band (o'qituvchi qarori, 2026-12-21). Faqat kiritish usuli:
+ * buyruqlar sichqonchadagi bilan bir xil, o'yin qoidasi o'zgarmaydi.
+ */
+export const TOUCH = Object.freeze({
+  TAP_MOVE_PX: 12, // barmoq shundan kam siljisa — bosish (ko'p bo'lsa — kamerani surish)
+  LONG_PRESS_MS: 450, // bosib turish: ramka bilan tanlash (birlik ustida — shu turdagi hammasi)
+  FLING_DECAY: 0.006, // qo'yib yuborilgan kamera sekinlashishi (1/ms)
+  FLING_MIN_SPEED: 0.04, // shundan sekin bo'lsa to'xtaydi (px/ms)
+  FLING_MAX_IDLE_MS: 80, // barmoq to'xtab, shundan keyin qo'yilsa — kamera davom etmaydi
+  FLING_SMOOTH: 0.5, // tezlikni o'rtachalash (0 — faqat oxirgi harakat)
+  MAX_POINTERS: 3, // bir vaqtda kuzatiladigan barmoqlar
+  VIBRATE_MS: 15, // bosib turish sezildi — qisqa titrash (Android)
+});
+
+/**
+ * Ekranga moslash: shundan kichik ekranda butun interfeys mutanosib kichrayadi (Phaser zoom),
+ * katta ekranda 1:1. Menyu o'z kattaligiga qarab alohida moslanadi (MENU_MIN_*).
+ */
+export const SCREEN = Object.freeze({
+  MIN_W: 640,
+  MIN_H: 360,
+  MENU_MIN_W: 600, // bosh menyu to'liq sig'ishi uchun
+  MENU_MIN_H: 640,
+  MOBILE_PIXEL_RATIO: 1.5, // telefonda 3D aniqligi (batareya va FPS uchun)
+  DESKTOP_PIXEL_RATIO: 2,
+});
+
 /** Tuman va bulutlar ko'rinishi (FogRenderer, CloudRenderer). */
 export const SKY = Object.freeze({
   FOG_COLOR: 0x070a10, // tuman rangi

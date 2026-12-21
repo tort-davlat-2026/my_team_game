@@ -123,6 +123,10 @@ export class BuildMenu {
     this.shift = scene.input.keyboard.addKey('SHIFT');
     this.onDown = (p) => this.pointerDown(p);
     scene.input.on('pointerdown', this.onDown);
+    // Sensorli ekran: bino joyi barmoq bilan ko'rsatiladi, "Qurish" tugmasi bilan qo'yiladi (qonun 04, 16-band)
+    this.touchAnchor = null; // {x, y} — xarita px
+    this.onMove = (p) => this.pointerMove(p);
+    scene.input.on('pointermove', this.onMove);
     this.onEsc = () => { if (!this.mode) this.showResearch = false; this.cancelMode(); };
     scene.input.keyboard.on('keydown-ESC', this.onEsc);
   }
@@ -336,6 +340,7 @@ export class BuildMenu {
 
   /** Sichqoncha ostidagi dunyo nuqtasi. */
   pointerWorld() {
+    if (this.touchAnchor && this.mode?.kind === 'place') return this.touchAnchor; // barmoq qo'ygan joy
     const p = this.scene.input.activePointer;
     const cam = this.ctx.camera;
     if (cam?.toWorld) return cam.toWorld(p.x, p.y); // 3D kamera
@@ -390,12 +395,44 @@ export class BuildMenu {
     return this.buttons.find((b) => !b.hidden && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) ?? null;
   }
 
+  /** Ekran nuqtasi → xarita px. */
+  screenToWorld(x, y) {
+    const cam = this.ctx.camera;
+    if (cam?.toWorld) return cam.toWorld(x, y);
+    return this.scene.cameras.main.getWorldPoint(x, y);
+  }
+
+  /** Shift (klaviatura) yoki sensorli ekrandagi "Navbat" tugmasi: rejim saqlanadi. */
+  get repeatHeld() {
+    return Boolean(this.shift.isDown || this.ctx.touch?.mods.has('SHIFT'));
+  }
+
+  /** Barmoq bilan joy tanlash: bitta barmoq sudralsa soya ergashadi (ikki barmoq — kamera, TouchControls). */
+  pointerMove(p) {
+    if (!p.wasTouch || !p.isDown || this.mode?.kind !== 'place' || !this.touchAnchor) return;
+    if ((this.ctx.touch?.touchCount ?? 1) !== 1 || this.panelContains(p.x, p.y)) return;
+    this.touchAnchor = this.screenToWorld(p.x, p.y);
+  }
+
+  /** Sensorli ekran: soya turgan joyga binoni qo'yish ("Qurish" tugmasi). */
+  placeAtAnchor() {
+    if (this.mode?.kind !== 'place') return;
+    const a = this.ghostArea(this.mode.type);
+    this.ctx.sim.issueCommand(this.ctx.countryId, { type: COMMANDS.BUILD, buildingType: this.mode.type, tx: a.tx, ty: a.ty });
+    if (!this.repeatHeld) this.cancelMode();
+  }
+
   pointerDown(p) {
     if (!this.me?.alive) return;
     if (this.preview?.press(p.x, p.y, p.rightButtonDown())) return;
     const btn = this.buttonAt(p.x, p.y);
     if (btn) {
       this.pressButton(btn, p.rightButtonDown());
+      // Barmoq bilan bino tanlandi: soya ekran o'rtasida paydo bo'ladi, keyin barmoq bilan suriladi
+      if (p.wasTouch && this.mode?.kind === 'place') {
+        const { width, height } = this.scene.scale;
+        this.touchAnchor = this.screenToWorld(width / 2, (this.rect?.y ?? height) / 2);
+      }
       return;
     }
     if (!this.mode) return;
@@ -406,6 +443,11 @@ export class BuildMenu {
     }
     const issue = (cmd) => this.ctx.sim.issueCommand(this.ctx.countryId, cmd);
     if (this.mode.kind === 'place') {
+      if (p.wasTouch) {
+        // Barmoq bosilgan joyga soya ko'chadi; qurish — "Qurish" tugmasi (tasodifan qo'yib yubormaslik uchun)
+        if ((this.ctx.touch?.touchCount ?? 1) === 1) this.touchAnchor = this.screenToWorld(p.x, p.y);
+        return;
+      }
       const a = this.ghostArea(this.mode.type);
       issue({ type: COMMANDS.BUILD, buildingType: this.mode.type, tx: a.tx, ty: a.ty });
     } else {
@@ -420,7 +462,7 @@ export class BuildMenu {
       issue({ type: this.mode.kind === 'sell' ? COMMANDS.SELL : COMMANDS.REPAIR, buildingId: b.id });
     }
     // Shift bosilgan bo'lsa — rejim saqlanadi (devor qatorini tez qurish, bir nechta binoni sotish)
-    if (!this.shift.isDown) this.mode = null;
+    if (!this.repeatHeld) this.mode = null;
   }
 
   canResearchAt(b, type) {
@@ -479,18 +521,25 @@ export class BuildMenu {
 
   cancelMode() {
     this.mode = null;
+    this.touchAnchor = null;
     this.ghost.clear();
+  }
+
+  /** Ekran nuqtasi panelning o'zi ustidami (rejimdan qat'i nazar). */
+  panelContains(x, y) {
+    const r = this.rect;
+    return Boolean(r) && x >= r.x && x < r.x + r.w + (r.preview ?? 0) && y >= r.y && y < r.y + r.h;
   }
 
   /** Ekran nuqtasi panel ustidami. Rejim yoqilganda butun ekran panelniki (Selection bosishni olmaydi). */
   containsPoint(x, y) {
     if (this.mode) return true;
-    const r = this.rect;
-    return Boolean(r) && x >= r.x && x < r.x + r.w + (r.preview ?? 0) && y >= r.y && y < r.y + r.h;
+    return this.panelContains(x, y);
   }
 
   destroy() {
     this.scene.input.off('pointerdown', this.onDown);
+    this.scene.input.off('pointermove', this.onMove);
     this.scene.input.keyboard.off('keydown-ESC', this.onEsc);
     this.preview?.destroy();
     for (const b of this.buttons) {

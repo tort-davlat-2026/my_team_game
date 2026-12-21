@@ -57,6 +57,19 @@ export class CameraControl {
     cam.setScroll(wx - cam.width / 2 - (sx - cam.width / 2) / z1, wy - cam.height / 2 - (sy - cam.height / 2) / z1);
   }
 
+  /** Barmoq bilan surish: ekrandagi (ax,ay) nuqta ostidagi joy (bx,by) ga ko'chadi (TouchControls). */
+  panBy(ax, ay, bx, by) {
+    this.cam.setScroll(this.cam.scrollX - (bx - ax) / this.cam.zoom, this.cam.scrollY - (by - ay) / this.cam.zoom);
+  }
+
+  /** 2D da burish yo'q (Camera3D bilan bir xil API). */
+  rotateBy() {}
+
+  /** Joriy zoom (Camera3D.worldZoom bilan bir xil nom). */
+  get worldZoom() {
+    return this.cam.zoom;
+  }
+
   /** Kamerani (x,y) piksel nuqtaga markazlaydi (minimap bosilganda). */
   jumpTo(x, y) {
     this.cam.centerOn(x, y);
@@ -81,7 +94,7 @@ export class CameraControl {
 
     // Ekran chetlari: sichqoncha oyna ichida bo'lsagina
     const p = this.scene.input.activePointer;
-    if (this.edgeScroll && !this.pan?.active && this.scene.game.input.isOver && p) {
+    if (this.edgeScroll && !this.pan?.active && this.scene.game.input.isOver && p && !p.wasTouch) { // barmoq — chetdan surish yo'q
       const m = VIEW.EDGE_SCROLL_MARGIN;
       if (p.x <= m) dx -= 1;
       else if (p.x >= cam.width - m) dx += 1;

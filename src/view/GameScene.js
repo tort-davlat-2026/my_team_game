@@ -19,6 +19,7 @@ import { Selection } from './Selection.js';
 import { BuildMenu, BUILDING_NAMES, COMMON_UNIT_NAMES } from './BuildMenu.js';
 import { HUD } from './HUD.js';
 import { Minimap } from './Minimap.js';
+import { TouchControls } from './TouchControls.js';
 import { StatsPanel } from './StatsPanel.js';
 import { FRAME_W, FRAME_H } from './ui/germanCatalogue.js';
 import { COMMAND_SHEET, commandLayout } from './ui/germanCommand.js';
@@ -141,6 +142,10 @@ export class GameScene extends Phaser.Scene {
     else this.create2D();
 
     this.uiModules = [];
+    // Sensorli ekran (qonun 04, 16-band): birinchi yaratiladi — uning 'pointerdown' tinglovchisi boshqalardan oldin
+    // ishlaydi (nishon/rejim holatini ular o'zgartirmasdan ko'radi). Kuzatuvchida ham: kamerani barmoq bilan surish
+    this.touchControls = new TouchControls(this, this.ctx);
+    this.ctx.touch = this.touchControls;
     if (this.countryId) {
       this.selection = new Selection(this, this.ctx);
       this.buildMenu = new BuildMenu(this, this.ctx);
@@ -149,7 +154,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.hud = new HUD(this, this.ctx);
     this.minimap = new Minimap(this, this.ctx);
-    this.uiModules.push(this.hud, this.minimap);
+    this.uiModules.push(this.hud, this.minimap, this.touchControls);
     if (this.mode === 'observe') {
       this.statsPanel = new StatsPanel(this, this.ctx);
       this.uiModules.push(this.statsPanel);
@@ -268,6 +273,8 @@ export class GameScene extends Phaser.Scene {
   /** Oyna o'lchami o'zgarganda. */
   layoutUI(width, height) {
     this.uiCamera.setSize(width, height);
+    // Sensorli ekranda chap tomonda tugmalar turadi — urug' yozuvi yashiriladi (onlaynda u holat satri — qoladi)
+    this.seedText.setVisible(!(this.touchControls?.seenTouch && this.countryId && !this.match));
     this.seedText.setPosition(8, height - 8 - (this.countryId ? commandLayout(width, height).h : 0));
     if (this.fpsText) this.fpsText.setPosition(8, height - 30);
   }

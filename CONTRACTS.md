@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.26** · 2026-12-20 (o'zgarishlar ro'yxati — oxirida)
+Egasi: **Savron** (@Savronbek12). Versiya: **1.27** · 2026-12-21 (o'zgarishlar ro'yxati — oxirida)
 
 Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
 Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
@@ -720,6 +720,7 @@ Interpolyatsiya: `x = prevX + (x − prevX) × alpha`.
 | `HUD` | yadro | ui | doim. Tezlik tugmalari `scene.setSpeed(n)`, `scene.togglePause()` |
 | `Minimap` | yadro | ui | doim. `ctx.camera.jumpTo`, `ctx.camera.getViewRect()` |
 | `StatsPanel` | yadro | ui | faqat `observe` |
+| `TouchControls` | O'qituvchi (yadro) | ui | doim (tugmalar — faqat `play` va sensorli qurilmada). Qonun 04, 16-band. **Birinchi** yaratiladi (pointerdown tinglovchisi boshqalardan oldin). `ctx.touch`: `mods` (Set: `'SHIFT'` — Navbat, `'C'` — Egallash; `Selection.held()` va `BuildMenu.repeatHeld` o'qiydi), `touchCount`, `visible`. Barmoq hodisalari (`pointer.wasTouch`) Selection'ga to'g'ridan-to'g'ri bormaydi: bosish → `clickSelect` / `rightClick` / `repairClick` / `inspect` / `clear`, ramka → `boxSelect`, nishonli tugmalar → `abilityAt`, `attackMove`, `guardAt`, `forceFireAt`, `rallyClick`. Kamera: `panBy(ax, ay, bx, by)`, `zoomAt`, `rotateBy(rad)` (2D da bo'sh), `worldZoom`. BuildMenu joylashda barmoq bilan `touchAnchor`, `placeAtAnchor()`, `panelContains()` |
 | `GeneralPanel` (`ui/GeneralPanel.js`) | yadro | ui | faqat `play`. **Z** — general kuchlari menyusi: unvon, tajriba chizig'i, ochko, 8 kuch qatori. "SOTIB OL" — `BUY_POWER`; faol kuch nomi — nishonlash rejimi (`containsPoint` butun ekranga `true`, kursor nishon), xaritani bosish — `USE_POWER {power, x, y}`, o'ng tugma / ESC — bekor. Unvon oshsa o'zi ochiladi. Fozil HUD bilan birlashtirib qayta bezashi mumkin (manba-kod reja U-1) |
 | `RelyefRenderer` | O'qituvchi | world | doim. Tepalik qoyasi va xarobalar, xarita ustida, binolar ostida |
 | `CloudRenderer` | O'qituvchi | world | doim. Bulutlar (bezak), birliklar ustida |
@@ -791,6 +792,7 @@ Onlayn (`src/view/Online.js`, `server.js`): `Match` har `ONLINE.CHECKSUM_SECONDS
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.27 mobil (o'qituvchi, 2026-12-21) | §10 `TouchControls` (`ctx.touch`), `src/view/screen.js` (`uiScale`, `isTouchDevice`, `fitGame`, to'liq ekran); Phaser `Scale.NONE` + `zoom` (kichik ekranda mantiqiy o'lcham kattaroq), `input.activePointers`; `Selection.held/selectSameType/selectAllOnScreen/inspect/clear/guardAt/forceFireAt/abilityAt`; kameralarga `panBy`, `rotateBy`; `BuildMenu.touchAnchor/placeAtAnchor/panelContains/repeatHeld`; `constants.js`: `TOUCH`, `SCREEN`; `index.html`: viewport, PWA manifest, tik holat oynasi | O'qituvchi: o'yin telefonda 100% ishlasin (qonun 04, 16-band). O'yin qoidasi o'zgarmadi |
 | 1.26 korish-oynasi (o'qituvchi, 2026-12-20) | §10 klaviatura: **V** — `src/view/three/Inspect3D.js` (tanlangan bino/texnika alohida WebGL oynada, OrbitControls, GLB animatsiyasi bilan); `VIEW.ZOOM_MAX` 2 → 4 | O'qituvchi: binolar va texnikani katta qilib yaxshilab ko'rish |
 | 1.25 eisenwolf-glb (o'qituvchi, 2026-12-20) | §9.4 `zona.unitGlb3D` — tayyor GLB model katalogdan; `src/view/three/GlbUnits3D.js` (`GLB_MODELS`, GLTFLoader + DRACOLoader, har birlikka SkeletonUtils nusxa va AnimationMixer); `Units3D.attachGlb`; `public/media/model/` (EISENWOLF A3, Draco dekoder). Germaniya tanki — EISENWOLF A3 va uchta dron | O'qituvchi qarori: o'qituvchi yaratgan 3D model Germaniyaga |
 | 1.24 q6-yiguvchi (o'qituvchi, 2026-12-20) | Yig'uvchi ombor tanlashi (I-1): `Workers.pickSupply` — eng yaqin qutili ombor, yonida (`SUPPLY.AVOID_ENEMY_TILES` 8) ko'rinib turgan dushman jangchisi bo'lgan ombor faqat xavfsizi qolmaganda; bo'sh ombor darhol tashlanadi (bor edi). J-4 — zarar formulasi qonun 02-2 da qotirildi (ko'paytma): kod o'zgarmadi | Manba-kod reja I-1, J-4 (Q6), qonun 01-8, 02-2 |
