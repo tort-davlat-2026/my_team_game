@@ -284,7 +284,7 @@ export class HUD {
     if (playing) {
       let units = 0;
       for (const e of sim.world.entities.values()) if (e.kind === 'unit' && e.owner === countryId) units += 1;
-      const cap = unitCapOf(countryId, !c.controller); // odam Germaniya — cheksiz (UNLIMITED_UNITS)
+      const cap = unitCapOf(countryId, !c.controller); // Germaniya — 200 (UNIT_CAP_BY_COUNTRY)
       const p = c.power ?? { produced: 0, used: 0 };
       const low = p.used > p.produced;
       const hq = sim.world.buildingsOf(countryId).some((b) => b.type === 'hq' && b.completed && b.hp > 0);

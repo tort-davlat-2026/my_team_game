@@ -4,11 +4,11 @@
 // rad etilgan buyruq sababini HUD yozadi. Bino eng yaqin bo'sh quruvchiga beriladi (BUILD builderId'siz).
 import { CommandPreview, placeOrders } from './ui/germanCommand.js';
 import { arsenalAt } from '../sim/core/arsenal.js';
-import { BUILDING_TYPES, BUILDING_STATS, TILE_SIZE, TICKS_PER_SECOND, UPGRADES, CAPTURE_RESEARCH } from '../sim/core/constants.js';
+import { BUILDING_TYPES, BUILDING_STATS, TILE_SIZE, TICKS_PER_SECOND, UPGRADES, CAPTURE_RESEARCH, UNLOCK_ALL } from '../sim/core/constants.js';
 import { COMMANDS, REJECT } from '../sim/core/Commands.js';
 import { missingUnitRequirement, placementProblem, unlockProblem, producesOf } from '../sim/economy/Building.js';
 import { getUnitStats } from '../sim/units/unitTypes.js';
-import { unitLockReason } from './ui/lockReason.js';
+import { unitLockReason, unitUnlockAction } from './ui/lockReason.js';
 import { MIL, MIL_TEXT, plate, headerStrip, buttonPlate, stencil } from './ui/military.js';
 
 export const BUILDING_NAMES = Object.freeze({
@@ -81,6 +81,8 @@ export class BuildMenu {
     BUILD_ITEMS.forEach((type, col) => addButton({ kind: 'build', type, row: 0, col }));
     UNIT_ITEMS.forEach((item, col) => addButton({ kind: 'unit', type: item.type, label: item.label, row: 1, col }));
     this.aviation = ctx.countryId === 'germany';
+    // UNLOCK_ALL: tadqiqotlar boshidan tayyor — tadqiqot tugmalari ko'rsatilmaydi (qonun 03, 12-band)
+    this.noResearch = UNLOCK_ALL.countries.includes(ctx.countryId);
     if (this.aviation) {
       this.arsenalPage = 0;
       const pages = [
@@ -434,6 +436,10 @@ export class BuildMenu {
       if (b) this.ctx.sim.issueCommand(this.me.id, { type: COMMANDS.RESEARCH, buildingId: b.id, upgrade: btn.type });
     } else if (btn.kind === 'build') {
       const same = this.mode?.kind === 'place' && this.mode.type === btn.type;
+      if (!btn.enabled && this.aviation && !right && !this.hasBuilder()) {
+        this.orderUnit('builder'); // quruvchi yo'q — shtabda quruvchi navbatga qo'yiladi
+        return;
+      }
       this.mode = same || !btn.enabled ? null : { kind: 'place', type: btn.type };
     } else if (btn.kind === 'tool') {
       this.mode = this.mode?.kind === btn.mode || !btn.enabled ? null : { kind: btn.mode };
@@ -441,6 +447,13 @@ export class BuildMenu {
       this.cancelUnit(btn.type);
     } else if (btn.enabled) {
       this.orderUnit(btn.type);
+    } else if (this.aviation) {
+      // Yopiq birlik: kerakli binoni joylashga o'tamiz (o'yinchi bosgan tugma doim nimadir qiladi)
+      const missing = missingUnitRequirement(this.world.buildingsOf(this.me.id), this.me.id, btn.type);
+      const act = unitUnlockAction(this.world, this.me.id, btn.type, missing);
+      if (!act) return;
+      if (this.hasBuilder()) this.mode = { kind: 'place', type: act.build };
+      else this.orderUnit('builder');
     }
   }
 

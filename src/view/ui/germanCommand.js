@@ -19,9 +19,11 @@ export function placeOrders(menu,width,height,columns) {
   const pitch=(r.h-r.head-2*gap)/3;
   for(const b of menu.buttons) {
     b.hidden = b.row===2 ? !menu.showResearch : b.row===3 && (menu.showResearch || (b.plant && b.page!==menu.arsenalPage));
+    // Tadqiqotlar tayyor bo'lsa (UNLOCK_ALL) — tadqiqot tugmalari yo'q, birliklar qatori kengroq
+    if (menu.noResearch && (b.kind==='toggle'||b.kind==='cancelResearch'||b.kind==='research')) b.hidden=true;
     const row=b.row>=2?2:b.row;
     const span=b.span ?? (b.kind==='research'?2:1);
-    const count=b.row===3 ? 11 : b.row===1 ? 10 : b.row===2 ? 2*Object.keys(UPGRADES).length : columns;
+    const count=b.row===3 ? 11 : b.row===1 ? (menu.noResearch ? 8 : 10) : b.row===2 ? 2*Object.keys(UPGRADES).length : columns;
     const step=(r.w-4*gap)/count;
     b.x=Math.round(r.x+2*gap+b.col*step);
     b.y=Math.round(r.y+r.head+gap+row*pitch);
@@ -159,7 +161,7 @@ export class CommandPreview {
     const tick=Math.floor(world.tick/(TICKS_PER_SECOND/5));
     const signature=[r.y,r.w,me.money,tick,focus?.type,focus?.mode,focus?.label,focus?.kind,obj?.id,obj?.hp,
       this.index,menu.mode?.type,menu.mode?.kind,menu.showResearch,menu.arsenalPage,this.scene.speed,this.scene.paused,
-      ...buttons.map(b=>b.state+b.description)].join('|');
+      ...buttons.map(b=>b.state+b.description+(b.reason??''))].join('|');
     if(this.last===signature)return;
     this.last=signature;
     const c=this.tex.context;
@@ -225,6 +227,12 @@ export class CommandPreview {
         label(c,b.queued,x+w-9*u,y+8*u,10*u,ink,13*u,'center');
       }
       if(b.progress!==undefined)meter(c,x+2,y+h-bar-3*u,w-4,3*u,b.progress,gold);
+      // Yopiq tugma: sabab rasm ustida yoziladi (bosilsa kerakli bino joylashga o'tadi)
+      if(!b.enabled&&b.reason){
+        const by=y+(h-bar)/2-7*u;
+        c.fillStyle='#080b09d9';c.fillRect(x+2,by,w-4,14*u);
+        label(c,b.reason,x+w/2,by+7*u,9.5*u,hover?gold:'#e8a24a',w-8*u,'center');
+      }
     }else{
       const lines=b.description.replace("Ta'mir",'Ta’mir').split('\n');
       const font=b.kind==='page'?12:11;

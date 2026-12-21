@@ -22,8 +22,9 @@ describe('Hammasi ochiq (UNLOCK_ALL)', () => {
     expect(unlockProblem(ents(), other, lockedBuilding)).toBe(REJECT.NOT_UNLOCKED);
   });
 
-  it('bino chegarasi (limit) Germaniya uchun ham ishlaydi', () => {
-    expect(unlockProblem(ents(), 'germany', 'hq')).toBe(REJECT.LIMIT_REACHED);
+  it('Germaniyada bino soni cheklanmaydi, faqat strategik qurol bitta; boshqa davlatda shtab bitta', () => {
+    expect(unlockProblem(ents(), 'germany', 'hq')).toBe(null);
+    expect(unlockProblem(ents(), other, 'hq')).toBe(REJECT.LIMIT_REACHED);
   });
 
   it("Germaniya talabli texnikani tex. markazsiz chiqara oladi, boshqa davlat yo'q", () => {

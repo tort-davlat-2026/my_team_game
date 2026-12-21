@@ -164,7 +164,12 @@ export const UNLIMITED_MONEY = Object.freeze({ countries: Object.freeze(['german
  * Hammasi ochiq (o'qituvchi qarori, 2026-12-18; qonun 03, 12-band): ro'yxatdagi davlat uchun bino va texnikaning
  * `requires` talabi yo'q — hammasi boshidan quriladi/chiqariladi. Bino chegarasi (`limit`) va kim chiqarishi o'zgarmaydi.
  */
-export const UNLOCK_ALL = Object.freeze({ countries: Object.freeze(['germany']) });
+export const UNLOCK_ALL = Object.freeze({
+  countries: Object.freeze(['germany']),
+  // Bu davlatlarga (o'qituvchi qarori 2026-12-18, qonun 03, 12-band): energiya doim yetadi, tadqiqotlar boshidan tayyor,
+  // binolar soni cheklanmaydi — faqat shu ro'yxatdagilar bittadan qoladi (strategik qurolning taymeri bitta)
+  keepLimit: Object.freeze(['superweapon']),
+});
 /** Shtab har soniyada beradigan pul: Q2 dan 0 — pul ombor va quduqlardan (qonun 01, 11-band). */
 export const HQ_INCOME_PER_SEC = 0;
 /** Quduq egallanganda bir martalik pul (qonun 01, 10-band). */
@@ -347,17 +352,17 @@ export const ARMOR_MAX = 0.9;
 /** Bir davlatda bir vaqtda eng ko'p birlik. */
 export const UNIT_CAP = 60;
 /**
- * Birlik chegarasi yo'q davlatlar — faqat ularni ODAM boshqarganda (o'qituvchi qarori, 2026-12-18; qonun 01, 21-band).
- * AI boshqarsa UNIT_CAP qoladi: cheksiz AI 25 daqiqada ~1200 birlik chiqarib o'yinni qotiradi.
+ * Ko'proq birlik chiqara oladigan davlatlar (o'qituvchi qarori, 2026-12-18; qonun 01, 21-band): 60 o'rniga shuncha.
+ * Odam ham, AI ham. Cheksiz emas: cheksiz AI 25 daqiqada ~1200 birlik chiqarib o'yinni qotirardi.
  */
-export const UNLIMITED_UNITS = Object.freeze({ countries: Object.freeze(['germany']) });
+export const UNIT_CAP_BY_COUNTRY = Object.freeze({ germany: 200 });
 /**
  * Davlatning birlik chegarasi.
  * @param {string} owner
  * @param {boolean} human — davlatni odam boshqaradimi (country.controller === null)
  */
-export function unitCapOf(owner, human) {
-  return human && UNLIMITED_UNITS.countries.includes(owner) ? Infinity : UNIT_CAP;
+export function unitCapOf(owner, human) { // eslint-disable-line no-unused-vars
+  return UNIT_CAP_BY_COUNTRY[owner] ?? UNIT_CAP;
 }
 /** Tiqilib qolgan birlik shuncha soniyadan keyin yo'lni qayta hisoblaydi. */
 export const REPATH_SECONDS = 3;

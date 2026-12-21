@@ -27,7 +27,7 @@ function setup(owner = 'usa', completed = true) {
   expect(locked('superweapon')).toBeNull();
   const b = add('superweapon', 15, 12, completed);
   expect(locked('superweapon')).toBe(REJECT.LIMIT_REACHED);
-  expect(locked('techCenter')).toBe(REJECT.LIMIT_REACHED);
+  expect(locked('techCenter')).toBe(UNLOCK_ALL.countries.includes(owner) ? null : REJECT.LIMIT_REACHED); // Germaniya — bir nechta Aviazavod
   const events = [];
   for (const name of ['superweaponBuilt', 'superweaponReady', 'superweaponFired']) {
     sim.events.on(name, e => events.push({ name, ...e }));

@@ -27,3 +27,18 @@ describe('unitLockReason', () => {
     expect(reason(world, 'ford', { plant: 'Port', missing: 'techCenter' })).toBe('Kerak: Aviazavod');
   });
 });
+
+describe('Yopiq birlik tugmasi bosilsa (unitUnlockAction)', () => {
+  it('chiqaruvchi bino yo\'q — o\'sha binoni joylash; bor bo\'lsa — hech narsa', async () => {
+    const { unitUnlockAction } = await import('../../src/view/ui/lockReason.js');
+    const { Simulation } = await import('../../src/sim/core/Simulation.js');
+    const { createBuilding } = await import('../../src/sim/economy/Building.js');
+    const { world } = new Simulation({ seed: 4 });
+    const act = unitUnlockAction(world, 'germany', 'typhoon', null);
+    expect(act?.build).toBeTruthy();
+    const home = world.grid.baseOrigin('germany');
+    createBuilding(world, 'germany', act.build, home.tx + 4, home.ty + 10, false); // qurilmoqda
+    expect(unitUnlockAction(world, 'germany', 'typhoon', null)).toBe(null);
+    expect(unitUnlockAction(world, 'germany', 'tank', 'factory')).toEqual({ build: 'factory' });
+  });
+});

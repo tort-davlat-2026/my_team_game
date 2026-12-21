@@ -113,7 +113,8 @@ export function unlockProblem(entities, owner, type) {
   }
   // UNLOCK_ALL dagi davlatga zinapoya talabi yo'q (qonun 03, 12-band)
   if (!UNLOCK_ALL.countries.includes(owner)) for (const req of s.requires ?? []) if (!have.has(req)) return REJECT.NOT_UNLOCKED;
-  if (s.limit !== undefined && count >= s.limit) return REJECT.LIMIT_REACHED;
+  const free = UNLOCK_ALL.countries.includes(owner) && !UNLOCK_ALL.keepLimit.includes(type); // qonun 03, 12-band
+  if (s.limit !== undefined && !free && count >= s.limit) return REJECT.LIMIT_REACHED;
   return null;
 }
 
@@ -357,6 +358,7 @@ export function updatePower(world) {
 
 /** Energiya yetadimi (iste'mol ≤ ishlab chiqarish). */
 export function hasPower(country) {
+  if (country && UNLOCK_ALL.countries.includes(country.id)) return true; // energiya doim yetadi (qonun 03, 12-band)
   const p = country?.power;
   return !p || p.used <= p.produced;
 }

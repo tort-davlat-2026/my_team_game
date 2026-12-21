@@ -3,7 +3,7 @@
 import { Rng } from './Rng.js';
 import { Grid } from './Grid.js';
 import { EventBus } from './Events.js';
-import { START_MONEY, TICKS_PER_SECOND, CORNERS, UNLIMITED_MONEY } from './constants.js';
+import { START_MONEY, TICKS_PER_SECOND, CORNERS, UNLIMITED_MONEY, UNLOCK_ALL, UPGRADES } from './constants.js';
 
 /** Soniyani tikka o'giradi (butun songa yaxlitlab). */
 export function secondsToTicks(seconds) {
@@ -101,7 +101,8 @@ export class World {
       controller,
       money: unlimitedMoney ? UNLIMITED_MONEY.amount : START_MONEY,
       unlimitedMoney, // true bo'lsa puli cheksiz (UNLIMITED_MONEY)
-      upgrades: new Set(),
+      // UNLOCK_ALL davlatiga hamma umumiy tadqiqot boshidan tayyor (stansiyaga bog'liq 'boost' — kerak emas, energiya cheksiz)
+      upgrades: new Set(UNLOCK_ALL.countries.includes(id) ? Object.keys(UPGRADES).filter((k) => !UPGRADES[k].local) : []),
       research: null,
       alive: true,
       score: 0,
