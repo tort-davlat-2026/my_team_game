@@ -190,6 +190,9 @@ export class Buildings3D {
   }
 
   update(_alpha, deltaMs) {
+    // Shu kadrda o'tgan tiklar (x5/x10 tezlikda bir kadrda bir necha tik) — otish chaqnashi tushib qolmasin
+    this.frameTicks = Math.max(1, this.world.tick - (this.lastTick ?? this.world.tick)) + 1;
+    this.lastTick = this.world.tick;
     this.updateLod();
     const world = this.world;
     const viewer = this.ctx.countryId;
@@ -277,7 +280,7 @@ export class Buildings3D {
     v.turret.rotation.y = -v.aim;
     const shotTick = e.lastShotTick ?? null;
     if (shotTick !== null && shotTick !== v.shot) {
-      const fresh = this.world.tick - shotTick < 2;
+      const fresh = this.world.tick - shotTick <= (this.frameTicks ?? 1);
       v.shot = shotTick;
       if (fresh) {
         v.turret.updateWorldMatrix(true, false);

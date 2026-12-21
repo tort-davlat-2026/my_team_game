@@ -209,6 +209,8 @@ export class Units3D {
     const selected = new Set(this.scene.selection?.selectedIds ?? []);
     const seen = new Set();
     const k = 1 - Math.exp(-TURN_RATE * deltaMs / 1000);
+    const frameTicks = Math.max(1, world.tick - (this.lastTick ?? world.tick)) + 1; // shu kadrda o'tgan tiklar
+    this.lastTick = world.tick;
     for (const e of world.entities.values()) {
       if (e.kind !== 'unit') continue;
       seen.add(e.id);
@@ -265,8 +267,15 @@ export class Units3D {
       } else v.root.scale.setScalar(1);
       // Otish: stvol uchida chaqnash va ovoz (Effects3D)
       const shotTick = e.lastShotTick ?? null;
-      const fired = shotTick !== null && shotTick !== v.shot && world.tick - shotTick < 2;
-      if (v.glb) updateGlbView(v.glb, { turretYaw: v.turret ? v.turret.rotation.y : 0, moving, fired, deltaMs });
+      // Yangi o'q: oxirgi kadrdan beri otilgan (x5/x10 tezlikda yoki sekin kadrda bir kadrda bir necha tik o'tadi)
+      const fired = shotTick !== null && shotTick !== v.shot && world.tick - shotTick <= frameTicks;
+      if (v.glb) {
+        // Dronlar nishonga bomba tashlaydi (faqat ko'rinish, zarar — tank o'qi)
+        const t = fired && e.targetId != null ? world.getEntity(e.targetId) : null;
+        const target = t ? { x: t.x * U, z: t.y * U } : null;
+        const impacts = updateGlbView(v.glb, { turretYaw: v.turret ? v.turret.rotation.y : 0, moving, fired, deltaMs, target });
+        for (const b of impacts) this.ctx.fx?.play?.('hit', b.x / U, b.z / U, { lift: 0.2, scale: 0.7 });
+      }
       if (shotTick !== null && shotTick !== v.shot) {
         v.shot = shotTick;
         if (fired) {
