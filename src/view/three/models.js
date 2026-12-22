@@ -539,6 +539,16 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
         }
       }
       if (type === 'builder') {
+        // Oldingi surish pichog'i: gidravlik silindrlar, qirrasi va signal bo'yog'i.
+        for (const z of [-0.18, 0.18]) {
+          hb.pipe([0.28, 0.1, z], [0.57, 0.09, z], 0.027, PAL.STEEL);
+          hb.pipe([0.39, 0.18, z], [0.55, 0.1, z], 0.019, PAL.STEEL_LIGHT);
+        }
+        hb.box(0.045, 0.21, 0.65, PAL.WARN, 0.56, 0.032, 0, { rz: 0.22 });
+        hb.box(0.065, 0.042, 0.68, PAL.STEEL_LIGHT, 0.592, 0.02, 0);
+        for (const z of [-0.28, -0.2, 0.2, 0.28]) {
+          hb.box(0.008, 0.135, 0.044, PAL.STRIPE, 0.586, 0.07, z, { rz: 0.22, rx: Math.sign(z) * 0.32 });
+        }
         // Quruvchi: aylanma asos, sariq strela (ogohlantirish chizig'i bilan), arqon va ilmoq, tayanch oyoqlar
         const bx = x0 + 0.12 * s;
         const by = ch.deckY + 0.04 * s;
@@ -555,7 +565,7 @@ export function unitModel(type, look, c, loaded = false, lod = 'hi') {
       // Kabina ustida mayoq (ishchi texnikasi belgisi)
       hb.box(0.05 * s, 0.025 * s, 0.14 * s, PAL.FRAME, 0.32 * s, 0.39 * s, 0, { shade: 0 });
       for (const z of [-0.05, 0.05]) hb.box(0.035 * s, 0.025 * s, 0.035 * s, PAL.WARN, 0.32 * s, 0.41 * s, z * s, { shade: 0 });
-      height = 0.45;
+      height = type === 'builder' ? 0.64 : 0.45;
       break;
     }
     case 'attackJet': {
@@ -1726,6 +1736,28 @@ export function wellModel() {
 export function supplyModel(w, h, fill, seed) {
   const b = new Builder(seed);
   b.box(w - 0.2, 0.025, h - 0.2, 0x6b5a3e, 0, 0, 0, { shade: 0.15 });
+  // Katta omborning relsli yuk krani. Zaxira tugasa faqat bo'sh maydon qoladi.
+  if (w >= 3 && h >= 3 && fill > 0) {
+    const rail = w / 2 - 0.13;
+    const z = -h * 0.22;
+    for (const side of [-1, 1]) {
+      const x = side * rail;
+      b.box(0.13, 0.065, h - 0.15, PAL.STEEL, x, 0, 0);
+      b.box(0.16, 0.1, 0.96, PAL.FRAME, x, 0.06, z);
+      for (const end of [-1, 1]) {
+        b.pipe([x, 0.14, z + end * 0.39], [x, 1.24, z], 0.067, PAL.WARN, 6);
+      }
+      b.box(0.12, 0.07, 0.12, PAL.LAMP_RED, x, 1.41, z);
+    }
+    b.box(w - 0.08, 0.18, 0.2, PAL.WARN, 0, 1.23, z);
+    b.box(w - 0.08, 0.045, 0.24, PAL.STEEL, 0, 1.2, z);
+    const hook = (fill - 0.5) * 1.5;
+    b.box(0.44, 0.13, 0.32, PAL.STEEL, hook, 1.14, z);
+    for (const dx of [-0.07, 0.07]) b.cyl(0.011, 0.011, 0.33, PAL.FRAME, hook + dx, 0.81, z, 5);
+    hazard(b, hook - 0.18, hook + 0.18, 0.73, z, 'x', 0.13, 0.09);
+    b.box(0.32, 0.36, 0.36, PAL.WARN, -rail + 0.2, 0.85, z);
+    b.box(0.33, 0.17, 0.37, PAL.GLASS, -rail + 0.2, 0.96, z);
+  }
   const cols = Math.max(2, Math.round((w - 0.3) / 0.36));
   const rows = Math.max(2, Math.round((h - 0.3) / 0.36));
   const cells = [];
@@ -1750,6 +1782,53 @@ export function supplyModel(w, h, fill, seed) {
       const stack = fill > 0.5 && i < n * 0.4 ? 2 : 1;
       for (let s = 0; s < stack; s++) crate(b, x, 0.06 + s * 0.24, z, 0.27, (rnd(c, r + s) - 0.5) * 0.4);
     }
+  }
+  return b.build();
+}
+
+/** Yo'l bo'yidagi egasiz garnizonlar. Aloqa postining minorasi va ustaxona angari. */
+export function outpostModel(style, w, h, seed) {
+  if (style !== 'garage' && style !== 'relay') return ruinModel(w, h, seed);
+  const b = new Builder(seed);
+  b.box(w - 0.04, 0.06, h - 0.04, PAL.CONCRETE_DARK);
+  if (style === 'relay') {
+    b.box(1.62, 0.86, 1.68, 0xbda27b, 0, 0.06, -0.42);
+    b.box(1.76, 0.08, 1.8, PAL.ROOF, 0, 0.92, -0.42);
+    door(b, face('z', 0.42), -0.32, 0.07, 0.43, 0.57);
+    windows(b, face('z', 0.42), [0.35], 0.4, 0.37, 0.24);
+    for (const side of [-1, 1]) {
+      windows(b, face('x', side * 0.81, side), [-0.92, -0.42, 0.08], 0.47, 0.28, 0.2);
+      b.box(0.88, 0.07, 0.86, PAL.CONCRETE_LIGHT, -0.28, 1.4 + side * 0.26, -0.68);
+    }
+    b.box(0.75, 0.23, 0.75, PAL.CONCRETE, -0.28, 1, -0.68);
+    b.box(0.76, 0.43, 0.76, PAL.GLASS, -0.28, 1.23, -0.68);
+    for (const x of [-0.64, 0.08]) for (const z of [-1.04, -0.32]) {
+      b.box(0.05, 0.45, 0.05, PAL.STEEL_LIGHT, x, 1.21, z);
+    }
+    antenna(b, -0.48, 1.73, -0.88, 0.87);
+    dish(b, 0.42, 1, -0.06, 0.34);
+    ladder(b, face('x', -0.81, -1), -0.17, 0.08, 0.94);
+    sandbags(b, -0.14, 0.83, 1.21, 3);
+    crate(b, 0.59, 0.06, 0.77, 0.32);
+    drum(b, 0.26, 0.06, 0.8, PAL.RUST);
+  } else {
+    b.box(2.68, 0.92, 1.28, 0xb19d7e, 0, 0.06, -0.25);
+    gable(b, 2.8, 1.48, 0.31, 0x874e38, 0, 0.98, -0.25);
+    for (const side of [-1, 1]) {
+      windows(b, face('x', side * 1.34, side), [-0.58, -0.14], 0.41, 0.27, 0.21);
+      for (let i = -6; i <= 6; i++) {
+        b.pipe([i * 0.22, 1.3, -0.25], [i * 0.22, 0.99, -0.25 + side * 0.74], 0.014, 0xad7151, 5);
+      }
+    }
+    for (const x of [-0.74, 0.21]) {
+      b.box(0.83, 0.78, 0.04, PAL.FRAME, x, 0.06, 0.4);
+      for (let i = 0; i < 5; i++) b.box(0.75, 0.083, 0.04, 0x617778, x, 0.35 + 0.09 * i, 0.43);
+      hazard(b, x - 0.4, x + 0.4, 0.06, 0.53, 'x', 0.13);
+    }
+    door(b, face('z', 0.39), 0.99, 0.08);
+    vent(b, -0.76, 1.21, -0.24, 0.25);
+    for (let i = 0; i < 3; i++) b.cyl(0.15, 0.15, 0.09, PAL.TIRE, -1.19, 0.06 + i * 0.1, 0.74);
+    drum(b, 0.62, 0.06, 0.8);
   }
   return b.build();
 }
@@ -1850,12 +1929,18 @@ export function helipadModel(size) {
  */
 export function bridgeModel(span, width) {
   const b = new Builder(41);
-  const deckY = 0.1;
+  const surface = STYLE3D.BRIDGE_HEIGHT;
+  const deckY = surface - 0.015;
   const W = width - 0.1;
   b.rbox(span, 0.12, W, PAL.CONCRETE, 0, deckY - 0.12, 0, { radius: 0.03 });
   b.box(span - 0.05, 0.015, W - 0.3, PAL.ASPHALT, 0, deckY, 0, { shade: 0.01 });
-  for (let x = -span / 2 + 0.3; x < span / 2 - 0.3; x += 0.6) b.box(0.3, 0.004, 0.05, PAL.WHITE, x + 0.15, deckY + 0.015, 0, { shade: 0 });
+  // Yo'l chiziqlari ko'prikda ham shu kenglik va oraliqda davom etadi.
+  const dashes = Math.floor(span / 1.54);
+  for (let i = 0; i < dashes; i++) {
+    b.box(0.86, 0.004, 0.105, 0xe5d4a3, (i - (dashes - 1) / 2) * 1.54, surface, 0, { shade: 0 });
+  }
   for (const side of [-1, 1]) {
+    b.box(span - 0.05, 0.004, 0.075, 0xd3c8a6, 0, surface, side * (W / 2 - 0.32), { shade: 0 });
     const z = side * (W / 2 - 0.07);
     b.rbox(span, 0.07, 0.14, PAL.CONCRETE_LIGHT, 0, deckY, z, { radius: 0.02 }); // bordyur
     b.box(span, 0.025, 0.025, PAL.STEEL_LIGHT, 0, deckY + 0.24, z, { shade: 0 }); // panjara

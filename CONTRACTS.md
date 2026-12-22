@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Versiya: **1.27** · 2026-12-21 (o'zgarishlar ro'yxati — oxirida)
+Versiya: **1.28** · 2026-12-22 (o'zgarishlar ro'yxati — oxirida)
 
 Modullar orasidagi API qo'llanmasi: bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar** kodda ham shunday.
 Istalgan a'zo o'zgartirishi mumkin: API'ni o'zgartirsangiz, chaqiruvchi kodni, testlarni va shu faylni birga yangilang.
@@ -72,10 +72,11 @@ const sim = new Simulation({ seed, countries, controllers });
 | `tick` | number | Joriy tik (0 dan) |
 | `rng` | `Rng` | Yagona tasodif manbai |
 | `grid` | `Grid` | Plitkalar (pastda) |
+| `roads` | `object[]` | `generateMap` qaytaradigan yo'llar ro'yxati. Har bir yo'l `{points: [x, y][], dirt: boolean}` shaklida. Nuqtalar plitka birligida. Tuproq yo'lda `dirt` qiymati `true`. 2D, 3D va radar shu ro'yxatni o'qiydi. |
 | `entities` | `Map<id, entity>` | Barcha birlik va binolar. Aylanish tartibi = qo'shilish tartibi (determinizm uchun) |
 | `projectiles` | `object[]` | Uchayotgan o'qlar (Sardor) |
 | `wells` | `object[]` | `WELL_COUNT` ta quduq: `{id, tx, ty, home, owner, captureOwner, captureProgress}`; `home` — uy qudug'i bo'lsa davlat ID'si, aks holda null (§5.4) |
-| `ruins` | `object[]` | **Garnizon xarobalari** (qonun 02, 8-band): `{id (manfiy), kind:'ruin', tx, ty, w, h, x, y, hp, maxHp, owner, garrison: unitId[]}`. `world.getEntity(id)` manfiy id'ni shu yerdan topadi. Plitkalari `TERRAIN.RUIN` (o'tib bo'lmaydi). `owner` — ichidagilarning davlati yoki `null` |
+| `ruins` | `object[]` | **Garnizon binolari** `{id, kind:'ruin', style, tx, ty, w, h, x, y, hp, maxHp, owner, garrison: unitId[]}`. `style` ko'rinishni belgilaydi. `relay` — aloqa posti, `garage` — garaj, `ruin` — xaroba. `world.getEntity(id)` manfiy id'ni shu yerdan topadi. Plitkalari `TERRAIN.RUIN` (o'tib bo'lmaydi). `owner` — ichidagilarning davlati yoki `null` |
 | `supplies` | `object[]` | Ta'minot omborlari (Q2, §3.3): `{id, kind, tx, ty, w, h, boxes, home, loaderId}` |
 | `countries` | `{id: CountryState}` | Davlatlar holati |
 | `units` | `object` | **Sardorning** ichki joyi (masalan `world.units.pathQueue`, `world.units.spatialHash`). Boshqalar tegmaydi |
@@ -260,13 +261,17 @@ Bu faylda xarita sozlanadi: kattalik, zona (baza) o'lchami, ko'l, o'rmon, quduql
 | `plateau`, `cliffDistance`, `cliffThickness` | Zona tepalikda: atrofida qoya (`TERRAIN.CLIFF`), zonadan `cliffDistance` uzoqda | true/false; 3..10; 1..4 |
 | `ramps`, `rampWidth` | Tepalikka kirish yo'llari: 1 — diagonal (markazga), 2 — ikki yon, 3 — hammasi | 1..3; 3..8 |
 | `homeWell` | Uy qudug'i: tepalik ichida, zona yonida, boshidan shu davlatniki (`well.home`) | true / false |
-| `ruins` | Markaz atrofida egasiz xaroba binolar (`TERRAIN.RUIN`, o'tib bo'lmaydi) | 0..12 |
+| `ruins` | Har chorakdagi egasiz garnizon binolari soni | 0..12 |
 | `zoneBorders` | Zona atrofida rangli to'rtburchak chizilsinmi (`MapRenderer`) | true / false |
 | `baseWalls` | `base.js` dagi devorlar quriladimi (boshida ham, AI rejasida ham). `false` — baza ochiq (`BASE_WALLS`) | true / false |
 | `riverWidth` | Xoch shaklidagi ikki daryo eni (juft son; 0 — daryo yo'q) | 0..24 |
 | `bridges` | Har daryo yarmidagi ko'priklar soni | 1..4 |
 
 Xarita doim 4 tomonga simmetrik (adolat). O'quvchilar bu faylga tegmaydi; kod `MAP_TILES`/`BASE_SIZE`/`ZONE_OFFSET` qiymatiga tayanmasligi kerak (xarita o'zgarishi mumkin). Zona joyi faqat `grid.baseOrigin(id)` va `grid.localToMap(...)` dan olinadi — `0` yoki burchak qotirib yozilmaydi.
+**Sakkiz ko'prik** rejasida (`src/xarita/vodiy.js`) asfalt yo'llar bazalarni ko'priklar bilan bog'laydi.
+Yo'l yelkalari va garnizonlarning kirish joylari ochiq qoladi. Yo'l harakat tezligi yoki qurilish qoidalarini o'zgartirmaydi.
+Xarita o'lchami, zona yoki ko'priklar joyi rejaga mos kelmasa, generator oddiy xarita yaratadi va `roads` bo'sh bo'ladi.
+
 Tekshirish: `npm run xarita [-- urug']` (`tools/xarita.js`) — xaritani terminalda chizadi, bazalar zonaga sig'ishini tekshiradi.
 
 ### 5.3. Tuman — fog of war (`src/sim/core/Vision.js`)
@@ -745,6 +750,7 @@ GameScene ochiq API: `scene.speed`, `scene.paused`, `setSpeed(1|2|5|10)`, `chang
 | W A S D, ekran chetlari, g'ildirak | CameraControl / Camera3D | Kamera, zoom 0.5–4 |
 | Z, C, o'rta tugma bilan sudrash, R / Home | Camera3D | Kamerani burish, standart holat (qonun 04-4) |
 | O'ng tugmani bosib sudrash | Camera3D, CameraControl | Xaritani surish; qisqa bosish (`VIEW.RIGHT_DRAG_MIN_PX` dan kam) — buyruq, Selection (qonun 04-2) |
+| Ko'rinib turgan garnizon ustida o'ng tugma | Selection | `garrison` tegli piyodalar bo'sh o'rin bo'lsa kiradi. Dushman joylashgan binoga hujum buyrug'i beriladi. O'z garnizoningizni chap tugma bilan bossangiz, ichidagi askarlar birga tanlanadi. |
 | Space, `,` `.` | GameScene | Pauza, tezlik −/+ |
 | F + chap, X, 1..9, Shift+1..9, Q | Selection | ATTACK_MOVE, STOP, guruhlar, qobiliyat |
 | Esc | BuildMenu | Bino joylashni bekor qilish |
@@ -773,6 +779,7 @@ Onlayn (`src/view/Online.js`, `server.js`): `Match` har `ONLINE.CHECKSUM_SECONDS
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.28 (2026-12-22) | §3 `world.roads` va `ruins[].style`, §5.2 “Sakkiz ko'prik”, §10 garnizon boshqaruvi | Yo'llar va garnizonlar 2D hamda 3D da bir xil joyda ko'rinadi. |
 | 1.27 mobil (o'qituvchi, 2026-12-21) | §10 `TouchControls` (`ctx.touch`), `src/view/screen.js` (`uiScale`, `isTouchDevice`, `fitGame`, to'liq ekran); Phaser `Scale.NONE` + `zoom` (kichik ekranda mantiqiy o'lcham kattaroq), `input.activePointers`; `Selection.held/selectSameType/selectAllOnScreen/inspect/clear/guardAt/forceFireAt/abilityAt`; kameralarga `panBy`, `rotateBy`; `BuildMenu.touchAnchor/placeAtAnchor/panelContains/repeatHeld`; `constants.js`: `TOUCH`, `SCREEN`; `index.html`: viewport, PWA manifest, tik holat oynasi | O'qituvchi: o'yin telefonda 100% ishlasin (qonun 04, 16-band). O'yin qoidasi o'zgarmadi |
 | 1.26 korish-oynasi (o'qituvchi, 2026-12-20) | §10 klaviatura: **V** — `src/view/three/Inspect3D.js` (tanlangan bino/texnika alohida WebGL oynada, OrbitControls, GLB animatsiyasi bilan); `VIEW.ZOOM_MAX` 2 → 4 | O'qituvchi: binolar va texnikani katta qilib yaxshilab ko'rish |
 | 1.25 eisenwolf-glb (o'qituvchi, 2026-12-20) | §9.4 `zona.unitGlb3D` — tayyor GLB model katalogdan; `src/view/three/GlbUnits3D.js` (`GLB_MODELS`, GLTFLoader + DRACOLoader, har birlikka SkeletonUtils nusxa va AnimationMixer); `Units3D.attachGlb`; `public/media/model/` (EISENWOLF A3, Draco dekoder). Germaniya tanki — EISENWOLF A3 va uchta dron | O'qituvchi qarori: o'qituvchi yaratgan 3D model Germaniyaga |

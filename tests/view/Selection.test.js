@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { Selection } from '../../src/view/Selection.js';
-import { TILE_SIZE } from '../../src/sim/core/constants.js';
+import { TILE_SIZE, GARRISON, FOG } from '../../src/sim/core/constants.js';
+import { Grid } from '../../src/sim/core/Grid.js';
 
 const p = { x: 400, y: 300 };
 function setup() {
@@ -14,6 +15,49 @@ function setup() {
   });
   return { s, world };
 }
+
+function postSetup() {
+  const { s, world } = setup();
+  const grid = new Grid();
+  const post = { ...p, ...grid.worldToTile(p.x, p.y), id: -1, kind: 'ruin', w: 2, h: 3,
+    owner: null, garrison: [], hp: GARRISON.HP, maxHp: GARRISON.HP };
+  Object.assign(world, { grid, buildingsOf: () => [], ruins: [post], getEntity: id => id === post.id ? post : world.entities.get(id) });
+  world.entities.set(1, { id: 1, kind: 'unit', type: 'rocket', owner: 'usa', x: 10, y: 10, hp: 80, damage: 32 });
+  s.markers = [];
+  s.scene.time = { now: 1 };
+  s.selectedIds = [1];
+  return { s, world, post };
+}
+
+it("raketachi garnizonga kiradi, yopiq postga kirish ko'rsatilmaydi", () => {
+  const { s, post } = postSetup();
+  expect(s.cursorAt(p)).toBe('copy');
+  s.rightClick(p);
+  expect(s.ctx.sim.issueCommand).toHaveBeenCalledWith('usa', { type: 'ENTER', unitIds: [1], ruinId: post.id });
+  post.hp = post.maxHp * GARRISON.EVICT_HP_RATIO;
+  expect(s.cursorAt(p)).toBe('move');
+  s.rightClick(p);
+  expect(s.ctx.sim.issueCommand).toHaveBeenLastCalledWith('usa', expect.objectContaining({ type: 'MOVE' }));
+});
+
+it("postni bosganda o'z garnizoni tanlanadi, ko'ringan dushman postining o'zi nishonga olinadi", () => {
+  const { s, world, post } = postSetup();
+  post.owner = 'usa';
+  post.garrison = [2, 3];
+  for (const id of post.garrison) world.entities.set(id, { ...world.entities.get(1), ...p, id, garrisonId: post.id });
+  s.clickSelect({ x: p.x + TILE_SIZE, y: p.y + TILE_SIZE }, false);
+  expect(s.selectedIds).toEqual([2, 3]);
+  s.selectedIds = [1];
+  post.owner = 'russia';
+  for (const id of post.garrison) world.entities.get(id).owner = post.owner;
+  expect(s.cursorAt(p)).toBe('crosshair');
+  s.rightClick(p);
+  expect(s.ctx.sim.issueCommand).toHaveBeenLastCalledWith('usa', { type: 'ATTACK', unitIds: [1], targetId: post.id });
+  world.vision = { usa: new Uint8Array(world.grid.terrain.length).fill(FOG.EXPLORED) };
+  expect(s.cursorAt(p)).toBe('move');
+  s.rightClick(p);
+  expect(s.ctx.sim.issueCommand).toHaveBeenLastCalledWith('usa', expect.objectContaining({ type: 'MOVE' }));
+});
 
 it('kursor tanlash, yurish, hujum va yashirin dushmanni ajratadi', () => {
   const { s, world } = setup();

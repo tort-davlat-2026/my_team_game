@@ -1,0 +1,73 @@
+import { expect, it } from 'vitest';
+import { Group } from 'three';
+import { Grid } from '../../src/sim/core/Grid.js';
+import { FOG, TERRAIN, TILE_SIZE } from '../../src/sim/core/constants.js';
+import { GroundTracks3D } from '../../src/view/three/GroundTracks3D.js';
+import { Units3D } from '../../src/view/three/Units3D.js';
+import { STYLE3D } from '../../src/view/three/style3d.js';
+
+it("ikkala iz birga so'nadi, keskin sakrashda iz uziladi va bufer chegaradan oshmaydi", () => {
+  const group = new Group();
+  const tracks = new GroundTracks3D(group);
+  const view = {};
+  tracks.sample(view, 0, 0, true, 0);
+  tracks.sample(view, 0.05, 0, true, 1);
+  tracks.sample(view, 40, 0, true, 2);
+  tracks.update(2);
+  expect(tracks.mesh.visible).toBe(false);
+  tracks.sample(view, 40.5, 0, true, 3);
+  tracks.update(3);
+  expect(tracks.mesh.geometry.drawRange.count).toBe(12);
+  expect(tracks.pos.getZ(0)).toBeLessThan(0);
+  expect(tracks.pos.getZ(4)).toBeGreaterThan(0);
+  const alpha = tracks.colors.getW(0);
+  expect(alpha).toBeGreaterThan(0);
+  tracks.update(3 + STYLE3D.TRACK_LIFE_MS / 2);
+  expect(tracks.colors.getW(7)).toBeCloseTo(alpha / 2);
+  tracks.update(3 + STYLE3D.TRACK_LIFE_MS);
+  expect(tracks.mesh.visible).toBe(false);
+  for (let i = 0; i <= STYLE3D.TRACK_CAPACITY; i++) tracks.sample(view, 41 + i / 2, 0, false, 6000);
+  tracks.update(6000);
+  expect(tracks.mesh.geometry.drawRange.count).toBe(STYLE3D.TRACK_CAPACITY * 12);
+  expect(tracks.pos.array.every(Number.isFinite)).toBe(true);
+  tracks.dispose();
+  expect(group.children).toHaveLength(0);
+});
+
+it("ko'prikda tank asfalt ustida yuradi, tumanda va kamuflyajda yangi iz qoldirmaydi", () => {
+  const grid = new Grid();
+  grid.terrain[grid.index(4, 2)] = TERRAIN.BRIDGE;
+  const tank = { id: 1, type: 'tank', kind: 'unit', owner: 'russia', archetype: 'vehicle', crusher: 2,
+    hp: 100, maxHp: 100, angle: 0, prevY: 2 * TILE_SIZE, y: 2 * TILE_SIZE };
+  const fog = new Uint8Array(grid.terrain.length).fill(FOG.VISIBLE);
+  const world = { grid, countries: {}, tick: 5, entities: new Map([[1, tank]]), vision: { usa: fog } };
+  const scene = { time: { now: 0 } };
+  const ctx = { countryId: 'usa', world, sim: { events: { on() {} } } };
+  const units = new Units3D(scene, ctx, new Group());
+  const move = x => {
+    tank.x = x * TILE_SIZE;
+    tank.prevX = tank.x - 0.5 * TILE_SIZE;
+    scene.time.now += 100;
+    units.update(1, 100);
+  };
+  move(3);
+  move(3.5);
+  expect(units.tracks.next).toBe(1);
+  move(4);
+  const view = units.views.get(tank.id);
+  expect(view.root.position.y).toBe(STYLE3D.BRIDGE_HEIGHT);
+  expect(view.ring.position.y).toBeGreaterThan(STYLE3D.BRIDGE_HEIGHT);
+  move(5);
+  expect(view.root.position.y).toBe(0);
+  tank.effects = { hidden: { untilTick: 6 } };
+  move(5.5);
+  expect(view.root.visible).toBe(false);
+  world.tick++;
+  fog[grid.index(6, 2)] = FOG.EXPLORED;
+  move(6);
+  expect(view.root.visible).toBe(false);
+  move(7);
+  expect(view.root.visible).toBe(true);
+  expect(units.tracks.next).toBe(1);
+  units.destroy();
+});

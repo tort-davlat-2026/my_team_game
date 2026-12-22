@@ -2,8 +2,10 @@
 // birliklar, kamera ramkasi, radar supurgichi; bosilsa kamera sakraydi (yadro ko'rinishi; qonun 04-interfeys;
 // uslub — ui/military.js). Tuman: o'yinchi dushmanni faqat ko'rib turgan bo'lsa ko'radi.
 import { TILE_SIZE, MAP_TILES, MAP_PX, TERRAIN, COLORS } from '../sim/core/constants.js';
-import { isVisibleTo, ghostsOf } from '../sim/core/Vision.js';
+import { ghostsOf } from '../sim/core/Vision.js';
+import { visibleOnMap } from './visibility.js';
 import { hasRadar } from '../sim/economy/Building.js';
+import { drawRoadLines } from './roads.js';
 import { COUNTRIES, colorToNumber } from '../countries/index.js';
 import { commandLayout, steelFrame } from './ui/germanCommand.js';
 import { MIL, MIL_TEXT, plate, headerStrip, stencil } from './ui/military.js';
@@ -116,6 +118,7 @@ export class Minimap {
         start = tx;
       }
     }
+    drawRoadLines(g, this.ctx.world.roads, t, true);
     // Sektor to'ri
     g.lineStyle(1, STYLE.GRID, STYLE.GRID_ALPHA);
     for (let i = 1; i < STYLE.SECTORS; i++) {
@@ -228,7 +231,7 @@ export class Minimap {
     }
     for (const e of world.entities.values()) {
       if (e.hp <= 0) continue;
-      if (countryId && e.owner !== countryId && !isVisibleTo(world, countryId, e)) continue;
+      if (!visibleOnMap(world, countryId, e)) continue;
       g.fillStyle(this.german ? (e.owner === 'germany' ? 0xe4cb82 : 0xef534a) : color(e.owner), 1);
       if (e.kind === 'building') {
         g.fillRect(e.tx * TILE_SIZE * k, e.ty * TILE_SIZE * k, Math.max(1, e.w * TILE_SIZE * k), Math.max(1, e.h * TILE_SIZE * k));

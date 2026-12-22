@@ -4,6 +4,7 @@ import {
   MAP_TILES, TILE_SIZE, BASE_SIZE, TERRAIN, COLORS, WELL_CAPTURE_SECONDS, TICKS_PER_SECOND, MAP_CONFIG, MAP_STYLE,
 } from '../sim/core/constants.js';
 import { colorToNumber, drawWithZona } from '../countries/index.js';
+import { drawRoadLines, paintRoads } from './roads.js';
 import { FRAMES } from './media/catalog.js';
 import { DESIGN } from './media/library.js';
 
@@ -149,6 +150,7 @@ export class MapRenderer {
 
     this.staticG = scene.add.graphics();
     ctx.worldLayer.add(this.staticG);
+    if (!ctx.media?.ready) drawRoadLines(this.staticG, this.world.roads, TILE_SIZE);
     this.drawMapFrame(this.staticG);
     // Zona chizig'i o'qituvchining xarita rejasiga bog'liq (Generals'dagidek — chiziqsiz)
     if (MAP_CONFIG.zoneBorders) this.drawBaseBorders(this.staticG);
@@ -378,6 +380,7 @@ export class MapRenderer {
     blob('#25597a', T * 0.85, (tx, ty) => depthOf(tx, ty) >= 2);
     blob('#1f4c6b', T * 0.85, (tx, ty) => depthOf(tx, ty) >= 3);
     c.restore();
+    paintRoads(c, this.world, T);
     ct.refresh();
     return scene.add.image(0, 0, key).setOrigin(0, 0).setScale(TEX_SCALE);
   }

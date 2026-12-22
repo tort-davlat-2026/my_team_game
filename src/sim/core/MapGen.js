@@ -5,6 +5,7 @@
 // yonida uy qudug'i (Generals'dagidek).
 // O'lcham va miqdorlar o'qituvchining src/xarita/xarita.js rejasidan (constants.js orqali).
 import { Rng } from './Rng.js';
+import { valleyPlan, valleyRidges } from '../../xarita/vodiy.js';
 import { MAP_TILES, BASE_SIZE, ZONE_OFFSET, TERRAIN, MAPGEN, COUNTRY_IDS, CORNERS, SUPPLY } from './constants.js';
 
 const HALF = MAP_TILES / 2; // bitta chorak o'lchami (standart 48)
@@ -13,7 +14,7 @@ const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 /**
  * Xarita yaratadi.
  * @param {number} seed
- * @returns {{seed:number, terrain:Uint8Array, wells:{id:number, tx:number, ty:number}[]}}
+ * @returns {ReturnType<typeof mirror>}
  */
 export function generateMap(seed) {
   const rng = new Rng(seed);
@@ -119,6 +120,13 @@ export function bridgeStarts() {
   return out;
 }
 
+const shift = COUNTRY_IDS.includes('germany') ? CORNERS.germany.shift : 0;
+const valley = valleyPlan({
+  half: HALF, origin: ZONE_MIN, baseSize: BASE_SIZE, riverReach: RIVER_REACH, shift,
+  ruinCount: MAPGEN.RUINS_PER_QUADRANT,
+  plateau: MAPGEN.PLATEAU, crossings: bridgeStarts().map(b => b + MAPGEN.BRIDGE_WIDTH / 2),
+});
+
 /** Bu plitkaga o'rmon/daraxt qo'yish mumkinmi (zona atrofi va o'rta yo'laklar/daryo qirg'og'i bo'sh qoladi). */
 function forestAllowed(x, y) {
   if (zoneDistance(x, y) <= MAPGEN.BASE_CLEAR_MARGIN) return false;
@@ -134,6 +142,7 @@ function buildQuarter(rng, withNature) {
   const t = new Uint8Array(HALF * HALF); // hammasi o't (0)
   const idx = (x, y) => y * HALF + x;
   const inQuarter = (x, y) => x >= 0 && y >= 0 && x < HALF && y < HALF;
+  const ruins = [];
 
   // 1) Markaziy ko'l
   for (let y = 0; y < HALF; y++) {
@@ -161,6 +170,16 @@ function buildQuarter(rng, withNature) {
   }
 
   if (withNature) {
+    if (valley) {
+      valleyRidges(rng, (x, y) => {
+        if (!valley.clear[idx(x, y)] && t[idx(x, y)] === TERRAIN.GRASS) t[idx(x, y)] = TERRAIN.CLIFF;
+      });
+      for (const site of valley.sites) {
+        const { x, y, w, h } = site;
+        ruins.push(site);
+        for (let row = y; row < y + h; row++) t.fill(TERRAIN.RUIN, idx(x, row), idx(x + w, row));
+      }
+    }
     // 2) Mayda ko'llar (zonadan, yo'lakdan, markaziy ko'ldan va bir-biridan uzoqda)
     const ponds = [];
     for (let k = 0; k < MAPGEN.PONDS_PER_QUADRANT; k++) {
@@ -170,6 +189,15 @@ function buildQuarter(rng, withNature) {
         const cx = rng.int(r + 1, Math.max(r + 1, maxC));
         const cy = rng.int(r + 1, Math.max(r + 1, maxC));
         if (zoneDistance(cx, cy) <= r + MAPGEN.BASE_CLEAR_MARGIN + 1) continue;
+        if (valley) {
+          let blocked = false;
+          for (let y = cy - r; y <= cy + r && !blocked; y++) {
+            for (let x = cx - r; x <= cx + r; x++) {
+              if (valley.clear[idx(x, y)] || t[idx(x, y)] !== TERRAIN.GRASS) { blocked = true; break; }
+            }
+          }
+          if (blocked) continue;
+        }
         if (MAPGEN.LAKE_RADIUS > 0 && lakeDistance(cx, cy) < MAPGEN.LAKE_RADIUS + r + MAPGEN.WELL_MIN_DIST_FROM_LAKE) continue;
         if (ponds.some((o) => Math.hypot(o.x - cx, o.y - cy) < o.r + r + MAPGEN.WELL_MIN_DIST_FROM_LAKE)) continue;
         ponds.push({ x: cx, y: cy, r });
@@ -188,7 +216,7 @@ function buildQuarter(rng, withNature) {
       let y = rng.int(0, HALF - 1);
       const size = rng.int(MAPGEN.FOREST_CLUSTER_MIN, MAPGEN.FOREST_CLUSTER_MAX);
       for (let s = 0; s < size; s++) {
-        if (forestAllowed(x, y) && t[idx(x, y)] === TERRAIN.GRASS) t[idx(x, y)] = TERRAIN.FOREST;
+        if (!valley?.clear[idx(x, y)] && forestAllowed(x, y) && t[idx(x, y)] === TERRAIN.GRASS) t[idx(x, y)] = TERRAIN.FOREST;
         const [dx, dy] = rng.pick(DIRS);
         x = Math.min(HALF - 1, Math.max(0, x + dx));
         y = Math.min(HALF - 1, Math.max(0, y + dy));
@@ -201,15 +229,14 @@ function buildQuarter(rng, withNature) {
     for (let k = 0; k < tries && trees < MAPGEN.TREES_PER_QUADRANT; k++) {
       const x = rng.int(0, HALF - 1);
       const y = rng.int(0, HALF - 1);
-      if (!forestAllowed(x, y) || t[idx(x, y)] !== TERRAIN.GRASS) continue;
+      if (valley?.clear[idx(x, y)] || !forestAllowed(x, y) || t[idx(x, y)] !== TERRAIN.GRASS) continue;
       t[idx(x, y)] = TERRAIN.FOREST;
       trees += 1;
     }
   }
 
   // 5) Egasiz xaroba binolar: markaziy ko'l atrofida, o'rta yo'laklardan tashqarida (to'siq, pana va garnizon — qonun 05, 5-band)
-  const ruins = [];
-  if (withNature) {
+  if (withNature && !valley) {
     for (let k = 0; k < MAPGEN.RUINS_PER_QUADRANT; k++) {
       const w = rng.int(MAPGEN.RUIN_SIZE_MIN, MAPGEN.RUIN_SIZE_MAX);
       const h = rng.int(MAPGEN.RUIN_SIZE_MIN, MAPGEN.RUIN_SIZE_MAX);
@@ -258,7 +285,6 @@ function buildQuarter(rng, withNature) {
   const nearSupply = (x, y) => supplies.some((s) => Math.hypot(s.tx + s.size / 2 - x, s.ty + s.size / 2 - y) < MAPGEN.SUPPLY_WELL_GAP);
 
   // Shimoliy zona va uning uchta ombori uchun ochiq maydon.
-  const shift = COUNTRY_IDS.includes('germany') ? CORNERS.germany.shift : 0;
   if (shift) {
     for (let y = 0; y <= ZONE_MAX + 6; y++) {
       t.fill(TERRAIN.GRASS, idx(shift, y), idx(shift + ZONE_MAX + 7, y));
@@ -289,6 +315,7 @@ function buildQuarter(rng, withNature) {
     for (let tries = 0; tries < MAPGEN.WELL_PLACE_TRIES && !placed; tries++) {
       const x = rng.int(r, maxCoord);
       const y = rng.int(r, maxCoord);
+      if (valley?.clear[idx(x, y)]) continue;
       if (zoneDistance(x, y) < MAPGEN.WELL_MIN_DIST_FROM_BASE) continue;
       if (MAPGEN.PLATEAU && zoneDistance(x, y) < D + T + 1) continue; // tepalik ichida yoki qoyada emas
       if (t[idx(x, y)] !== TERRAIN.GRASS && t[idx(x, y)] !== TERRAIN.FOREST) continue;
@@ -377,6 +404,7 @@ function mirror(seed, quarter) {
       ruins.push({
         tx: c.flipX ? last - r.x - (r.w - 1) : r.x,
         ty: c.flipY ? last - r.y - (r.h - 1) : r.y,
+        style: r.style ?? 'ruin',
         w: r.w,
         h: r.h,
       });
@@ -391,7 +419,7 @@ function mirror(seed, quarter) {
     approaches[country] = {};
     for (const [name, a] of Object.entries(q)) approaches[country][name] = { entry: flip(c, a.entry), gather: flip(c, a.gather) };
   }
-  return { seed, terrain, wells, supplies, approaches, ruins };
+  return { seed, terrain, wells, supplies, approaches, ruins, roads: valley?.roads ?? [] };
 }
 
 /** Har bazadan har quduqqa va boshqa bazalarga yo'l bormi (BFS, relyef bo'yicha). */
@@ -404,6 +432,8 @@ export function isConnected(map) {
   const baseCenters = [[mid, mid], [last - mid, mid], [mid, last - mid], [last - mid, last - mid]];
   if (COUNTRY_IDS.includes('germany')) baseCenters.push([mid + CORNERS.germany.shift, mid]);
   if (!baseCenters.every(([x, y]) => at(x, y))) return false;
+  // Vodiydagi har garnizonning ochiq halqasiga bazadan ham yetib borish kerak.
+  if (map.roads?.length && !map.ruins.every(r => at(r.tx - 1, r.ty))) return false;
   return map.wells.every((w) => at(w.tx, w.ty));
 }
 

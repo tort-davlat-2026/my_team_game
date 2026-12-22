@@ -74,6 +74,7 @@ export class World {
     this.mines = [];
     this.rng = new Rng(seed);
     this.grid = new Grid(map.terrain);
+    this.roads = map.roads ?? [];
     /** Quduqlar: owner — egasi (null — hech kimniki), capture* — egallash jarayoni (economy yuritadi). */
     // home — uy qudug'i bo'lsa, shu davlat ID'si (boshidan uniki), aks holda null
     this.wells = map.wells.map((w) => ({ id: w.id, tx: w.tx, ty: w.ty, home: w.home ?? null, owner: null, captureOwner: null, captureProgress: 0 }));
@@ -96,7 +97,7 @@ export class World {
       if (!intact) continue;
       const id = -(this.ruins.length + 1);
       this.ruins.push({
-        id, kind: 'ruin', tx: r.tx, ty: r.ty, w: r.w, h: r.h,
+        id, kind: 'ruin', style: r.style ?? 'ruin', tx: r.tx, ty: r.ty, w: r.w, h: r.h,
         x: (r.tx + r.w / 2) * TILE_SIZE, y: (r.ty + r.h / 2) * TILE_SIZE,
         hp: GARRISON.HP, maxHp: GARRISON.HP, owner: null, garrison: [],
         lastDamageTick: -1, lastAttackerId: null, lastAttackerOwner: null,

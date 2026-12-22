@@ -3,13 +3,15 @@
 // Yer teksturasi dizayn kutubxonasidan (yer/grass, sand, dirt), daraxt va toshlar — 3D modellar (models.js).
 import * as THREE from 'three';
 import {
-  MAP_TILES, TILE_SIZE, TERRAIN, WELL_CAPTURE_SECONDS, TICKS_PER_SECOND, SUPPLY, COLORS,
+  MAP_TILES, TILE_SIZE, TERRAIN, WELL_CAPTURE_SECONDS, TICKS_PER_SECOND, SUPPLY, COLORS, GARRISON,
 } from '../../sim/core/constants.js';
+import { isVisibleTo } from '../../sim/core/Vision.js';
 import { colorToNumber } from '../../countries/index.js';
 import { FRAMES } from '../media/catalog.js';
 import { STYLE3D } from './style3d.js';
 import { withFog, vertexMat, flatMat } from './materials.js';
 import * as M from './models.js';
+import { paintRoads } from '../roads.js';
 
 const DECOR_CHECK_MS = 500;
 const CHUNK_TILES = 16; // daraxt/tosh bo'lagi (plitka) — ko'rinmagan bo'lak chizilmaydi // bezak ustidagi binoni tekshirish oralig'i
@@ -243,6 +245,16 @@ export class Terrain3D {
     }
     c.fillStyle = this.german ? 'rgba(134,126,100,0.33)' : 'rgba(182,117,42,0.24)';
     c.fillRect(0, 0, size, size);
+    // Daryo vodiysi: qirg'oqdan uzoqlashgan sari o'tlar siyraklashadi.
+    if (this.world.roads?.length) {
+      for (const horizontal of [true, false]) {
+        const band = c.createLinearGradient(0, 0, horizontal ? size : 0, horizontal ? 0 : size);
+        for (const [t, col] of [[0.33, '#55613200'], [0.425, '#63733e83'], [0.5, '#435739a8'],
+          [0.575, '#63733e83'], [0.67, '#55613200']]) band.addColorStop(t, col);
+        c.fillStyle = band;
+        c.fillRect(0, 0, size, size);
+      }
+    }
     c.filter = 'blur(3px)';
     variants.forEach((v, i) => blobs(byVariant[i], 1.8, v, this.german ? (i ? 0.115 : 0.36) : (i ? 0.19 : 0.28)));
     blobs(dirtSpots, 1.3, dirt, 0.55);
@@ -272,6 +284,7 @@ export class Terrain3D {
     blobs(water, 0.95, 'rgba(112,104,78,1)');
     blobs(deep, 0.9, 'rgba(70,72,58,1)');
     c.restore();
+    paintRoads(c, this.world, P);
     return cv;
   }
 
@@ -583,40 +596,33 @@ export class Terrain3D {
     }
   }
 
-  /** Xarobalar: bog'langan RUIN plitkalari bitta vayrona bino. */
+  /** Garnizon modeli va bosiladigan maydon bitta to'rtburchakdan olinadi. */
   buildRuins() {
-    const seen = new Uint8Array(N * N);
-    for (let ty = 0; ty < N; ty++) {
-      for (let tx = 0; tx < N; tx++) {
-        if (seen[ty * N + tx] || this.at(tx, ty) !== TERRAIN.RUIN) continue;
-        let x0 = tx;
-        let x1 = tx;
-        let y0 = ty;
-        let y1 = ty;
-        const q = [[tx, ty]];
-        seen[ty * N + tx] = 1;
-        for (let i = 0; i < q.length; i++) {
-          const [x, y] = q[i];
-          x0 = Math.min(x0, x);
-          x1 = Math.max(x1, x);
-          y0 = Math.min(y0, y);
-          y1 = Math.max(y1, y);
-          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-            const nx = x + dx;
-            const ny = y + dy;
-            if (nx < 0 || ny < 0 || nx >= N || ny >= N || seen[ny * N + nx] || this.at(nx, ny) !== TERRAIN.RUIN) continue;
-            seen[ny * N + nx] = 1;
-            q.push([nx, ny]);
-          }
-        }
-        const w = x1 - x0 + 1;
-        const h = y1 - y0 + 1;
-        const mesh = new THREE.Mesh(M.ruinModel(w, h, hash(x0, y0) % 1000), vertexMat('ruin'));
-        mesh.position.set(x0 + w / 2, 0, y0 + h / 2);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        this.group.add(mesh);
-      }
+    const models = new Map();
+    this.outposts = [];
+    for (const ruin of this.world.ruins) {
+      const { tx, ty, w, h, style } = ruin;
+      const seed = hash(tx, ty) % 1000;
+      const key = style === 'ruin' ? seed + ':' + w + ':' + h : style;
+      if (!models.has(key)) models.set(key, M.outpostModel(style, w, h, seed));
+      const mesh = new THREE.Mesh(models.get(key), vertexMat('ruin'));
+      mesh.position.set(tx + w / 2, 0, ty + h / 2);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      if (style !== 'ruin') this.outposts.push({ ruin, mesh, seed });
+    }
+    this.postGeometries = new Set(models.values());
+  }
+
+  updateOutposts() {
+    for (const post of this.outposts) {
+      const { ruin, mesh, seed } = post;
+      if (post.collapsed || ruin.hp > ruin.maxHp * GARRISON.EVICT_HP_RATIO ||
+          !isVisibleTo(this.world, this.ctx.countryId, ruin)) continue;
+      mesh.geometry = M.ruinModel(ruin.w, ruin.h, seed);
+      this.postGeometries.add(mesh.geometry);
+      post.collapsed = true;
     }
   }
 
@@ -753,6 +759,7 @@ export class Terrain3D {
     this.updateSupplies();
     if (t - (this.decorCheckAt ?? -1e9) > DECOR_CHECK_MS) {
       this.decorCheckAt = t;
+      this.updateOutposts();
       this.hideCoveredDecor();
     }
     // Suv sekin oqadi
@@ -761,6 +768,7 @@ export class Terrain3D {
 
   destroy() {
     this.s3.remove(this.group);
+    for (const geo of this.postGeometries) geo.dispose();
     if (this.german) {
       for (const patch of this.ground.children) patch.geometry.dispose();
       this.groundMaterial.dispose();

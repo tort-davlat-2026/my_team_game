@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { UNIT_LOOKS, BUILDING_LOOKS } from '../../src/view/media/library.js';
 import { BUILDING_STATS } from '../../src/sim/core/constants.js';
 import {
-  unitModel, buildingModel, supplyModel, ruinModel, wellModel, pineModel, broadleafModel, rockModel, planeModel,
+  unitModel, buildingModel, supplyModel, ruinModel, outpostModel, wellModel, pineModel, broadleafModel, rockModel, planeModel,
 } from '../../src/view/three/models.js';
 import { CAMO_COLORS } from '../../src/view/three/style3d.js';
 
@@ -63,6 +63,17 @@ describe('3D modellar', () => {
     expect(verts(w.base)).toBeGreaterThan(0);
     expect(verts(w.beam)).toBeGreaterThan(0);
     for (const g of [pineModel(), broadleafModel(), rockModel(3), planeModel()]) expect(verts(g)).toBeGreaterThan(0);
+  });
+
+  it.each([['relay', 2, 3], ['garage', 3, 2]])('%s garnizoni o‘z maydoniga sig‘adi', (style, w, h) => {
+    const geo = outpostModel(style, w, h, 42);
+    geo.computeBoundingBox();
+    const { min, max } = geo.boundingBox;
+    expect(Math.max(-min.x, max.x)).toBeLessThanOrEqual(w / 2);
+    expect(Math.max(-min.z, max.z)).toBeLessThanOrEqual(h / 2);
+    expect(max.y).toBeGreaterThan(style === 'relay' ? 2 : 1);
+    expect(geo.attributes.color.array.every(Number.isFinite)).toBe(true);
+    geo.dispose();
   });
 
   it('kamuflyaj ranglari kutubxonadagi variantlarning hammasiga bor', async () => {

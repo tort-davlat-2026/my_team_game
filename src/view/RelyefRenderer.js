@@ -2,7 +2,8 @@
 // Relyef o'zgarmaydi: bir marta chiziladi. Xarita (MapRenderer) ustida, binolar va birliklar ostida.
 // Qoya: yuqori-chap cheti yorug', past-o'ng cheti soyali (tepalik ko'tarilib turgandek).
 // Xaroba: beton devor, ichi vayron, atrofida g'isht bo'laklari.
-import { MAP_TILES, TILE_SIZE, TERRAIN, RELYEF } from '../sim/core/constants.js';
+import { MAP_TILES, TILE_SIZE, TERRAIN, RELYEF, GARRISON } from '../sim/core/constants.js';
+import { isVisibleTo } from '../sim/core/Vision.js';
 import { FRAMES } from './media/catalog.js';
 import { DESIGN } from './media/library.js';
 
@@ -12,6 +13,7 @@ import { DESIGN } from './media/library.js';
  */
 const ROCKS = Object.freeze(['yer/rock_1', 'yer/rock_2', 'yer/rock_3', 'yer/rock_4', 'yer/rock_5', 'yer/rock_6', 'yer/rock_7', 'yer/rock_8', 'yer/rock_9']);
 const RUINS = Object.freeze(['bino/ruin_1', 'bino/ruin_2', 'bino/ruin_3', 'bino/ruin_4', 'bino/ruin_5', 'bino/ruin_6']);
+const POSTS = { relay: 'bino/bunkers_1x2', garage: 'bino/bunkers_2x1' };
 const ROCK_TILE_SCALE = 1.35; // tosh plitkadan kattaroq — qoya yaxlit ko'rinsin
 
 function hash(tx, ty) {
@@ -30,6 +32,7 @@ export class RelyefRenderer {
     this.g = scene.add.graphics();
     ctx.worldLayer.add(this.g);
     this.objects = null;
+    this.outposts = [];
     if (ctx.media?.ready) this.drawLibrary();
     else this.draw();
   }
@@ -43,14 +46,16 @@ export class RelyefRenderer {
     const items = this.scene.add.container(0, 0);
     const put = (id, x, y, w, h, rot) => {
       const f = FRAMES[id];
-      shadows.add(this.scene.add.image(x + DESIGN.SHADOW_DX + 2, y + DESIGN.SHADOW_DY + 2, media.shadowTexture(id))
-        .setDisplaySize(w, h).setRotation(rot).setAlpha(DESIGN.SHADOW_ALPHA));
-      items.add(this.scene.add.image(x, y, f[0], id).setDisplaySize(w, h).setRotation(rot));
+      const shadow = this.scene.add.image(x + DESIGN.SHADOW_DX + 2, y + DESIGN.SHADOW_DY + 2, media.shadowTexture(id))
+        .setDisplaySize(w, h).setRotation(rot).setAlpha(DESIGN.SHADOW_ALPHA);
+      const image = this.scene.add.image(x, y, f[0], id).setDisplaySize(w, h).setRotation(rot);
+      shadows.add(shadow);
+      items.add(image);
+      return { image, shadow };
     };
     // Qoya ostiga to'q tuproq (toshlar orasidan o't ko'rinmasin)
     const g = this.g;
     g.fillStyle(RELYEF.CLIFF_DARK, 0.85);
-    const seen = new Set();
     for (let ty = 0; ty < MAP_TILES; ty++) {
       for (let tx = 0; tx < MAP_TILES; tx++) {
         const t = at(tx, ty);
@@ -59,17 +64,14 @@ export class RelyefRenderer {
           const h = hash(tx, ty);
           const size = T * ROCK_TILE_SCALE * (0.85 + (h % 25) / 100);
           put(ROCKS[h % ROCKS.length], (tx + 0.5) * T + ((h >>> 8) % 7) - 3, (ty + 0.5) * T + ((h >>> 12) % 7) - 3, size, size, ((h >>> 16) % 360) * (Math.PI / 180));
-        } else if (t === TERRAIN.RUIN && !seen.has(ty * MAP_TILES + tx)) {
-          // Xaroba to'rtburchagi: shu plitkadan o'ngga va pastga cho'zilgan RUIN plitkalari
-          let w = 0;
-          while (at(tx + w, ty) === TERRAIN.RUIN) w++;
-          let h = 0;
-          while (at(tx, ty + h) === TERRAIN.RUIN) h++;
-          for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) seen.add((ty + yy) * MAP_TILES + tx + xx);
-          const k = hash(tx, ty);
-          put(RUINS[k % RUINS.length], (tx + w / 2) * T, (ty + h / 2) * T, w * T, h * T, 0);
         }
       }
+    }
+    for (const ruin of this.ctx.world.ruins) {
+      const { tx, ty, x, y, w, h, style } = ruin;
+      const rubble = RUINS[hash(tx, ty) % RUINS.length];
+      const sprites = put(POSTS[style] ?? rubble, x, y, w * T, h * T, 0);
+      if (POSTS[style]) this.outposts.push({ ruin, rubble, ...sprites });
     }
     this.ctx.worldLayer.add([shadows, items]);
     this.objects = [shadows, items];
@@ -112,7 +114,16 @@ export class RelyefRenderer {
     }
   }
 
-  update() {}
+  update() {
+    for (const post of this.outposts) {
+      const { ruin, rubble, image, shadow } = post;
+      if (post.collapsed || ruin.hp > ruin.maxHp * GARRISON.EVICT_HP_RATIO ||
+          !isVisibleTo(this.ctx.world, this.ctx.countryId, ruin)) continue;
+      image.setTexture(FRAMES[rubble][0], rubble).setDisplaySize(ruin.w * T, ruin.h * T);
+      shadow.setTexture(this.ctx.media.shadowTexture(rubble)).setDisplaySize(ruin.w * T, ruin.h * T);
+      post.collapsed = true;
+    }
+  }
 
   destroy() {
     for (const o of this.objects ?? []) o.destroy(true);

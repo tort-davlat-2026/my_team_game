@@ -5,7 +5,8 @@ import { drawStatusBar, drawVeterancy } from '../statusBar.js';
 // (3) BuildMenu: joylanayotgan bino "arvohi" (yashil/qizil quti), sotish/ta'mir nishoni — ramka.
 // Selection va BuildMenu holatini faqat O'QIYDI.
 import * as THREE from 'three';
-import { HEALTH_STATES, BUILDING_STATS } from '../../sim/core/constants.js';
+import { HEALTH_STATES, BUILDING_STATS, TERRAIN } from '../../sim/core/constants.js';
+import { drawGarrisons } from '../garrisons.js';
 import { drawDamage } from '../damageFx.js';
 import { isVisibleTo } from '../../sim/core/Vision.js';
 import { STYLE3D, U } from './style3d.js';
@@ -51,6 +52,7 @@ export class Overlay3D {
     const W = this.scene.scale.width;
     const H = this.scene.scale.height;
     const k = Math.min(1.25, Math.max(0.7, cam.zoom));
+    drawGarrisons(this.g, this.ctx, selected);
     for (const e of world.entities.values()) {
       if (e.hp <= 0) continue;
       const isB = e.kind === 'building';
@@ -78,7 +80,8 @@ export class Overlay3D {
       let mesh = this.markers.get(m);
       if (!mesh) {
         mesh = new THREE.Mesh(this.markerGeo, new THREE.MeshBasicMaterial({ color: m.color, transparent: true, depthWrite: false }));
-        mesh.position.set(m.x * U, 0.05, m.y * U);
+        const bridge = this.ctx.world.grid.terrainAt(Math.floor(m.x * U), Math.floor(m.y * U)) === TERRAIN.BRIDGE;
+        mesh.position.set(m.x * U, 0.05 + (bridge ? STYLE3D.BRIDGE_HEIGHT : 0), m.y * U);
         this.group.add(mesh);
         this.markers.set(m, mesh);
       }

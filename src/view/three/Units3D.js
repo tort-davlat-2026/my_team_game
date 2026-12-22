@@ -3,15 +3,17 @@
 // Ko'rinish: zona.skin (kamuflyaj, tint, ko'rinish nomi) — kutubxonadagi nomlar 3D modellarga mos (models.js).
 import * as THREE from 'three';
 import { COUNTRIES, colorToNumber } from '../../countries/index.js';
-import { UNIT_TUNING } from '../../sim/core/constants.js';
+import { UNIT_TUNING, TERRAIN } from '../../sim/core/constants.js';
 import { EVENTS } from '../../sim/core/Events.js';
-import { isVisibleTo, tileVisibleTo } from '../../sim/core/Vision.js';
+import { tileVisibleTo } from '../../sim/core/Vision.js';
+import { visibleOnMap } from '../visibility.js';
 import { resolveSkin, DESIGN } from '../media/library.js';
 import { STYLE3D, CAMO_COLORS, U } from './style3d.js';
 import { vertexMat, flatMat, withFog } from './materials.js';
 import { unitModel } from './models.js';
 import { zonaModel3D } from './zonaKit.js';
 import { JetTrails3D } from './JetTrails3D.js';
+import { GroundTracks3D } from './GroundTracks3D.js';
 import { GLB_MODELS, glbNameFor, readyGlb, createGlbView, updateGlbView, dropGlbView } from './GlbUnits3D.js';
 
 const HULL_TYPES = new Set(['tank', 'artillery', 'special', 'builder', 'collector', 'ship', 'sachsen', 'gepard', 'ch53']);
@@ -44,6 +46,7 @@ export class Units3D {
     this.offKilled = ctx.sim.events.on(EVENTS.UNIT_KILLED, (e) => this.onKilled(e));
     // Reaktiv samolyot: oq iz va yerdagi soya (JetFlight; o'qituvchi qarori 2026-12-18)
     this.trails = new JetTrails3D(this.group);
+    this.tracks = new GroundTracks3D(this.group);
     this.jetShadowGeo = new THREE.CircleGeometry(0.34, 20);
     this.jetShadowGeo.rotateX(-Math.PI / 2);
     this.jetShadowGeo.scale(1.4, 1, 0.8);
@@ -215,11 +218,14 @@ export class Units3D {
       if (e.kind !== 'unit') continue;
       seen.add(e.id);
       const v = this.viewFor(e);
-      const visible = isVisibleTo(world, viewer, e);
-      v.root.visible = visible;
-      v.ring.visible = visible && selected.has(e.id);
+      const visible = visibleOnMap(world, viewer, e);
+      v.root.visible = visible && e.garrisonId == null;
+      v.ring.visible = v.root.visible && selected.has(e.id);
       if (v.shadow) v.shadow.visible = false;
-      if (!visible) continue;
+      if (!visible) {
+        v.track = null;
+        continue;
+      }
       this.attachGlb(e, v);
       const x = (e.prevX + (e.x - e.prevX) * alpha) * U;
       const z = (e.prevY + (e.y - e.prevY) * alpha) * U;
@@ -247,13 +253,21 @@ export class Units3D {
         v.hull.rotation.z = moving ? -0.075 : 0;
         bob = moving ? -0.014 * Math.abs(Math.sin(phase)) : 0;
       }
+      if (!e.airborne && !e.naval && !v.jet) {
+        const bridge = world.grid.terrainAt(Math.floor(x), Math.floor(z)) === TERRAIN.BRIDGE;
+        if (bridge) bob += STYLE3D.BRIDGE_HEIGHT;
+        v.ring.position.y = 0.025 + (bridge ? STYLE3D.BRIDGE_HEIGHT : 0);
+        if (moving && !bridge && e.archetype === 'vehicle') {
+          this.tracks.sample(v, x, z, Boolean(e.crusher), this.scene.time.now);
+        } else v.track = null;
+      }
       v.root.position.set(x, bob, z);
       if (e.naval) v.root.rotation.x = Math.sin(this.scene.time.now / 900 + v.bob) * 0.03;
       v.root.rotation.y = -v.heading;
       if (v.jet) v.root.rotation.x = v.bank;
       if (v.turret) v.turret.rotation.y = e.type === 'ch53' ? this.scene.time.now * 0.022 : -wrap(e.angle - v.heading);
       if (viewer === 'germany') {
-        v.ring.position.y = e.naval ? STYLE3D.WATER_LEVEL + 0.025 : 0.025;
+        if (e.naval) v.ring.position.y = STYLE3D.WATER_LEVEL + 0.025;
         v.ring.scale.setScalar((e.archetype === 'infantry' ? 0.24 : e.naval ? 1.15 : 0.78) * (1 + Math.sin(this.scene.time.now / 260) * 0.028));
       }
       v.ring.position.x = x;
@@ -287,6 +301,7 @@ export class Units3D {
       if (e.archetype === 'vehicle' && e.hp / e.maxHp < DESIGN.SMOKE_HP_RATIO) this.ctx.fx?.smokeAt?.(`u${e.id}`, x, bob + v.model.height, z);
     }
     this.trails.update(this.scene.time.now);
+    this.tracks.update(this.scene.time.now);
     for (const [id, v] of this.views) {
       if (!seen.has(id)) {
         this.dropView(v);
@@ -355,6 +370,7 @@ export class Units3D {
     this.ringGeo.dispose();
     this.wreckMat.dispose();
     this.trails.dispose();
+    this.tracks.dispose();
     this.jetShadowGeo.dispose();
     this.jetShadowMat.dispose();
   }

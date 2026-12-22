@@ -1,6 +1,7 @@
 import { UNIT_TYPES } from '../sim/core/constants.js';
 import { drawStatusBar, drawVeterancy } from './statusBar.js';
 import { drawDamage } from './damageFx.js';
+import { drawGarrisons } from './garrisons.js';
 // UnitRenderer.js — birliklar, o'qlar, jon chizig'i, chaqnash va o'lim tutunini chizish (egasi: Sardor).
 // Faqat CHIZADI: sim.world ni o'qiydi, hech narsani o'zgartirmaydi (CONTRACTS.md §10).
 // Hurmat qoidasi: qon yo'q — halok bo'lganda kulrang tutun.
@@ -9,7 +10,8 @@ import { drawDamage } from './damageFx.js';
 import { COUNTRIES, colorToNumber, drawWithZona } from '../countries/index.js';
 import { HEALTH_STATES, UNIT_TUNING, TILE_SIZE } from '../sim/core/constants.js';
 import { EVENTS } from '../sim/core/Events.js';
-import { isVisibleTo, tileVisibleTo } from '../sim/core/Vision.js';
+import { tileVisibleTo } from '../sim/core/Vision.js';
+import { visibleOnMap } from './visibility.js';
 import { dirIndex, ART_RES } from './art/ArtCache.js';
 import { ISO, rotZ } from './art/Iso.js';
 import * as M from './art/models.js';
@@ -145,17 +147,17 @@ export class UnitRenderer {
       this.trackHull(e);
       if (!visible(x, y)) continue;
       // Tuman: o'yinchi rejimida dushman faqat ko'rinib tursa chiziladi (kuzatuvchida — hammasi)
-      if (!isVisibleTo(world, this.ctx.countryId, e)) continue;
+      if (!visibleOnMap(world, this.ctx.countryId, e)) continue;
       const colors = this.colorsOf(e.owner);
       const r = UNIT_TUNING.RADIUS_PX[e.archetype] ?? UNIT_TUNING.RADIUS_PX.infantry;
-      if (selected.has(e.id)) this.drawSelectRing(g, x, y, r);
+      if (e.garrisonId == null && selected.has(e.id)) this.drawSelectRing(g, x, y, r);
       let lift = 0; // model balandligi (ekranda px) — jon chizig'i undan yuqorida
       let muzzle = null;
       // Davlat o'z rasmini bersa — o'shasi (drawUnit false qaytarsa — standart rasm, CONTRACTS §9.4)
       const german = e.owner === 'germany' && this.ctx.countryId === 'germany' && this.scene.textures.exists('de-directions');
-      const own = !german && this.usesOwnArt(e)
+      const own = e.garrisonId == null && !german && this.usesOwnArt(e)
         && (e.type === 'special' ? (this.drawSpecialUnit(g, x, y, e, colors), true) : this.drawZonaUnit(g, x, y, e, colors));
-      if (own) {
+      if (own || e.garrisonId != null) {
         this.hideSprite(e.id);
       } else {
         const out = german ? this.placeGermanSprite(e,x,y) : this.placeLibrarySprite(e, x, y) ?? this.placeSprite(e, x, y);
@@ -175,6 +177,7 @@ export class UnitRenderer {
         }
       }
       if (!this.ctx.fx?.enabled && shotTick !== null && world.tick - shotTick < STYLE.FLASH_TICKS) this.drawFlash(g, x, y, e, r, muzzle);
+      if (e.garrisonId != null) continue;
       if (e.hp < e.maxHp) {
         drawDamage(g, e, x + r * 0.4, y - lift * 0.4, 0.8, world.tick + alpha);
         this.drawHpBar(g, x, y - lift, r, e.hp / e.maxHp);
@@ -199,6 +202,7 @@ export class UnitRenderer {
     }
 
     this.drawSmokes(g, deltaMs, visible);
+    drawGarrisons(g, this.ctx, selected);
   }
 
   /** Davlat o'z rasmini beradimi: maxsus birlik — drawSpecial, qolganlari — zona.drawUnit (CONTRACTS §9.4). */

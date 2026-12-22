@@ -52,7 +52,8 @@ export default {
   // Uy qudug'i: har zona yonida (tepalik ichida) o'z quduqi, boshidan shu davlatniki.
   homeWell: true,
 
-  // Markaz atrofidagi egasiz xaroba binolar (o'tib bo'lmaydi, to'siq va pana): har chorakda nechta. 0 = yo'q.
+  // Garnizonlar soni har chorakda. "Sakkiz ko'prik" rejasida (vodiy.js)
+  // yo'l bo'yidagi aloqa postlari, garaj va xarobalar. Boshqa rejalarda ko'l atrofida.
   ruins: 10,
 
   // Zona atrofida rangli to'rtburchak chizilsinmi. Generals'da chiziq yo'q: false.

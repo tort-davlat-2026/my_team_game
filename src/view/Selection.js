@@ -12,9 +12,9 @@
 //   Barmoq (telefon)     — TouchControls.js shu fayldagi usullarni chaqiradi (qonun 04, 16-band); bu yerda barmoq
 //                          hodisalari (pointer.wasTouch) o'tkazib yuboriladi
 import { COMMANDS } from '../sim/core/Commands.js';
-import { TILE_SIZE, UNIT_TUNING, MAP_PX, VIEW } from '../sim/core/constants.js';
-import { isHidden } from '../sim/core/geometry.js';
-import { isVisibleTo } from '../sim/core/Vision.js';
+import { TILE_SIZE, UNIT_TUNING, MAP_PX, VIEW, hasTag } from '../sim/core/constants.js';
+import { garrisonProblem } from '../sim/units/Garrison.js';
+import { visibleOnMap } from './visibility.js';
 
 /** Faqat ko'rinish uchun o'lchamlar (o'yin qoidasi emas). */
 const STYLE = Object.freeze({
@@ -128,7 +128,7 @@ export class Selection {
     let best = null;
     let bestD = Infinity;
     for (const e of this.world.entities.values()) {
-      if (e.kind !== 'unit' || e.hp <= 0) continue;
+      if (e.kind !== 'unit' || e.hp <= 0 || e.garrisonId != null) continue;
       const d = Math.hypot(e.x - x, e.y - y);
       if (d <= this.unitRadius(e) + STYLE.PICK_EXTRA_PX && d < bestD && filter(e)) {
         best = e;
@@ -136,6 +136,12 @@ export class Selection {
       }
     }
     if (best) return best;
+    // O'z garnizonimizda askarni tanlaymiz, dushmannikida nishon binoning o'zi.
+    const ruin = this.ruinAt(x, y);
+    if (ruin && ruin.owner === this.ctx.countryId && ruin.garrison.length) {
+      const soldier = this.world.entities.get(ruin.garrison[0]);
+      if (soldier && filter(soldier)) return soldier;
+    } else if (ruin?.owner && filter(ruin)) return ruin;
     for (const e of this.world.entities.values()) {
       if (e.kind !== 'building' || e.hp <= 0) continue;
       const bx = e.tx * TILE_SIZE;
@@ -147,8 +153,7 @@ export class Selection {
 
   isEnemyTarget(e) {
     // Tuman (CONTRACTS §5.3): tumandagi dushmanga ATTACK berilmaydi — u yerga oddiy MOVE ketadi
-    return e.owner !== this.ctx.countryId && !isHidden(e, this.world.tick)
-      && isVisibleTo(this.world, this.ctx.countryId, e);
+    return e.owner !== this.ctx.countryId && visibleOnMap(this.world, this.ctx.countryId, e);
   }
 
   /** Buyruq yuborish (faqat shu yo'l bilan). */
@@ -257,6 +262,10 @@ export class Selection {
         if (me) this.inspectBuilding = this.ownBuildingAt(w.x, w.y)?.id; // panel o'ngida bino holati (#74)
       }
       this.lastClick = { time: -Infinity, id: null };
+      return;
+    }
+    if (unit.garrisonId != null) {
+      this.setSelection(this.world.getEntity(unit.garrisonId).garrison, additive);
       return;
     }
     const isDouble = now - this.lastClick.time <= STYLE.DOUBLE_CLICK_MS && this.lastClick.id === unit.id;
@@ -370,13 +379,14 @@ export class Selection {
   ruinAt(x, y) {
     const tx = Math.floor(x / TILE_SIZE);
     const ty = Math.floor(y / TILE_SIZE);
-    return (this.world.ruins ?? []).find((r) => tx >= r.tx && tx < r.tx + r.w && ty >= r.ty && ty < r.ty + r.h) ?? null;
+    const ruin = this.world.ruins?.find(r => tx >= r.tx && tx < r.tx + r.w && ty >= r.ty && ty < r.ty + r.h);
+    return ruin && visibleOnMap(this.world, this.ctx.countryId, ruin) ? ruin : null;
   }
 
   /** O'ng tugma xarobaga: tanlangan piyodalar kiradi (joy va egasi mos bo'lsa), qolganlar yoniga yuradi. */
   enterRuinClick(ruin, w) {
-    const infantry = this.selectedIds.filter((id) => this.world.entities.get(id)?.type === 'infantry');
-    if (!infantry.length || (ruin.owner && ruin.owner !== this.ctx.countryId)) return false;
+    const infantry = this.selectedIds.filter(id => hasTag(this.world.entities.get(id), 'garrison'));
+    if (!infantry.length || garrisonProblem(ruin, this.ctx.countryId)) return false;
     this.issue({ type: COMMANDS.ENTER, unitIds: infantry, ruinId: ruin.id });
     this.addMarker(ruin.x, ruin.y, 0xffd36a);
     const escort = this.selectedIds.filter((id) => !infantry.includes(id));
@@ -545,7 +555,10 @@ export class Selection {
     if (e?.kind === 'building' && this.held('C') && this.selectedIds.some(id => this.world.entities.get(id)?.type === 'infantry')) return 'copy';
     if (e) return canFight() ? 'crosshair' : 'not-allowed';
     const hasInfantry = () => this.selectedIds.some(id => this.world.entities.get(id)?.type === 'infantry');
-    if (this.ruinAt(x, y) && hasInfantry()) return 'copy';
+    const ruin = this.ruinAt(x, y);
+    if (ruin && this.selectedIds.some(id => hasTag(this.world.entities.get(id), 'garrison'))) {
+      return garrisonProblem(ruin, this.ctx.countryId) ? 'move' : 'copy';
+    }
     if (this.captureWellAt(x, y) && hasInfantry()) return 'copy';
     return 'move';
   }

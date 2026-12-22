@@ -40,6 +40,7 @@ export const STYLE3D = Object.freeze({
   // Relyef
   TEX_PX_PER_TILE: 16, // yer teksturasi zichligi
   WATER_LEVEL: -0.14,
+  BRIDGE_HEIGHT: 0.115, // asfaltning ustki yuzasi
   WATER_DEPTH: Object.freeze([-0.42, -0.7, -0.95, -1.15]), // qirg'oqdan 0, 1, 2, 3+ plitka ichkarida
   CLIFF_HEIGHT: 1.15,
   TREE_SCALE: 1,
@@ -58,6 +59,8 @@ export const STYLE3D = Object.freeze({
   TRAIL_WIDTH: 0.07, // izning boshlang'ich yarim eni
   TRAIL_SPREAD: 2.2, // iz eskirgan sari shuncha baravar kengayadi
   TRAIL_ALPHA: 0.55,
+  TRACK_CAPACITY: 768,
+  TRACK_LIFE_MS: 5200,
   WRECK_SINK: 0.25, // qoldiq so'nayotganda shuncha pastga cho'kadi
   // Effektlar: sprite o'lchami (plitka) = kadr px × FX_PX × fx.scale
   FX_PX: 1 / 26,
