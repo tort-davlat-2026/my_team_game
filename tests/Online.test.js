@@ -4,6 +4,8 @@ import { expect, it } from 'vitest';
 import { gameServer } from '../server.js';
 import { COUNTRY_IDS, ONLINE, TICKS_PER_SECOND } from '../src/sim/core/constants.js';
 import { Simulation } from '../src/sim/core/Simulation.js';
+import { createAI } from '../src/countries/createAI.js';
+import { EVENTS } from '../src/sim/core/Events.js';
 
 it('five seats, shared command order, isolation and token-based recovery', async () => {
   const server = gameServer();
@@ -75,3 +77,62 @@ it('five seats, shared command order, isolation and token-based recovery', async
     await once(server, 'close');
   }
 }, 20000);
+
+it('two players can start early; empty seats are AI on server and clients alike', async () => {
+  const server = gameServer();
+  const clients = [];
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const host = '127.0.0.1:' + server.address().port;
+  async function join(country, code) {
+    const ws = new WebSocket('ws://' + host + '/match');
+    clients.push(ws);
+    const messages = ws.messages = [];
+    ws.on('message', data => messages.push(JSON.parse(data.toString())));
+    await once(ws, 'open');
+    ws.send(JSON.stringify({ type: 'join', code, country }));
+    ws.read = async type => {
+      while (!messages.some(m => m.type === type)) await once(ws, 'message');
+      return messages.splice(messages.findIndex(m => m.type === type), 1)[0];
+    };
+    return ws;
+  }
+  try {
+    const first = await join('usa');
+    const { code } = await first.read('seat');
+    expect((await first.read('players')).min).toBe(ONLINE.MIN_PLAYERS);
+    first.send(JSON.stringify({ type: 'begin' })); // yolg'iz — boshlanmaydi
+    const second = await join('russia', code);
+    await second.read('seat');
+    expect(first.messages.some(m => m.type === 'start')).toBe(false);
+    second.send(JSON.stringify({ type: 'begin' }));
+    const starts = await Promise.all([first, second].map(ws => ws.read('start')));
+    const humans = COUNTRY_IDS.filter(id => id === 'usa' || id === 'russia');
+    for (const s of starts) expect(s.humans).toEqual(humans);
+    const late = await join('germany', code);
+    expect((await late.read('error')).message).toContain('AI');
+    // Mijoz: issueCommand o'ralgan (onlayn Match kabi), AI esa baribir server bilan bir xil ishlashi kerak
+    const build = withAI => new Simulation({ seed: starts[0].seed, controllers: Object.fromEntries(COUNTRY_IDS.map(id =>
+      [id, withAI && !humans.includes(id) ? createAI(id, ONLINE.AI_DIFFICULTY) : null])) });
+    const sim = build(true);
+    const enqueue = sim.issueCommand.bind(sim);
+    sim.issueCommand = () => false;
+    sim.events.on(EVENTS.CHECKSUM, ({ tick, checksum }) => first.send(JSON.stringify({ type: 'checksum', tick, value: checksum })));
+    const mark = 2 * ONLINE.CHECKSUM_SECONDS * TICKS_PER_SECOND;
+    const period = ONLINE.CHECKSUM_SECONDS * TICKS_PER_SECOND;
+    while (sim.tick < mark + period) {
+      const f = await first.read('frame');
+      expect(f.tick).toBe(sim.tick);
+      for (const order of f.orders) enqueue(order.id, order.command);
+      sim.step();
+    }
+    expect(first.messages.some(m => m.type === 'desync')).toBe(false);
+    const idle = build(false);
+    while (idle.tick < sim.tick) idle.step();
+    expect(idle.world.checksum()).not.toBe(sim.world.checksum()); // AI haqiqatan o'ynadi
+  } finally {
+    for (const socket of clients) socket.terminate();
+    server.close();
+    await once(server, 'close');
+  }
+}, 30000);

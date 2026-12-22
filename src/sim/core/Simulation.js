@@ -167,7 +167,8 @@ export class Simulation {
       const c = world.countries[id];
       if (!c || !c.alive || !c.controller) continue;
       const cmds = c.controller.onTick(this.getView(id)) ?? [];
-      for (const cmd of cmds) this.issueCommand(id, cmd);
+      // To'g'ridan-to'g'ri navbatga: onlayn Match issueCommand'ni o'rasa ham AI buyruqlari hamma joyda bir xil o'tadi
+      for (const cmd of cmds) this.commandQueue.push({ countryId: id, cmd });
     }
 
     // 1) Buyruqlar

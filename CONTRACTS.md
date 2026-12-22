@@ -1,6 +1,6 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Versiya: **1.28** · 2026-12-22 (o'zgarishlar ro'yxati — oxirida)
+Versiya: **1.29** · 2026-12-22 (o'zgarishlar ro'yxati — oxirida)
 
 Modullar orasidagi API qo'llanmasi: bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar** kodda ham shunday.
 Istalgan a'zo o'zgartirishi mumkin: API'ni o'zgartirsangiz, chaqiruvchi kodni, testlarni va shu faylni birga yangilang.
@@ -763,6 +763,8 @@ Sahnalar: `MenuScene` → `this.scene.start('GameScene', {mode, countryId?, diff
 
 Onlayn (`src/view/Online.js`, `server.js`): `Match` har `ONLINE.CHECKSUM_SECONDS` da `checksum` hodisasini serverga yuboradi; server o'z simulyatsiyasi yig'indisi bilan solishtiradi, mos kelmasa `desync` qaytaradi — `match.status` "Sinxron buzildi (tik N)", `notify({type:'desync', tick})` (o'yin to'xtamaydi; sabab — deterministik bo'lmagan kod, `src/sim` da `Math.random`/`Date.now` taqiqi shuning uchun).
 
+Erta boshlash: xonada `ONLINE.MIN_PLAYERS` (2) va undan ko'p o'yinchi bo'lsa, istalgani `match.begin()` → `{type:'begin'}` yuboradi (5 kishi to'lsa — o'zi). Server `{type:'start', seed, humans}` beradi; `humans` dan tashqari davlatlarni server ham, har mijoz ham `createAI(id, ONLINE.AI_DIFFICULTY)` bilan boshqaradi (`match.humans`). `players` xabarida `min`. Boshlangandan keyin bo'sh (AI) davlatga kirib bo'lmaydi. `Simulation.step` boshqaruvchi buyruqlarini `issueCommand` orqali emas, to'g'ridan-to'g'ri navbatga qo'yadi (onlayn o'ram AI'ni to'smasin).
+
 ---
 
 ## 11. Asboblar
@@ -779,6 +781,7 @@ Onlayn (`src/view/Online.js`, `server.js`): `Match` har `ONLINE.CHECKSUM_SECONDS
 
 | Versiya | Nima o'zgardi | Sabab |
 | --- | --- | --- |
+| 1.29 erta-boshlash (o'qituvchi, 2026-12-22) | §10 onlayn: `ONLINE.MIN_PLAYERS`, `ONLINE.AI_DIFFICULTY`, `{type:'begin'}`, `start.humans`, `match.begin()`, `match.humans`; bo'sh davlatlar AI; boshqaruvchi buyruqlari to'g'ridan-to'g'ri `commandQueue` ga | O'qituvchi: 2 kishi kirsa ham o'yinni boshlash mumkin bo'lsin |
 | 1.28 (2026-12-22) | §3 `world.roads` va `ruins[].style`, §5.2 “Sakkiz ko'prik”, §10 garnizon boshqaruvi | Yo'llar va garnizonlar 2D hamda 3D da bir xil joyda ko'rinadi. |
 | 1.27 mobil (o'qituvchi, 2026-12-21) | §10 `TouchControls` (`ctx.touch`), `src/view/screen.js` (`uiScale`, `isTouchDevice`, `fitGame`, to'liq ekran); Phaser `Scale.NONE` + `zoom` (kichik ekranda mantiqiy o'lcham kattaroq), `input.activePointers`; `Selection.held/selectSameType/selectAllOnScreen/inspect/clear/guardAt/forceFireAt/abilityAt`; kameralarga `panBy`, `rotateBy`; `BuildMenu.touchAnchor/placeAtAnchor/panelContains/repeatHeld`; `constants.js`: `TOUCH`, `SCREEN`; `index.html`: viewport, PWA manifest, tik holat oynasi | O'qituvchi: o'yin telefonda 100% ishlasin (qonun 04, 16-band). O'yin qoidasi o'zgarmadi |
 | 1.26 korish-oynasi (o'qituvchi, 2026-12-20) | §10 klaviatura: **V** — `src/view/three/Inspect3D.js` (tanlangan bino/texnika alohida WebGL oynada, OrbitControls, GLB animatsiyasi bilan); `VIEW.ZOOM_MAX` 2 → 4 | O'qituvchi: binolar va texnikani katta qilib yaxshilab ko'rish |

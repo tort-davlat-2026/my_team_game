@@ -1,4 +1,4 @@
-import { COUNTRY_IDS, TICK_MS } from '../sim/core/constants.js';
+import { COUNTRY_IDS, ONLINE, TICK_MS } from '../sim/core/constants.js';
 import { EVENTS } from '../sim/core/Events.js';
 import { COUNTRIES } from '../countries/index.js';
 
@@ -42,6 +42,7 @@ export class Match {
       }
       if (m.type === 'start' && !this.started) {
         this.started = true;
+        this.humans = m.humans ?? COUNTRY_IDS; // qolgan davlatlarni AI boshqaradi
         this.notify(m);
       }
       if (m.type === 'frame') {
@@ -66,6 +67,11 @@ export class Match {
         this.retry = setTimeout(() => this.connect(), 1500);
       }
     };
+  }
+
+  /** Xonada ONLINE.MIN_PLAYERS va undan ko'p o'yinchi bo'lsa — o'yinni hozir boshlash (bo'sh davlatlar AI). */
+  begin() {
+    if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ type: 'begin' }));
   }
 
   fail(message) {
@@ -114,13 +120,13 @@ export function lobby(scene, countryId = null) {
   if (document.querySelector('.lobby')) return;
   const box = document.createElement('dialog');
   box.className = 'lobby';
-  box.innerHTML = `<small>5 JAMOA · ONLAYN</small><h2>O‘yin rejimini tanlang</h2>
+  box.innerHTML = `<small>2–5 JAMOA · ONLAYN</small><h2>O‘yin rejimini tanlang</h2>
     <form><label>Davlatingiz<select></select></label>
     <button class="create" type="button">Yangi xona yaratish</button>
     <label>Xona kodi<input autocomplete="off" maxlength="8" placeholder="8 belgili kodni kiriting"></label>
     <button class="join" type="submit" disabled>Kod bilan kirish</button>
     <button class="solo" type="button">Yakka o‘ynash · AI bilan</button></form>
-    <p role="status"></p><button class="copy" hidden>Taklif havolasini nusxalash</button>
+    <p role="status"></p><button class="begin" type="button" hidden>Hozir boshlash</button><button class="copy" hidden>Taklif havolasini nusxalash</button>
     <ul></ul><button class="back">Orqaga</button>`;
   document.body.append(box);
   const pick = q => box.querySelector(q);
@@ -129,6 +135,8 @@ export function lobby(scene, countryId = null) {
   const code = pick('input');
   const select = pick('select');
   const copy = pick('.copy');
+  const begin = pick('.begin');
+  begin.onclick = () => match?.begin();
   for (const id of COUNTRY_IDS) select.add(new Option(COUNTRIES[id].config.name, id));
   code.value = new URLSearchParams(location.search).get('room') ?? '';
   let previous = null;
@@ -155,11 +163,16 @@ export function lobby(scene, countryId = null) {
         info.textContent = m.message.includes('band') ? 'Bu davlatni boshqa o‘yinchi olgan. Boshqa davlatni tanlang.' : m.message.includes('topilmadi') ? 'Xona kodi noto‘g‘ri yoki o‘yin tugagan.' : m.message.includes('server') ? 'Xona band. Keyinroq urinib ko‘ring.' : m.message;
         form.hidden = false;
         copy.hidden = true;
+        begin.hidden = true;
         pick('ul').replaceChildren();
       }
       if (m.type === 'players' && box.isConnected) {
         pick('h2').textContent = 'Xona kodi · ' + m.code;
-        info.textContent = m.online.length + '/5. Beshinchi jamoa kirganda boshlanadi.';
+        const min = m.min ?? ONLINE.MIN_PLAYERS;
+        info.textContent = m.online.length + '/' + COUNTRY_IDS.length + (m.online.length >= min
+          ? '. «Hozir boshlash»ni bosing — bo‘sh davlatlarni AI boshqaradi. Hamma kirsa, o‘zi boshlanadi.'
+          : '. Kamida ' + min + ' jamoa kirsa, boshlash mumkin.');
+        begin.hidden = m.online.length < min;
         copy.hidden = false;
         copy.onclick = async () => {
           const link = new URL(location.href);
@@ -169,7 +182,7 @@ export function lobby(scene, countryId = null) {
         };
         pick('ul').replaceChildren(...COUNTRY_IDS.map(id => {
           const item = document.createElement('li');
-          item.textContent = COUNTRIES[id].config.name + (id === match.country ? ' · Siz' : m.online.includes(id) ? ' · Tayyor' : ' · Kutilmoqda');
+          item.textContent = COUNTRIES[id].config.name + (id === match.country ? ' · Siz' : m.online.includes(id) ? ' · Tayyor' : ' · Kutilmoqda (yo‘q bo‘lsa AI)');
           item.style.color = m.online.includes(id) ? '#9adeab' : '#bac5cd';
           return item;
         }));
