@@ -1,6 +1,6 @@
-# Deploy: main'ga har push'dan keyin o'yinni GitHub Pages'ga joylaydi (egasi: Fozil).
+# Deploy: main'ga har push'dan keyin o'yinni GitHub Pages'ga joylaydi.
 # Sayt: https://tort-davlat-2026.github.io/my_team_game/
-# QAT'IY: build yiqilsa, sayt yangilanmaydi va eski ishlaydigan versiya qoladi.
+# QAT'IY: lint, test, validate yoki build yiqilsa, sayt yangilanmaydi va eski ishlaydigan versiya qoladi.
 # (Avval build skripti yo'q bo'lsa vaqtinchalik sahifa joylanardi - 0-bosqich uchun edi.)
 # Yo'llar: vite.config.js da base: './' (nisbiy), shuning uchun /my_team_game/ ostida ham ishlaydi.
 name: Deploy
@@ -16,10 +16,10 @@ permissions:
   pages: write
   id-token: write
 
-# Bir vaqtda faqat bitta joylash; boshlangan joylash oxirigacha yetkaziladi
+# Yangi push kelsa, eski run bekor qilinadi: faqat eng so'nggi versiya chiqadi.
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -37,10 +37,17 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      # Vite natijasi dist/ papkasiga tushadi
-      - name: O'yinni yig'ish (npm ci + build)
+      # main'ga to'g'ridan-to'g'ri push qilinadi: tekshiruvdan o'tmagan kod saytga chiqmaydi
+      - name: Tekshiruv (lint, test, validate)
         run: |
           npm ci
+          npm run lint
+          npm test
+          npm run validate
+
+      # Vite natijasi dist/ papkasiga tushadi
+      - name: O'yinni yig'ish
+        run: |
           npm run build
           if [ ! -f dist/index.html ]; then
             echo "::error::dist/index.html topilmadi. Vite build natijasi dist/ da bo'lishi kerak."

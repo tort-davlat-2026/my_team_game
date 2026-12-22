@@ -22,7 +22,7 @@ belgisi chizig'i qo'shilgan, bino qismlaridan yangi binolar yig'ilgan. Ikki fayl
 | `quti/` | Boxes and Barrels | https://opengameart.org/content/boxes-and-barrels |
 | `samolyot/` | Aircrafts (davlat belgisiz samolyotlar) | https://opengameart.org/content/aircrafts, https://opengameart.org/content/aircrafts-0 |
 
-Olinmagan: to'plamdagi haqiqiy harbiy belgili (qizil doira) samolyotlar va bezaklar — hurmat qoidasi (CLAUDE.md, 9).
+Olinmagan: to'plamdagi haqiqiy harbiy belgili (qizil doira) samolyotlar va bezaklar — hurmat qoidasi (CLAUDE.md, "Kontent").
 
 ## O'yin uchun sintez qilingan tovushlar
 

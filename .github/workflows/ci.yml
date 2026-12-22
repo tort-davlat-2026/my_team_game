@@ -1,8 +1,6 @@
-# CI: har PR'da loyihani tekshiradi (egasi: Fozil).
+# CI: main'ga har push va har PR'da loyihani tekshiradi.
 # Tartib: npm ci -> lint -> test -> validate -> tournament (4 o'yin, quick) -> build.
-# QAT'IY: package.json, package-lock.json, .nvmrc yoki biror skript yo'q bo'lsa, CI YIQILADI.
-# (Avval "yo'q bo'lsa o'tkazib yuborish" edi - 0-bosqich uchun vaqtinchalik. Endi skript o'chirilsa,
-# CI yashil bo'lib qolmasligi kerak: TZ, 7-xavf.)
+# QAT'IY: package.json, package-lock.json, .nvmrc yoki biror skript yo'q bo'lsa, CI yiqiladi.
 name: CI
 
 on:
@@ -21,7 +19,6 @@ concurrency:
 
 jobs:
   check:
-    # Diqqat: "Tekshiruv" nomi main himoyasida majburiy status check. Nomini o'zgartirmang.
     name: Tekshiruv
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -31,7 +28,7 @@ jobs:
       RUN_SCRIPT: |
         name="$1"; shift
         if ! node -e "const s=require('./package.json').scripts||{};process.exit(s[process.argv[1]]?0:1)" "$name"; then
-          echo "::error::'$name' skripti package.json da yo'q. U CI uchun majburiy (SO'ROV: Savron)."
+          echo "::error::'$name' skripti package.json da yo'q. U CI uchun majburiy."
           echo "| $name | YIQILDI (skript yo'q) |" >> "$GITHUB_STEP_SUMMARY"
           exit 1
         fi
@@ -56,7 +53,7 @@ jobs:
           missing=0
           for f in package.json package-lock.json .nvmrc; do
             if [ ! -f "$f" ]; then
-              echo "::error::$f yo'q. U CI uchun majburiy (SO'ROV: Savron)."
+              echo "::error::$f yo'q. U CI uchun majburiy."
               echo "| $f | YO'Q |" >> "$GITHUB_STEP_SUMMARY"
               missing=1
             fi

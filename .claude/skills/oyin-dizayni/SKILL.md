@@ -1,17 +1,12 @@
 ---
 name: oyin-dizayni
-description: "Besh davlat" o'yinining RASMIY DIZAYN TIZIMI - rasm, rang, yorug'lik, animatsiya, effekt va OVOZ qoidalari hamda yagona kutubxona (src/view/media, public/media, assets-src). Rasm, ko'rinish, chiroy, sprite, tank/bino/daraxt/xarita qanday ko'rinishi, rang, kamuflyaj, davlat rangi, soya, portlash, effekt, animatsiya, tutun, xaroba, ovoz, musiqa, e'lon (announcer), zona.skin, drawUnit/drawBuilding/drawSpecial/drawDecor, yangi rasm yoki ovoz qo'shish, litsenziya, "chiroyli qil", "Generals'dek qil", "dizayn", "UI ko'rinishi" haqida gap ketsa - kod yozishdan OLDIN o'qi. O'quvchining zonasi (src/countries/<id>/) ko'rinishiga tegsa ham ishlat.
+description: "Besh davlat" o'yinining RASMIY DIZAYN TIZIMI - rasm, rang, yorug'lik, animatsiya, effekt va OVOZ qoidalari hamda yagona kutubxona (src/view/media, public/media, assets-src). Rasm, ko'rinish, chiroy, sprite, tank/bino/daraxt/xarita qanday ko'rinishi, rang, kamuflyaj, davlat rangi, soya, portlash, effekt, animatsiya, tutun, xaroba, ovoz, musiqa, e'lon (announcer), zona.skin, drawUnit/drawBuilding/drawSpecial/drawDecor, yangi rasm yoki ovoz qo'shish, litsenziya, "chiroyli qil", "Generals'dek qil", "dizayn", "UI ko'rinishi" haqida gap ketsa - kod yozishdan OLDIN o'qi. Davlat zonasi (src/countries/<id>/) ko'rinishiga tegsa ham ishlat.
 ---
 
 # O'yin dizayni: "Besh davlat" rasmiy dizayn tizimi
 
-> **Qaror egasi — o'qituvchi (2026-12-17).** O'qituvchi o'yin uchun aniq bir uslubni tanladi va u **butun o'yinda,
-> hamma davlatda, hamma o'quvchida** bir xil bo'ladi. Bu skill o'sha qarorning to'liq yozuvi. O'quvchi ham, uning
-> Claude'i ham dizaynni shu skill bo'yicha qiladi. Skilldan tashqari uslub (multfilm, neon, piksel-art, izometriya,
-> boshqa o'yindan olingan rasm) — **rad etiladi**, o'rniga kutubxonadagi variant taklif qilinadi.
-
-Bu skill `CLAUDE.md` va `docs/qonun/` ga qo'shimcha. O'yin **qoidasi** (nima qachon bo'ladi) — qonunda;
-**ko'rinishi va ovozi** (qanday ko'rinadi, qanday eshitiladi) — shu yerda. Zid kelsa: qoida — qonun, ko'rinish — skill.
+Bu — o'yinning umumiy uslubi: hamma davlat bir xil ko'rinsin va o'yin "kollaj" bo'lib qolmasin.
+Istalgan a'zo kutubxonaga yangi ko'rinish, rasm yoki ovoz qo'sha oladi (11-bo'lim) va uslubni jamoa bilan kelishib o'zgartira oladi.
 
 ---
 
@@ -26,7 +21,7 @@ Bu skill `CLAUDE.md` va `docs/qonun/` ga qo'shimcha. O'yin **qoidasi** (nima qac
 | Davlat rangi | Faqat **belgi** (tanib olish chizig'i, bino tagidagi chiziq, tanlov). Texnika o'zi — kamuflyaj |
 | Ovoz | CC0 to'plamlar, o'zbekcha nomlar; 3 shina (interfeys, jang, ogohlantirish); e'lonchi — qonun 04, 8-band |
 | Kutubxona | `assets-src/rasm/` → `npm run media` → `public/media/` + `src/view/media/catalog.js` → `library.js` |
-| Davlat farqi | `zona.js` → `skin` (kutubxonadagi nomlardan tanlaydi). O'zi rasm chizmaydi |
+| Davlat farqi | `zona.js` → `skin` (kutubxonadagi nomlardan tanlaydi). Yangi ko'rinish kerak bo'lsa — kutubxonaga qo'shiladi |
 | Litsenziya | Faqat **CC0** yoki **CC-BY**. Har fayl `public/media/MUALLIFLAR.md` da |
 
 Namunalar: `docs/dizayn/namunalar/` (1–5 — tanlangan uslub, 6–7 — bizda qanday chiqdi).
@@ -46,7 +41,7 @@ bo'ladi, nima xavfli*. Chiroy shu 4 savolga xizmat qiladi, ularga xalaqit bermay
 4. **Rang — ma'lumot** — davlat rangi faqat "kimniki?" savoliga javob. Butun tank ko'k bo'lsa, o'yin o'yinchoqqa
    aylanadi va yer/suv/o'rmon bilan aralashadi.
 5. **Bitta muallif to'plami** — hamma rasm bir rassomdan: chiziq qalinligi, yorug'lik, rang to'yinganligi bir xil.
-   Har o'quvchi har xil saytdan olsa, o'yin "kollaj" bo'lib qoladi. Shuning uchun yangi rasm qo'shish qat'iy (11-bo'lim).
+   Har kim har xil saytdan olsa, o'yin "kollaj" bo'lib qoladi. Shuning uchun yangi rasm qo'shish qat'iy (11-bo'lim).
 
 ---
 
@@ -120,7 +115,6 @@ Guruhlar: `texnika/` (korpus, qurol, `_hit`, `_destroyed`), `bino/` (bunkerlar, 
 qurollari, xarobalar), `effekt/` (lentalar), `yer/` (o't, qum, tuproq, tosh, yo'l), `daraxt/`, `quti/`, `samolyot/`.
 Rasm nomi kodda: `'guruh/nom'` (masalan `'texnika/tank2_gun'`).
 
-Hamma narsa **yadro** (o'qituvchi sessiyasi). O'quvchi kutubxonani o'zgartirmaydi — undan **tanlaydi** (8-bo'lim).
 Kutubxona yuklanmasa (fayl yo'q, eski brauzer) o'yin to'xtamaydi: eski kodda chizilgan rasmlar ishlaydi.
 
 ---
@@ -143,7 +137,7 @@ asosiy qatlam (`base: true`, davlat chizig'i shunga), minorada aylanadigan `gun`
 
 **Standart teri** (`DEFAULT_SKINS`): AQSh — zaytun; Rossiya — zaytun + sovuq kulrang tint, qo'sh stvolli tank;
 Britaniya — qum, yengil tank; O'zbekiston — qum + iliq tint, kichik zambarak, kazarma — uy. Bular o'qituvchi
-tanlovi; o'quvchi `zona.skin` bilan o'zgartiradi.
+tanlovi; `zona.skin` bilan o'zgartiriladi.
 
 ---
 
@@ -170,9 +164,9 @@ Effektlar va ovozlar tumanga bo'ysunadi: o'yinchi ko'rmagan joydagi portlash ko'
 
 ---
 
-## 8. Davlat zonasi: o'quvchi nima qila oladi
+## 8. Davlat zonasi
 
-**Har bir o'quvchi o'z zonasini o'zi xohlagancha yaratadi.** Baza rejasi, yo'llar,
+**Davlat zonasi erkin.** Baza rejasi, yo'llar,
 devorlar, bezaklar va me'moriy uslubni o'zi tanlaydi. Umumiy masshtab va yorug'lik saqlanadi.
 Har bir davlatning binolari va qurilmalari boshqa davlatlardagi shu turdagi inshootlardan
 shakli bilan farq qilishi shart. Faqat rang yoki bayroqni almashtirish yetarli emas.
@@ -183,7 +177,7 @@ Dastlabki to'rtta son bino o'lchamiga nisbatan, markaz (0, 0), balandlik plitkad
 Misol uchun Germaniyaning `src/countries/germany/zona.js` faylini ko'ring.
 Yangi shaklni boshqa davlatlarning shu turdagi binolari bilan solishtiring.
 
-O'quvchi o'z davlatining ko'rinishini **`src/countries/<id>/zona.js` dagi `skin`** bilan tanlaydi:
+Davlatning ko'rinishi **`src/countries/<id>/zona.js` dagi `skin`** bilan tanlanadi:
 
 ```js
 export default {
@@ -205,8 +199,7 @@ export default {
   uslubga mos kelmaydi. Ishlatilsa ham: shu skill ranglari, chap-yuqori yorug'lik, davlat rangi faqat belgi.
 - `special.js` → `drawSpecial` — endi **zaxira**: kutubxona yuklangan bo'lsa maxsus birlik `skin.units.special`
   bilan chiziladi (o'qituvchi qarori). Faylni o'chirmang — validator va eski brauzer uchun kerak.
-- Kutubxonada o'quvchiga kerakli ko'rinish yo'q bo'lsa — o'zi rasm qo'shmaydi:
-  **"SO'ROV: o'qituvchi - kutubxonaga <nima> ko'rinishi - <nega>"** Issue ochadi.
+- Kutubxonada kerakli ko'rinish yo'q bo'lsa — kutubxonaga qo'shiladi (11-bo'lim).
 
 ---
 
@@ -271,7 +264,7 @@ Nutq (diktor ovozi) yo'q: e'lon — signal + HUD matni.
 
 ---
 
-## 11. Yangi rasm yoki ovoz qo'shish (faqat o'qituvchi sessiyasi)
+## 11. Yangi rasm yoki ovoz qo'shish
 
 1. **Litsenziya:** CC0 yoki CC-BY (3.0/4.0). Sahifada litsenziya yozuvini o'z ko'zing bilan tekshir.
    **Rad:** NC, ND, CC-BY-SA (butun o'yinni SA qiladi), "faqat shaxsiy", "credit optional"siz noma'lum, AI bilan
@@ -295,7 +288,7 @@ Nutq (diktor ovozi) yo'q: e'lon — signal + HUD matni.
   ko'rinadi, bizda kutubxonadagi <variant> — o'xshash his beradi, lekin o'zimizniki".
 - Haqiqiy bayroq, gerb, harbiy belgi (yulduz, doira, xoch), siyosatchi, haqiqiy texnika nomi — **yo'q**.
 - Qon, jasad, azob tasviri — **yo'q**. Piyoda halok bo'lsa — chang.
-- O'quvchining zona papkasida rasm/ovoz fayli — **yo'q** (hammasi umumiy kutubxonada, litsenziya nazoratida).
+- Zona papkasida rasm/ovoz fayli — **yo'q** (hammasi umumiy kutubxonada, litsenziya nazoratida).
 - `src/sim` da rasm, ovoz, `window`, `Math.random` — **yo'q** (CLAUDE.md). Ko'rinish faqat `src/view`.
 - `catalog.js` ni qo'lda tahrirlash — **yo'q** (`npm run media`).
 
@@ -303,18 +296,10 @@ Nutq (diktor ovozi) yo'q: e'lon — signal + HUD matni.
 
 ## 13. Claude qanday ishlaydi
 
-**O'quvchi bilan (zona):**
-1. "Chiroyli qil", "tankim boshqacha bo'lsin" desa — 6-bo'limdagi variantlarni ko'rsat, `zona.skin` ni yoz,
-   `npx vitest run tests/view` bilan tekshir, brauzerda ko'rsat (`npm run dev`).
-2. Kutubxonada yo'q narsa so'ralsa — o'zing rasm chizma/yuklama: SO'ROV matnini yoz (8-bo'lim).
-3. `drawUnit`/`drawBuilding` yozmoqchi bo'lsa — avval `skin` ni taklif qil; baribir kerak bo'lsa, 3–4-bo'lim
-   qoidalari bilan.
-4. Har o'zgarishdan keyin: "Generals'da ... shunday, bizda ... — kutubxonadagi ... bilan" deb 2 qatorda tushuntir.
-
-**O'qituvchi sessiyasida (yadro):**
-1. Ko'rinish yoki ovoz o'zgarsa — shu skill, `library.js`, testlar va CONTRACTS §9.4/§10 birga yangilanadi.
-2. Brauzerda tekshirish majburiy: ekran surati (zoom 1 va 2), stress (`?test=stress`), konsol toza.
-3. Yangi material — 11-bo'lim to'liq, `MUALLIFLAR.md` siz commit yo'q.
+1. "Chiroyli qil", "tankim boshqacha bo'lsin" desa — avval 6-bo'limdagi variantlarni ko'rsating va `zona.skin` ni yozing.
+2. Kutubxonada yo'q bo'lsa — 11-bo'lim bo'yicha qo'shing (`MUALLIFLAR.md` siz commit yo'q).
+3. `npx vitest run tests/view` va brauzerda tekshiring: zoom 1 va 2, stress (`?test=stress`), konsol toza.
+4. Uslub o'zgarsa — shu skill, `library.js`, testlar va CONTRACTS §9.4/§10 birga yangilanadi.
 
 ---
 
@@ -347,8 +332,8 @@ jon chiziqlari) Phaser'da, ustida. Simulyatsiya o'zgarmaydi. `?view=2d` — eski
   portlash yorug'ligi, havo zarbasida 3D samolyot. Qon yo'q (12-bo'lim).
 - **Tuman:** yer va narsalar shaderda qoraytiriladi (1 texel = 1 plitka); kuzatuvchida tuman yo'q.
 - **Kamera:** WASD/chet — surish, g'ildirak — zoom, Z/C yoki o'rta tugma — burish, R — standart holat (qonun 04-4).
-- **O'quvchi:** ko'rinishni faqat `zona.skin` bilan tanlaydi (8-bo'lim) — 3D da ham ishlaydi. `drawUnit/drawBuilding/drawSpecial`
-  faqat 2D da. Yangi 3D model — o'qituvchi sessiyasida, `models.js` ga, test bilan.
+- **Davlat ko'rinishi:** `zona.skin` bilan tanlanadi (8-bo'lim) — 3D da ham ishlaydi. `drawUnit/drawBuilding/drawSpecial`
+  faqat 2D da. Yangi 3D model — `models.js` ga, test bilan.
 
 ## 17. Interfeys (harbiy UI)
 
