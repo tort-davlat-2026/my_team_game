@@ -5,7 +5,7 @@ import Phaser from 'phaser';
 import { Simulation } from '../sim/core/Simulation.js';
 import { EVENTS } from '../sim/core/Events.js';
 import { spawnStressArmy, spawnAirShow } from '../sim/core/debug.js';
-import { COUNTRY_IDS, TICK_MS, VIEW, MAP_PX, TILE_SIZE, COLORS, BASE_SIZE } from '../sim/core/constants.js';
+import { COUNTRY_IDS, ONLINE, TICK_MS, VIEW, MAP_PX, TILE_SIZE, COLORS, BASE_SIZE } from '../sim/core/constants.js';
 import { createAI } from '../countries/createAI.js';
 import { MapRenderer } from './MapRenderer.js';
 import { CameraControl } from './CameraControl.js';
@@ -102,7 +102,9 @@ export class GameScene extends Phaser.Scene {
     // 1) Simulyatsiya: o'yinchi davlatini odam boshqaradi (null), qolganlarini AI
     const controllers = {};
     for (const id of COUNTRY_IDS) {
-      controllers[id] = this.match || id === this.countryId
+      // Onlayn: odamlar (match.humans) — null, bo'sh davlatlar — serverdagi bilan bir xil AI
+      if (this.match) controllers[id] = this.match.humans.includes(id) ? null : createAI(id, ONLINE.AI_DIFFICULTY);
+      else controllers[id] = id === this.countryId
         ? null
         : createAI(id, this.difficulty); // zona.js da o'z AI'si bo'lsa — o'shani, bo'lmasa umumiy AI
     }

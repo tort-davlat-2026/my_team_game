@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes, randomInt } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import { Simulation } from './src/sim/core/Simulation.js';
-import { COUNTRY_IDS, TICK_MS, UNIT_CAP } from './src/sim/core/constants.js';
+import { COUNTRY_IDS, ONLINE, TICK_MS, UNIT_CAP } from './src/sim/core/constants.js';
+import { createAI } from './src/countries/createAI.js';
 import { COMMANDS } from './src/sim/core/Commands.js';
 import { EVENTS } from './src/sim/core/Events.js';
 
@@ -67,22 +68,27 @@ export function gameServer() {
   function presence(room) {
     const online = [...room.players].filter(([, seat]) => seat.ws).map(([id]) => id);
     if (!online.length) room.emptySince = Date.now();
-    broadcast(room, { type: 'players', online, code: room.code });
-    if (!room.sim && online.length === COUNTRY_IDS.length) {
-      room.sim = new Simulation({ seed: room.seed });
-      // Nazorat yig'indisi (R-2): server o'zinikini saqlaydi, o'yinchiniki bilan solishtiradi — mos kelmasa 'desync'
-      room.checksums = new Map();
-      room.sim.events.on(EVENTS.CHECKSUM, ({ tick, checksum }) => {
-        room.checksums.set(tick, checksum);
-        if (room.checksums.size > CHECKSUM_KEEP) room.checksums.delete(room.checksums.keys().next().value);
-        for (const seat of room.players.values()) {
-          const mine = seat.checksums?.get(tick);
-          if (mine !== undefined && mine !== checksum) send(seat.ws, { type: 'desync', tick });
-          seat.checksums?.delete(tick);
-        }
-      });
-      broadcast(room, { type: 'start', seed: room.seed });
-    }
+    broadcast(room, { type: 'players', online, code: room.code, min: ONLINE.MIN_PLAYERS });
+    if (!room.sim && online.length === COUNTRY_IDS.length) begin(room);
+  }
+  /** O'yinni boshlash: xonadagilar — odam, bo'sh davlatlar — AI (mijozlar `start.humans` bo'yicha xuddi shunday quradi). */
+  function begin(room) {
+    room.humans = COUNTRY_IDS.filter(id => room.players.get(id)?.ws);
+    const controllers = {};
+    for (const id of COUNTRY_IDS) controllers[id] = room.humans.includes(id) ? null : createAI(id, ONLINE.AI_DIFFICULTY);
+    room.sim = new Simulation({ seed: room.seed, controllers });
+    // Nazorat yig'indisi (R-2): server o'zinikini saqlaydi, o'yinchiniki bilan solishtiradi — mos kelmasa 'desync'
+    room.checksums = new Map();
+    room.sim.events.on(EVENTS.CHECKSUM, ({ tick, checksum }) => {
+      room.checksums.set(tick, checksum);
+      if (room.checksums.size > CHECKSUM_KEEP) room.checksums.delete(room.checksums.keys().next().value);
+      for (const seat of room.players.values()) {
+        const mine = seat.checksums?.get(tick);
+        if (mine !== undefined && mine !== checksum) send(seat.ws, { type: 'desync', tick });
+        seat.checksums?.delete(tick);
+      }
+    });
+    broadcast(room, { type: 'start', seed: room.seed, humans: room.humans });
   }
   sockets.on('connection', ws => {
     let room, seat, id;
@@ -112,6 +118,7 @@ export function gameServer() {
         if (!room || room.sim?.isOver) return reject('Xona topilmadi yoki yakunlandi');
         const existing = room.players.get(id);
         if (existing && existing.token !== m.token) return reject('Bu davlat band. Boshqasini tanlang');
+        if (room.sim && !existing) return reject('O\'yin boshlangan: bu davlatni AI boshqaradi');
         seat = existing ?? { token: randomBytes(24).toString('hex') };
         const previous = seat.ws;
         seat.ws = ws;
@@ -119,7 +126,7 @@ export function gameServer() {
         room.players.set(id, seat);
         send(ws, { type: 'seat', token: seat.token, code: room.code, country: id });
         if (room.sim) {
-            send(ws, { type: 'start', seed: room.seed });
+          send(ws, { type: 'start', seed: room.seed, humans: room.humans });
           const from = Number.isSafeInteger(m.from) ? Math.max(0, m.from) : 0;
           const history = room.frames.filter(f => f.tick >= from);
           for (let i = 0; i < history.length; i += 64) send(ws, { type: 'history', frames: history.slice(i, i + 64) });
@@ -128,7 +135,12 @@ export function gameServer() {
         presence(room);
         return;
       }
-      if (seat.ws !== ws || !room.sim || room.sim.isOver) return;
+      if (seat.ws !== ws) return;
+      if (m?.type === 'begin') {
+        if (!room.sim && [...room.players.values()].filter(p => p.ws).length >= ONLINE.MIN_PLAYERS) begin(room);
+        return;
+      }
+      if (!room.sim || room.sim.isOver) return;
       if (m?.type === 'checksum') {
         if (!Number.isInteger(m.tick) || typeof m.value !== 'number') return;
         const own = room.checksums.get(m.tick);
