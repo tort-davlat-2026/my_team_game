@@ -74,6 +74,46 @@ export function vehicleDetail3D(type, hull, turret, { team, pivot }) {
     case 'collector':
       workerKit(hull);
       break;
+    // Yangi texnika (#73, 2026-12-19) — Germaniyadagidek hamma turga o'z detali (skill oyin-dizayni, 8-bo'lim)
+    case 'fighter': // qiruvchi: burun oldida kichik "kanard" qanotchalar va dum ostida ikki qanotcha
+      for (const side of [-1, 1]) {
+        hull.box(0.18, 0.025, 0.2, CAMO, 0.42, 0.2, side * 0.17, { ry: side * 0.45 });
+        hull.box(0.16, 0.12, 0.025, CAMO_DARK, -0.66, 0.06, side * 0.15, { rx: side * 0.5 });
+      }
+      hull.box(0.12, 0.02, 0.06, team, 0.42, 0.226, 0, { shade: 0 }); // davlat belgisi — burun ustida chiziq
+      break;
+    case 'attackJet': // zarbdor samolyot: qanot uchida yonilg'i baklari, burunda nishon ko'rgich (sariq)
+      for (const side of [-1, 1]) hull.cyl(0.05, 0.05, 0.36, LIGHT_METAL, -0.02, -0.08, side * 0.94, 10, { rz: Math.PI / 2 }); // yotiq: markazi y≈0.1
+      hull.box(0.06, 0.05, 0.06, AMBER, 0.66, 0.1, 0, { shade: 0 });
+      break;
+    case 'helicopter': // vertolyot: yon yonilg'i sponsonlari, burun ostida kuzatuv shari
+      for (const side of [-1, 1]) hull.rbox(0.42, 0.13, 0.11, CAMO_DARK, -0.12, 0.2, side * 0.38, { radius: 0.05 });
+      hull.cyl(0.07, 0.07, 0.12, FRAME, 0.66, 0.2, 0, 10);
+      hull.box(0.05, 0.05, 0.08, GLASS, 0.72, 0.24, 0, { shade: 0 });
+      break;
+    case 'drone': // dron: ikki dumli to'sin va ustida sun'iy yo'ldosh antennasi gumbazi
+      for (const side of [-1, 1]) hull.box(0.4, 0.025, 0.025, FRAME, -0.2, 0.15, side * 0.12);
+      hull.cyl(0.06, 0.07, 0.05, WHITE, 0.1, 0.21, 0, 12);
+      break;
+    case 'zenit': // zenit: minora orqasida aylanuvchi radar va yon qutilarda raketalar
+      if (turret) {
+        turret.cyl(0.02, 0.03, 0.2, FRAME, -0.17, 0.35, 0, 6);
+        turret.box(0.04, 0.08, 0.3, WHITE, -0.17, 0.55, 0);
+        for (const side of [-1, 1]) turret.box(0.22, 0.09, 0.07, CAMO_DARK, -0.02, 0.24, side * 0.22);
+      }
+      hullKit(hull, 1, top, team);
+      break;
+    case 'submarine': // suv osti kemasi: kabinada periskop va antenna, orqada qo'shimcha qanot
+      hull.cyl(0.012, 0.012, 0.2, LIGHT_METAL, 0.18, 0.42, 0.03, 5);
+      hull.cyl(0.008, 0.008, 0.16, FRAME, 0.26, 0.42, -0.03, 5);
+      hull.box(0.12, 0.02, 0.34, CAMO_DARK, 0.5, 0.06, 0);
+      break;
+    case 'ship': // kema: orqada panjarali machta, tepasida radar
+      hull.box(0.05, 0.42, 0.05, FRAME, -0.42, 0.18, 0);
+      hull.box(0.04, 0.03, 0.26, FRAME, -0.42, 0.42, 0);
+      hull.box(0.08, 0.05, 0.2, WHITE, -0.42, 0.6, 0);
+      hull.box(0.04, 0.04, 0.04, AMBER, -0.42, 0.65, 0, { shade: 0 });
+      break;
     default:
       break;
   }
@@ -151,4 +191,90 @@ export const detail3D = {
     b.box(0.5, 0.22, 0.4, GLASS, 0, G + 1.55, 0);
     out.height = Math.max(out.height, G + 1.8);
   },
+  // Strategik qurol: to'rt qal'a minorasida sariq ogohlantirish chiroqlari, markazda chaqmoq qaytargich ustun
+  superweapon(b, { W, H, G, out }) {
+    for (const [x, z] of [[0, -0.44], [0, 0.44], [-0.44, 0], [0.44, 0]]) {
+      b.box(0.1, 0.08, 0.1, AMBER, W * x, 1.54, H * z, { shade: 0 }); // minora qopqog'i ustida
+    }
+    b.cyl(0.02, 0.05, 1.5, FRAME, 0, G + 0.75, 0, 6);
+    b.cyl(0.05, 0.05, 0.06, AMBER, 0, G + 2.25, 0, 8);
+    out.height = Math.max(out.height, G + 2.31);
+  },
+  // Daromad binosi ("bank"): ustunlar ustida to'sin, zinapoyali peshtoq va undagi soat (oq siferblat, qora millar)
+  incomeBuilding(b, { W, H, out }) {
+    const z = H * 0.42;
+    b.box(W * 0.76, 0.1, H * 0.1, CONCRETE, 0, 0.99, z);
+    for (let i = 0; i < 3; i++) b.box(W * (0.6 - i * 0.18), 0.08, H * 0.08, CONCRETE_DARK, 0, 1.09 + i * 0.08, z);
+    // Soat (Salohiddin: "kichkina ko'rinyapti" → 2 baravar katta, qora gardish bilan). Yotqizilgan silindrning
+    // y argumenti = markaz − qalinlik/2 (Builder silindrni markazidan aylantiradi).
+    const front = z + H * 0.05 + 0.03; // to'sin old yuzidan biroz oldinda
+    const cy = 1.24; // soat markazi balandligi
+    const R = 0.19; // siferblat radiusi
+    b.cyl(R + 0.035, R + 0.035, 0.03, FRAME, 0, cy - 0.015, front - 0.015, 20, { rx: Math.PI / 2 }); // gardish
+    b.cyl(R, R, 0.03, WHITE, 0, cy - 0.015, front + 0.005, 20, { rx: Math.PI / 2 }); // siferblat
+    const face = front + 0.025;
+    for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+      b.box(0.03, 0.03, 0.01, FRAME, dx * R * 0.8, cy + dy * R * 0.8 - 0.015, face, { shade: 0 }); // 12, 3, 6, 9 belgilari
+    }
+    b.box(0.025, R * 0.8, 0.01, FRAME, 0, cy, face, { shade: 0 }); // katta mil (12 ga)
+    b.box(R * 0.55, 0.025, 0.01, FRAME, R * 0.275, cy - 0.0125, face, { shade: 0 }); // kichik mil (3 ga)
+    out.height = Math.max(out.height, cy + R + 0.035);
+  },
+  // Port: orqa burchakdagi mayoq minorasi tepasida chiroq va qora-oq halqa
+  port(b, { W, H, out }) {
+    const x = -W * 0.4;
+    const z = -H * 0.38;
+    b.cyl(0.2, 0.22, 0.08, WHITE, x, 1.34, z, 12); // architecture minorasi qopqog'i (1.34) ustida
+    b.cyl(0.1, 0.1, 0.14, 0xfff2b0, x, 1.42, z, 10, { shade: 0 });
+    b.cyl(0.02, 0.13, 0.1, FRAME, x, 1.56, z, 10);
+    out.height = Math.max(out.height, 1.66);
+  },
+  // Devor: ikki qal'a tishi (architecture) ustida tosh qopqoq
+  wall(b, { W, H, out }) {
+    for (const x of [-0.3, 0.3]) b.box(W * 0.26, 0.05, H * 0.94, CONCRETE, W * x, 0.82, 0);
+    out.height = Math.max(out.height, 0.87);
+  },
+  // Aerodrom: orqa burchakda shamol yo'nalishi ko'rsatkichi (ustun + to'q sariq yeng)
+  airfield(b, { W, H, G, out }) {
+    const x = W * 0.06;
+    const z = -H * 0.44;
+    b.cyl(0.015, 0.025, 1.0, FRAME, x, G + 0.55, z, 6);
+    b.cyl(0.03, 0.06, 0.28, 0xf07a1a, x + 0.14, G + 1.42, z, 8, { rz: Math.PI / 2 });
+    out.height = Math.max(out.height, G + 1.55);
+  },
+};
+
+/**
+ * Me'moriy qismlar (skill oyin-dizayni, 8-bo'lim; Germaniyaning `architecture` i kabi har bino uchun).
+ * Har qism: [x, z, kenglik, chuqurlik, balandlik] — dastlabki to'rttasi bino o'lchamiga nisbatan (markaz 0,0),
+ * balandlik plitkada. Bir xil chizma 2D va 3D da ishlaydi (view/architecture.js).
+ * Uslub — "qal'a va g'isht": burchakda qal'a minoralari, orqada mo'rilar qatori, baland soat minorasi.
+ * Joylar detail3D dagi antenna, mo'ri, kran bilan to'qnashmaydigan qilib tanlangan.
+ */
+const keep = (x, z, size, height) => [x, z, size, size, height]; // kvadrat qal'a minorasi
+export const architecture = {
+  // Shtab: orqa o'rtada baland soat minorasi, old burchaklarda ikki qal'a minorasi
+  hq: [[0, -0.42, 0.14, 0.14, 2.1], keep(-0.42, 0.42, 0.14, 1.0), keep(0.42, 0.42, 0.14, 1.0)],
+  // Kazarma: orqa devorda ikki g'isht mo'ri, old eshik ustida ayvon
+  barracks: [[-0.12, -0.44, 0.08, 0.08, 1.45], [0.12, -0.44, 0.08, 0.08, 1.45], [0, 0.43, 0.3, 0.12, 0.55]],
+  // Zavod: ikki yonida uzun g'isht omborlar
+  factory: [[-0.43, 0.2, 0.12, 0.5, 0.8], [0.43, 0.2, 0.12, 0.5, 0.8]],
+  // Stansiya: oldida ikki transformator bloki
+  powerPlant: [[-0.3, 0.38, 0.22, 0.16, 0.45], [0.3, 0.38, 0.22, 0.16, 0.45]],
+  // Ta'minot markazi: chap tomonda ikki qavatli yuk ombori va ayvon
+  supplyCenter: [[-0.32, -0.32, 0.3, 0.3, 0.9], [-0.32, 0.3, 0.3, 0.25, 0.5]],
+  // Texnologiya markazi: orqada soat minorasi, ikki yon qanot
+  techCenter: [[0, -0.42, 0.14, 0.12, 1.9], [-0.43, -0.1, 0.1, 0.4, 0.85], [0.43, -0.1, 0.1, 0.4, 0.85]],
+  // Daromad binosi ("bank"): oldida to'rt ustunli peshayvon
+  incomeBuilding: [-0.33, -0.11, 0.11, 0.33].map((x) => [x, 0.42, 0.06, 0.06, 0.95]),
+  // Strategik qurol: to'rt tomon o'rtasida qal'a minoralari
+  superweapon: [[0, -0.44, 0.16, 0.1, 1.5], [0, 0.44, 0.16, 0.1, 1.5], [-0.44, 0, 0.1, 0.16, 1.5], [0.44, 0, 0.1, 0.16, 1.5]],
+  // Port: orqa burchakda mayoq, yonida kichik ombor
+  port: [keep(-0.4, -0.38, 0.16, 1.3), [0.36, -0.4, 0.24, 0.14, 0.7]],
+  // Devor: ikki qal'a tishi (kungura)
+  wall: [[-0.3, 0, 0.24, 0.9, 0.78], [0.3, 0, 0.24, 0.9, 0.78]],
+  // Minora: uch burchakda qal'a tishi (to'rtinchisida yoritgich ustuni — detail3D)
+  tower: [keep(0.38, 0.38, 0.18, 0.8), keep(0.38, -0.38, 0.18, 0.8), keep(-0.38, -0.38, 0.18, 0.8)],
+  // Aerodrom: orqada ikki portlashdan himoya devori (uchish yo'lagi oldinda bo'sh qoladi)
+  airfield: [keep(-0.44, -0.44, 0.1, 0.75), [-0.2, -0.44, 0.2, 0.1, 0.55]],
 };

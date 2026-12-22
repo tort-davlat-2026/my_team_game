@@ -5,9 +5,11 @@ import { unitModel, buildingModel } from '../../src/view/three/models.js';
 import { resolveSkin } from '../../src/view/media/library.js';
 import { facade } from '../../src/view/architecture.js';
 import { BUILDING_STATS, COUNTRY_IDS } from '../../src/sim/core/constants.js';
+
+const BUILDING_TYPES = Object.keys(BUILDING_STATS);
 import { COUNTRIES } from '../../src/countries/index.js';
 import zona from '../../src/countries/britain/zona.js';
-import { vehicleDetail3D, detail3D } from '../../src/countries/britain/rasm3d.js';
+import { vehicleDetail3D, detail3D, architecture } from '../../src/countries/britain/rasm3d.js';
 
 const team = 0xa855f7;
 const verts = (g) => g?.attributes?.position?.count ?? 0;
@@ -25,9 +27,10 @@ describe('Britaniya 3D: texnika (vehicleDetail3D)', () => {
     expect(zona.detail3D).toBe(detail3D);
   });
 
-  for (const type of ['tank', 'special', 'artillery', 'builder', 'collector']) {
+  // Germaniyadagidek hamma texnika turi (#73 dan keyingi havo va suv texnikasi ham)
+  for (const type of ['tank', 'special', 'artillery', 'builder', 'collector', 'fighter', 'attackJet', 'helicopter', 'drone', 'zenit', 'submarine', 'ship']) {
     it(`${type}: detal qo'shiladi (geometriya ko'payadi), minora va o'lchamlar butun`, () => {
-      const look = skin.units[type];
+      const look = skin.units[type] ?? 'standart'; // Units3D kabi
       const plain = unitModel(type, look, { camo: 0x5f4a33, team });
       const mine = unitModel(type, look, { camo: 0x5f4a33, team, detail: vehicleDetail3D });
       const total = (m) => verts(m.hull) + verts(m.turret);
@@ -59,6 +62,25 @@ describe('Britaniya 3D: binolar (detail3D)', () => {
       expect(mine.height).toBeGreaterThanOrEqual(plain.height);
     });
   }
+
+  it('Germaniyadagidek HAR bino turiga detal va me\'moriy qismlar bor', () => {
+    expect(zona.architecture).toBe(architecture);
+    for (const type of BUILDING_TYPES) {
+      expect(detail3D[type], type).toBeTypeOf('function');
+      expect(architecture[type]?.length, type).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(BUILDING_TYPES)('%s: me\'moriy chizma boshqa davlatlarnikidan farq qiladi va model butun', (type) => {
+    const mine = JSON.stringify(facade('britain', zona, type));
+    for (const id of COUNTRY_IDS.filter((x) => x !== 'britain')) {
+      expect(JSON.stringify(facade(id, COUNTRIES[id].zona, type)), id).not.toBe(mine);
+    }
+    const s = BUILDING_STATS[type];
+    const m = buildingModel(type, skin.buildings[type] ?? 'standart', s.w, s.h, { team, architecture: architecture[type], detail: detail3D[type] });
+    expect(m.body.attributes.position.array.every(Number.isFinite)).toBe(true);
+    expect(m.height).toBeGreaterThan(0);
+  });
 
   it('stansiya va zavod mo\'risidan tutun chiqadi (emitters)', () => {
     for (const type of ['powerPlant', 'factory']) {

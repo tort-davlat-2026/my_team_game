@@ -16,9 +16,11 @@
 // | minora      | bunker    | platforma       | bunker      | platforma            |
 // Binolar bo'yalmaydi, shuning uchun bino birikmasi (uy + platforma) ham faqat Britaniyada.
 // Tank shakli AQSh/O'zbekistonniki bilan bir xil, lekin jigarrang kamuflyaj uni ajratib turadi (Salohiddin qarori, 2026-12-18).
+// 2026-12-19: Germaniyadagidek to'liq to'plam — hamma 12 bino uchun `architecture`, hamma binoga `detail3D`,
+// yangi texnikaga ham (samolyot, vertolyot, dron, zenit, suv osti kemasi, kema) `vehicleDetail3D`.
 
 import { createBritainAI } from './ai.js';
-import { vehicleDetail3D, detail3D } from './rasm3d.js';
+import { vehicleDetail3D, detail3D, architecture } from './rasm3d.js';
 
 export default {
   /** O'z AI'si (ai.js): kuchli iqtisod, "Chaqmoq" reydlari, orqa eshikdan hujum + kamuflyaj. */
@@ -28,6 +30,9 @@ export default {
   // har davlatning shakli boshqacha bo'lishi shart (skill oyin-dizayni, 8-bo'lim)
   vehicleDetail3D,
   detail3D,
+  // Me'moriy qismlar — Germaniyadagidek HAR bino uchun (12 tur), uslub "qal'a va g'isht":
+  // soat minorasi, qal'a tishlari, g'isht mo'rilar, bankda ustunli peshayvon (Salohiddin, 2026-12-19)
+  architecture,
 
   drawBuilding: null,
   drawUnit: null,
