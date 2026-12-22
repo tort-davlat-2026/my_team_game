@@ -30,5 +30,5 @@ Fayl egaligi, ruxsat so'rash yoki majburiy review yo'q. Foydalanuvchi bilan o'zb
 
 ## Saytlar
 
-- `main`ga push → testlar o'tsa va o'qituvchi **Approve** bossa, GitHub Pages yangilanadi: https://tort-davlat-2026.github.io/my_team_game/
+- `main`ga push → testlar o'tsa, GitHub Pages yangilanadi: https://tort-davlat-2026.github.io/my_team_game/
 - Onlayn server (Render): https://besh-davlat.onrender.com — `main`ga har push o'zi chiqadi (Render GitHub ilovasi tashkilotga o'rnatilgan bo'lishi kerak).

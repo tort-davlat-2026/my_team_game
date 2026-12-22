@@ -16,8 +16,7 @@ permissions:
   pages: write
   id-token: write
 
-# Saytga chiqarish o'qituvchi tasdig'ini kutadi (github-pages environment).
-# Yangi push kelsa, tasdiq kutayotgan eski run bekor qilinadi: faqat eng so'nggi versiya kutadi.
+# Yangi push kelsa, eski run bekor qilinadi: faqat eng so'nggi versiya chiqadi.
 concurrency:
   group: pages
   cancel-in-progress: true
