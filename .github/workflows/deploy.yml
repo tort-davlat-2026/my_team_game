@@ -16,10 +16,11 @@ permissions:
   pages: write
   id-token: write
 
-# Bir vaqtda faqat bitta joylash; boshlangan joylash oxirigacha yetkaziladi
+# Saytga chiqarish o'qituvchi tasdig'ini kutadi (github-pages environment).
+# Yangi push kelsa, tasdiq kutayotgan eski run bekor qilinadi: faqat eng so'nggi versiya kutadi.
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
