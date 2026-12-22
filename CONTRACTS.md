@@ -1,10 +1,10 @@
 # CONTRACTS.md — modullar orasidagi kelishuv (API)
 
-Egasi: **Savron** (@Savronbek12). Versiya: **1.27** · 2026-12-21 (o'zgarishlar ro'yxati — oxirida)
+Versiya: **1.27** · 2026-12-21 (o'zgarishlar ro'yxati — oxirida)
 
-Bu fayl jamoaning qonuni. Bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar aynan shunday** ishlatiladi.
-Stub'ni haqiqiy kod bilan almashtirganda funksiya nomi, parametrlar tartibi va qaytariladigan qiymat shakli **o'zgarmaydi**.
-O'zgarish kerak bo'lsa: `SO'ROV: Savron - <nima kerak> - <nega>` deb GitHub Issue oching. Kontraktni faqat Savron PR orqali o'zgartiradi.
+Modullar orasidagi API qo'llanmasi: bu yerdagi **nomlar, parametrlar, maydonlar va hodisalar** kodda ham shunday.
+Istalgan a'zo o'zgartirishi mumkin: API'ni o'zgartirsangiz, chaqiruvchi kodni, testlarni va shu faylni birga yangilang.
+Matndagi ism, "Egasi" ustuni, "SO'ROV" va "qonun" havolalari tarix uchun qolgan: hozir fayl egaligi yo'q.
 
 `tests/contract.test.js` kontraktni avtomatik tekshiradi: u doim o'tishi shart.
 
@@ -15,9 +15,9 @@ O'zgarish kerak bo'lsa: `SO'ROV: Savron - <nima kerak> - <nega>` deb GitHub Issu
 - `src/sim/**` — sof JavaScript. **Taqiqlangan:** `phaser` importi, `window`, `document`, `Math.random()`, `Date.now()`, `performance` (ESLint ushlaydi).
 - Tasodif faqat `world.rng` dan: `world.rng.next()`, `world.rng.int(a, b)`, `world.rng.pick(arr)`.
 - Vaqt faqat tiklarda: soniyasiga **10 tik** (`TICKS_PER_SECOND`). Soniyani tikka: `secondsToTicks(s)` (`src/sim/core/World.js`).
-- Barcha raqamlar `src/sim/core/constants.js` da. Yangi raqam kerak bo'lsa — Savronga SO'ROV.
+- Barcha raqamlar `src/sim/core/constants.js` da. Yangi raqam kerak bo'lsa — shu faylga qo'shing.
 - Davlat ID'lari faqat: `'usa'`, `'russia'`, `'britain'`, `'uzbekistan'`, `'germany'` (`COUNTRY_IDS`).
-- Koordinatalar: entity `x, y` — **piksel** (birlik/bino markazi). Plitka `tx, ty` — butun son. 1 plitka = 32 px. Xarita hozir 256×256 plitka = 8192×8192 px — o'lchamni **o'qituvchi** `src/xarita/xarita.js` da belgilaydi (§5.2). Kodda 96/24 yozilmaydi: faqat `MAP_TILES`, `MAP_PX`, `BASE_SIZE`.
+- Koordinatalar: entity `x, y` — **piksel** (birlik/bino markazi). Plitka `tx, ty` — butun son. 1 plitka = 32 px. Xarita hozir 256×256 plitka = 8192×8192 px — o'lcham `src/xarita/xarita.js` da belgilanadi (§5.2). Kodda 96/24 yozilmaydi: faqat `MAP_TILES`, `MAP_PX`, `BASE_SIZE`.
 - Simulyatsiyani o'zgartirish faqat `sim.issueCommand(countryId, cmd)` orqali. Natijalar `sim.events.on(name, fn)` orqali.
 - `src/view/**` faqat chizadi va kiritishni o'qiydi. `sim.world` ni **faqat o'qiydi**, hech qachon o'zgartirmaydi.
 
@@ -237,7 +237,7 @@ Burchaklar: `usa` — shimoli-g'arb, `russia` — shimoli-sharq (x aks), `britai
 
 ### 5.2. Xarita rejasi (`src/xarita/xarita.js`, o'qituvchi)
 
-Xaritani **faqat o'qituvchi** boshqaradi: kattalik, zona (baza) o'lchami, ko'l, o'rmon, quduqlar.
+Bu faylda xarita sozlanadi: kattalik, zona (baza) o'lchami, ko'l, o'rmon, quduqlar.
 `constants.js` shu fayldan `MAP_CONFIG`, `MAP_TILES`, `MAP_PX`, `BASE_SIZE`, `MAPGEN`, `WELL_COUNT` ni oladi;
 `src/sim/core/mapConfig.js` (`validateMapConfig`, `assertMapConfig`) rejani tekshiradi — xato bo'lsa o'yin aniq o'zbekcha xabar bilan to'xtaydi.
 
@@ -531,11 +531,11 @@ Tuman: `entities` da dushmanning faqat hozir ko'rinadigan birlik va binolari bor
 
 ## 9. Davlat sxemasi (`src/countries/<id>/`)
 
-Har davlat papkasi — shu davlat egasining **erkin zonasi**. Majburiy 4 fayl: `config.js`, `base.js`, `special.js`, `zona.js`.
+Har davlat papkasi — shu davlatning **erkin zonasi**. Majburiy 4 fayl: `config.js`, `base.js`, `special.js`, `zona.js`.
 Papka ichida **xohlagancha yangi fayl** yaratish mumkin (masalan, `ai.js`, `rasmlar.js`) va ularni shu 4 fayldan import qilish mumkin.
 Papkadagi kod faqat o'z papkasidan va `src/sim/core/constants.js`, `src/sim/core/Rng.js` dan import qiladi; boshqa davlat papkasidan — **hech qachon**.
 `src/countries/**` da ham `src/sim` qoidalari amal qiladi: `Math.random`, `Date.now`, `window`, `document`, Phaser — taqiq (ESLint).
-`_template/` — namuna. `index.js` (faqat Savron) besh davlatni import qiladi.
+`_template/` — namuna. `index.js` besh davlatni import qiladi.
 
 ### 9.1. `config.js` — `export default {...}`
 
@@ -677,8 +677,7 @@ Kim chaqiradi:
 
 #### Bino me'morchiligi
 
-[Zona erkinligi](docs/qonun/07-bosqichlar.md#zona-erkinligi) bo'yicha davlatlarning binolari
-tuzilishidan farqlanadi. Ixtiyoriy `zona.architecture` obyekti bino turi yoki `default` kalitida
+Davlatlarning binolari tuzilishi bilan farqlanadi. Ixtiyoriy `zona.architecture` obyekti bino turi yoki `default` kalitida
 qismlar ro'yxatini saqlaydi. Har qism `[x, z, kenglik, chuqurlik, balandlik]`.
 Dastlabki to'rt qiymat bino o'lchamiga nisbatan, markaz (0, 0), balandlik plitkada.
 2D va 3D bir xil chizmadan foydalanadi.
@@ -767,24 +766,6 @@ Onlayn (`src/view/Online.js`, `server.js`): `Match` har `ONLINE.CHECKSUM_SECONDS
 | `npm run validate` | `tools/validate.js` | Salohiddin | Hamma davlat o'tsa chiqish kodi 0, aks holda 1 |
 | `npm run tournament -- --games N [--quick]` | `tools/tournament.js` | Fozil | Natija `public/tournament-results.json` |
 | `npm run media` | `tools/media.js` | O'qituvchi | `assets-src/rasm/` → `public/media/atlas/`, `public/media/effekt/`, `src/view/media/catalog.js` (avtomatik) |
-
----
-
-## 12. Fayl egalari
-
-| Yo'l | Egasi |
-| --- | --- |
-| `src/sim/core/*`, `src/view/GameScene.js`, `MapRenderer.js`, `CameraControl.js`, `src/main.js`, `index.html` | Savron |
-| `src/countries/index.js`, `src/countries/createAI.js`, `src/countries/_template/*`, `src/countries/usa/*` (zona.js va har qanday yangi fayl) | Savron |
-| `package.json`, `package-lock.json`, `vite.config.js`, `eslint.config.js`, `.nvmrc`, `.gitignore`, `.gitattributes`, `CONTRACTS.md`, `.github/CODEOWNERS` | Savron |
-| `src/sim/units/*`, `src/view/UnitRenderer.js`, `src/view/Selection.js`, `src/countries/russia/*` (zona.js va har qanday yangi fayl) | Sardor |
-| `src/sim/economy/*`, `src/sim/balance/*`, `src/view/BuildingRenderer.js`, `src/view/BuildMenu.js`, `tools/validate.js`, `src/countries/britain/*` (zona.js va har qanday yangi fayl) | Salohiddin |
-| `src/sim/ai/*`, `src/view/HUD.js`, `Minimap.js`, `StatsPanel.js`, `MenuScene.js`, `ResultScene.js`, `tools/tournament.js`, `.github/workflows/*`, `src/countries/uzbekistan/*` (zona.js va har qanday yangi fayl) | Fozil |
-| `tests/<modul>/*` | Shu modul egasi. `tests/contract.test.js`, `tests/core/*` — Savron |
-| `PROGRESS.md` | Hamma (faqat yangi qator qo'shiladi) |
-| `CLAUDE.md`, `docs/*`, `src/xarita/*` (xarita rejasi), `tools/xarita.js`, `src/view/FogRenderer.js`, `src/view/CloudRenderer.js`, `src/view/RelyefRenderer.js` | O'qituvchi |
-| Dizayn kutubxonasi: `assets-src/*`, `public/media/*`, `src/view/media/*`, `tools/media.js`, `tests/view/*`, `.claude/skills/oyin-dizayni/*` | O'qituvchi (yadro) |
-| 3D ko'rinish: `src/view/three/*` (paket `three`, o'qituvchi ruxsati 2026-12-17) | O'qituvchi (yadro) |
 
 ---
 
