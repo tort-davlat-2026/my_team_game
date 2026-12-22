@@ -1,13 +1,14 @@
 # Avtomatik qo'shish: branch yoki Pull Request'dagi o'zgarish tekshiruvdan o'tsa, hech kimning tasdig'isiz
 # main'ga qo'shiladi va saytlarga chiqadi. (main'ga to'g'ridan-to'g'ri push esa darhol chiqadi.)
-# Qo'shilmasin desangiz: branch nomini "qoralama/..." qiling yoki PR'ni "draft" qilib oching.
+# Qo'shilmasin desangiz: branch nomini "qoralama/..." qiling.
+# Eslatma: pull_request_target ishlatilmaydi - GitHub uni ochiq repozitoriyda bloklaydi.
 name: Avtomatik qo'shish
 
 on:
   push:
     branches-ignore: [main, 'qoralama/**']
-  # PR uchun workflow main'dan olinadi: eski nusxadan ochilgan PR ham qo'shiladi
-  pull_request_target:
+  # Eski nusxadan ochilgan branch uchun: PR ochilsa, GitHub workflow'ni main bilan birlashgan nusxadan oladi
+  pull_request:
     branches: [main]
     types: [opened, reopened, synchronize, ready_for_review]
 

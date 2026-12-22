@@ -45,7 +45,8 @@ Kichik qoidalar:
 ### Branch yoki Pull Request bilan
 
 Branch'ga push qilsangiz yoki PR ochsangiz ham tasdiq kerak emas: testlar o'tsa, o'zgarish 3 daqiqacha ichida
-o'zi `main`ga qo'shiladi. O'tmasa, PR'da sababi yoziladi — tuzatib, qayta push qiling.
+o'zi `main`ga qo'shiladi. O'tmasa yoki conflict bo'lsa: branch'da `git pull origin main` qiling, tuzating va
+qayta push qiling.
 Hozircha saytga chiqmasin desangiz, branch nomini `qoralama/...` qiling.
 
 ## Izoh va g'oyalar
