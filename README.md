@@ -39,7 +39,7 @@ Kichik qoidalar:
 - **Conflict chiqsa**, sherigingizning kodini o'chirib tashlamang: ikkala o'zgarishni ham saqlang.
 - **Force push qilmang** (GitHub baribir ruxsat bermaydi).
 - **Testlar yiqilsa**, sayt yangilanmaydi. Tuzatib, qayta push qiling.
-- **Push saytni o'zi yangilamaydi:** saytga chiqarishni o'qituvchi tasdiqlaydi.
+- **Onlayn sayt (Render)** har push'dan keyin o'zi yangilanadi. GitHub Pages'ni esa o'qituvchi tasdiqlaydi.
 
 Katta yoki shubhali o'zgarish bo'lsa, branch ochib Pull Request qiling: `git switch -c yangi-goya`.
 
