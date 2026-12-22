@@ -16,14 +16,18 @@
 //   true qaytarsa — "men chizdim"; false yoki hech narsa — standart rasm chiziladi.
 
 import { russianUnit } from './texnika3d.js';
+import { russianBuilding } from './binolar3d.js';
 
 export default {
   /**
    * O'z 3D modeli (CONTRACTS §9.4, o'qituvchi qarori #69): tank — past keng korpus, burchakli minora, zirh bloklari;
-   * maxsus birlik (Raketa qurilmasi) — orqada aylanuvchi 3×4 naychali paket. Boshqa turlar — null (umumiy model + skin).
+   * maxsus birlik (Raketa qurilmasi) — orqada aylanuvchi 3×4 naychali paket; samolyot, vertolyot, dron, kema, suv osti
+   * kemasi, artilleriya, zenit, askar va mashinalar ham o'zimizniki (RU_UNIT_TYPES). Qolgan turlar — null (umumiy model).
    * Faqat ko'rinish — kuch config.js dan.
    */
   unitModel3D: russianUnit,
+  /** O'z 3D binolari (binolar3d.js): qalin beton, zirh plitalari, qorli tom, antennalar — o'lchami o'zgarmaydi. */
+  buildingModel3D: russianBuilding,
 
   /**
    * O'z AI'ingiz. (countryId, personality, difficulty) → { onTick(view) → buyruqlar[] }.
