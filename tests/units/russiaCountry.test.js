@@ -92,10 +92,11 @@ describe('Rossiya config.js', () => {
     expect(points(config.modifiers)).toBe(BALANCE.POINT_BUDGET);
   });
 
-  it('uslub: piyoda arzonroq, artilleriya uzoqroq, tank joni kamroq', () => {
-    expect(config.modifiers.infantry.cost).toBeLessThan(0);
-    expect(config.modifiers.artillery.range).toBeGreaterThan(0);
-    expect(config.modifiers.tank.hp).toBeLessThan(0);
+  it("uslub \"Og'ir zirh\": tank joni va zarari eng yuqori chegarada, piyoda zaifroq", () => {
+    expect(config.modifiers.tank.hp).toBe(BALANCE.MOD_MAX);
+    expect(config.modifiers.tank.damage).toBe(BALANCE.MOD_MAX);
+    expect(config.modifiers.tank.speed).toBeGreaterThan(0);
+    expect(config.modifiers.infantry.hp).toBeLessThan(0);
   });
 
   it('maxsus birlik "Raketa qurilmasi": zavodda, 3 raketa, splash 1, kuchi ≤ tank × 1.6', () => {
@@ -120,9 +121,9 @@ describe('Rossiya config.js', () => {
     }
   });
 
-  it('AI xarakteri TZ bo\'yicha', () => {
+  it("AI xarakteri: og'ir zirh — tank birinchi", () => {
     expect(config.aiPersonality).toEqual({
-      aggression: 0.7, expandPriority: 0.6, preferredUnits: ['infantry', 'artillery', 'special'], attackWhenArmyValue: 1000,
+      aggression: 0.7, expandPriority: 0.6, preferredUnits: ['tank', 'special', 'artillery'], attackWhenArmyValue: 1000,
     });
   });
 });

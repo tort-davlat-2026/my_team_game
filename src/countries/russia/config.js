@@ -1,16 +1,16 @@
 // config.js — Rossiya davlati sozlamasi (egasi: Sardor).
-// O'yin uslubi: "Ommaviy qo'shin va artilleriya" — arzon piyoda ko'p, uzoqdan artilleriya bosimi, tanklari zaifroq.
-// Qoidalar: docs/TZ.md "Balans tizimi" va CONTRACTS.md §9.1. Reja o'qituvchi tomonidan tasdiqlangan (Issue #16).
+// O'yin uslubi: "Og'ir zirh" — o'yindagi eng baquvvat tanklar (jon, zarar va tezlik eng yuqori chegarada),
+// orqasida uzoqdan otuvchi Raketa qurilmasi. Evaziga piyoda zaifroq. (Sardor qarori, 2026-12-22.)
+// Qoidalar: CLAUDE.md "Asosiy qoidalar hamma davlat uchun bir xil" — farq faqat config ballari orqali.
 //
-// Ball hisobi (foydali +5% yoki narx −5% = +1 ball, zararli = −1 ball, jami ≤ 8):
-// | Birlik     | Ko'rsatkich | Foiz | Ball |
-// | ---------- | ----------- | ---- | ---- |
-// | piyoda     | cost        | −20  |  +4  |  arzon — bir xil pulga ko'proq askar ("tezroq ko'payadi")
-// | piyoda     | hp          | +10  |  +2  |
-// | piyoda     | speed       |  +5  |  +1  |
-// | artilleriya| range       | +15  |  +3  |  uzoqdan bosim: 9 → 10.35 plitka
-// | tank       | hp          | −10  |  −2  |  tanklari zaifroq
-// |            |             |      | = 8  |
+// Ball hisobi (foydali +5% yoki narx −5% = +1 ball, zararli = −1 ball, jami ≤ 8; har biri −20..+20%):
+// | Birlik | Ko'rsatkich | Foiz | Ball |
+// | ------ | ----------- | ---- | ---- |
+// | tank   | hp          | +20  |  +4  |  eng yuqori chegara
+// | tank   | damage      | +20  |  +4  |  eng yuqori chegara
+// | tank   | speed       | +10  |  +2  |
+// | piyoda | hp          | −10  |  −2  |  evaziga piyoda zaifroq
+// |        |             |      | = 8  |
 
 export default {
   superweapon: 'zalp',
@@ -19,10 +19,25 @@ export default {
   colors: { primary: '#ef4444', secondary: '#7f1d1d' },
   emblem: 'shield',
 
+  // Buyruq paneli, holat paneli va V-oynadagi nomlar (faqat ko'rinish; haqiqiy texnika nomi yo'q — o'zimiz o'ylab topdik).
+  unitNames: {
+    tank: 'Ayiq',
+    artillery: "Shimol to'pi",
+    zenit: 'Qalqon',
+    fighter: 'Burgut',
+    attackJet: "Qora qarg'a",
+    helicopter: "Qo'sh parrak",
+    drone: "Boyo'g'li",
+    ship: 'Kreyser',
+    submarine: 'Chuqurlik',
+    infantry: 'Avtomatchi',
+    rocket: 'Raketachi',
+  },
+
   modifiers: {
-    infantry: { hp: 10, damage: 0, speed: 5, range: 0, cost: -20 },
-    tank: { hp: -10, damage: 0, speed: 0, range: 0, cost: 0 },
-    artillery: { hp: 0, damage: 0, speed: 0, range: 15, cost: 0 },
+    infantry: { hp: -10, damage: 0, speed: 0, range: 0, cost: 0 },
+    tank: { hp: 20, damage: 20, speed: 10, range: 0, cost: 0 },
+    artillery: { hp: 0, damage: 0, speed: 0, range: 0, cost: 0 },
   },
 
   // "Raketa qurilmasi": o'yindagi eng uzoq masofa (13 plitka), piyoda tezligida yuradi, bir zarbada 3 ta raketa
@@ -51,7 +66,7 @@ export default {
   aiPersonality: {
     aggression: 0.7,
     expandPriority: 0.6,
-    preferredUnits: ['infantry', 'artillery', 'special'],
+    preferredUnits: ['tank', 'special', 'artillery'],
     attackWhenArmyValue: 1000,
   },
 };
