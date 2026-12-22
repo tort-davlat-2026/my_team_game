@@ -15,7 +15,16 @@
 //   (0,0) — markaz. colors — {primary, secondary} SON ko'rinishida (0x3b82f6).
 //   true qaytarsa — "men chizdim"; false yoki hech narsa — standart rasm chiziladi.
 
+import { russianUnit } from './texnika3d.js';
+
 export default {
+  /**
+   * O'z 3D modeli (CONTRACTS §9.4, o'qituvchi qarori #69): tank — past keng korpus, burchakli minora, zirh bloklari;
+   * maxsus birlik (Raketa qurilmasi) — orqada aylanuvchi 3×4 naychali paket. Boshqa turlar — null (umumiy model + skin).
+   * Faqat ko'rinish — kuch config.js dan.
+   */
+  unitModel3D: russianUnit,
+
   /**
    * O'z AI'ingiz. (countryId, personality, difficulty) → { onTick(view) → buyruqlar[] }.
    * view shakli — CONTRACTS.md §8.5, buyruqlar — §6. null — umumiy AIController ishlaydi.

@@ -1,4 +1,3 @@
-import { germanUnit } from './bundeswehr.js';
 // Units3D.js — birliklarning 3D ko'rinishi (egasi: o'qituvchi, yadro ko'rinishi). Faqat CHIZADI: world'ni o'qiydi.
 // Korpus harakat yo'nalishiga, minora/qurol — nishonga (unit.angle) buriladi. Tuman: dushman faqat ko'rinib tursa.
 // Ko'rinish: zona.skin (kamuflyaj, tint, ko'rinish nomi) — kutubxonadagi nomlar 3D modellarga mos (models.js).
@@ -11,7 +10,9 @@ import { resolveSkin, DESIGN } from '../media/library.js';
 import { STYLE3D, CAMO_COLORS, U } from './style3d.js';
 import { vertexMat, flatMat, withFog } from './materials.js';
 import { unitModel } from './models.js';
+import { zonaModel3D } from './zonaKit.js';
 import { JetTrails3D } from './JetTrails3D.js';
+import { GLB_MODELS, glbNameFor, readyGlb, createGlbView, updateGlbView, dropGlbView } from './GlbUnits3D.js';
 
 const HULL_TYPES = new Set(['tank', 'artillery', 'special', 'builder', 'collector', 'ship', 'sachsen', 'gepard', 'ch53']);
 const MIN_MOVE = 0.05; // korpus burilishi uchun eng kam siljish (px/tik)
@@ -33,6 +34,7 @@ export class Units3D {
     this.models = new Map(); // kalit → model (geometriya keshi)
     this.views = new Map(); // id → view
     this.palettes = new Map();
+    this.glbCount = new Map(); // GLB nomi → faol nusxalar soni (GLB_MODELS[*].maxInstances)
     this.lod = 'lo'; // kamera zoomiga qarab (updateLod)
     this.ringGeo = new THREE.RingGeometry(1, 1.14, 32);
     this.ringGeo.rotateX(-Math.PI / 2);
@@ -69,7 +71,9 @@ export class Units3D {
     let m = this.models.get(key);
     if (!m) {
       const detail = COUNTRIES[e.owner]?.zona?.vehicleDetail3D;
-      m = e.owner === 'germany' ? germanUnit(e.type, this.lod, loaded) : unitModel(e.type, look, { camo: p.camo, team: p.team, detail }, loaded, this.lod);
+      // Avval zonaning to'liq modeli (zona.unitModel3D, §9.4), bermasa — umumiy model + zona detali.
+      m = zonaModel3D(e.owner, 'unitModel3D', e.type, { lod: this.lod, loaded, look, camo: p.camo, team: p.team })
+        ?? unitModel(e.type, look, { camo: p.camo, team: p.team, detail }, loaded, this.lod);
       m.key = key;
       this.models.set(key, m);
     }
@@ -124,7 +128,34 @@ export class Units3D {
     return v;
   }
 
+  /**
+   * Zona `unitGlb3D` tanlagan bo'lsa va GLB yuklangan bo'lsa — protsedur korpus/minora yashiriladi, o'rniga GLB nusxa.
+   * Minora obyekti ko'rinmas holda buriladi: stvol uchi (muzzleOf) va qoldiq protsedur modeldan olinadi.
+   */
+  attachGlb(e, v) {
+    if (v.glb !== undefined) return;
+    const name = glbNameFor(COUNTRIES[e.owner]?.zona, e.type);
+    if (!name) {
+      v.glb = null;
+      return;
+    }
+    const gltf = readyGlb(name);
+    if (!gltf) return; // hali yuklanmoqda — keyingi kadrda yana
+    const used = this.glbCount.get(name) ?? 0;
+    if (used >= GLB_MODELS[name].maxInstances) return; // chegara: biri yo'qolsa, keyingi kadrda shu birlik oladi
+    this.glbCount.set(name, used + 1);
+    v.glb = createGlbView(name, gltf);
+    v.root.add(v.glb.obj);
+    v.hull.visible = false;
+    if (v.turret) v.turret.visible = false;
+  }
+
   dropView(v) {
+    if (v.glb) {
+      dropGlbView(v.glb);
+      this.glbCount.set(v.glb.name, (this.glbCount.get(v.glb.name) ?? 1) - 1);
+      v.glb = null;
+    }
     this.group.remove(v.root);
     this.group.remove(v.ring);
     if (v.shadow) this.group.remove(v.shadow);
@@ -178,6 +209,8 @@ export class Units3D {
     const selected = new Set(this.scene.selection?.selectedIds ?? []);
     const seen = new Set();
     const k = 1 - Math.exp(-TURN_RATE * deltaMs / 1000);
+    const frameTicks = Math.max(1, world.tick - (this.lastTick ?? world.tick)) + 1; // shu kadrda o'tgan tiklar
+    this.lastTick = world.tick;
     for (const e of world.entities.values()) {
       if (e.kind !== 'unit') continue;
       seen.add(e.id);
@@ -187,6 +220,7 @@ export class Units3D {
       v.ring.visible = visible && selected.has(e.id);
       if (v.shadow) v.shadow.visible = false;
       if (!visible) continue;
+      this.attachGlb(e, v);
       const x = (e.prevX + (e.x - e.prevX) * alpha) * U;
       const z = (e.prevY + (e.y - e.prevY) * alpha) * U;
       // Korpus: harakat yo'nalishiga silliq buriladi; piyoda — butunlay nishonga
@@ -233,9 +267,18 @@ export class Units3D {
       } else v.root.scale.setScalar(1);
       // Otish: stvol uchida chaqnash va ovoz (Effects3D)
       const shotTick = e.lastShotTick ?? null;
+      // Yangi o'q: oxirgi kadrdan beri otilgan (x5/x10 tezlikda yoki sekin kadrda bir kadrda bir necha tik o'tadi)
+      const fired = shotTick !== null && shotTick !== v.shot && world.tick - shotTick <= frameTicks;
+      if (v.glb) {
+        // Dronlar nishonga bomba tashlaydi (faqat ko'rinish, zarar — tank o'qi)
+        const t = fired && e.targetId != null ? world.getEntity(e.targetId) : null;
+        const target = t ? { x: t.x * U, z: t.y * U } : null;
+        const impacts = updateGlbView(v.glb, { turretYaw: v.turret ? v.turret.rotation.y : 0, moving, fired, deltaMs, target });
+        for (const b of impacts) this.ctx.fx?.play?.('hit', b.x / U, b.z / U, { lift: 0.2, scale: 0.7 });
+      }
       if (shotTick !== null && shotTick !== v.shot) {
         v.shot = shotTick;
-        if (world.tick - shotTick < 2) {
+        if (fired) {
           this.ctx.fx?.shot?.(e.type, this.muzzleOf(v), e.angle, e.owner);
           if (v.jet) this.ctx.sound?.play('samolyot', e.x, e.y); // sho'ng'ish shovqini
         }
@@ -302,6 +345,7 @@ export class Units3D {
 
   destroy() {
     this.offKilled?.();
+    for (const v of this.views.values()) this.dropView(v);
     this.s3.remove(this.group);
     for (const m of this.models.values()) {
       m.legs?.forEach(({ geo }) => geo.dispose());

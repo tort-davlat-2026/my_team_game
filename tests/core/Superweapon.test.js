@@ -66,7 +66,7 @@ it('construction reveals the site, completion starts a public timer and power lo
   expect(fire().reason).toBe(REJECT.BAD_BUILDING);
 });
 
-it.each([['germany', 'zalp', 300], ['usa', 'bomba', 360], ['russia', 'zalp', 300], ['britain', 'nur', 240], ['uzbekistan', 'nur', 240]])(
+it.each([['germany', 'zalp', 300], ['usa', 'bomba', 360], ['russia', 'zalp', 300], ['britain', 'nur', 240], ['uzbekistan', 'bomba', 360]])(
   '%s uses one %s and recharges', (owner, weapon, seconds) => {
     const { sim, w, target, events, fire } = setup(owner);
     const slot = w.superweapons[0];
@@ -86,6 +86,7 @@ it.each([['germany', 'zalp', 300], ['usa', 'bomba', 360], ['russia', 'zalp', 300
       expect(target.hp).toBeLessThan(hp);
     }
     if (weapon === 'nur') {
+      for (const u of w.entities.values()) if (u.kind === 'unit' && u.type === 'builder' && u.owner === target.owner) u.hp = 0; // bekor quruvchi tuzatmasin (I-4)
       for (let i = 0; i < 10 * TICKS_PER_SECOND; i++) sim.step();
       expect(hp - target.hp).toBeCloseTo(2000);
       expect(w.beams).toHaveLength(0);

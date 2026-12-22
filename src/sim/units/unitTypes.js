@@ -1,6 +1,6 @@
 // unitTypes.js — birlik ko'rsatkichlari: asosiy qiymat + davlat modifierlari + maxsus birlik (egasi: Sardor).
 // Shartnoma: CONTRACTS.md §8.1 (getUnitStats) va §9.1 (config.modifiers, config.special).
-import { UNIT_STATS, UNIT_TYPES, BALANCE } from '../core/constants.js';
+import { UNIT_STATS, UNIT_TYPES, BALANCE, UNIT_TAGS, unitTags } from '../core/constants.js';
 import { specialUnitCost } from '../balance/costFormula.js';
 
 /** Foizni ko'paytuvchiga o'girish uchun bo'luvchi (+10% → × 110 / 100). */
@@ -17,6 +17,8 @@ const SPECIAL_DEFAULTS = Object.freeze({
   minRange: 0,
   splash: 0,
   projectiles: 1,
+  clip: 0, // magazin: 0 — cheksiz (qonun 02, 3-band)
+  reloadSeconds: 0,
 });
 
 /** Maxsus birlikdan olinadigan asosiy ko'rsatkichlar (qolgan maydonlar — name, producedAt — bu yerga kirmaydi). */
@@ -62,6 +64,7 @@ function modifiedStats(config, type) {
     // (100 + p) / 100 ko'rinishida: 1 + p/100 dan ko'ra kasr xatosi kamroq (100 × 110 / 100 = 110 aniq)
     stats[stat] = (stats[stat] * (PERCENT + percent)) / PERCENT;
   }
+  stats.tags = UNIT_TAGS[type]; // teglar (R-1)
   return stats;
 }
 
@@ -70,7 +73,7 @@ function specialStats(config) {
   const special = config?.special;
   if (!special) {
     // Davlat sozlamasiz (masalan yalang World bilan test): tank qiymatlari — Simulation bunga yo'l qo'ymaydi (validateCountry)
-    return { ...UNIT_STATS.tank, ...SPECIAL_DEFAULTS };
+    return { ...UNIT_STATS.tank, ...SPECIAL_DEFAULTS, tags: unitTags('special', UNIT_STATS.tank) };
   }
   const stats = { ...SPECIAL_DEFAULTS };
   for (const key of SPECIAL_BASE_KEYS) stats[key] = special[key];
@@ -78,5 +81,6 @@ function specialStats(config) {
     if (special[key] !== undefined) stats[key] = special[key];
   }
   stats.cost = specialUnitCost(special);
+  stats.tags = unitTags('special', stats); // teglar (R-1): hero, heavy, archetype...
   return stats;
 }

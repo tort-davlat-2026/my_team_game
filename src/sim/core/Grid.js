@@ -87,6 +87,55 @@ export class Grid {
         if (this.inBounds(x, y)) this.occupiedBy[this.index(x, y)] = id;
       }
     }
+    this.invalidateRegions();
+  }
+
+  /** Yo'l hududlari keshini tashlash (bino qo'yildi/olindi) — asosiy va kema qatlamida. */
+  invalidateRegions() {
+    this.regionCache = null;
+    if (this.naval) this.naval.regionCache = null;
+  }
+
+  /**
+   * Yo'l hududi (qonun 02, 14-band; manba-kod A-1): bir-biriga o'tib boriladigan plitkalar bitta raqam oladi
+   * (to'rt tomonlama flood-fill, `passable` bo'yicha — relyef va binolar). O'tib bo'lmaydigan plitka — −1.
+   * Boshlanish va manzil hududi har xil bo'lsa yo'l yo'q — A* chaqirilmaydi. Kesh bino qo'yilganda/olinganda yangilanadi;
+   * kema qatlami (navalView) o'z keshiga ega, havo qatlamida hamma bitta hudud.
+   */
+  regionOf(tx, ty) {
+    if (!this.inBounds(tx, ty)) return -1;
+    if (!Object.prototype.hasOwnProperty.call(this, 'regionCache') || !this.regionCache) {
+      const n = this.width * this.height;
+      const regions = new Int32Array(n).fill(-1);
+      const queue = new Int32Array(n);
+      let next = 0;
+      for (let start = 0; start < n; start++) {
+        const sx = start % this.width;
+        const sy = (start - sx) / this.width;
+        if (regions[start] !== -1 || !this.passable(sx, sy)) continue;
+        let head = 0;
+        let tail = 0;
+        queue[tail++] = start;
+        regions[start] = next;
+        while (head < tail) {
+          const i = queue[head++];
+          const x = i % this.width;
+          const y = (i - x) / this.width;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (!this.inBounds(nx, ny)) continue;
+            const ni = ny * this.width + nx;
+            if (regions[ni] !== -1 || !this.passable(nx, ny)) continue;
+            regions[ni] = next;
+            queue[tail++] = ni;
+          }
+        }
+        next += 1;
+      }
+      this.regionCache = regions;
+    }
+    return this.regionCache[this.index(tx, ty)];
   }
 
   /** To'rtburchakni bo'shatish (faqat shu id egallagan plitkalar). */
@@ -98,6 +147,7 @@ export class Grid {
         }
       }
     }
+    this.invalidateRegions();
   }
 
   /**

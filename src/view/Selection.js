@@ -9,6 +9,8 @@
 //   X                    — STOP
 //   Shift+1..9 / 1..9    — guruhni saqlash / tanlash (ikki marta bossangiz kamera guruhga boradi)
 //   Q                    — davlat qobiliyati (ABILITY) sichqoncha turgan joyga
+//   Barmoq (telefon)     — TouchControls.js shu fayldagi usullarni chaqiradi (qonun 04, 16-band); bu yerda barmoq
+//                          hodisalari (pointer.wasTouch) o'tkazib yuboriladi
 import { COMMANDS } from '../sim/core/Commands.js';
 import { TILE_SIZE, UNIT_TUNING, MAP_PX, VIEW } from '../sim/core/constants.js';
 import { isHidden } from '../sim/core/geometry.js';
@@ -30,6 +32,8 @@ const STYLE = Object.freeze({
   MARKER_ATTACK_MOVE: 0xf59e0b,
   MARKER_ABILITY: 0x38bdf8,
   MARKER_REPAIR: 0xfacc15, // quruvchi chala/shikastlangan binoga yuborildi
+  RALLY_FLAG: 0x86efac, // tanlangan binoning yig'ilish nuqtasi bayroqchasi (qonun 04, 6-band)
+  RALLY_FLAG_H: 14, // bayroq ustuni balandligi (piksel, dunyo)
   BUILDING_PICK_TILES: 0.5, // 3D da bino tomiga bosish yerda biroz orqaroqqa tushadi — maydon shuncha kengaytiriladi
   MARKER_LINE_WIDTH: 2,
 });
@@ -37,6 +41,7 @@ const STYLE = Object.freeze({
 const DIGIT_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'ZERO']; // 0 — 10-guruh (#74)
 
 import { activeAbility } from '../sim/economy/Abilities.js';
+import { producesOf } from '../sim/economy/Building.js';
 export class Selection {
   /** @param {Phaser.Scene} scene  @param {object} ctx — GameScene.ctx (countryId — o'yinchi davlati) */
   constructor(scene, ctx) {
@@ -57,7 +62,7 @@ export class Selection {
     ctx.worldLayer.add(this.markerGfx);
 
     const kb = scene.input.keyboard;
-    this.keys = kb.addKeys({ F: 'F', G: 'G', ALT: 'ALT', V: 'V', SHIFT: 'SHIFT' });
+    this.keys = kb.addKeys({ F: 'F', G: 'G', ALT: 'ALT', V: 'V', SHIFT: 'SHIFT', C: 'C' }); // C + o'ng — binoni egallash
 
     this.onPointerDown = (p) => this.pointerDown(p);
     this.onPointerMove = (p) => this.pointerMove(p);
@@ -78,6 +83,7 @@ export class Selection {
       if (b) this.issue({ type: COMMANDS.RESEARCH, buildingId: b.id, upgrade: 'capture' });
     });
     onKey('X', () => this.stop());
+    onKey('H', () => this.hunt()); // ov (HUNT, qonun 02, 4-band)
     onKey('Q', () => this.ability());
     onKey('R', () => this.ability(COMMANDS.USE_POWER));
     DIGIT_KEYS.forEach((name, i) => onKey(name, (ev) => this.groupKey(i + 1, ev.shiftKey)));
@@ -87,6 +93,14 @@ export class Selection {
 
   get world() {
     return this.ctx.sim.world;
+  }
+
+  /**
+   * Tugma bosilganmi: klaviaturada yoki sensorli ekrandagi o'rnini bosuvchi tugmada (TouchControls.mods —
+   * 'SHIFT' "Navbat", 'C' "Egallash"; qonun 04, 16-band).
+   */
+  held(name) {
+    return Boolean(this.keys[name]?.isDown || this.ctx.touch?.mods.has(name));
   }
 
   /** Ekran nuqtasi → dunyo nuqtasi. 3D kamerada — yerga nur (Camera3D.toWorld), 2D da — Phaser kamerasi. */
@@ -160,6 +174,7 @@ export class Selection {
   // ---------- Sichqoncha ----------
 
   pointerDown(p) {
+    if (p.wasTouch) return; // barmoq imo-ishoralarini TouchControls o'qiydi va shu fayldagi usullarni chaqiradi
     if (this.ctx.isPointerOverUI(p)) return;
     if (p.rightButtonDown()) {
       // Buyruq tugma qo'yib yuborilganda beriladi: sudralsa — bu kamerani surish (qonun 04, 2-band)
@@ -167,13 +182,11 @@ export class Selection {
       return;
     }
     if (!p.leftButtonDown()) return;
-    if (this.keys.G.isDown && this.selectedIds.length) {
-      const { x, y } = this.toWorld(p.x, p.y);
-      this.issue({ type: COMMANDS.GUARD, unitIds: [...this.selectedIds], x, y });
-      this.addMarker(x, y, 0x55caff);
+    if (this.held('G') && this.selectedIds.length) {
+      this.guardAt(p);
       return;
     }
-    if (this.keys.F.isDown) {
+    if (this.held('F')) {
       this.attackMove(p);
       return;
     }
@@ -181,12 +194,13 @@ export class Selection {
   }
 
   pointerMove(p) {
-    if (!this.drag) return;
+    if (!this.drag || p.wasTouch) return;
     this.drag.ex = p.x;
     this.drag.ey = p.y;
   }
 
   pointerUp(p) {
+    if (p.wasTouch) return;
     if (this.rightDown && p.rightButtonReleased()) {
       const r = this.rightDown;
       this.rightDown = null;
@@ -199,7 +213,7 @@ export class Selection {
     this.drag = null;
     drag.ex = p.x;
     drag.ey = p.y;
-    const additive = this.keys.SHIFT.isDown;
+    const additive = this.held('SHIFT');
     if (Math.abs(drag.ex - drag.sx) >= STYLE.DRAG_MIN_PX || Math.abs(drag.ey - drag.sy) >= STYLE.DRAG_MIN_PX) {
       this.boxSelect(drag, additive);
     } else {
@@ -248,11 +262,7 @@ export class Selection {
     const isDouble = now - this.lastClick.time <= STYLE.DOUBLE_CLICK_MS && this.lastClick.id === unit.id;
     this.lastClick = { time: now, id: unit.id };
     if (isDouble) {
-      const v = this.ctx.camera.getViewRect();
-      const ids = this.myUnits()
-        .filter((u) => u.type === unit.type && u.x >= v.x && u.x <= v.x + v.width && u.y >= v.y && u.y <= v.y + v.height)
-        .map((u) => u.id);
-      this.setSelection(ids, additive);
+      this.selectSameType(unit, additive);
       return;
     }
     if (additive && this.selectedIds.includes(unit.id)) {
@@ -260,6 +270,65 @@ export class Selection {
       return;
     }
     this.setSelection([unit.id], additive);
+  }
+
+  /** Ekranda ko'rinib turgan shu turdagi hamma o'z birliklarim (ikki marta bosish; barmoq bilan bosib turish). */
+  selectSameType(unit, additive = false) {
+    const v = this.ctx.camera.getViewRect();
+    const ids = this.myUnits()
+      .filter((u) => u.type === unit.type && u.x >= v.x && u.x <= v.x + v.width && u.y >= v.y && u.y <= v.y + v.height)
+      .map((u) => u.id);
+    this.setSelection(ids, additive);
+  }
+
+  /**
+   * Ekrandagi hamma jangchilarim (quruvchi va yig'uvchisiz); jangchi bo'lmasa — ekrandagi hamma birliklarim.
+   * Butun ekranni ramka bilan tanlash bilan bir xil (sensorli ekrandagi "Hammasi" tugmasi). Tanlanganlar soni.
+   */
+  selectAllOnScreen(additive = false) {
+    const { width, height } = this.scene.scale;
+    const cam = this.ctx.camera;
+    let onScreen;
+    if (cam?.toScreen) {
+      onScreen = this.myUnits().filter((u) => {
+        const p = cam.toScreen(u.x, u.y, 0.15);
+        return p && p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height;
+      });
+    } else {
+      const v = cam.getViewRect();
+      onScreen = this.myUnits().filter((u) => u.x >= v.x && u.x <= v.x + v.width && u.y >= v.y && u.y <= v.y + v.height);
+    }
+    const fighters = onScreen.filter((u) => u.damage > 0 && u.type !== 'builder' && u.type !== 'collector');
+    this.setSelection((fighters.length ? fighters : onScreen).map((u) => u.id), additive);
+    return this.selectedIds.length;
+  }
+
+  /** O'z binosini panelda ko'rsatish (birlik tanlovi tozalanadi) — barmoq bilan binoni bosish. */
+  inspect(building) {
+    this.selectedIds = [];
+    this.inspectBuilding = building?.id ?? null;
+  }
+
+  /** Tanlovni va bino ko'rinishini tozalash. */
+  clear() {
+    this.selectedIds = [];
+    this.inspectBuilding = null;
+  }
+
+  /** G + chap tugma: tanlanganlar shu nuqtani qo'riqlaydi (GUARD). p — ekran nuqtasi. */
+  guardAt(p) {
+    if (this.selectedIds.length === 0) return;
+    const { x, y } = this.toWorld(p.x, p.y);
+    this.issue({ type: COMMANDS.GUARD, unitIds: [...this.selectedIds], x, y });
+    this.addMarker(x, y, 0x55caff);
+  }
+
+  /** Alt + o'ng tugma: majburiy otish (FORCE_FIRE). p — ekran nuqtasi. */
+  forceFireAt(p) {
+    if (this.selectedIds.length === 0) return;
+    const w = this.toWorld(p.x, p.y);
+    this.issue({ type: COMMANDS.FORCE_FIRE, unitIds: [...this.selectedIds], x: w.x, y: w.y });
+    this.addMarker(w.x, w.y, STYLE.MARKER_ATTACK);
   }
 
   /** O'ng tugma: dushman ustida — ATTACK, bo'sh joyda — MOVE. */
@@ -297,6 +366,24 @@ export class Selection {
     return true;
   }
 
+  /** Nuqtadagi xaroba (garnizon binosi, qonun 02, 8-band) yoki null. */
+  ruinAt(x, y) {
+    const tx = Math.floor(x / TILE_SIZE);
+    const ty = Math.floor(y / TILE_SIZE);
+    return (this.world.ruins ?? []).find((r) => tx >= r.tx && tx < r.tx + r.w && ty >= r.ty && ty < r.ty + r.h) ?? null;
+  }
+
+  /** O'ng tugma xarobaga: tanlangan piyodalar kiradi (joy va egasi mos bo'lsa), qolganlar yoniga yuradi. */
+  enterRuinClick(ruin, w) {
+    const infantry = this.selectedIds.filter((id) => this.world.entities.get(id)?.type === 'infantry');
+    if (!infantry.length || (ruin.owner && ruin.owner !== this.ctx.countryId)) return false;
+    this.issue({ type: COMMANDS.ENTER, unitIds: infantry, ruinId: ruin.id });
+    this.addMarker(ruin.x, ruin.y, 0xffd36a);
+    const escort = this.selectedIds.filter((id) => !infantry.includes(id));
+    if (escort.length) this.issue({ type: COMMANDS.MOVE, unitIds: escort, x: w.x, y: w.y });
+    return true;
+  }
+
   captureWellAt(x, y) {
     if (!this.world.countries[this.ctx.countryId].upgrades.has('capture')) return null;
     return this.world.wells.find(v => v.owner !== this.ctx.countryId &&
@@ -304,25 +391,30 @@ export class Selection {
   }
 
   rightClick(p) {
-    if (this.selectedIds.length === 0) return;
     const w = this.toWorld(p.x, p.y);
-    if (this.keys.ALT.isDown) {
-      this.issue({ type: COMMANDS.FORCE_FIRE, unitIds: [...this.selectedIds], x: w.x, y: w.y });
-      this.addMarker(w.x, w.y, STYLE.MARKER_ATTACK);
+    if (this.selectedIds.length === 0) {
+      this.rallyClick(w.x, w.y); // bino tanlangan (panelda) — yig'ilish nuqtasi
       return;
     }
-    if (this.keys.SHIFT.isDown) {
+    if (this.held('ALT')) {
+      this.forceFireAt(p);
+      return;
+    }
+    if (this.held('SHIFT')) {
       this.issue({ type: COMMANDS.MOVE, unitIds: [...this.selectedIds], x: w.x, y: w.y, append: true });
       this.addMarker(w.x, w.y, STYLE.MARKER_MOVE);
       return;
     }
     if (this.repairClick(w.x, w.y)) return;
     const enemy = this.entityAt(w.x, w.y, (e) => this.isEnemyTarget(e));
+    if (enemy && enemy.kind === 'building' && this.held('C') && this.captureBuildingClick(enemy, w)) return;
     if (enemy) {
       this.issue({ type: COMMANDS.ATTACK, unitIds: [...this.selectedIds], targetId: enemy.id });
       this.addMarker(enemy.x, enemy.y, STYLE.MARKER_ATTACK);
       return;
     }
+    const ruin = this.ruinAt(w.x, w.y);
+    if (ruin && this.enterRuinClick(ruin, w)) return;
     const well = this.captureWellAt(w.x, w.y);
     if (well) {
       const infantry = this.selectedIds.filter(id => this.world.entities.get(id)?.type === 'infantry');
@@ -336,6 +428,34 @@ export class Selection {
     }
     this.issue({ type: COMMANDS.MOVE, unitIds: [...this.selectedIds], x: w.x, y: w.y });
     this.addMarker(w.x, w.y, STYLE.MARKER_MOVE);
+  }
+
+  /**
+   * Panelda ishlab chiqaruvchi bino ko'rsatilgan bo'lsa (`inspectBuilding`), o'ng tugma — SET_RALLY: yangi birlik shu
+   * nuqtaga yuradi (qonun 01, 14-band; 04, 6-band). Bino ustiga o'zi bosilsa — nuqta o'chadi. Buyruq berilsa true.
+   */
+  rallyClick(x, y) {
+    const b = this.world.entities.get(this.inspectBuilding);
+    if (!b || b.owner !== this.ctx.countryId || b.hp <= 0 || !producesOf(this.world, b).length) return false;
+    const onSelf = this.ownBuildingAt(x, y)?.id === b.id;
+    this.issue({ type: COMMANDS.SET_RALLY, buildingId: b.id, x: onSelf ? null : x, y: onSelf ? null : y });
+    if (!onSelf) this.addMarker(x, y, STYLE.RALLY_FLAG);
+    return true;
+  }
+
+  /**
+   * C + o'ng tugma dushman binosiga (qonun 02, 9-band): tanlangan piyodalar egallaydi (`capture` yaxshilashi kerak),
+   * qolganlari yoniga yuradi. Buyruq berilsa true.
+   */
+  captureBuildingClick(b, w) {
+    if (!this.world.countries[this.ctx.countryId].upgrades.has('capture')) return false;
+    const infantry = this.selectedIds.filter((id) => this.world.entities.get(id)?.type === 'infantry');
+    if (!infantry.length) return false;
+    this.issue({ type: COMMANDS.CAPTURE, unitIds: infantry, buildingId: b.id });
+    this.addMarker(b.x, b.y, 0xffd36a);
+    const escort = this.selectedIds.filter((id) => !infantry.includes(id));
+    if (escort.length) this.issue({ type: COMMANDS.MOVE, unitIds: escort, x: w.x, y: w.y });
+    return true;
   }
 
   attackMove(p) {
@@ -352,9 +472,20 @@ export class Selection {
     this.issue({ type: COMMANDS.STOP, unitIds: [...this.selectedIds] });
   }
 
+  /** H — ov: tanlangan jangchilar xaritadagi eng yaqin ko'rinadigan dushmanga, o'lsa keyingisiga (qonun 02, 4-band). */
+  hunt() {
+    if (this.selectedIds.length === 0) return;
+    this.issue({ type: COMMANDS.HUNT, unitIds: [...this.selectedIds] });
+  }
+
   ability(type = COMMANDS.ABILITY) {
     const p = this.scene.input.activePointer;
     if (!p || this.ctx.isPointerOverUI(p)) return;
+    this.abilityAt(p, type);
+  }
+
+  /** Davlat kuchi (Q) yoki strategik zarba (R) ekrandagi p nuqtaga (barmoq: avval tugma, keyin nishon). */
+  abilityAt(p, type = COMMANDS.ABILITY) {
     const w = this.toWorld(p.x, p.y);
     this.issue({ type, x: w.x, y: w.y });
     this.addMarker(w.x, w.y, STYLE.MARKER_ABILITY);
@@ -405,14 +536,17 @@ export class Selection {
     if (x < 0 || y < 0 || x >= MAP_PX || y >= MAP_PX) return 'not-allowed';
     const selected = this.selectedIds.length > 0;
     const canFight = () => this.selectedIds.some(id => this.world.entities.get(id)?.damage > 0);
-    if (selected && (this.keys.G.isDown || this.keys.ALT.isDown)) return canFight() ? 'crosshair' : 'not-allowed';
-    if (selected && this.keys.F.isDown) return 'crosshair';
+    if (selected && (this.held('G') || this.held('ALT'))) return canFight() ? 'crosshair' : 'not-allowed';
+    if (selected && this.held('F')) return 'crosshair';
     const e = this.entityAt(x, y, obj => obj.owner === this.ctx.countryId || this.isEnemyTarget(obj));
     if (e?.owner === this.ctx.countryId) return 'pointer';
     if (!selected) return 'default';
-    if (this.keys.SHIFT.isDown) return 'move';
+    if (this.held('SHIFT')) return 'move';
+    if (e?.kind === 'building' && this.held('C') && this.selectedIds.some(id => this.world.entities.get(id)?.type === 'infantry')) return 'copy';
     if (e) return canFight() ? 'crosshair' : 'not-allowed';
-    if (this.captureWellAt(x, y) && this.selectedIds.some(id => this.world.entities.get(id)?.type === 'infantry')) return 'copy';
+    const hasInfantry = () => this.selectedIds.some(id => this.world.entities.get(id)?.type === 'infantry');
+    if (this.ruinAt(x, y) && hasInfantry()) return 'copy';
+    if (this.captureWellAt(x, y) && hasInfantry()) return 'copy';
     return 'move';
   }
 
@@ -420,7 +554,7 @@ export class Selection {
   drawAbilityRadius(p, g) {
     const me = this.world.countries[this.ctx.countryId];
     const radius = activeAbility(this.world, this.ctx.countryId)?.radius;
-    if (!this.keys.V.isDown || !me?.alive || !radius || !p || this.ctx.isPointerOverUI(p)) return;
+    if (!this.held('V') || !me?.alive || !radius || !p || this.ctx.isPointerOverUI(p)) return;
     const { x, y } = this.toWorld(p.x, p.y);
     const r = radius * TILE_SIZE;
     const color = me.abilityCooldown > 0 ? 0xef4444 : STYLE.MARKER_ABILITY;
@@ -482,6 +616,20 @@ export class Selection {
       mg.lineStyle(STYLE.MARKER_LINE_WIDTH, m.color, k);
       mg.strokeCircle(m.x, m.y, STYLE.MARKER_RADIUS * k + 2);
     }
+    this.drawRallyFlag(mg);
+  }
+
+  /** Panelda ko'rsatilgan binoning yig'ilish nuqtasi — bayroqcha (ustun + uchburchak) va binodan chiziq. */
+  drawRallyFlag(mg) {
+    const b = this.world.entities.get(this.inspectBuilding);
+    if (!b || b.owner !== this.ctx.countryId || b.rallyX === null || b.rallyX === undefined) return;
+    const h = STYLE.RALLY_FLAG_H;
+    mg.lineStyle(1, STYLE.RALLY_FLAG, 0.5);
+    mg.lineBetween(b.x, b.y, b.rallyX, b.rallyY);
+    mg.lineStyle(2, STYLE.RALLY_FLAG, 0.95);
+    mg.lineBetween(b.rallyX, b.rallyY, b.rallyX, b.rallyY - h);
+    mg.fillStyle(STYLE.RALLY_FLAG, 0.9);
+    mg.fillTriangle(b.rallyX, b.rallyY - h, b.rallyX + 8, b.rallyY - h + 3.5, b.rallyX, b.rallyY - h + 7);
   }
 
   destroy() {

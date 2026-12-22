@@ -3,6 +3,7 @@
 // uslub — ui/military.js, skill oyin-dizayni 17-bo'lim). Faqat o'qiydi va scene.setSpeed / togglePause ni chaqiradi.
 import { TICKS_PER_SECOND, UNIT_CAP, VIEW, unitCapOf } from '../sim/core/constants.js';
 import { activeAbility } from '../sim/economy/Abilities.js';
+import { powerLevelOf } from '../sim/economy/GeneralPowers.js';
 import { abilityCooldownSeconds } from '../sim/balance/costFormula.js';
 import { colorToNumber } from '../countries/index.js';
 import { MIL, MIL_TEXT, plate, buttonPlate, gauge, hazard, stencil } from './ui/military.js';
@@ -20,6 +21,7 @@ const REASON_TEXT = Object.freeze({
   [REJECT.NOT_SHORE]: "Port qirg'oqda quriladi: bir tomoni daryo yoki ko'lga tegib tursin",
   [REJECT.NOT_UNLOCKED]: "Avval kerakli binoni quring",
   [REJECT.LIMIT_REACHED]: "Bu turdagi binolar chegarasi",
+  [REJECT.ALREADY_RESEARCHED]: "Bu yaxshilash allaqachon olingan",
   [REJECT.NOTHING_TO_REPAIR]: "Bino butun — ta'mir kerak emas",
   [REJECT.ALREADY_SELLING]: "Bino allaqachon sotilyapti",
   [REJECT.BLOCKED]: "Joy band yoki o'tib bo'lmaydi",
@@ -35,25 +37,27 @@ const REASON_TEXT = Object.freeze({
   [REJECT.BAD_UNIT_TYPE]: "Bu bino bunday birlik chiqarmaydi",
   [REJECT.BAD_BUILDING]: "Bino topilmadi",
 });
-const ABILITY_NAMES = Object.freeze({
+export const ABILITY_NAMES = Object.freeze({
   airStrike: 'havo zarbasi', freeze: 'muzlatish', camouflage: 'kamuflyaj', mobilize: 'safarbarlik', fortify: 'mustahkam mudofaa',
 });
 
 /** Panel joylashuvi (ekran pikseli). */
 const STYLE = Object.freeze({
   MARGIN: 8,
-  H: 48, // panel balandligi
+  H: 53, // panel balandligi (katakda: yorliq, qiymat, ostida asbob chizig'i)
   PAD: 6, // panel ichki cheti
   GAP: 5, // kataklar orasi
   BADGE_W: 184, // chapdagi davlat belgisi
+  BADGE_MIN_W: 130, // tor ekranda
   CELL_W: 112, // oddiy ko'rsatkich katagi
-  CELL_MIN_W: 84, // tor ekranda kichrayishi mumkin bo'lgan eng kichik eni
+  CELL_MIN_W: 72, // tor ekranda kichrayishi mumkin bo'lgan eng kichik eni
   ABILITY_W: 176, // general kuchi katagi (nomi uzun)
   CLOCK_W: 112,
   STATUS_W: 380, // yengilgan davlat xabari
   ICON_X: 15, // belgi markazi katak chetidan
   TEXT_X: 30, // yozuv katak chetidan
   GAUGE_H: 3,
+  GAUGE_BOTTOM: 2, // chiziq katak tagidan shuncha yuqorida
   BTN_W: 40,
   BTN_H: 30,
   BTN_GAP: 4,
@@ -67,6 +71,29 @@ const STYLE = Object.freeze({
   WARN: MIL.TEXT_RED,
   GOOD: MIL.TEXT_GREEN,
 });
+/** Ko'rsatkich katagining balandligi (panel ichida, tagida 3 px davlat rangi chizig'i). */
+export const CELL_H = STYLE.H - 2 * STYLE.PAD - 3;
+/**
+ * Panel qismlarining eni: hammasi sig'masa avval davlat belgisi, keyin flex kataklar kichrayadi —
+ * o'ng chetdagi tezlik tugmalari ekrandan chiqib ketmasin.
+ * @param {number} avail — panel uchun bor joy @param {{w:number,flex:boolean}[]} cells @param {number} buttons — tugmalar soni
+ * @returns {{badge:number, widths:number[], total:number}}
+ */
+export function fitPanel(avail, cells, buttons) {
+  const btnsW = buttons > 0 ? buttons * STYLE.BTN_W + (buttons - 1) * STYLE.BTN_GAP : 0;
+  const rest = 2 * STYLE.PAD + btnsW + (cells.length + 1) * STYLE.GAP;
+  const sum = (list) => list.reduce((s, c) => s + c.w, 0);
+  const flexW = sum(cells.filter((c) => c.flex));
+  const staticW = sum(cells) - flexW;
+  const badge = Math.max(STYLE.BADGE_MIN_W, Math.min(STYLE.BADGE_W, avail - rest - sum(cells)));
+  const k = flexW > 0 ? Math.min(1, Math.max(0, (avail - rest - badge - staticW) / flexW)) : 1;
+  const widths = cells.map((c) => (c.flex ? Math.max(STYLE.CELL_MIN_W, Math.floor(c.w * k)) : c.w));
+  return { badge, widths, total: rest + badge + widths.reduce((s, w) => s + w, 0) };
+}
+/** Yozuvni berilgan enga sig'diradi: kesmaydi, kichraytiradi. */
+function fitText(t, maxW) {
+  t.setScale(Math.min(1, maxW / Math.max(1, t.width)));
+}
 /** Lenta xabari rangi → chap chiziq rangi. */
 const FEED_BAR = Object.freeze({ [MIL.TEXT_RED]: MIL.RED, [MIL.TEXT_GREEN]: MIL.GREEN });
 
@@ -259,8 +286,8 @@ export class HUD {
     // Tor katakda matn chegaradan chiqmasin
     const maxW = w - STYLE.TEXT_X - 4;
     c.label.setCrop(0, 0, maxW, 20);
-    c.value.setCrop(0, 0, maxW, 24);
-    if (gaugeRatio !== null) gauge(g, x + STYLE.TEXT_X, y + h - STYLE.GAUGE_H - 3, w - STYLE.TEXT_X - 6, STYLE.GAUGE_H, gaugeRatio, gaugeColor);
+    fitText(c.value, maxW);
+    if (gaugeRatio !== null) gauge(g, x + STYLE.TEXT_X, y + h - STYLE.GAUGE_H - STYLE.GAUGE_BOTTOM, w - STYLE.TEXT_X - 6, STYLE.GAUGE_H, gaugeRatio, gaugeColor);
   }
 
   hideCells() {
@@ -293,6 +320,9 @@ export class HUD {
       const ready = c.abilityCooldown <= 0;
       let cd = ready ? 'TAYYOR' : `${Math.ceil(c.abilityCooldown / TICKS_PER_SECOND)} s`;
       if (!hq) cd = "SHTAB YO'Q";
+      // Davlat kuchi 1-unvon general kuchi bilan ochiladi (qonun 03, 5-band) — menyu: Z
+      const abilityUnlocked = powerLevelOf(countryId, c.powers, 'ability') > 0;
+      if (!abilityUnlocked) cd = 'Z · SOTIB OL';
       cells.push(
         { key: 'units', w: STYLE.CELL_W, flex: true, label: 'BIRLIK', value: `${units}/${cap === Infinity ? '∞' : cap}`,
           gauge: cap === Infinity ? 0 : units / cap, gaugeColor: units >= cap ? MIL.RED : MIL.KHAKI },
@@ -303,8 +333,8 @@ export class HUD {
         { key: 'wells', w: STYLE.CELL_W, flex: true, label: 'QUDUQ', value: `${c.wells}` },
         { key: 'score', w: STYLE.CELL_W, flex: true, label: 'OCHKO', value: `${c.score}` },
         { key: 'ability', w: STYLE.ABILITY_W, flex: true, label: stencil(`Q · ${ab?.name ?? ABILITY_NAMES[ab?.type] ?? 'qobiliyat'}`), value: cd,
-          color: ready && hq ? MIL.TEXT_GREEN : MIL.TEXT_DIM,
-          gauge: hq ? 1 - Math.max(0, c.abilityCooldown) / this.abilityMax : 0, gaugeColor: ready && hq ? MIL.GREEN : MIL.AMBER },
+          color: ready && hq && abilityUnlocked ? MIL.TEXT_GREEN : MIL.TEXT_DIM,
+          gauge: hq && abilityUnlocked ? 1 - Math.max(0, c.abilityCooldown) / this.abilityMax : 0, gaugeColor: ready && hq ? MIL.GREEN : MIL.AMBER },
       );
     } else if (c) {
       cells.push({ key: 'status', w: STYLE.STATUS_W, flex: true, label: "DAVLATINGIZ YENGILDI",
@@ -317,14 +347,8 @@ export class HUD {
       value: this.scene.paused ? 'PAUZA' : `T+${time}`, color: this.scene.paused ? MIL.TEXT_RED : MIL.TEXT_AMBER });
 
     // 2) Eni: kerakli eni ekranga sig'masa, flex kataklar kichrayadi (CELL_MIN_W gacha)
-    const btnsW = this.buttons.length * STYLE.BTN_W + (this.buttons.length - 1) * STYLE.BTN_GAP;
-    const fixedW = 2 * STYLE.PAD + STYLE.BADGE_W + btnsW + cells.length * STYLE.GAP + STYLE.GAP;
-    const flexW = cells.filter((x) => x.flex).reduce((s, x) => s + x.w, 0);
-    const staticW = cells.filter((x) => !x.flex).reduce((s, x) => s + x.w, 0);
-    const avail = this.scene.scale.width - 2 * STYLE.MARGIN;
-    const k = flexW > 0 ? Math.min(1, Math.max(0, (avail - fixedW - staticW) / flexW)) : 1;
-    for (const cell of cells) if (cell.flex) cell.w = Math.max(STYLE.CELL_MIN_W, Math.floor(cell.w * k));
-    const W = fixedW + staticW + cells.filter((x) => x.flex).reduce((s, x) => s + x.w, 0);
+    const { badge, widths, total: W } = fitPanel(this.scene.scale.width - 2 * STYLE.MARGIN, cells, this.buttons.length);
+    cells.forEach((cell, i) => { cell.w = widths[i]; });
 
     // 3) Panel plitasi: metall, tagida davlat rangi chizig'i, chap chetida ogohlantirish tasmasi
     const x0 = STYLE.MARGIN;
@@ -337,9 +361,9 @@ export class HUD {
     // 4) Davlat belgisi: rangli qalqon (gerb emas — oddiy shakl) + nom
     const bx = x0 + STYLE.PAD;
     const by = y0 + STYLE.PAD;
-    const bh = H - 2 * STYLE.PAD - 3;
+    const bh = CELL_H;
     g.fillStyle(MIL.STEEL_DARK, 0.92);
-    g.fillRect(bx, by, STYLE.BADGE_W, bh);
+    g.fillRect(bx, by, badge, bh);
     hazard(g, bx, by, 8, bh, 6, 0.9);
     const sx = bx + 26;
     const sy = by + bh / 2;
@@ -353,10 +377,11 @@ export class HUD {
     g.fillRect(sx - 7, sy - 9, 14, 3);
     this.title.setPosition(bx + 42, sy - 7);
     this.subtitle.setPosition(bx + 42, sy + 10);
-    this.title.setCrop(0, 0, STYLE.BADGE_W - 46, 30);
+    fitText(this.title, badge - 46);
+    fitText(this.subtitle, badge - 46);
 
     // 5) Kataklar
-    let x = bx + STYLE.BADGE_W + STYLE.GAP;
+    let x = bx + badge + STYLE.GAP;
     for (const cell of cells) {
       this.drawCell(cell.key, x, by, cell.w, bh, cell.label, cell.value, cell.color ?? MIL.TEXT, cell.gauge ?? null, cell.gaugeColor);
       x += cell.w + STYLE.GAP;

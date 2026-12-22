@@ -7,11 +7,16 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { Simulation } from './src/sim/core/Simulation.js';
 import { COUNTRY_IDS, TICK_MS, UNIT_CAP } from './src/sim/core/constants.js';
 import { COMMANDS } from './src/sim/core/Commands.js';
+import { EVENTS } from './src/sim/core/Events.js';
+
+/** Serverda saqlanadigan oxirgi nazorat yig'indilari soni (R-2). */
+const CHECKSUM_KEEP = 40;
 
 const root = fileURLToPath(new URL('./dist/', import.meta.url));
 const mime = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html; charset=utf-8',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml',
-  '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.json': 'application/json', '.woff2': 'font/woff2' };
+  '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.json': 'application/json', '.woff2': 'font/woff2',
+  '.webmanifest': 'application/manifest+json', '.glb': 'model/gltf-binary', '.wasm': 'application/wasm' };
 function serve(req, res) {
   if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
   if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
@@ -65,6 +70,17 @@ export function gameServer() {
     broadcast(room, { type: 'players', online, code: room.code });
     if (!room.sim && online.length === COUNTRY_IDS.length) {
       room.sim = new Simulation({ seed: room.seed });
+      // Nazorat yig'indisi (R-2): server o'zinikini saqlaydi, o'yinchiniki bilan solishtiradi — mos kelmasa 'desync'
+      room.checksums = new Map();
+      room.sim.events.on(EVENTS.CHECKSUM, ({ tick, checksum }) => {
+        room.checksums.set(tick, checksum);
+        if (room.checksums.size > CHECKSUM_KEEP) room.checksums.delete(room.checksums.keys().next().value);
+        for (const seat of room.players.values()) {
+          const mine = seat.checksums?.get(tick);
+          if (mine !== undefined && mine !== checksum) send(seat.ws, { type: 'desync', tick });
+          seat.checksums?.delete(tick);
+        }
+      });
       broadcast(room, { type: 'start', seed: room.seed });
     }
   }
@@ -112,7 +128,17 @@ export function gameServer() {
         presence(room);
         return;
       }
-      if (seat.ws !== ws || !room.sim || room.sim.isOver || m?.type !== 'order') return;
+      if (seat.ws !== ws || !room.sim || room.sim.isOver) return;
+      if (m?.type === 'checksum') {
+        if (!Number.isInteger(m.tick) || typeof m.value !== 'number') return;
+        const own = room.checksums.get(m.tick);
+        if (own !== undefined) { if (own !== m.value) send(ws, { type: 'desync', tick: m.tick }); return; }
+        seat.checksums ??= new Map(); // server hali bu tikka yetmagan — keyin solishtiriladi
+        seat.checksums.set(m.tick, m.value);
+        if (seat.checksums.size > CHECKSUM_KEEP) seat.checksums.delete(seat.checksums.keys().next().value);
+        return;
+      }
+      if (m?.type !== 'order') return;
       const command = cleanCommand(m.command);
       if (command && room.pending.length < 50) room.pending.push({ id, command });
     });

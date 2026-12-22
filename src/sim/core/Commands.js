@@ -1,15 +1,16 @@
 // Commands.js — buyruqlarni tekshirish va bajarish (egasi: Savron).
 // Simulyatsiyani o'zgartirishning yagona yo'li: sim.issueCommand(countryId, cmd) → shu yerda bajariladi.
 // Noto'g'ri buyruq rad etiladi va 'commandRejected' hodisasi chiqadi (sabab bilan).
-import { TILE_SIZE, TICKS_PER_SECOND, UPGRADES, MAP_PX, BUILDING_TYPES, UNIT_TYPES, WORKER_TYPES } from './constants.js';
+import { TILE_SIZE, TICKS_PER_SECOND, UPGRADES, MAP_PX, BUILDING_TYPES, UNIT_TYPES, hasTag } from './constants.js';
 import { EVENTS } from './Events.js';
 import { isHidden } from './geometry.js';
 import { isVisibleTo } from './Vision.js';
 import {
-  placeBuilding, queueUnit, cancelUnit, sellBuilding, repairBuilding,
+  placeBuilding, queueUnit, cancelUnit, sellBuilding, repairBuilding, setRally,
 } from '../economy/Building.js';
 import { usePower } from '../economy/Superweapon.js';
-import { useAbility } from '../economy/Abilities.js';
+import { buyPower, useGeneralPower } from '../economy/GeneralPowers.js';
+import { garrisonProblem, approachPoint, leaveGarrison } from '../units/Garrison.js';
 
 /** Buyruq turlari. */
 export const COMMANDS = Object.freeze({
@@ -21,14 +22,19 @@ export const COMMANDS = Object.freeze({
   MOVE: 'MOVE', // {type, unitIds, x, y}
   ATTACK_MOVE: 'ATTACK_MOVE', // {type, unitIds, x, y} — yo'lda uchragan dushmanga hujum qilib boradi
   ATTACK: 'ATTACK', // {type, unitIds, targetId}
+  HUNT: 'HUNT', // {type, unitIds} — xarita bo'ylab eng yaqin ko'rinadigan dushmanga, o'lsa keyingisiga (qonun 02, 4-band)
   STOP: 'STOP', // {type, unitIds}
   BUILD: 'BUILD', // {type, buildingType, tx, ty, builderId?} — builderId bo'lmasa eng yaqin bo'sh quruvchi
   PRODUCE: 'PRODUCE', // {type, buildingId, unitType}
   CANCEL: 'CANCEL', // {type, buildingId, index?} — index bo'lmasa navbatdagi oxirgisi
   SELL: 'SELL', // {type, buildingId} — 50% narx SELL_SECONDS dan keyin; qurilayotgan bino — darhol 100%
   REPAIR: 'REPAIR', // {type, buildingId, builderId?} — quruvchi ta'mirlaydi yoki chala binoni quradi
-  USE_POWER: 'USE_POWER', // {type, x, y}
-  ABILITY: 'ABILITY', // {type, x, y}
+  SET_RALLY: 'SET_RALLY', // {type, buildingId, x, y} — yig'ilish nuqtasi (piksel); x,y null — o'chirish (qonun 01, 14-band)
+  USE_POWER: 'USE_POWER', // {type, x, y} — strategik qurol; {type, power, x, y} — general kuchi (qonun 03, 5-band)
+  ABILITY: 'ABILITY', // {type, x, y} — davlat kuchi (= USE_POWER {power: 'ability'})
+  BUY_POWER: 'BUY_POWER', // {type, power} — general kuchini 1 ochkoga sotib olish (qonun 03, 5–6-band)
+  ENTER: 'ENTER', // {type, unitIds, ruinId} — piyodalar xarobaga kiradi (garnizon, qonun 02, 8-band)
+  EXIT: 'EXIT', // {type, unitIds} yoki {type, ruinId} — garnizondan chiqish
 });
 
 /** Rad etish sabablari. Boshqa matn ishlatilmaydi (yangisi kerak bo'lsa — Savronga SO'ROV). */
@@ -49,9 +55,13 @@ export const REJECT = Object.freeze({
   NO_POWER: 'noPower',
   ABILITY_COOLDOWN: 'abilityCooldown',
   NO_HQ: 'noHq', // shtab yo'q — general kuchi ishlatilmaydi (qonun 03, 10-band)
+  RANK_TOO_LOW: 'rankTooLow', // kuch uchun unvon yetmaydi (qonun 03, 6-band)
+  NO_POWER_POINTS: 'noPowerPoints', // sotib olish ochkosi yo'q (qonun 03, 4-band)
+  POWER_LOCKED: 'powerLocked', // kuch hali sotib olinmagan (qonun 03, 5-band)
   NOT_EXPLORED: 'notExplored', // joy hali ko'rilmagan (tumanda) — avval razvedka (qonun 01, 3-band)
   NO_PATH: 'noPath', // quruvchi u yerga yetib bora olmaydi
   NO_BUILDER: 'noBuilder', // tirik quruvchi yo'q (yoki builderId quruvchi emas)
+  ALREADY_RESEARCHED: 'alreadyResearched', // bu yaxshilash allaqachon olingan (qonun 03, 3-band — bir martalik)
   NEAR_SUPPLY: 'nearSupply', // ta'minot markazi omborga SUPPLY_CENTER_GAP dan yaqin
   NOT_SHORE: 'notShore', // port qirg'oqda emas (chetiga PORT_SHORE_MIN_WATER suv plitkasi tegmaydi)
   NOT_UNLOCKED: 'notUnlocked', // kerakli bino (requires) qurilmagan (qonun 03, 1-band)
@@ -65,7 +75,7 @@ const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const inMapPx = (x, y) => isNum(x) && isNum(y) && x >= 0 && y >= 0 && x < MAP_PX && y < MAP_PX;
 
 /** Ishchi (quruvchi/yig'uvchi) — qurolsiz birlik. */
-const isWorker = (u) => WORKER_TYPES.includes(u.type);
+const isWorker = (u) => hasTag(u, 'worker');
 
 /** Yangi buyruq ishchining vazifasini (qurish, yig'ish) bekor qiladi. */
 function dropTask(u) {
@@ -82,13 +92,16 @@ function resetMovement(u) {
   u.noPath = false;
 }
 
-/** unitIds dan shu davlatning tirik birliklarini ajratadi. */
+/** unitIds dan shu davlatning tirik birliklarini ajratadi. Garnizondagi birlik har qanday buyruqda avval chiqadi. */
 function ownUnits(world, countryId, unitIds) {
   if (!Array.isArray(unitIds)) return [];
   const out = [];
   for (const id of new Set(unitIds)) {
     const e = world.entities.get(id);
-    if (e && e.kind === 'unit' && e.owner === countryId && e.hp > 0) out.push(e);
+    if (e && e.kind === 'unit' && e.owner === countryId && e.hp > 0) {
+      if (e.garrisonId != null) leaveGarrison(world, e, 'order');
+      out.push(e);
+    }
   }
   return out;
 }
@@ -119,7 +132,8 @@ function execute(world, countryId, cmd) {
         return { ok: false, reason: REJECT.BAD_BUILDING };
       if (!b.completed) return { ok: false, reason: REJECT.NOT_COMPLETED };
       const scope = spec.local ? b : country;
-      if (country.research || scope.upgrades.has(cmd.upgrade)) return { ok: false, reason: REJECT.LIMIT_REACHED };
+      if (scope.upgrades.has(cmd.upgrade)) return { ok: false, reason: REJECT.ALREADY_RESEARCHED }; // bir martalik (manba-kod T-2)
+      if (country.research) return { ok: false, reason: REJECT.LIMIT_REACHED }; // bir vaqtda bitta tadqiqot
       if (country.money < spec.cost) return { ok: false, reason: REJECT.NOT_ENOUGH_MONEY };
       country.money -= spec.cost;
       country.research = { buildingId: b.id, upgrade: cmd.upgrade, remaining: spec.seconds * TICKS_PER_SECOND };
@@ -137,9 +151,26 @@ function execute(world, countryId, cmd) {
     }
     case COMMANDS.CAPTURE: {
       if (!country.upgrades.has('capture')) return { ok: false, reason: REJECT.NOT_UNLOCKED };
+      if (cmd.buildingId !== undefined) {
+        // Dushman binosini egallash (qonun 02, 9-band): bitgan, sotilmayotgan, ko'rinayotgan, devor emas
+        const b = world.entities.get(cmd.buildingId);
+        if (!b || b.kind !== 'building' || b.owner === countryId || b.hp <= 0 || b.type === 'wall') return { ok: false, reason: REJECT.BAD_TARGET };
+        if (!b.completed || b.selling) return { ok: false, reason: REJECT.NOT_COMPLETED };
+        if (!isVisibleTo(world, countryId, b)) return { ok: false, reason: REJECT.BAD_TARGET };
+        const units = ownUnits(world, countryId, cmd.unitIds).filter(u => hasTag(u, 'capturer'));
+        if (!units.length) return { ok: false, reason: REJECT.NO_UNITS };
+        // Bino ichiga yo'l yo'q — markazga eng yaqin o'tiladigan plitka (bino cheti)
+        const t = world.grid.nearestPassable(b.tx + Math.floor(b.w / 2), b.ty + Math.floor(b.h / 2), b.w + b.h) ?? { tx: b.tx, ty: b.ty };
+        for (const u of units) {
+          resetMovement(u);
+          u.targetId = null;
+          u.order = { type: 'capture', buildingId: b.id, x: (t.tx + 0.5) * TILE_SIZE, y: (t.ty + 0.5) * TILE_SIZE };
+        }
+        return { ok: true };
+      }
       const well = world.wells.find(w => w.id === cmd.wellId);
       if (!well || well.owner === countryId) return { ok: false, reason: REJECT.BAD_TARGET };
-      const units = ownUnits(world, countryId, cmd.unitIds).filter(u => u.type === 'infantry');
+      const units = ownUnits(world, countryId, cmd.unitIds).filter(u => hasTag(u, 'capturer'));
       if (!units.length) return { ok: false, reason: REJECT.NO_UNITS };
       for (const u of units) {
         resetMovement(u);
@@ -171,9 +202,21 @@ function execute(world, countryId, cmd) {
       }
       return { ok: true };
     }
+    case COMMANDS.HUNT: {
+      // Ov (manba-kod A-5): qurolsiz ishchi va reaktiv samolyot (o'z parvoz mantig'i) kirmaydi
+      const units = ownUnits(world, countryId, cmd.unitIds).filter((u) => !isWorker(u) && !u.jet);
+      if (units.length === 0) return { ok: false, reason: REJECT.NO_UNITS };
+      for (const u of units) {
+        u.order = { type: 'hunt' };
+        u.targetId = null;
+        resetMovement(u);
+      }
+      return { ok: true };
+    }
     case COMMANDS.ATTACK: {
-      const target = world.entities.get(cmd.targetId);
+      const target = world.getEntity(cmd.targetId); // bino, birlik yoki garnizonli xaroba (manfiy id)
       if (!target || target.owner === countryId || target.hp <= 0) return { ok: false, reason: REJECT.BAD_TARGET };
+      if (target.kind === 'ruin' && !target.owner) return { ok: false, reason: REJECT.BAD_TARGET }; // bo'sh xaroba — nishon emas
       // Ko'rinmas (camouflage) dushmanni nishonga olib bo'lmaydi
       if (isHidden(target, world.tick)) return { ok: false, reason: REJECT.BAD_TARGET };
       // Tumandagi (ko'rinmayotgan) dushmanga ham hujum buyrug'i berilmaydi
@@ -184,6 +227,34 @@ function execute(world, countryId, cmd) {
       for (const u of units) {
         u.order = { type: 'attack', targetId: target.id };
         u.targetId = target.id;
+        resetMovement(u);
+      }
+      return { ok: true };
+    }
+    case COMMANDS.ENTER: {
+      // Garnizon (qonun 02, 8-band): faqat piyoda; xaroba yaroqli, bo'sh joy bor, boshqa davlat ichida emas
+      const ruin = world.getEntity(cmd.ruinId);
+      const problem = garrisonProblem(ruin, countryId);
+      if (problem) return { ok: false, reason: problem === 'limitReached' ? REJECT.LIMIT_REACHED : REJECT.BAD_TARGET };
+      const units = ownUnits(world, countryId, cmd.unitIds).filter((u) => hasTag(u, 'garrison'));
+      if (!units.length) return { ok: false, reason: REJECT.NO_UNITS };
+      const p = approachPoint(world, ruin);
+      for (const u of units) {
+        dropTask(u);
+        resetMovement(u);
+        u.targetId = null;
+        u.order = { type: 'enter', ruinId: ruin.id, x: p.x, y: p.y };
+      }
+      return { ok: true };
+    }
+    case COMMANDS.EXIT: {
+      const ids = Array.isArray(cmd.unitIds) ? cmd.unitIds
+        : (world.getEntity(cmd.ruinId)?.garrison ?? []).filter((id) => world.entities.get(id)?.owner === countryId);
+      const inside = ids.filter((id) => world.entities.get(id)?.garrisonId != null && world.entities.get(id)?.owner === countryId);
+      if (!inside.length) return { ok: false, reason: REJECT.NO_UNITS };
+      const units = ownUnits(world, countryId, inside); // ownUnits o'zi chiqaradi
+      for (const u of units) {
+        u.order = null;
         resetMovement(u);
       }
       return { ok: true };
@@ -231,14 +302,20 @@ function execute(world, countryId, cmd) {
       const r = repairBuilding(world, countryId, cmd.buildingId, cmd.builderId ?? null);
       return r.ok ? { ok: true } : { ok: false, reason: r.reason };
     }
+    case COMMANDS.SET_RALLY: {
+      const clear = cmd.x === null || cmd.x === undefined;
+      if (!clear && !inMapPx(cmd.x, cmd.y)) return { ok: false, reason: REJECT.OUT_OF_BOUNDS };
+      return setRally(world, countryId, cmd.buildingId, clear ? null : cmd.x, clear ? null : cmd.y);
+    }
     case COMMANDS.USE_POWER:
       if (!inMapPx(cmd.x, cmd.y)) return { ok: false, reason: REJECT.OUT_OF_BOUNDS };
+      if (cmd.power !== undefined) return useGeneralPower(world, countryId, cmd.power, cmd.x, cmd.y);
       return usePower(world, countryId, cmd.x, cmd.y);
-    case COMMANDS.ABILITY: {
+    case COMMANDS.ABILITY:
       if (!inMapPx(cmd.x, cmd.y)) return { ok: false, reason: REJECT.OUT_OF_BOUNDS };
-      const r = useAbility(world, countryId, cmd.x, cmd.y);
-      return r.ok ? { ok: true } : { ok: false, reason: r.reason };
-    }
+      return useGeneralPower(world, countryId, 'ability', cmd.x, cmd.y);
+    case COMMANDS.BUY_POWER:
+      return buyPower(world, countryId, cmd.power);
     default:
       return { ok: false, reason: REJECT.UNKNOWN_COMMAND };
   }

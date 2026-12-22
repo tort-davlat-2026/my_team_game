@@ -22,7 +22,7 @@ belgisi chizig'i qo'shilgan, bino qismlaridan yangi binolar yig'ilgan. Ikki fayl
 | `quti/` | Boxes and Barrels | https://opengameart.org/content/boxes-and-barrels |
 | `samolyot/` | Aircrafts (davlat belgisiz samolyotlar) | https://opengameart.org/content/aircrafts, https://opengameart.org/content/aircrafts-0 |
 
-Olinmagan: to'plamdagi haqiqiy harbiy belgili (qizil doira) samolyotlar va bezaklar — hurmat qoidasi (CLAUDE.md, 9).
+Olinmagan: to'plamdagi haqiqiy harbiy belgili (qizil doira) samolyotlar va bezaklar — hurmat qoidasi (CLAUDE.md, "Kontent").
 
 ## O'yin uchun sintez qilingan tovushlar
 
@@ -42,7 +42,20 @@ tenglashtirilgan (loudnorm), mono, 44.1 kHz, `.ogg` + `.mp3`, o'zbekcha nom beri
 | 150 Combat Sound Effects (Kenney, CoMiGo va boshq. CC0 to'plami) | to'plovchi: untamedpixels | https://opengameart.org/content/150-combat-sound-effects | `ogir_otish_*`, `portlash_*` (bir qismi) |
 | 25 CC0 bang / firework SFX | rubberduck | https://opengameart.org/content/25-cc0-bang-firework-sfx | `miltiq_*`, `zambarak_*`, `artilleriya_*`, `minora_*` |
 
+## 3D modellar (`model/`) — loyihaning o'z ishi
+
+| Fayl | Muallif | Litsenziya | O'zgartirish |
+| --- | --- | --- | --- |
+| `eisenwolf_a3.glb` — tank va uchta dron (EISENWOLF A3) | o'qituvchi (Blender 5.3.1, 2026-12-20; manba `game-model/Revision_02`, o'yinga kiritilmagan) | loyihaning o'z modeli | LOD3 (14,6 ming uchburchak) dan: teksturalar 512 px WebP, Draco siqish, 19 animatsiya. Haqiqiy belgi, bayroq va texnika nomi yo'q |
+| `draco/draco_wasm_wrapper.js`, `draco/draco_decoder.wasm` | Google Draco (three 0.187.0 paketidan nusxa) | Apache-2.0 | o'zgarmagan |
+
 ## Uslub namunalari (o'yinda YO'Q, faqat `docs/dizayn/namunalar/`)
 
 Warzone 2100 (GPL, Wikimedia Commons) va 0 A.D. (CC BY-SA 3.0, Wildfire Games) ekran suratlari — faqat yorug'lik,
 sifat va kayfiyat namunasi. Ulardan rasm ham, ovoz ham o'yinga olinmaydi.
+
+## Ilova belgisi (`public/icon.svg`, `icon-192.png`, `icon-512.png`) — loyihaning o'z ishi
+
+| Fayl | Muallif | Litsenziya | O'zgartirish |
+| --- | --- | --- | --- |
+| `icon.svg` — qalqon va besh yulduz (telefon bosh ekrani, PWA, brauzer belgisi) | o'qituvchi sessiyasidagi Claude (2026-12-21) | CC0 | PNG'lar shu SVG'dan Chrome'da chizilgan. Bayroq va haqiqiy belgi yo'q |

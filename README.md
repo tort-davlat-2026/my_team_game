@@ -1,58 +1,97 @@
 # Besh davlat
 
-## Besh jamoa bilan onlayn o‘yin
+Brauzerda ishlaydigan 3D real vaqt strategiya o'yini (Phaser 3 va Three.js). Xaritada 5 davlat:
+AQSh, Rossiya, Britaniya, O'zbekiston va Germaniya.
 
-Node.js 22 da `npm ci`, `npm run build`, so‘ng `npm start`. Brauzerda http://localhost:3000 ni oching.
-Render uchun `render.yaml` bitta Node Web Service ishga tushiradi. Server PORT ni o‘qiydi,
-`/healthz` sog‘liq tekshiruvi, `/match` WebSocket uchun. Vite preview va GitHub Pages faqat oflayn o‘yin uchun.
+- **Onlayn o'yin (5 kishi):** https://besh-davlat.onrender.com
+- **Oflayn o'yin (AI bilan):** https://tort-davlat-2026.github.io/my_team_game/
 
-1. Davlatni tanlang. **Yangi xona yaratish** tugmasini bosing yoki kod yozib **Kod bilan kirish**ni tanlang. **Yakka o‘ynash** faqat AI bilan o‘yinni boshlaydi.
-2. Taklif havolasi yoki 8 belgili kodni to‘rt sherigingizga bering. Har kim boshqa davlatni tanlaydi.
-3. Beshinchi o‘yinchi qo‘shilganda jang avtomatik boshlanadi. Tezlik 1×. R strategik qurolni otadi, Home kamerani tiklaydi.
-4. Aloqa uzilsa shu oynada avtomatik qayta ulanishni kuting. Sahifa yangilansa ayni xona va davlatni tanlang.
+Bu umumiy loyiha: **jamoaning har bir a'zosi istalgan faylni o'zgartirishi va yangi narsa qo'shishi mumkin.**
 
-Xonalar server xotirasida. Kutish 15 daqiqa, hammadan uzilgan jang 2 daqiqa saqlanadi.
-Servis qayta ishga tushsa faol janglar tugaydi. Faqat bitta server nusxasini ishlating.
-Server har bir buyruqni sessiyadagi davlat nomidan bajaradi. Mijozlar bir xil buyruqlarni takrorlaydi,
-shuning uchun o‘yin ishonchli jamoalar uchun mo‘ljallangan. O‘zgartirilgan mijozlar tumandagi ma’lumotlarni ko‘ra oladi.
+## Boshlash
 
-
-Germaniya shimolda boshlaydi. Blitz-7 zirhli texnikaga qarshi kuchli. Q tugmasidagi
-mustahkam mudofaa binolarning maksimal jonidan 35% tiklaydi va 10 soniyaga 30% zirh beradi.
-[Zona yaratish qoidalari](docs/qonun/07-bosqichlar.md#zona-erkinligi).
-
-4 o'quvchining brauzerda ishlaydigan harbiy strategiya o'yini (Phaser 3 va Three.js).
-
-- **Claude uchun ko'rsatma:** [CLAUDE.md](CLAUDE.md) — har bir Claude sessiyasi shu fayldan boshlanadi.
-- **Kontrakt (modullar API):** [CONTRACTS.md](CONTRACTS.md) — kod yozishdan oldin o'qing.
-- **Umumiy TZ:** [docs/TZ.md](docs/TZ.md)
-- **Shaxsiy TZ'lar:** [Savron](docs/tz/savron.md) · [Sardor](docs/tz/sardor.md) · [Salohiddin](docs/tz/salohiddin.md) · [Fozil](docs/tz/fozil.md)
-- **Holat:** [PROGRESS.md](PROGRESS.md)
-- **Sayt:** https://tort-davlat-2026.github.io/my_team_game/ (deploy sozlangandan keyin)
-
-## Ishga tushirish
-
-Node 20 kerak (`.nvmrc`).
+Node 20.19 yoki yangirog'i kerak.
 
 ```bash
-npm ci                 # paketlarni o'rnatish (package-lock.json bo'yicha)
-npm run dev            # o'yin: http://localhost:5173  (?seed=12345 — aynan bir xil o'yin)
-npm test               # testlar
-npm run lint           # kod tekshiruvi (src/sim ichida Phaser/Math.random taqiqlangan)
-npm run validate       # 5 davlat qoidalarga mosmi
-npm run tournament -- --games 10   # brauzersiz AI turniri
-npm run build          # sayt uchun yig'ish (dist/)
+git clone https://github.com/tort-davlat-2026/my_team_game.git
+cd my_team_game
+npm ci
+npm run dev        # o'yin: http://localhost:5173
 ```
 
-O'yin 3D rejimida ochiladi. Mahalliy serverda [2D rejimini](http://localhost:5173/?view=2d) ham sinab ko'ring. Bir xil xaritada solishtirish uchun `?seed=12345` va `?seed=12345&view=2d` dan foydalaning.
+## O'zgarish kiritish
 
-**Boshqaruv** — WASD yoki ekran chetlari bilan kamerani suring, g'ildirak bilan masshtabni, `,` / `.` bilan tezlikni o'zgartiring (x1, x2, x5, x10). Space o'yinni pauzaga qo'yadi. Pauzada ham tezlikni tanlash mumkin. Space yoki ▶ bilan davom eting.
+Hech kimning ruxsatini kutmaysiz: o'zgartirdingiz, tekshirdingiz, push qildingiz — saytga chiqdi.
 
-> Windows'da `npm test` "Application Control policy has blocked this file" xatosini bersa — bu Windows Smart App Control
-> Rollup'ning native faylini bloklayapti. Yechim: *Windows Security → App & browser control → Smart App Control* ni o'chirish.
+```bash
+git pull                          # 1. avval sheriklarning yangiliklarini oling
+# 2. fayllarni o'zgartiring, o'yinda sinab ko'ring
+npm test                          # 3. testlar o'tsin
+git add -A
+git commit -m "Nima qildim va nega"
+git pull                          # 4. shu orada kimdir push qilgan bo'lishi mumkin
+git push
+```
 
-## Claude bilan ishlashni boshlash
+Claude Code ishlatsangiz, shunchaki yozing: **"Falon narsani qo'sh"**. Tekshirib, o'zi push qiladi.
 
-1. Reponi yuklab oling: `git clone https://github.com/tort-davlat-2026/my_team_game.git`
-2. Claude Code'ni shu papkada oching (yoki claude.ai'da shu repo'ni ulang).
-3. Birinchi xabar: "Men <ismingiz>man. CLAUDE.md va TZ'imni o'qi, bugun nima qilishim kerak?"
+Kichik qoidalar:
+
+- **Asosiy o'yin qoidalari hamma davlat uchun bir xil.** O'z davlatingizga maxsus ustunlik qo'shmang.
+- **Tez-tez va kichik commit qiling**, shunda to'qnashuv (conflict) kam bo'ladi.
+- **Conflict chiqsa**, sherigingizning kodini o'chirib tashlamang: ikkala o'zgarishni ham saqlang.
+- **Force push qilmang** (GitHub baribir ruxsat bermaydi).
+
+### Branch yoki Pull Request bilan
+
+Branch'ga push qilsangiz yoki PR ochsangiz ham tasdiq kerak emas: testlar o'tsa, o'zgarish 3 daqiqacha ichida
+o'zi `main`ga qo'shiladi. O'tmasa yoki conflict bo'lsa: branch'da `git pull origin main` qiling, tuzating va
+qayta push qiling.
+Hozircha saytga chiqmasin desangiz, branch nomini `qoralama/...` qiling.
+
+## Izoh va g'oyalar
+
+- **Kod haqida:** GitHub'da commitni oching va kerakli qator yonidagi `+` tugmasini bosib yozing.
+- **Xato yoki g'oya:** [Issues](https://github.com/tort-davlat-2026/my_team_game/issues) bo'limida yangi Issue oching.
+
+## Qayerda nima bor
+
+| Nima qilmoqchisiz | Qayerga qarang |
+| --- | --- |
+| Narx, kuch, tezlik va boshqa raqamlar | `src/sim/core/constants.js` |
+| Davlatning bazasi, sozlamasi, ko'rinishi, AI'si | `src/countries/<davlat>/` |
+| Xarita: kattalik, ko'l, o'rmon, quduqlar | `src/xarita/xarita.js` |
+| O'yin qoidalari (iqtisod, jang, birliklar, AI) | `src/sim/` |
+| Grafika va interfeys | `src/view/` |
+| Rasm va ovozlar | `assets-src/`, `public/media/` |
+| Onlayn server | `server.js` |
+
+Modullarning funksiya va hodisa nomlari [CONTRACTS.md](CONTRACTS.md) da yozilgan.
+
+## Buyruqlar
+
+```bash
+npm run dev            # o'yinni ishga tushirish (?view=2d — 2D ko'rinish, ?seed=12345 — bir xil xarita)
+npm test               # testlar
+npm run lint           # kod tekshiruvi
+npm run validate       # davlatlar balansi
+npm run tournament -- --games 10   # brauzersiz AI turniri
+npm run build          # sayt uchun yig'ish
+npm start              # onlayn server: http://localhost:3000 (avval build qiling)
+```
+
+**Boshqaruv:** WASD — kamera, g'ildirak — masshtab, `,` / `.` — tezlik, Space — pauza, R — strategik qurol,
+Home — kamerani tiklash.
+
+## Onlayn o'ynash
+
+1. Davlatni tanlang va **Yangi xona yaratish** tugmasini bosing (yoki kod bilan kiring).
+2. Havola yoki 8 belgili kodni to'rt sherigingizga bering.
+3. Beshinchi o'yinchi qo'shilganda jang boshlanadi.
+
+Xonalar server xotirasida turadi: server qayta ishga tushsa, faol janglar tugaydi.
+
+## Windows eslatmasi
+
+`npm test` "Application Control policy has blocked this file" xatosini bersa, Smart App Control Rollup faylini
+bloklayapti: *Windows Security → App & browser control → Smart App Control* ni o'chiring.

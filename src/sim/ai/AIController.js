@@ -4,13 +4,14 @@
 // odam bilan bir xil buyruqlar. AI ALDAMAYDI: qiyinlik pul, jon, zarar yoki tezlik qo'shmaydi — faqat nishon usuli.
 import {
   AI, AI_DIFFICULTIES, DEFAULT_AI, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS, UNIT_STATS,
-  PRODUCTION_QUEUE_MAX, COUNTRY_IDS, WORKER_TYPES, SUPPLY_CENTER_GAP,
-  BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH, UNIT_CAP } from '../core/constants.js';
+  PRODUCTION_QUEUE_MAX, COUNTRY_IDS, SUPPLY_CENTER_GAP,
+  BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH, UNIT_CAP, GENERAL_POWERS, SUPERWEAPONS, JET, MAP_TILES, hasTag } from '../core/constants.js';
 import { Rng } from '../core/Rng.js';
 import { COMMANDS } from '../core/Commands.js';
 import { distanceTo } from '../core/geometry.js';
-import { missingUnitRequirement, placementProblem, unlockProblem } from '../economy/Building.js';
+import { missingUnitRequirement, placementProblem, unlockProblem, producerExits, doorProblem } from '../economy/Building.js';
 import { getUnitStats } from '../units/unitTypes.js';
+import { nextPowerPurchase, viewPowerLevel } from './powers.js';
 
 /** Soniya → tik. */
 const ticks = (seconds) => Math.max(1, Math.round(seconds * TICKS_PER_SECOND));
@@ -82,7 +83,8 @@ export class AIController {
       this.buildPass(view, ctx, cmds);
     }
     if (view.tick >= this.nextThinkTick) {
-      this.nextThinkTick = view.tick + ticks(DEFAULT_AI.THINK_SECONDS);
+      // Sur'at puldan (06, 2-band; A-8): kambag'al — sekinroq, boy — tezroq o'ylaydi
+      this.nextThinkTick = view.tick + Math.max(1, Math.round(ticks(DEFAULT_AI.THINK_SECONDS) / this.paceFactor(ctx.money)));
       if (view.tick >= this.nextEnemyTick) {
         this.nextEnemyTick = view.tick + ticks(AI.ENEMY_REASSESS_SECONDS);
         this.chooseEnemy(view);
@@ -91,9 +93,13 @@ export class AIController {
       this.captureWells(view, ctx, cmds);
       this.commandArmy(view, ctx, cmds);
       this.commandFleet(view, ctx, cmds);
+      this.buyPowers(view, cmds);
       this.useAbility(view, ctx, cmds);
+      this.usePowers(view, ctx, cmds);
       if (view.superweapons?.some(s => s.ownerId === this.countryId && s.ready && !s.paused)) {
-        const target = ctx.enemies.find(e => e.type === 'superweapon') ?? ctx.enemies.find(e => e.type === 'hq') ?? ctx.enemies[0];
+        // Strategik qurol — "eng qimmat nuqta" (qonun 06, 7-band); hech narsa ko'rinmasa — dushman shtabi arvohi
+        const radius = SUPERWEAPONS[view.config?.superweapon]?.radius ?? 3;
+        const target = this.richestPoint(view, ctx, radius) ?? ctx.enemies.find(e => e.type === 'hq') ?? ctx.enemies[0];
         if (target) cmds.push({ type: COMMANDS.USE_POWER, x: target.x, y: target.y });
       }
     }
@@ -115,8 +121,8 @@ export class AIController {
     for (const e of view.entities) {
       if (e.owner === me) {
         if (e.kind === 'building') ownBuildings.push(e);
-        else if (e.type === 'builder') builders.push(e);
-        else if (e.type === 'collector') collectors.push(e);
+        else if (hasTag(e, 'builder')) builders.push(e);
+        else if (hasTag(e, 'harvester')) collectors.push(e);
         else if (e.naval) ships.push(e); // flot — alohida boshqariladi (quruqlikka chiqa olmaydi)
         else ownUnits.push(e); // jangchilar (qo'shin)
       } else if (e.hp > 0) enemies.push(e);
@@ -165,6 +171,8 @@ export class AIController {
     push({ type: 'supplyCenter', auto: true });
     for (const b of this.base?.buildings ?? []) if (b.type !== 'hq') at(b.type, b.tx, b.ty);
     for (const type of ['barracks', 'factory', 'techCenter', 'incomeBuilding', 'superweapon']) if (!out.some((s) => s.type === type)) push({ type, auto: true });
+    // Mudofaa aylanasi (qonun 06, 8-band): base.js minoralari yetmasa, qolgani avtomatik — kirish yo'llari tomonga
+    for (let k = out.filter((s) => s.type === 'tower').length; k < AI.DEFENSE_TOWERS; k++) push({ type: 'tower', auto: true });
     // Devor rejasi faqat xarita ruxsat bersa (xarita.js → baseWalls); aks holda baza ochiq qoladi
     if (BASE_WALLS) for (const [lx, ly] of this.base?.walls ?? []) at('wall', lx, ly);
     this.buildPlan = out;
@@ -173,7 +181,9 @@ export class AIController {
 
   /** Joy qoidaga mosmi (quruvchi va puldan tashqari) — Yadro bilan bir xil funksiya. */
   canPlace(view, type, tx, ty) {
-    return placementProblem({ grid: view.grid, fog: view.fog, supplies: view.supplies ?? [] }, type, tx, ty) === null;
+    return placementProblem({
+      grid: view.grid, fog: view.fog, supplies: view.supplies ?? [], exits: producerExits(view.entities, this.countryId),
+    }, type, tx, ty) === null && doorProblem(view.grid, type, tx, ty) === null;
   }
 
   /** Ro'yxatdagi birinchi qurilmagan va xavfsiz joydagi bino: pul yetsa quriladi, yetmasa — bu safar hech narsa. */
@@ -186,6 +196,12 @@ export class AIController {
       if (b.completed || idle.length === 0) continue;
       if (ctx.builders.some((u) => u.task?.buildingId === b.id)) continue;
       cmds.push({ type: COMMANDS.REPAIR, buildingId: b.id, builderId: idle.shift().id });
+    }
+    // Xavf bo'lmasa bo'sh quruvchi shikastlangan bitgan binoni tuzatadi (qonun 06, 2-band; AI.REPAIR_BELOW) — bittasi
+    if (idle.length > 0 && ctx.threats.length === 0) {
+      const hurt = ctx.ownBuildings.find((b) => b.completed && !b.selling && b.type !== 'wall' && b.hp < b.maxHp * AI.REPAIR_BELOW
+        && !ctx.builders.some((u) => u.task?.buildingId === b.id));
+      if (hurt) cmds.push({ type: COMMANDS.REPAIR, buildingId: hurt.id, builderId: idle.shift().id });
     }
     if (idle.length === 0) return;
     const builder = idle[0];
@@ -499,13 +515,23 @@ export class AIController {
       const supply = this.nearestSupply(view, ctx.home.x, ctx.home.y);
       return supply ? this.spotNearSupply(view, supply) : null;
     }
+    const cx = ctx.home.tx + Math.floor(ctx.home.w / 2);
+    const cy = ctx.home.ty + Math.floor(ctx.home.h / 2);
+    // Minora — mudofaa aylanasida, kirish yo'li tomonga (qonun 06, 8-band); joy topilmasa — oddiy spiral
+    if (type === 'tower') {
+      const spot = this.defenseSpot(view, ctx, cx, cy, safeOnly);
+      if (spot) return spot;
+    }
+    return this.spotAround(view, ctx, type, cx, cy, BASE_SIZE, safeOnly);
+  }
+
+  /** Markaz atrofida halqama-halqa (r = 1..maxR) birinchi mos joy: baza hududida, bo'sh (chetida PLACE_MARGIN), rejadagi joylarga tegmaydi. */
+  spotAround(view, ctx, type, cx, cy, maxR, safeOnly) {
     const grid = view.grid;
     const { w, h } = BUILDING_STATS[type];
     const m = DEFAULT_AI.PLACE_MARGIN;
-    const cx = ctx.home.tx + Math.floor(ctx.home.w / 2);
-    const cy = ctx.home.ty + Math.floor(ctx.home.h / 2);
     const planned = this.plan(view).filter((s) => !s.auto); // base.js dagi joylar (devor, darvoza yonidagi minora) band qilinmaydi
-    for (let r = 1; r <= BASE_SIZE; r++) {
+    for (let r = 0; r <= maxR; r++) {
       for (let dy = -r; dy <= r; dy++) {
         for (let dx = -r; dx <= r; dx++) {
           if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
@@ -524,6 +550,28 @@ export class AIController {
     return null;
   }
 
+  /**
+   * Mudofaa aylanasidagi minora joyi (qonun 06, 8-band; Generals: aylana = baza radiusi + qo'shimcha, "old" — kirish
+   * yo'li yo'nalishi, keyin navbatma-navbat). Yo'nalishlar: approaches center → side1 → side2 (xarita 05-8), ular
+   * bo'lmasa — xarita markazi. Nechanchi minora ekani (mavjud minoralar soni) yo'nalishni tanlaydi; aylanadagi nuqta
+   * atrofida DEFENSE_SEARCH_TILES radiusda eng yaqin bo'sh joy.
+   */
+  defenseSpot(view, ctx, cx, cy, safeOnly) {
+    const dirs = [];
+    const set = view.approaches?.[this.countryId];
+    for (const name of ['center', 'side1', 'side2']) {
+      const p = set?.[name]?.entry;
+      if (p) dirs.push({ dx: p.tx - cx, dy: p.ty - cy });
+    }
+    if (!dirs.length) dirs.push({ dx: MAP_TILES / 2 - cx, dy: MAP_TILES / 2 - cy });
+    const k = ctx.ownBuildings.filter((b) => b.type === 'tower').length;
+    const d = dirs[k % dirs.length];
+    const len = Math.hypot(d.dx, d.dy) || 1;
+    const tx = Math.round(cx + (d.dx / len) * AI.DEFENSE_RING_TILES);
+    const ty = Math.round(cy + (d.dy / len) * AI.DEFENSE_RING_TILES);
+    return this.spotAround(view, ctx, 'tower', tx, ty, AI.DEFENSE_SEARCH_TILES, safeOnly);
+  }
+
   // -------------------------------------------------------------------------
   // Ishlab chiqarish: aralash qo'shin (06, 10-band), pul to'plab o'tirmaslik
   // -------------------------------------------------------------------------
@@ -540,16 +588,96 @@ export class AIController {
   producible(view, b) {
     // Ishchilar (quruvchi, yig'uvchi) qo'shin aylanmasiga kirmaydi — ular produceWorkers da
     const available = [...(BUILDING_STATS[b.type]?.produces ?? []), ...(view.config?.extraProduction?.[b.type] ?? [])];
-    const list = available.filter((t) => !WORKER_TYPES.includes(t) && !missingUnitRequirement(view.entities, this.countryId, t));
-    if (view.config?.special?.producedAt === b.type) list.push('special');
+    const jetsFull = this.jetsFull(view);
+    const list = available.filter((t) => !hasTag(t, 'worker') && !missingUnitRequirement(view.entities, this.countryId, t)
+      && !(jetsFull && UNIT_STATS[t]?.jet)); // reaktivlar aerodrom o'rinlari bilan chegaralangan (qonun 02, 15-band)
+    // Maxsus birlik — faqat kuchi sotib olingach (qonun 03, 6-band)
+    if (view.config?.special?.producedAt === b.type && viewPowerLevel(view, 'special') > 0) list.push('special');
     const pref = this.personality.preferredUnits ?? [];
     return [...pref.filter((t) => list.includes(t)), ...list.filter((t) => !pref.includes(t))];
   }
 
-  /** Binoning navbatdagi birlik turi (aylanma tartibda). */
-  nextType(view, b) {
+  /** Yana nechta reaktiv olish mumkin: qo'nish joylari × JET.PAD_SLOTS − (tirik + navbatdagi) (Building.jetCapOf bilan bir xil hisob). */
+  jetBudget(view) {
+    let pads = 0;
+    let jets = 0;
+    for (const e of view.entities) {
+      if (e.owner !== this.countryId) continue;
+      if (e.kind === 'building') {
+        if ((e.type === 'airfield' || e.type === 'techCenter') && e.completed && !e.selling && e.hp > 0) pads += 1;
+        if (e.queue) jets += e.queue.filter((t) => UNIT_STATS[t]?.jet).length;
+      } else if (e.jet && e.hp > 0) jets += 1;
+    }
+    return pads * JET.PAD_SLOTS - jets;
+  }
+
+  jetsFull(view) {
+    return this.jetBudget(view) <= 0;
+  }
+
+  /** AI sur'ati puldan (AI.PACE): kambag'al ×POOR_FACTOR, boy ×WEALTHY_FACTOR, oraliq ×1. */
+  paceFactor(money) {
+    if (money < AI.PACE.POOR_MONEY) return AI.PACE.POOR_FACTOR;
+    if (money > AI.PACE.WEALTHY_MONEY) return AI.PACE.WEALTHY_FACTOR;
+    return 1;
+  }
+
+  /** Joriy to'lqinning jamoa shabloni (`aiPersonality.teams`, qonun 06, 4-band; manba-kod A-10) yoki null. */
+  currentTeam() {
+    const teams = this.personality.teams;
+    if (!Array.isArray(teams) || teams.length === 0) return null;
+    return teams[this.wave % teams.length] ?? null;
+  }
+
+  /**
+   * Binoning navbatdagi birlik turi. Shablon bo'lsa — shu bino chiqara oladigan shablon turlaridan
+   * (tirik + navbatdagi) ÷ kerak nisbati eng kichigi (teng bo'lsa shablon tartibi); tur "nusxa" chegarasiga
+   * (kerak × (tugallangan nusxalar + 1)) yetgan bo'lsa olinmaydi — oldinda ketgan tur orqadagilarni kutadi.
+   * Shablonda bu bino turi bo'lmasa (yoki hammasi chegarada) — null: bino qo'shin uchun hech narsa chiqarmaydi.
+   * Shablon bo'lmasa — aylanma tartib (preferredUnits birinchi).
+   */
+  nextType(view, b, ctx = null) {
     const types = this.producible(view, b);
+    const team = this.currentTeam();
+    if (team?.units && ctx) {
+      const copies = this.teamCopies(view, ctx, team);
+      let best = null;
+      let bestRatio = Infinity;
+      for (const [type, want] of Object.entries(team.units)) {
+        if (!(want > 0) || !types.includes(type)) continue;
+        const have = ctx.typeCounts.get(type) ?? 0;
+        if (have >= want * (copies + 1)) continue;
+        const ratio = have / want;
+        if (ratio < bestRatio) {
+          best = type;
+          bestRatio = ratio;
+        }
+      }
+      return best;
+    }
     return types[(this.typeCursor.get(b.id) ?? 0) % types.length];
+  }
+
+  /** Shablonning tugallangan nusxalari: chiqarsa bo'ladigan turlar bo'yicha min(bor ÷ kerak) (butun). */
+  teamCopies(view, ctx, team) {
+    let copies = Infinity;
+    for (const [type, want] of Object.entries(team.units)) {
+      if (!(want > 0)) continue;
+      if (!ctx.ownBuildings.some((b) => b.completed && !b.selling && this.producible(view, b).includes(type))) continue; // hali chiqarib bo'lmaydi — hisobga kirmaydi
+      copies = Math.min(copies, Math.floor((ctx.typeCounts.get(type) ?? 0) / want));
+    }
+    return copies === Infinity ? 0 : copies;
+  }
+
+  /** Har turdan nechta bor: tirik o'z birliklari + hamma navbatdagilar (shablon nisbati uchun). */
+  typeCounts(view) {
+    const counts = new Map();
+    for (const e of view.entities) {
+      if (e.owner !== this.countryId || e.hp <= 0) continue;
+      if (e.kind === 'unit') counts.set(e.type, (counts.get(e.type) ?? 0) + 1);
+      else for (const t of e.queue ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
+    }
+    return counts;
   }
 
   /** Ishchilar: DEFAULT_AI.BUILDERS quruvchi (shtabda), har markazga COLLECTORS_PER_CENTER yig'uvchi. Qo'shindan oldin. */
@@ -617,23 +745,28 @@ export class AIController {
     const researchBudget = this.research(view, ctx, cmds) ?? 0;
     let units = ctx.ownUnits.length + ctx.ships.length + ctx.builders.length + ctx.collectors.length;
     for (const b of ctx.ownBuildings) units += b.queue?.length ?? 0;
-    // Pul MONEY_FLOAT dan oshsa — navbat to'liq to'ldiriladi (qonun 06, 10-band)
-    const target = ctx.money > AI.MONEY_FLOAT ? PRODUCTION_QUEUE_MAX : DEFAULT_AI.QUEUE_TARGET;
+    // Pul MONEY_FLOAT dan oshsa — navbat to'liq to'ldiriladi (qonun 06, 10-band); kambag'al — qisqaroq navbat (A-8)
+    const target = ctx.money > AI.MONEY_FLOAT ? PRODUCTION_QUEUE_MAX
+      : Math.min(PRODUCTION_QUEUE_MAX, Math.max(1, Math.round(DEFAULT_AI.QUEUE_TARGET * this.paceFactor(ctx.money))));
     // Navbati bo'shroq bino birinchi. Navbatdagi birlikka pul yetmasa — bu safar hech kim sotib olmaydi:
     // aks holda arzon piyoda tank uchun pul to'planishiga hech qachon yo'l qo'ymaydi (aralash qo'shin, 06, 10-band).
+    ctx.typeCounts = this.typeCounts(view); // jamoa shabloni nisbati uchun (A-10)
     const producers = ctx.ownBuildings
-      .filter((b) => b.completed && !b.selling && this.producible(view, b).length > 0)
+      .filter((b) => b.completed && !b.selling && this.producible(view, b).length > 0 && this.nextType(view, b, ctx) !== null)
       .sort((a, b) => a.queue.length - b.queue.length
-        || this.unitCost(view, this.nextType(view, b)) - this.unitCost(view, this.nextType(view, a)) || a.id - b.id);
+        || this.unitCost(view, this.nextType(view, b, ctx)) - this.unitCost(view, this.nextType(view, a, ctx)) || a.id - b.id);
     let savingForHeavy = false;
     let shipsPlanned = ctx.ships.length + this.queuedShips(ctx);
+    let jetsFree = this.jetBudget(view); // bir o'tishda ham chegaradan oshmaymiz
     for (const b of producers) {
       let queued = b.queue.length;
       while (queued < target && units < UNIT_CAP) {
         const cursor = this.typeCursor.get(b.id) ?? 0;
-        const type = this.nextType(view, b);
+        const type = this.nextType(view, b, ctx);
+        if (type === null) break; // shablonda bu bino turi yo'q
         // Kemalar soni chegaralangan (DEFAULT_AI.MAX_SHIPS) — chegarada port bu safar hech narsa chiqarmaydi
         if (UNIT_STATS[type]?.naval && shipsPlanned >= DEFAULT_AI.MAX_SHIPS) break;
+        if (UNIT_STATS[type]?.jet && jetsFree <= 0) break;
         const cost = this.unitCost(view, type);
         const available = ctx.money - this.reserve - researchBudget;
         // Keep one other idle line working while saving for costly aircraft or ships.
@@ -645,7 +778,9 @@ export class AIController {
         if (savingForHeavy && (queued > 0 || available - cost < AI.MONEY_FLOAT)) break;
         cmds.push({ type: COMMANDS.PRODUCE, buildingId: b.id, unitType: type });
         if (UNIT_STATS[type]?.naval) shipsPlanned += 1;
+        if (UNIT_STATS[type]?.jet) jetsFree -= 1;
         this.typeCursor.set(b.id, cursor + 1);
+        ctx.typeCounts.set(type, (ctx.typeCounts.get(type) ?? 0) + 1);
         ctx.money -= cost;
         queued += 1;
         units += 1;
@@ -716,7 +851,7 @@ export class AIController {
       }
       for (let i = guards.length; i < DEFAULT_AI.WELL_GUARDS; i++) {
         const free = ctx.ownUnits
-          .filter((u) => u.type === 'infantry' && !busy.has(u.id) && !u.order)
+          .filter((u) => hasTag(u, 'capturer') && !busy.has(u.id) && !u.order)
           .sort((a, b) => tilesBetween(a.x, a.y, t.x, t.y) - tilesBetween(b.x, b.y, t.x, t.y) || a.id - b.id)[0];
         if (!free) return;
         this.wellGuards.set(free.id, t.well.id);
@@ -881,6 +1016,12 @@ export class AIController {
       const rally = this.rallyPoint(ctx);
       const far = army.filter((u) => !u.order && tilesBetween(u.x, u.y, rally.x, rally.y) > DEFAULT_AI.RALLY_DISTANCE);
       if (far.length) cmds.push({ type: COMMANDS.MOVE, unitIds: far.map((u) => u.id), x: rally.x, y: rally.y });
+      // Ishlab chiqaruvchi binolarning yig'ilish nuqtasi ham shu yerga (SET_RALLY, qonun 01, 14-band) — yangi birlik o'zi keladi
+      for (const b of ctx.ownBuildings) {
+        if (!b.completed || b.selling || !this.producible(view, b).length) continue;
+        if (b.rallyX !== null && tilesBetween(b.rallyX, b.rallyY, rally.x, rally.y) <= DEFAULT_AI.RALLY_DISTANCE) continue;
+        cmds.push({ type: COMMANDS.SET_RALLY, buildingId: b.id, x: rally.x, y: rally.y });
+      }
     }
   }
 
@@ -929,26 +1070,16 @@ export class AIController {
     const ability = view.config?.strategicStrike && ctx.ownBuildings.some(b =>
       b.type === 'techCenter' && b.completed && b.hp > 0 && !b.selling)
       ? view.config.strategicStrike : view.config?.ability;
-    // Shtab (qurib bo'lingan) yo'q — general kuchi yo'q (qonun 03, 10-band)
-    if (!ability || view.me.abilityCooldown > 0 || !ctx.hq?.completed) return;
+    // Shtab (qurib bo'lingan) yo'q — general kuchi yo'q (qonun 03, 10-band); kuch sotib olinmagan — yo'q (03, 5-band)
+    if (!ability || view.me.abilityCooldown > 0 || !ctx.hq?.completed || viewPowerLevel(view, 'ability') === 0) return;
     let at = null;
     switch (ability.type) {
       case 'airStrike':
-      case 'freeze': {
-        // Eng ko'p dushman birligi to'plangan nuqta
-        const r = ability.radius;
-        const units = ctx.enemies.filter((e) => e.kind === 'unit');
-        let best = 0;
-        for (const c of units) {
-          const n = units.filter((e) => tilesBetween(e.x, e.y, c.x, c.y) <= r).length;
-          if (n > best) {
-            best = n;
-            at = c;
-          }
-        }
-        if (best < DEFAULT_AI.ABILITY_MIN_TARGETS) at = null;
+        at = this.richestPoint(view, ctx, ability.radius); // eng qimmat nuqta (qonun 06, 7-band)
         break;
-      }
+      case 'freeze':
+        at = this.densestEnemyPoint(ctx, ability.radius, DEFAULT_AI.ABILITY_MIN_TARGETS);
+        break;
       case 'camouflage': {
         // Hujum paytida qo'shin markazida
         const army = ctx.ownUnits.filter((u) => !this.wellGuards.has(u.id));
@@ -970,5 +1101,98 @@ export class AIController {
         break;
     }
     if (at) cmds.push({ type: COMMANDS.ABILITY, x: at.x, y: at.y });
+  }
+
+  /** Eng ko'p dushman birligi to'plangan nuqta (radius plitka); kamida `min` ta bo'lmasa null. */
+  densestEnemyPoint(ctx, radius, min) {
+    const units = ctx.enemies.filter((e) => e.kind === 'unit');
+    let best = 0;
+    let at = null;
+    for (const c of units) {
+      const n = units.filter((e) => tilesBetween(e.x, e.y, c.x, c.y) <= radius).length;
+      if (n > best) {
+        best = n;
+        at = c;
+      }
+    }
+    return best >= min ? at : null;
+  }
+
+  /**
+   * "Eng qimmat nuqta" (qonun 06, 7-band; manba-kod A-12): nomzodlar — ko'rinayotgan dushman obyektlari va arvoh
+   * binolar; ball = radiusdagi obyektlar narxi × vazn (markazda 1, chetda EDGE_WEIGHT), havodagi birlik hisob emas,
+   * dushman strategik quroli SUPERWEAPON_WEIGHT. Ball MIN_VALUE dan kam bo'lsa null. Teng bo'lsa — kichik id.
+   */
+  richestPoint(view, ctx, radiusTiles) {
+    const r = radiusTiles * TILE_SIZE;
+    const objects = [];
+    for (const e of ctx.enemies) {
+      if (e.kind === 'unit' && e.airborne) continue;
+      objects.push(e);
+    }
+    const seen = new Set(objects.map((e) => e.id));
+    for (const g of view.ghosts ?? []) {
+      if (!seen.has(g.id) && g.owner !== this.countryId) objects.push(g);
+    }
+    const valueOf = (o) => {
+      const base = o.kind === 'unit' ? (o.cost ?? UNIT_STATS[o.type]?.cost ?? 0) : (BUILDING_STATS[o.type]?.cost ?? 0);
+      return o.type === 'superweapon' ? base * AI.VALUE_TARGET.SUPERWEAPON_WEIGHT : base;
+    };
+    let best = null;
+    let bestScore = 0;
+    for (const c of objects) {
+      let score = 0;
+      for (const o of objects) {
+        const d = Math.hypot(o.x - c.x, o.y - c.y);
+        if (d > r) continue;
+        score += valueOf(o) * (1 - (1 - AI.VALUE_TARGET.EDGE_WEIGHT) * d / r);
+      }
+      if (score > bestScore || (score === bestScore && best && c.id < best.id)) {
+        bestScore = score;
+        best = c;
+      }
+    }
+    return bestScore >= AI.VALUE_TARGET.MIN_VALUE ? { x: best.x, y: best.y, score: bestScore } : null;
+  }
+
+  // -------------------------------------------------------------------------
+  // General kuchlari (qonun 03, 4–6-band; qonun 06, 7-band)
+  // -------------------------------------------------------------------------
+
+  /** Ochko bo'lsa — `aiPersonality.powerOrder` (yo'q bo'lsa DEFAULT_AI.POWER_ORDER) tartibida bitta kuch sotib oladi. */
+  buyPowers(view, cmds) {
+    const buy = nextPowerPurchase(view, this.personality.powerOrder);
+    if (buy) cmds.push(buy);
+  }
+
+  /** Sotib olingan faol kuchlardan bittasini ishlatadi (tayyor bo'lsa va nishon bo'lsa). */
+  usePowers(view, ctx, cmds) {
+    if (!ctx.hq?.completed) return;
+    const ready = (p) => viewPowerLevel(view, p) > 0 && !(view.me.powerCooldowns?.[p] > 0);
+    const push = (power, at) => cmds.push({ type: COMMANDS.USE_POWER, power, x: at.x, y: at.y });
+    // Og'ir zarba: dushman strategik quroli yoki shtabi, bo'lmasa katta to'plam
+    if (ready('heavyStrike')) {
+      const at = this.richestPoint(view, ctx, GENERAL_POWERS.heavyStrike.radius);
+      if (at) return push('heavyStrike', at);
+    }
+    if (ready('strike')) {
+      const at = this.richestPoint(view, ctx, GENERAL_POWERS.strike.radius + GENERAL_POWERS.strike.scatter);
+      if (at) return push('strike', at);
+    }
+    // Desant: bazaga xavf bo'lsa — xavf ustiga; hujumda — ko'rinib turgan dushman binosi yoniga
+    if (ready('paradrop')) {
+      const at = ctx.threats[0] ?? (this.phase === 'attacking' ? ctx.enemies.find((e) => e.kind === 'building' && e.type !== 'wall') : null);
+      if (at) return push('paradrop', at);
+    }
+    // Shoshilinch ta'mir: joni yarmidan tushgan o'z binosi ustiga
+    if (ready('repair')) {
+      const hurt = ctx.ownBuildings.find((b) => b.completed && b.type !== 'wall' && b.hp < b.maxHp * DEFAULT_AI.REPAIR_POWER_HP_RATIO);
+      if (hurt) return push('repair', hurt);
+    }
+    // Razvedka: to'planish paytida dushman bazasi markazi
+    if (ready('scout') && this.phase === 'gathering' && this.enemy && view.grid?.baseOrigin) {
+      const o = view.grid.baseOrigin(this.enemy);
+      if (o) return push('scout', { x: (o.tx + BASE_SIZE / 2) * TILE_SIZE, y: (o.ty + BASE_SIZE / 2) * TILE_SIZE });
+    }
   }
 }

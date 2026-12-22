@@ -2,9 +2,10 @@
 // Ishchi vazifasi unit.task da: buyruq (MOVE, STOP, ...) uni bekor qiladi (Commands.js), harakatni Unit.js yuritadi —
 // bu yer faqat "qayerga borish" (unit.order = move) va "yetib kelganda nima qilish"ni hal qiladi.
 import {
-  TILE_SIZE, BUILDER_REACH, SUPPLY, WORKER_RETRIES,
+  TILE_SIZE, BUILDER_REACH, SUPPLY, WORKER_RETRIES, BUILDER_BORED_SECONDS, BUILDER_BORED_TILES,
 } from '../core/constants.js';
 import { secondsToTicks, supplyGridId, earn } from '../core/World.js';
+import { isVisibleTo } from '../core/Vision.js';
 
 /** Qo'shni plitka qidirish halqalari (bino/ombor chetidan, plitka). */
 const APPROACH_RINGS = 3;
@@ -80,8 +81,16 @@ export function assignBuilderTask(builder, type, buildingId, goal) {
  */
 export function updateBuilders(world) {
   const working = new Map();
+  const bored = [];
   for (const u of world.entities.values()) {
-    if (u.kind !== 'unit' || u.type !== 'builder' || u.hp <= 0 || !u.task) continue;
+    if (u.kind !== 'unit' || u.type !== 'builder' || u.hp <= 0) continue;
+    if (!u.task) {
+      // Bekor quruvchi (qonun 01, 16-band; I-4): buyruqsiz va vazifasiz turgan vaqtini sanaymiz
+      u.idleTicks = u.order === null && u.garrisonId == null ? (u.idleTicks ?? 0) + 1 : 0;
+      if (u.idleTicks >= secondsToTicks(BUILDER_BORED_SECONDS)) bored.push(u);
+      continue;
+    }
+    u.idleTicks = 0;
     const b = world.entities.get(u.task.buildingId);
     const done = !b || b.owner !== u.owner || b.hp <= 0 || b.selling
       || (u.task.type === 'build' && b.completed) || (u.task.type === 'repair' && b.hp >= b.maxHp);
@@ -102,7 +111,34 @@ export function updateBuilders(world) {
       else u.task = null;
     }
   }
+  for (const u of bored) boredRepair(world, u, working);
   return working;
+}
+
+/**
+ * Bekor quruvchi yaqinidagi (BUILDER_BORED_TILES, bino chetidan) shikastlangan, bitgan o'z binosini o'zi ta'mirlaydi —
+ * boshqa quruvchi ishlamayotgan yoki yuborilmagan bo'lsa. Eng yaqini; teng bo'lsa kichik id (determinizm).
+ */
+function boredRepair(world, u, working) {
+  const reachPx = BUILDER_BORED_TILES * TILE_SIZE;
+  let best = null;
+  let bestD = Infinity;
+  for (const b of world.entities.values()) {
+    if (b.kind !== 'building' || b.owner !== u.owner || b.hp <= 0 || b.hp >= b.maxHp || !b.completed || b.selling) continue;
+    if (working.has(b.id)) continue;
+    const d = distanceToRectPx(u.x, u.y, b);
+    if (d > reachPx || d > bestD || (d === bestD && b.id >= best.id)) continue;
+    best = b;
+    bestD = d;
+  }
+  if (!best) return;
+  for (const o of world.entities.values()) {
+    if (o.kind === 'unit' && o.type === 'builder' && o.task?.buildingId === best.id) return; // boshqasi yo'lda
+  }
+  const goal = approachTile(world.grid, best, u.x, u.y);
+  if (!goal) return;
+  assignBuilderTask(u, 'repair', best.id, goal);
+  u.idleTicks = 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -205,22 +241,46 @@ function goNear(world, u, task, rect) {
   return false;
 }
 
-/** Ombor: avval tanlangani (hali bo'sh bo'lmasa), aks holda qutisi bor eng yaqini. */
+/**
+ * Ombor: avval tanlangani (hali bo'sh bo'lmasa), aks holda qutisi bor eng yaqini; xavfli ombor (yonida ko'rinib turgan
+ * dushman jangchisi, SUPPLY.AVOID_ENEMY_TILES) — faqat xavfsizi qolmaganda (qonun 01, 8-band; manba-kod I-1).
+ */
 function pickSupply(world, u, task) {
   let s = task.supplyId !== null ? world.supplies.find((x) => x.id === task.supplyId) : null;
   if (s && s.boxes > 0) return s;
   s = null;
   let bestD = Infinity;
+  let bestSafe = false;
+  const threats = enemyFighters(world, u.owner);
   for (const x of world.supplies) {
     if (x.boxes <= 0) continue;
+    const safe = !supplyThreatened(x, threats);
+    if (bestSafe && !safe) continue; // xavfsizi bor — xavflisi qaralmaydi
     const d = distanceToRectPx(u.x, u.y, x);
-    if (d < bestD) {
+    if ((safe && !bestSafe) || d < bestD) {
       s = x;
       bestD = d;
+      bestSafe = safe;
     }
   }
   task.supplyId = s ? s.id : null;
   return s;
+}
+
+/** Shu davlatga ko'rinib turgan dushman jangchilari (qurolli, tirik, garnizonda emas). */
+function enemyFighters(world, owner) {
+  const out = [];
+  for (const e of world.entities.values()) {
+    if (e.kind !== 'unit' || e.owner === owner || e.hp <= 0 || !(e.damage > 0) || e.garrisonId != null) continue;
+    if (isVisibleTo(world, owner, e)) out.push(e);
+  }
+  return out;
+}
+
+/** Ombor yonida (chetidan SUPPLY.AVOID_ENEMY_TILES ichida) dushman jangchisi bormi. */
+function supplyThreatened(supply, threats) {
+  const r = SUPPLY.AVOID_ENEMY_TILES * TILE_SIZE;
+  return threats.some((e) => distanceToRectPx(e.x, e.y, supply) <= r);
 }
 
 /** Eng yaqin o'z (qurib bo'lingan, sotilmayotgan) ta'minot markazi. */

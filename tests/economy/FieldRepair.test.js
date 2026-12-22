@@ -39,6 +39,7 @@ it('ikki kazarma davolashni tezlatmaydi, jon chegaradan oshmaydi', () => {
   updateProduction(world);
   expect(u.hp).toBeCloseTo(50.2);
   u.hp = u.maxHp - 0.01;
+  world.tick += 1; // bir tikda bitta davolash (HEALING.STACK) — keyingi tik
   updateProduction(world);
   expect(u.hp).toBe(u.maxHp);
 });

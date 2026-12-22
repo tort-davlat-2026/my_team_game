@@ -20,6 +20,7 @@ let gScore = null; // Float64Array: boshidan shu plitkagacha eng arzon yo'l
 let cameFrom = null; // Int32Array: qaysi plitkadan kelgan
 let seenStamp = null; // Uint32Array: open'ga qo'shilganmi (searchId bilan)
 let closedStamp = null; // Uint32Array: yopilganmi (searchId bilan)
+let dirOf = null; // Int8Array: shu plitkaga qaysi yo'nalishda kelingan (burilish jarimasi uchun), −1 — boshlanish
 let searchId = 0;
 
 function ensureScratch(size) {
@@ -29,6 +30,7 @@ function ensureScratch(size) {
   cameFrom = new Int32Array(size);
   seenStamp = new Uint32Array(size);
   closedStamp = new Uint32Array(size);
+  dirOf = new Int8Array(size);
   searchId = 0;
 }
 
@@ -103,7 +105,7 @@ class OpenHeap {
  *   from va to bir xil plitka bo'lsa — [] (allaqachon yetgan). Yo'l yo'q bo'lsa — null.
  *   to o'tib bo'lmaydigan bo'lsa (bino, ko'l) — unga eng yaqin o'tiladigan plitkagacha yo'l.
  */
-export function findPath(grid, from, to) {
+export function findPath(grid, from, to, costAt = null) {
   // Nishon o'tib bo'lmaydigan bo'lsa — eng yaqin o'tiladigan plitka (kontrakt §8.1)
   let goal = { tx: to.tx, ty: to.ty };
   if (!grid.passable(goal.tx, goal.ty)) {
@@ -121,18 +123,25 @@ export function findPath(grid, from, to) {
   if (!grid.passable(from.tx, from.ty)) {
     const exit = grid.nearestPassable(from.tx, from.ty);
     if (!exit) return null;
-    const rest = findPath(grid, exit, goal);
+    const rest = findPath(grid, exit, goal, costAt);
     return rest === null ? null : [exit, ...rest];
   }
 
+  // Yo'l hududlari (qonun 02, 14-band; A-1): boshlanish va manzil bog'lanmagan bo'lsa — darhol yo'q, A* ishlamaydi
+  if (typeof grid.regionOf === 'function' && grid.regionOf(from.tx, from.ty) !== grid.regionOf(goal.tx, goal.ty)) return null;
+
   // Daryo bilan ajralgan boshqa "orol"ga — ko'priklar orqali bo'lakma-bo'lak (butun xaritani qidirmaslik uchun)
-  const routed = routeViaBridges(grid, from, goal);
+  const routed = routeViaBridges(grid, from, goal, costAt);
   if (routed) return routed;
-  return astar(grid, from, goal);
+  return astar(grid, from, goal, costAt);
 }
 
-/** Oddiy A* (from va goal o'tiladigan, har xil plitka). */
-function astar(grid, from, goal) {
+/**
+ * Oddiy A* (from va goal o'tiladigan, har xil plitka). Narx: qadam + burilish jarimasi (UNIT_TUNING.TURN_COST, yo'nalish
+ * o'zgarsa) + costAt(idx) (ixtiyoriy, masalan bekor turgan ittifoqchi plitkasi). Burilish jarimasi plitka bo'yicha
+ * (holat emas) hisoblanadi — taxminiy, lekin deterministik va arzon.
+ */
+function astar(grid, from, goal, costAt = null) {
   const w = grid.width;
   ensureScratch(w * grid.height);
   searchId += 1;
@@ -142,6 +151,7 @@ function astar(grid, from, goal) {
   const open = new OpenHeap();
   gScore[startIdx] = 0;
   cameFrom[startIdx] = -1;
+  dirOf[startIdx] = -1;
   seenStamp[startIdx] = searchId;
   open.push(startIdx, heuristic(from.tx, from.ty, goal.tx, goal.ty), 0);
 
@@ -153,7 +163,9 @@ function astar(grid, from, goal) {
 
     const x = node % w;
     const y = (node - x) / w;
-    for (const [dx, dy] of DIRECTIONS) {
+    const prevDir = dirOf[node];
+    for (let k = 0; k < DIRECTIONS.length; k++) {
+      const [dx, dy] = DIRECTIONS[k];
       const nx = x + dx;
       const ny = y + dy;
       if (!grid.passable(nx, ny)) continue;
@@ -161,11 +173,13 @@ function astar(grid, from, goal) {
       if (dx !== 0 && dy !== 0 && (!grid.passable(x + dx, y) || !grid.passable(x, y + dy))) continue;
       const ni = ny * w + nx;
       if (closedStamp[ni] === searchId) continue;
-      const g = gScore[node] + (dx !== 0 && dy !== 0 ? DIAGONAL_COST : STRAIGHT_COST);
+      const g = gScore[node] + (dx !== 0 && dy !== 0 ? DIAGONAL_COST : STRAIGHT_COST)
+        + (prevDir >= 0 && prevDir !== k ? UNIT_TUNING.TURN_COST : 0) + (costAt ? costAt(ni) : 0);
       if (seenStamp[ni] === searchId && g >= gScore[ni]) continue;
       seenStamp[ni] = searchId;
       gScore[ni] = g;
       cameFrom[ni] = node;
+      dirOf[ni] = k;
       const h = heuristic(nx, ny, goal.tx, goal.ty);
       open.push(ni, g + h, h);
     }
@@ -243,7 +257,7 @@ function islands(grid) {
  * Boshqa orolga yo'l: ko'priklar grafida (Dijkstra, masofa — to'g'ri chiziq) ko'priklar ketma-ketligi tanlanadi,
  * so'ng har bo'lak (orol ichida) A* bilan. Bir orolda bo'lsa yoki yo'l chiqmasa — null (oddiy A* ishlaydi).
  */
-function routeViaBridges(grid, from, goal) {
+function routeViaBridges(grid, from, goal, costAt = null) {
   const isl = islands(grid);
   if (!isl || isl.bridges.length === 0) return null;
   const w = grid.width;
@@ -293,7 +307,7 @@ function routeViaBridges(grid, from, goal) {
     const b = points[k + 1];
     if (a.tx === b.tx && a.ty === b.ty) continue;
     if (!grid.passable(b.tx, b.ty)) return null; // ko'prik ustida bino/birlik to'sig'i — oddiy A*
-    const part = astar(grid, a, b);
+    const part = astar(grid, a, b, costAt);
     if (!part) return null;
     out.push(...part);
   }
@@ -307,6 +321,63 @@ function buildPath(goalIdx, startIdx, w) {
     path.push({ tx: i % w, ty: Math.floor(i / w) });
   }
   return path.reverse();
+}
+
+/**
+ * Ikki plitka markazi orasidagi to'g'ri chiziq ochiqmi: yo'l bo'ylab har yarim plitkada tekshiriladi, diagonal o'tishda
+ * ikkala yon plitka ham ochiq bo'lishi kerak (A* dagi burchak qoidasi bilan bir xil).
+ */
+export function lineClear(grid, a, b) {
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(b.tx - a.tx), Math.abs(b.ty - a.ty)) * 2));
+  let px = a.tx;
+  let py = a.ty;
+  for (let i = 1; i <= steps; i++) {
+    const tx = Math.round(a.tx + ((b.tx - a.tx) * i) / steps);
+    const ty = Math.round(a.ty + ((b.ty - a.ty) * i) / steps);
+    if (!grid.passable(tx, ty)) return false;
+    if (tx !== px && ty !== py && (!grid.passable(tx, py) || !grid.passable(px, ty))) return false;
+    px = tx;
+    py = ty;
+  }
+  return true;
+}
+
+/**
+ * Yo'lni tekislash (string-pulling, manba-kod A-2): ko'rinadigan eng uzoq nuqtagacha oraliq plitkalar tashlanadi —
+ * birlik zinapoya emas, to'g'ri chiziq bo'ylab yuradi. Oxirgi plitka saqlanadi. Deterministik.
+ */
+export function smoothPath(grid, from, path) {
+  if (!Array.isArray(path) || path.length < 2) return path;
+  const out = [];
+  let cur = from;
+  let i = 0;
+  while (i < path.length) {
+    let j = path.length - 1;
+    while (j > i && !lineClear(grid, cur, path[j])) j--;
+    out.push(path[j]);
+    cur = path[j];
+    i = j + 1;
+  }
+  return out;
+}
+
+/**
+ * Bekor turgan (buyruqsiz, yo'lsiz) o'z birliklari turgan plitkalar — egasi va qatlami bo'yicha (A-2 ittifoqchi jarimasi).
+ * @returns {Map<string, Set<number>>} "owner:naval" → plitka indekslari
+ */
+function idleAllyTiles(world) {
+  const map = new Map();
+  const w = world.grid.width;
+  for (const e of world.entities.values()) {
+    if (e.kind !== 'unit' || e.hp <= 0 || e.jet || e.airborne || e.garrisonId != null || e.order !== null || e.pathPending) continue;
+    if (Array.isArray(e.path) && e.pathIndex < e.path.length) continue; // hali yuryapti
+    const key = `${e.owner}:${e.naval ? 1 : 0}`;
+    const t = world.grid.worldToTile(e.x, e.y);
+    if (!world.grid.inBounds(t.tx, t.ty)) continue;
+    if (!map.has(key)) map.set(key, new Set());
+    map.get(key).add(t.ty * w + t.tx);
+  }
+  return map;
 }
 
 // ---------------------------------------------------------------------------
@@ -350,13 +421,22 @@ export function processPathQueue(world) {
   const queue = pathQueue(world);
   let done = 0;
   let i = 0;
+  let allies = null; // bekor ittifoqchilar — faqat kerak bo'lganda, bir marta
   while (i < queue.length && done < UNIT_TUNING.PATHS_PER_TICK) {
     const { unitId, to } = queue[i++];
     const unit = world.getEntity(unitId);
     if (!unit || unit.hp <= 0) continue;
     const grid = world.grid.layerFor(unit); // kema — suv qatlami
     const from = grid.worldToTile(unit.x, unit.y);
-    const path = findPath(grid, from, to);
+    let costAt = null;
+    if (UNIT_TUNING.ALLY_COST > 0 && !unit.airborne) {
+      allies ??= idleAllyTiles(world);
+      const tiles = allies.get(`${unit.owner}:${unit.naval ? 1 : 0}`);
+      const selfIdx = from.ty * grid.width + from.tx;
+      if (tiles && tiles.size > (tiles.has(selfIdx) ? 1 : 0)) costAt = (idx) => (idx !== selfIdx && tiles.has(idx) ? UNIT_TUNING.ALLY_COST : 0);
+    }
+    let path = findPath(grid, from, to, costAt);
+    if (path && UNIT_TUNING.SMOOTH_PATH) path = smoothPath(grid, from, path);
     unit.path = path ?? [];
     unit.pathIndex = 0;
     unit.noPath = path === null;

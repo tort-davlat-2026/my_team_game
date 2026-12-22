@@ -3,7 +3,7 @@
 // Har xato — aniq, o'zbekcha, qaysi maydon va nima kerakligi bilan.
 import {
   SUPERWEAPONS, COUNTRY_IDS, BALANCE, EMBLEMS, ABILITY_TYPES, ABILITY_TEMPLATES, UNIT_TYPES, BUILDING_TYPES, BUILDING_STATS,
-  BASE_SIZE, BASE_RULES,
+  BASE_SIZE, BASE_RULES, GENERAL_POWERS,
 } from '../core/constants.js';
 import { powerRatio } from './costFormula.js';
 
@@ -115,6 +115,10 @@ function checkSpecial(s, errors) {
       numbersOk = false;
     }
   }
+  // Magazin (qonun 02, 3-band): clip — 0 yoki butun son, reloadSeconds — manfiy emas; clip > 0 bo'lsa reloadSeconds > 0
+  if (s.clip !== undefined && (!isInt(s.clip) || s.clip < 0)) errors.push("special.clip 0 yoki musbat butun son bo'lishi kerak");
+  if (s.reloadSeconds !== undefined && (!isNum(s.reloadSeconds) || s.reloadSeconds < 0)) errors.push("special.reloadSeconds manfiy bo'lmagan son bo'lishi kerak");
+  if (s.clip > 0 && !(s.reloadSeconds > 0)) errors.push("special.clip berilsa reloadSeconds > 0 bo'lishi kerak");
   if (s.projectiles !== undefined && (!isInt(s.projectiles) || s.projectiles < 1)) {
     errors.push("special.projectiles 1 yoki undan katta butun son bo'lishi kerak");
   }
@@ -162,8 +166,20 @@ function checkPersonality(p, errors) {
   if (!Array.isArray(p.preferredUnits) || p.preferredUnits.some((t) => !UNIT_TYPES.includes(t))) {
     errors.push(`aiPersonality.preferredUnits faqat ${UNIT_TYPES.join(', ')} dan iborat ro'yxat bo'lishi kerak`);
   }
+  if (p.teams !== undefined) {
+    // Jamoa shablonlari (qonun 06, 4-band; manba-kod A-10): [{units: {tur: soni}}], tur — UNIT_TYPES yoki 'special'
+    const okType = (t) => UNIT_TYPES.includes(t) || t === 'special';
+    const bad = !Array.isArray(p.teams) || p.teams.length === 0 || p.teams.some((team) => !team || typeof team.units !== 'object'
+      || Object.keys(team.units).length === 0
+      || Object.entries(team.units).some(([t, n]) => !okType(t) || !Number.isInteger(n) || n <= 0));
+    if (bad) errors.push("aiPersonality.teams — [{units: {tur: musbat butun son}}] ro'yxati bo'lishi kerak (tur — birlik turi yoki 'special')");
+  }
   if (!isNum(p.attackWhenArmyValue) || p.attackWhenArmyValue <= 0) {
     errors.push("aiPersonality.attackWhenArmyValue musbat son bo'lishi kerak");
+  }
+  // General kuchlari tartibi (qonun 06, 7-band) — ixtiyoriy
+  if (p.powerOrder !== undefined && (!Array.isArray(p.powerOrder) || p.powerOrder.some((k) => !Object.hasOwn(GENERAL_POWERS, k)))) {
+    errors.push(`aiPersonality.powerOrder faqat ${Object.keys(GENERAL_POWERS).join(', ')} dan iborat ro'yxat bo'lishi kerak`);
   }
 }
 

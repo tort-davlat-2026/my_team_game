@@ -43,7 +43,9 @@ it('zavod → yagona texnologiya markazi → daromad binosi va artilleriya', () 
   expect(lock('incomeBuilding')).toBe('notUnlocked');
 });
 
-it('har bino o‘zining 10 soniyalik davrida to‘laydi, daromad statistikada hisoblanadi', () => {
+// Daromad binosi kam energiyada ham to'laydi (qonun 01, 12-band; Generals'da ham tomchi daromad energiyaga bog'liq emas) —
+// bu testda stansiya yo'q (power.used > produced), to'lov baribir keladi.
+it('har bino o‘zining 10 soniyalik davrida to‘laydi (kam energiyada ham), daromad statistikada hisoblanadi', () => {
   const { me, add, advance } = setup();
   add('techCenter');
   add('incomeBuilding');

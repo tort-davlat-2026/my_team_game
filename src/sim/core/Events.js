@@ -17,9 +17,16 @@ export const EVENTS = Object.freeze({
   BUILDING_SOLD: 'buildingSold', // {buildingId, owner, type, refund} (qonun 01, 15-band)
   POWER_CHANGED: 'powerChanged', // {countryId, produced, used} (qonun 01, 13-band)
   ABILITY_USED: 'abilityUsed',
+  COUNTRY_PROMOTED: 'countryPromoted', // {countryId, rank, powerPoints} (qonun 03, 4-band)
+  POWER_BOUGHT: 'powerBought', // {countryId, power, level} (qonun 03, 5-band)
+  POWER_USED: 'powerUsed', // {owner, power, level, x, y}
+  BUILDING_CAPTURED: 'buildingCaptured', // {buildingId, owner, prevOwner, type} (qonun 02, 9-band)
+  GARRISON_ENTERED: 'garrisonEntered', // {unitId, owner, ruinId} (qonun 02, 8-band)
+  GARRISON_LEFT: 'garrisonLeft', // {unitId, owner, ruinId, reason: 'order'|'evicted'|'destroyed'}
   COMMAND_REJECTED: 'commandRejected',
   COUNTRY_ELIMINATED: 'countryEliminated',
   GAME_OVER: 'gameOver',
+  CHECKSUM: 'checksum', // {tick, checksum} — har ONLINE.CHECKSUM_SECONDS da holat nazorat yig'indisi (manba-kod R-2)
 });
 
 const KNOWN = new Set(Object.values(EVENTS));

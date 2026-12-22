@@ -7,7 +7,7 @@ import { TILE_SIZE } from './constants.js';
  * (ichida bo'lsa 0). Masalan, piyoda (range 4) shtabga uning chetidan 4 plitkada otadi.
  */
 export function distanceTo(x, y, target) {
-  if (target.kind === 'building') {
+  if (target.kind === 'building' || target.kind === 'ruin') {
     const left = target.tx * TILE_SIZE;
     const top = target.ty * TILE_SIZE;
     const right = left + target.w * TILE_SIZE;

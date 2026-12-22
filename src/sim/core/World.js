@@ -3,7 +3,7 @@
 import { Rng } from './Rng.js';
 import { Grid } from './Grid.js';
 import { EventBus } from './Events.js';
-import { START_MONEY, TICKS_PER_SECOND, CORNERS, UNLIMITED_MONEY } from './constants.js';
+import { START_MONEY, TICKS_PER_SECOND, CORNERS, UNLIMITED_MONEY, RANK, TILE_SIZE, TERRAIN, GARRISON, HEALING } from './constants.js';
 
 /** Soniyani tikka o'giradi (butun songa yaxlitlab). */
 export function secondsToTicks(seconds) {
@@ -24,6 +24,26 @@ function newStats() {
   const s = {};
   for (const k of STAT_KEYS) s[k] = 0;
   return s;
+}
+
+/**
+ * Birlik yoki binoni tuzatish (qonun 01, 16-band): HEALING.STACK false bo'lsa bir tikda manbalar qo'shilmaydi —
+ * eng kattasi qoladi (e.healedTick, e.healedAmount): kuchliroq manba shu tikda avvalgisini faqat farqigacha to'ldiradi.
+ * Tuzatilsa true.
+ */
+export function healEntity(e, amount, tick) {
+  if (e.hp <= 0 || amount <= 0) return false;
+  if (!HEALING.STACK && e.healedTick === tick) {
+    if (amount <= e.healedAmount) return false;
+    e.hp = Math.min(e.maxHp, e.hp + amount - e.healedAmount);
+    e.healedAmount = amount;
+    return true;
+  }
+  if (e.hp >= e.maxHp) return false;
+  e.hp = Math.min(e.maxHp, e.hp + amount);
+  e.healedTick = tick;
+  e.healedAmount = amount;
+  return true;
 }
 
 /** Topilgan pul (ta'minot, quduq): pulga ham, statistikaga ham yoziladi. Qaytarilgan pul (sotish, bekor) bunga kirmaydi. */
@@ -64,6 +84,24 @@ export class World {
      */
     this.supplies = (map.supplies ?? []).map((s) => ({ ...s, loaderId: null }));
     for (const s of this.supplies) this.grid.occupy(s.tx, s.ty, s.w, s.h, supplyGridId(s));
+    /**
+     * Xaroba binolar — garnizon (qonun 02, 8-band): egasiz, o'tib bo'lmaydigan relyef (TERRAIN.RUIN) ustida.
+     * id manfiy (binolar bilan aralashmasin), getEntity orqali topiladi (o'qlar nishon qiladi). garrison — ichidagi
+     * piyodalar id'lari, owner — ularning davlati (bo'sh bo'lsa null). Hamma plitkasi hali RUIN bo'lganlari olinadi.
+     */
+    this.ruins = [];
+    for (const r of map.ruins ?? []) {
+      let intact = true;
+      for (let y = r.ty; y < r.ty + r.h && intact; y++) for (let x = r.tx; x < r.tx + r.w; x++) if (this.grid.terrainAt(x, y) !== TERRAIN.RUIN) intact = false;
+      if (!intact) continue;
+      const id = -(this.ruins.length + 1);
+      this.ruins.push({
+        id, kind: 'ruin', tx: r.tx, ty: r.ty, w: r.w, h: r.h,
+        x: (r.tx + r.w / 2) * TILE_SIZE, y: (r.ty + r.h / 2) * TILE_SIZE,
+        hp: GARRISON.HP, maxHp: GARRISON.HP, owner: null, garrison: [],
+        lastDamageTick: -1, lastAttackerId: null, lastAttackerOwner: null,
+      });
+    }
     // AI yo'llari (qonun 05, 8-band): id → {center, side1, side2}, har biri {entry, gather} — o'tiladigan plitkada
     // Adolat: nuqta faqat aks ettirilmagan burchakda (chap-yuqori) suriladi, qolganlariga aks ettiriladi —
     // nearestPassable qidiruv tartibi burchakka qarab boshqa natija bermasin
@@ -113,6 +151,11 @@ export class World {
       armyValue: 0, // tirik birliklar narxlari yig'indisi
       killValue: 0, // yo'q qilingan dushman birlik va binolari qiymati
       abilityCooldown: 0, // qobiliyat qayta tiklanishigacha qolgan tiklar
+      rank: 1, // general unvoni 1..5 (qonun 03, 4-band)
+      rankXp: 0, // davlat tajribasi (dushmanni yo'q qilishdan)
+      powerPoints: RANK.POINTS[0], // kuch sotib olish ochkosi
+      powers: {}, // kuch → daraja (GENERAL_POWERS)
+      powerCooldowns: {}, // kuch → qolgan tiklar
       power: { produced: 0, used: 0 }, // energiya (qonun 01, 13-band), Yadro har tik hisoblaydi
       stats: newStats(), // natija jadvali uchun 7 raqam (qonun 03, 11-band)
       decor: [], // bazadagi bezaklar, xarita koordinatasida
@@ -141,6 +184,7 @@ export class World {
 
   /** Entity'ni id bo'yicha olish (yo'q bo'lsa undefined). */
   getEntity(id) {
+    if (id < 0) return this.ruins[-id - 1] ?? undefined; // xaroba (garnizon binosi)
     return this.entities.get(id);
   }
 
@@ -171,4 +215,52 @@ export class World {
   emit(name, payload) {
     this.events.emit(name, { tick: this.tick, ...payload });
   }
+
+  /**
+   * Holat nazorat yig'indisi (manba-kod R-2; Generals'dagi CRC): tik, davlatlar (pul, tiriklik, unvon), entity'lar
+   * (id, egasi, tur, joy, jon, buyruq turi, navbat) va xarobalar bo'yicha 32 bitli FNV-1a. Bir xil urug' va bir xil
+   * buyruqlar ketma-ketligida hamma mashinada bir xil; farq — sinxron buzilgani.
+   */
+  checksum() {
+    let h = 0x811c9dc5;
+    const mix = (v) => {
+      // Sonni butun qilib, 4 baytini aralashtiramiz (kasr joy/jon uchun 1/100 aniqlik)
+      let n = typeof v === 'number' ? Math.round(v * 100) : typeof v === 'string' ? strCode(v) : v ? 1 : 0;
+      n = n | 0;
+      for (let i = 0; i < 4; i++) {
+        h ^= (n >>> (i * 8)) & 0xff;
+        h = Math.imul(h, 0x01000193);
+      }
+    };
+    mix(this.tick);
+    for (const id of Object.keys(this.countries).sort()) {
+      const c = this.countries[id];
+      mix(id);
+      mix(c.money);
+      mix(c.alive);
+      mix(c.rank ?? 0);
+    }
+    for (const e of this.entities.values()) {
+      mix(e.id);
+      mix(e.owner ?? '');
+      mix(e.type ?? '');
+      mix(e.x);
+      mix(e.y);
+      mix(e.hp);
+      mix(e.order?.type ?? '');
+      if (e.queue) for (const q of e.queue) mix(q);
+    }
+    for (const r of this.ruins ?? []) {
+      mix(r.owner ?? '');
+      mix(r.hp ?? 0);
+    }
+    return h >>> 0;
+  }
+}
+
+/** Satrning qisqa butun kodi (checksum uchun). */
+function strCode(s) {
+  let n = 0;
+  for (let i = 0; i < s.length; i++) n = Math.imul(n, 31) + s.charCodeAt(i);
+  return n | 0;
 }

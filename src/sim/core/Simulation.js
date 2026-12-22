@@ -2,8 +2,10 @@
 // Har step() = 1 tik (100 ms o'yin vaqti). Tizimlar CONTRACTS.md dagi qat'iy tartibda chaqiriladi.
 import { updateSuperweapons } from '../economy/Superweapon.js';
 import { updateMines } from '../economy/Mines.js';
+import { updateGarrison } from '../units/Garrison.js';
 import {
-  COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE, START_WITH, BASE_WALLS, WORKER_TYPES,
+  COUNTRY_IDS, BUILDING_STATS, MAX_GAME_TICKS, WELL_SCORE, START_WITH, BASE_WALLS, hasTag,
+  ONLINE, TICKS_PER_SECOND,
 } from './constants.js';
 import { World, refillUnlimitedMoney } from './World.js';
 import { generateMap } from './MapGen.js';
@@ -16,6 +18,7 @@ import { updateEconomy } from '../economy/Economy.js';
 import { updateProduction, createBuilding, spawnPoint, hasRadar } from '../economy/Building.js';
 import { createUnit } from '../units/Unit.js';
 import { updateAbilities } from '../economy/Abilities.js';
+import { updateGeneralPowers, creditRankXp } from '../economy/GeneralPowers.js';
 import { updateMovement } from '../units/Unit.js';
 import { creditVeterancy } from '../units/Veterancy.js';
 import { updateCombat } from '../units/Combat.js';
@@ -176,8 +179,10 @@ export class Simulation {
     updateEconomy(world);
     updateProduction(world);
     updateAbilities(world);
+    updateGeneralPowers(world);
     updateSuperweapons(world);
     updateMines(world);
+    updateGarrison(world); // garnizon: kirish, chiqarish (qonun 02, 8-band)
     // 5) Harakat → 6) jang → 7) o'qlar
     updateMovement(world);
     updateCombat(world);
@@ -189,6 +194,8 @@ export class Simulation {
     refillUnlimitedMoney(world);
     // 9) Ochko va g'alaba tekshiruvi
     world.tick += 1;
+    // Onlayn nazorat yig'indisi (R-2): har ONLINE.CHECKSUM_SECONDS da
+    if (world.tick % (ONLINE.CHECKSUM_SECONDS * TICKS_PER_SECOND) === 0) world.emit(EVENTS.CHECKSUM, { checksum: world.checksum() });
     this.updateScores();
     this.checkVictory();
   }
@@ -202,6 +209,7 @@ export class Simulation {
     for (const e of dead) {
       if (!world.entities.has(e.id)) continue; // davlat chiqib ketganda allaqachon o'chgan
       const killerOwner = e.lastAttackerOwner;
+      creditRankXp(world, e); // general unvoni (qonun 03, 4-band)
       creditVeterancy(world, e);
       if (e.kind === 'unit') {
         const value = e.cost ?? 0;
@@ -254,6 +262,7 @@ export class Simulation {
     if (!c || !c.alive) return;
     c.alive = false;
     c.abilityCooldown = 0;
+    c.powerCooldowns = {};
     for (const e of [...world.entities.values()]) if (e.owner === countryId) world.removeEntity(e.id);
     world.projectiles = world.projectiles.filter((p) => p.owner !== countryId);
     for (const w of world.wells) {
@@ -277,7 +286,7 @@ export class Simulation {
     }
     for (const e of world.entities.values()) {
       // Qo'shin qiymati — faqat jangchilar (ishchilar qurolsiz, qo'shin emas)
-      if (e.kind === 'unit' && army[e.owner] !== undefined && !WORKER_TYPES.includes(e.type)) army[e.owner] += e.cost ?? 0;
+      if (e.kind === 'unit' && army[e.owner] !== undefined && !hasTag(e, 'worker')) army[e.owner] += e.cost ?? 0;
     }
     for (const w of world.wells) if (w.owner && wells[w.owner] !== undefined) wells[w.owner] += 1;
     for (const [id, c] of Object.entries(world.countries)) {
@@ -329,6 +338,7 @@ export class Simulation {
         upgrades: new Set(c.upgrades), research: c.research && { ...c.research },
         id, money: c.money, unlimitedMoney: Boolean(c.unlimitedMoney), alive: c.alive, score: c.score, wells: c.wells,
         armyValue: c.armyValue, killValue: c.killValue, abilityCooldown: c.abilityCooldown,
+        rank: c.rank, rankXp: c.rankXp, powerPoints: c.powerPoints, powers: { ...c.powers }, powerCooldowns: { ...c.powerCooldowns },
         power: { ...(c.power ?? { produced: 0, used: 0 }) },
         stats: { ...c.stats },
       };
@@ -337,6 +347,7 @@ export class Simulation {
     for (const e of world.entities.values()) {
       // Dushmanning ko'rinmas (camouflage) va tumandagi birlik/binolari AI ga ko'rsatilmaydi
       if (e.owner !== countryId && isHidden(e, world.tick)) continue;
+      if (e.owner !== countryId && e.garrisonId != null) continue; // garnizondagi dushman ko'rinmaydi (xarobasi ko'rinadi)
       if (!isVisibleTo(world, countryId, e)) continue;
       const copy = { ...e };
       if (e.upgrades) copy.upgrades = new Set(e.upgrades);
@@ -357,6 +368,7 @@ export class Simulation {
       entities,
       superweapons: world.superweapons.map(s => ({ ...s })),
       wells: world.wells.map((w) => ({ ...w })),
+      ruins: world.ruins.map((r) => ({ ...r, garrison: [...r.garrison] })), // garnizon xarobalari (qonun 02, 8-band)
       supplies: world.supplies.map((s) => ({ ...s })),
       approaches: this.approachesView(), // AI yo'llari (qonun 05, 8-band): id → {center, side1, side2} // ta'minot omborlari (xarita obyekti, tumanda ham ko'rinadi)
       grid: world.grid, // faqat o'qish uchun (passable, worldToTile, ...)

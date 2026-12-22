@@ -1,7 +1,14 @@
 // Po'lat karkas, sariq belbog' va juft ventilyatsiya minoralari.
 import { workshops, vehicleDetail3D } from './industry.js';
+import { germanUnit } from './texnika3d.js';
+import { germanBuilding } from './binolar3d.js';
 
 export default {
+  // To'liq o'z 3D modeli (CONTRACTS §9.4, Issue #99): umumiy model o'rniga Germaniya katalogi ishlaydi.
+  unitModel3D: (type, { lod, loaded }, kit) => germanUnit(kit, type, lod, loaded),
+  buildingModel3D: (type, { w, h, lod }, kit) => germanBuilding(kit, type, w, h, lod),
+  // Tayyor GLB model katalogdan (§9.4): tank — EISENWOLF A3, ustida uchta razvedka droni muallaq turadi.
+  unitGlb3D: { tank: 'eisenwolf_a3' },
   vehicleDetail3D,
   createAI: null,
   drawUnit: null,

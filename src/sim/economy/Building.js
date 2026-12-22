@@ -11,11 +11,13 @@ import { REJECT } from '../core/Commands.js';
 import { getBuildingStats } from './buildingTypes.js';
 import { getUnitStats } from '../units/unitTypes.js';
 import { createUnit } from '../units/Unit.js';
+import { promoteUnit } from '../units/Veterancy.js';
+import { powerLevel } from './GeneralPowers.js';
 import { findPath } from '../units/Pathfinding.js';
-import { secondsToTicks } from '../core/World.js';
+import { secondsToTicks, healEntity } from '../core/World.js';
 import {
   UPGRADES, UNIT_STATS, TILE_SIZE, MAP_PX, BUILD_TIME_DIVISOR, CANCEL_REFUND_RATIO, PRODUCTION_QUEUE_MAX, FOG,
-  SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, REPAIR_REACH, TICKS_PER_SECOND, POWER, TERRAIN, PORT_SHORE_MIN_WATER, UNLOCK_ALL, unitCapOf } from '../core/constants.js';
+  SUPPLY_CENTER_GAP, SELL_REFUND_RATIO, SELL_SECONDS, REPAIR_RATE, REPAIR_REACH, TICKS_PER_SECOND, POWER, TERRAIN, PORT_SHORE_MIN_WATER, UNLOCK_ALL, unitCapOf, GENERAL_POWERS, JET, hasTag } from '../core/constants.js';
 import { assignBuilderTask, approachTile, updateBuilders } from './Workers.js';
 
 /** Yangi birlik uchun bo'sh plitka qidirish radiusi (plitka). */
@@ -65,12 +67,15 @@ export function rectGap(a, b) {
  */
 export function placementProblem(map, type, tx, ty) {
   const s = getBuildingStats(type);
-  const { grid, fog, supplies } = map;
+  const { grid, fog, supplies, exits } = map;
   if (!s) return REJECT.BAD_BUILDING;
   if (!grid.inBounds(tx, ty) || !grid.inBounds(tx + s.w - 1, ty + s.h - 1)) return REJECT.OUT_OF_BOUNDS;
   // (a) hamma plitkalar o't va bo'sh (ko'prik ustiga bino qurilmaydi)
   if (!grid.isAreaFree(tx, ty, s.w, s.h)) return REJECT.BLOCKED;
   for (let y = ty; y < ty + s.h; y++) for (let x = tx; x < tx + s.w; x++) if (grid.terrainAt(x, y) === TERRAIN.BRIDGE) return REJECT.BLOCKED;
+  // (a2) eshiklar (I-3): yangi bino o'z binolarining chiqish plitkasini (map.exits, ixtiyoriy) bosmaydi
+  const inArea = (p) => p.tx >= tx && p.tx < tx + s.w && p.ty >= ty && p.ty < ty + s.h;
+  if (exits?.some(inArea)) return REJECT.BLOCKED;
   // (b) hech biri "hali ko'rilmagan" emas
   if (fog) {
     for (let y = ty; y < ty + s.h; y++) {
@@ -85,6 +90,17 @@ export function placementProblem(map, type, tx, ty) {
     for (const sp of supplies ?? []) if (rectGap(area, sp) < SUPPLY_CENTER_GAP) return REJECT.NEAR_SUPPLY;
   }
   return null;
+}
+
+/**
+ * Eshikli (birlik chiqaradigan) yangi binoning o'z eshigi bo'sh bo'lishi kerak (I-3) — aks holda `blocked`.
+ * Port eshigi suvda — tekshirilmaydi. `placeBuilding` va AI `canPlace` `placementProblem` dan keyin chaqiradi.
+ */
+export function doorProblem(grid, type, tx, ty) {
+  const s = getBuildingStats(type);
+  if (!s || !(s.produces?.length > 0) || s.produces.every((t) => UNIT_STATS[t]?.naval)) return null;
+  const door = exitTile({ tx, ty, w: s.w, h: s.h });
+  return grid.passable(door.tx, door.ty) ? null : REJECT.BLOCKED;
 }
 
 /** To'rtburchak chetiga (4 tomondan) tegib turgan suv plitkalari soni. */
@@ -125,7 +141,7 @@ export function unlockProblem(entities, owner, type) {
 export function chooseBuilder(world, owner, builderId, x, y) {
   if (builderId !== null && builderId !== undefined) {
     const u = world.entities.get(builderId);
-    return u && u.kind === 'unit' && u.type === 'builder' && u.owner === owner && u.hp > 0 ? u : null;
+    return u && u.kind === 'unit' && hasTag(u, 'builder') && u.owner === owner && u.hp > 0 ? u : null;
   }
   let best = null;
   let bestKey = Infinity;
@@ -160,9 +176,12 @@ export function placeBuilding(world, owner, type, tx, ty, builderId = null) {
   const country = world.countries[owner];
   if (!s || !country) return { ok: false, reason: REJECT.BAD_BUILDING }; // shtab ham — faqat eskisi yo'q bo'lsa (limit)
   const problem = placementProblem(
-    { grid: world.grid, fog: world.vision?.[owner] ?? null, supplies: world.supplies }, type, tx, ty,
+    { grid: world.grid, fog: world.vision?.[owner] ?? null, supplies: world.supplies, exits: producerExits(world.entities.values(), owner) },
+    type, tx, ty,
   );
   if (problem) return { ok: false, reason: problem };
+  const door = doorProblem(world.grid, type, tx, ty);
+  if (door) return { ok: false, reason: door };
   const locked = unlockProblem(world.entities.values(), owner, type);
   if (locked) return { ok: false, reason: locked };
   const area = { tx, ty, w: s.w, h: s.h };
@@ -229,6 +248,19 @@ function refundQueue(world, b) {
 }
 
 /** Bu bino shu davlat uchun qaysi birliklarni chiqaradi (maxsus birlik — config.special.producedAt). */
+/**
+ * Yig'ilish nuqtasi (qonun 01, 14-band; manba-kod I-5): faqat o'z, tirik, birlik chiqaradigan binoga.
+ * x,y null — o'chirish. @returns {{ok:boolean, reason?:string}}
+ */
+export function setRally(world, owner, buildingId, x, y) {
+  const b = world.entities.get(buildingId);
+  if (!b || b.kind !== 'building' || b.owner !== owner || b.hp <= 0) return { ok: false, reason: REJECT.BAD_BUILDING };
+  if (!producesOf(world, b).length) return { ok: false, reason: REJECT.BAD_BUILDING };
+  b.rallyX = x;
+  b.rallyY = y;
+  return { ok: true };
+}
+
 export function producesOf(world, building) {
   const list = [...(getBuildingStats(building.type)?.produces ?? [])];
   const config = world.countries[building.owner]?.config;
@@ -245,6 +277,26 @@ function unitsWithQueued(world, owner) {
     if (e.owner !== owner) continue;
     if (e.kind === 'unit' && e.hp > 0) n += 1;
     else if (e.kind === 'building' && e.queue) n += e.queue.length;
+  }
+  return n;
+}
+
+/** Reaktiv samolyotlar chegarasi: qo'nish joylari (aerodrom, texnologiya markazi — bitgan, sotilmayotgan) × JET.PAD_SLOTS. */
+export function jetCapOf(world, owner) {
+  let pads = 0;
+  for (const b of world.buildingsOf(owner)) {
+    if ((b.type === 'airfield' || b.type === 'techCenter') && b.completed && !b.selling && b.hp > 0) pads += 1;
+  }
+  return pads * JET.PAD_SLOTS;
+}
+
+/** Tirik reaktivlar + navbatdagi reaktivlar. */
+export function jetsWithQueued(world, owner) {
+  let n = 0;
+  for (const e of world.entities.values()) {
+    if (e.owner !== owner) continue;
+    if (e.kind === 'unit' && e.jet && e.hp > 0) n += 1;
+    else if (e.kind === 'building' && e.queue) n += e.queue.filter((t) => UNIT_STATS[t]?.jet).length;
   }
   return n;
 }
@@ -268,8 +320,12 @@ export function queueUnit(world, owner, buildingId, unitType) {
   if (!b.completed) return { ok: false, reason: REJECT.NOT_COMPLETED };
   if (!producesOf(world, b).includes(unitType)) return { ok: false, reason: REJECT.BAD_UNIT_TYPE };
   if (missingUnitRequirement(world.buildingsOf(owner), owner, unitType)) return { ok: false, reason: REJECT.NOT_UNLOCKED };
+  // Maxsus birlik — 1-unvon general kuchi bilan ochiladi (qonun 03, 6-band)
+  if (unitType === 'special' && powerLevel(world, owner, 'special') === 0) return { ok: false, reason: REJECT.NOT_UNLOCKED };
   if (b.queue.length >= PRODUCTION_QUEUE_MAX) return { ok: false, reason: REJECT.QUEUE_FULL };
   if (unitsWithQueued(world, owner) >= unitCapOf(owner, !world.countries[owner]?.controller)) return { ok: false, reason: REJECT.UNIT_CAP };
+  // Reaktiv samolyot soni aerodrom o'rinlari bilan chegaralangan (qonun 02, 15-band): har qo'nish joyi JET.PAD_SLOTS
+  if (UNIT_STATS[unitType]?.jet && jetsWithQueued(world, owner) >= jetCapOf(world, owner)) return { ok: false, reason: REJECT.LIMIT_REACHED };
   const { cost } = getUnitStats(world, owner, unitType);
   if (country.money < cost) return { ok: false, reason: REJECT.NOT_ENOUGH_MONEY };
 
@@ -301,6 +357,30 @@ export function cancelUnit(world, owner, buildingId, index) {
  * Yangi birlik joyi: binoning xarita markaziga qaragan tomonidagi qo'shni plitkadan eng yaqin o'tiladigan plitka.
  * @returns {{x:number, y:number}|null} piksel (plitka markazi) yoki joy topilmasa null
  */
+/**
+ * Binoning chiqish plitkasi (eshigi): xarita markaziga qaragan tomon o'rtasi (qonun 01, 3-band; manba-kod I-3).
+ * Yangi birlik shu yerda (yoki eng yaqin bo'sh plitkada) paydo bo'ladi; birlik chiqaradigan binoning eshigi oldiga
+ * bino qurilmaydi (`placementProblem` → `blocked`). `b` da tx, ty, w, h bo'lishi yetarli (view dagi bino ham).
+ */
+export function exitTile(b) {
+  const cx = (b.tx + b.w / 2) * TILE_SIZE;
+  const cy = (b.ty + b.h / 2) * TILE_SIZE;
+  const dx = MAP_PX / 2 - cx;
+  const dy = MAP_PX / 2 - cy;
+  if (Math.abs(dx) >= Math.abs(dy)) return { tx: dx > 0 ? b.tx + b.w : b.tx - 1, ty: b.ty + Math.floor(b.h / 2) };
+  return { tx: b.tx + Math.floor(b.w / 2), ty: dy > 0 ? b.ty + b.h : b.ty - 1 };
+}
+
+/** Birlik chiqaradigan (eshikli) o'z binolarining chiqish plitkalari — `placementProblem` uchun `exits`. */
+export function producerExits(buildings, owner) {
+  const out = [];
+  for (const b of buildings) {
+    if (b.kind !== 'building' || b.owner !== owner || b.hp <= 0 || !(getBuildingStats(b.type)?.produces?.length > 0)) continue;
+    out.push(exitTile(b));
+  }
+  return out;
+}
+
 export function spawnPoint(world, b, naval = false) {
   if (naval) {
     // Kema: bino atrofidagi eng yaqin suv plitkasi (port qirg'oqda)
@@ -308,17 +388,7 @@ export function spawnPoint(world, b, naval = false) {
     const t = g.nearestPassable(b.tx + Math.floor(b.w / 2), b.ty + Math.floor(b.h / 2), SPAWN_SEARCH_RADIUS);
     return t ? { x: (t.tx + 0.5) * TILE_SIZE, y: (t.ty + 0.5) * TILE_SIZE } : null;
   }
-  const dx = MAP_PX / 2 - b.x;
-  const dy = MAP_PX / 2 - b.y;
-  let tx;
-  let ty;
-  if (Math.abs(dx) >= Math.abs(dy)) {
-    tx = dx > 0 ? b.tx + b.w : b.tx - 1;
-    ty = b.ty + Math.floor(b.h / 2);
-  } else {
-    tx = b.tx + Math.floor(b.w / 2);
-    ty = dy > 0 ? b.ty + b.h : b.ty - 1;
-  }
+  const { tx, ty } = exitTile(b);
   const t = world.grid.nearestPassable(tx, ty, SPAWN_SEARCH_RADIUS);
   if (!t) return null;
   return { x: (t.tx + 0.5) * TILE_SIZE, y: (t.ty + 0.5) * TILE_SIZE };
@@ -400,7 +470,7 @@ export function updateProduction(world) {
       if (working.get(b.id) === 'build') advanceConstruction(world, b, rate);
       continue;
     }
-    if (working.get(b.id) === 'repair') b.hp = Math.min(b.maxHp, b.hp + (b.maxHp * REPAIR_RATE) / TICKS_PER_SECOND);
+    if (working.get(b.id) === 'repair') healEntity(b, (b.maxHp * REPAIR_RATE) / TICKS_PER_SECOND, world.tick);
     if (b.type === 'barracks' || b.type === 'factory') {
       if (!stations.has(b.owner)) stations.set(b.owner, { infantry: [], vehicle: [] });
       const group = b.type === 'barracks' ? 'infantry' : 'vehicle';
@@ -414,7 +484,7 @@ export function updateProduction(world) {
     if (u.kind !== 'unit' || u.hp <= 0 || u.hp >= u.maxHp || u.naval) continue;
     const nearby = stations.get(u.owner)?.[u.archetype];
     if (nearby?.some(b => distanceTo(u.x, u.y, b) <= REPAIR_REACH * TILE_SIZE)) {
-      u.hp = Math.min(u.maxHp, u.hp + u.maxHp * REPAIR_RATE / TICKS_PER_SECOND);
+      healEntity(u, u.maxHp * REPAIR_RATE / TICKS_PER_SECOND, world.tick);
     }
   }
 }
@@ -453,6 +523,8 @@ function advanceQueue(world, b, rate) {
   const p = spawnPoint(world, b, getUnitStats(world, b.owner, unitType).naval === true);
   if (!p) return; // atrof to'la — kutadi
   const unit = createUnit(world, b.owner, unitType, p.x, p.y);
+  // "Tayyorgarlik" kuchi (qonun 03, 6-band): piyoda tajribali bo'lib chiqadi
+  if (unit.archetype === 'infantry' && powerLevel(world, b.owner, 'drill') > 0) promoteUnit(world, unit, GENERAL_POWERS.drill.veterancy);
   if (b.rallyX !== null && b.rallyY !== null) unit.order = { type: 'move', x: b.rallyX, y: b.rallyY };
   b.queue.shift();
   b.produceProgress = 0;

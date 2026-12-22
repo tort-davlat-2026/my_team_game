@@ -1,0 +1,127 @@
+# Avtomatik qo'shish: branch yoki Pull Request'dagi o'zgarish tekshiruvdan o'tsa, hech kimning tasdig'isiz
+# main'ga qo'shiladi va saytlarga chiqadi. (main'ga to'g'ridan-to'g'ri push esa darhol chiqadi.)
+# Qo'shilmasin desangiz: branch nomini "qoralama/..." qiling.
+# Eslatma: pull_request_target ishlatilmaydi - GitHub uni ochiq repozitoriyda bloklaydi.
+name: Avtomatik qo'shish
+
+on:
+  push:
+    branches-ignore: [main, 'qoralama/**']
+  # Eski nusxadan ochilgan branch uchun: PR ochilsa, GitHub workflow'ni main bilan birlashgan nusxadan oladi
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+# Bitta branch uchun faqat eng so'nggi urinish qoladi
+concurrency:
+  group: qoshish-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+# Branch nomi faqat muhit o'zgaruvchisi orqali ishlatiladi (skript ichiga to'g'ridan-to'g'ri qo'yilmaydi)
+env:
+  BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+  SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  tekshir:
+    name: main bilan birga tekshirish
+    # Faqat shu repodagi branch'lar (yozish huquqi borlar). Begona fork PR'i avtomatik qo'shilmaydi.
+    if: >-
+      (github.event_name == 'push' && !github.event.deleted) ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft &&
+      !startsWith(github.event.pull_request.head.ref, 'qoralama/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: main'ni olish
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Branch'ni main bilan birlashtirish
+        run: |
+          cp .github/scripts/birlashtir.sh "$RUNNER_TEMP/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash "$RUNNER_TEMP/birlashtir.sh" "$SHA" "$BRANCH"
+
+      # npm cache ataylab yo'q: branch kodi main'ning cache'iga yozmasin
+      - name: Node (.nvmrc dan)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run validate
+      - run: npm run tournament -- --games 4 --quick
+      - run: npm run build
+
+  qosh:
+    name: main'ga qo'shish
+    needs: tekshir
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Bu job branch kodini ishga tushirmaydi - faqat git amallari
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: main'ni olish
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Birlashtirib push qilish
+        run: |
+          cp .github/scripts/birlashtir.sh "$RUNNER_TEMP/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for urinish in 1 2 3; do
+            git fetch -q origin main
+            git checkout -q -f -B main origin/main
+            bash "$RUNNER_TEMP/birlashtir.sh" "$SHA" "$BRANCH"
+            if git push -q origin HEAD:main; then exit 0; fi
+            echo "main shu orada o'zgardi, qayta urinish ($urinish)"
+          done
+          echo "::error::main'ga push qilib bo'lmadi."
+          exit 1
+
+      # GitHub Actions'ning o'z tokeni bilan qilingan push boshqa workflow'larni o'zi ishga tushirmaydi
+      - name: Sayt va CI'ni ishga tushirish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main
+
+  xabar:
+    name: Sababini PR'ga yozish
+    needs: [tekshir, qosh]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Izoh qoldirish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then
+            echo "Bu branch uchun PR yo'q - sabab shu run'ning o'zida."
+            exit 0
+          fi
+          gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body "⚠️ Bu o'zgarish avtomatik qo'shilmadi: main bilan to'qnashuv bor yoki tekshiruv o'tmadi. Sababi: $RUN_URL
+
+          Tuzatish: branch'da \`git pull origin main\`, xatoni tuzating, \`npm test\`, keyin \`git push\` — o'zi qayta urinadi. Claude Code'ga \"PR'im qo'shilmadi, tuzat\" deb yozsangiz ham bo'ladi."

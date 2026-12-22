@@ -2,7 +2,7 @@
 import { newFlight, updateJetMovement } from './JetFlight.js';
 import { applyDamage } from './Combat.js';
 import { EVENTS } from '../core/Events.js';
-import { HEALTH_STATES, TILE_SIZE, TICKS_PER_SECOND, REPATH_SECONDS, UNIT_TUNING } from '../core/constants.js';
+import { HEALTH_STATES, TILE_SIZE, TICKS_PER_SECOND, REPATH_SECONDS, UNIT_TUNING, JET, hasTag } from '../core/constants.js';
 import { secondsToTicks } from '../core/World.js';
 import { getUnitStats } from './unitTypes.js';
 import { requestPath, processPathQueue, formationSlots } from './Pathfinding.js';
@@ -34,7 +34,8 @@ export function createUnit(world, owner, type, x, y) {
     veterancy: 0,
     lastDamageTick: null,
     archetype: s.archetype,
-    crusher: type === 'tank' || s.heavyTank ? 2 : type === 'special' ? (world.countries[owner]?.config?.special?.crusher ?? 0) : 0,
+    tags: s.tags, // teglar (kontrakt §4.2, R-1): 'infantry'|'vehicle', 'air', 'naval', 'worker', 'heavy', 'capturer'...
+    crusher: hasTag(s.tags ? { tags: s.tags } : type, 'crusher') ? 2 : type === 'special' ? (world.countries[owner]?.config?.special?.crusher ?? 0) : 0,
     crushable: s.archetype === 'infantry' ? 0 : 2,
     airborne: !!s.airborne,
     jet: !!s.jet, // reaktiv samolyot: JetFlight.js uchiradi (qonun 02, 15-band)
@@ -44,10 +45,17 @@ export function createUnit(world, owner, type, x, y) {
     damage: s.damage,
     range: s.range,
     speed: s.speed,
-    order: null, // buyruq: null | {type:'move'|'attackMove'|'guard', x, y, waypoints?} | {type:'attack', targetId}
+    order: null, // buyruq: null | {type:'move'|'attackMove'|'guard', x, y, waypoints?} | {type:'attack', targetId} | {type:'hunt'}
     path: null, // [{tx,ty}, ...] — null bo'lsa harakat tizimi qayta hisoblaydi
     targetId: null,
     cooldown: 0, // keyingi zarbagacha tiklar
+    // Magazin (qonun 02, 3-band): clip — o'qdon hajmi (0 — cheksiz; reaktivda JET.AMMO), ammo — qolgan o'q,
+    // reloadUntilTick — bo'shagach shu tikgacha qayta yuklanadi (reaktiv faqat aerodromda to'ldiradi)
+    clip: s.clip ?? (s.jet ? JET.AMMO : 0),
+    ammo: s.clip ?? (s.jet ? JET.AMMO : 0),
+    reloadTicks: secondsToTicks(s.reloadSeconds ?? 0),
+    reloadUntilTick: 0,
+    healedTick: -1, // oxirgi tuzatilgan tik (davolash manbalari qo'shilmaydi — HEALING.STACK)
     angle: 0, // qarash burchagi (radian), faqat chizish uchun
     // Sardorning ichki maydonlari (kontrakt §4.2 ruxsat beradi, boshqalar ishlatmaydi).
     // HAMMASI shu yerda boshlang'ich qiymat bilan: keyinroq birma-bir qo'shilsa, JS dvigateli obyektni
@@ -66,6 +74,9 @@ export function createUnit(world, owner, type, x, y) {
     chaseGoal: null, // quvilayotgan nishon plitkasi
     inRange: false, // nishon otish masofasidami (Combat yozadi)
     lastShotTick: null, // oxirgi otish tiki (UnitRenderer chaqnash uchun)
+    exposedUntilTick: 0, // shu tikgacha qayta yashirina olmaydi (otdi/zarar oldi; CAMOUFLAGE_BREAK.recloakSeconds)
+    groupSpeed: null, // guruh bilan yurganda eng sekin a'zo tezligi (UNIT_TUNING.GROUP_SPEED), yolg'iz — null
+    garrisonId: null, // ichida turgan xaroba id'si (garnizon, qonun 02, 8-band) yoki null
     // Ishchilar (yadro, economy/Workers.js): vazifa va yuk. Hamma birlikda bor (yashirin klass o'zgarmasin)
     task: null, // null | {type:'build'|'repair', buildingId, tries} | {type:'collect', state, supplyId, centerId, timer, tries}
     carry: 0, // yig'uvchidagi quti soni
@@ -88,7 +99,7 @@ function isMoveOrder(order) {
   if (!order) return false;
   if (order.type === 'guard') return !order.posted;
   if (order.type === 'forceFire' || order.type === 'capture') return !order.hold;
-  return order.type === 'move' || order.type === 'attackMove';
+  return order.type === 'move' || order.type === 'attackMove' || order.type === 'enter';
 }
 
 /**
@@ -142,6 +153,7 @@ function arrive(unit) {
 /** Birlikni to'xtatish (buyruq tugadi yoki yo'l yo'q). */
 function makeIdle(unit) {
   unit.arrivedKey = null;
+  unit.groupSpeed = null;
   unit.order = null;
   unit.path = null;
   unit.pathIndex = 0;
@@ -156,8 +168,11 @@ function makeIdle(unit) {
 /** Bir tikda birlik nechta piksel yuradi. */
 function stepPx(unit, tick) {
   const critical = unit.hp / unit.maxHp < HEALTH_STATES.reallyDamaged;
-  const mobility = critical ? (unit.archetype === 'infantry' ? 0.5 : 0.8) : 1;
-  return (unit.speed * mobility * TILE_SIZE * slowFactor(unit, tick)) / TICKS_PER_SECOND;
+  const mobility = critical ? (HEALTH_STATES.slowFactor[unit.archetype] ?? HEALTH_STATES.slowFactor.vehicle) : 1;
+  // Guruh tezligi: faqat buyruq bo'yicha yurganda (jangga kirgan birlik o'z tezligida)
+  const grouped = unit.groupSpeed !== null && isMoveOrder(unit.order) && !isEngaged(unit);
+  const speed = grouped ? Math.min(unit.speed, unit.groupSpeed) : unit.speed;
+  return (speed * mobility * TILE_SIZE * slowFactor(unit, tick)) / TICKS_PER_SECOND;
 }
 
 /**
@@ -235,8 +250,11 @@ function planNewOrders(world, units) {
       const c = world.grid.tileToWorld(s.tx, s.ty);
       return Math.max(m, Math.hypot(c.x - x, c.y - y));
     }, 0);
+    // Guruh tezligi (qonun 02, 14-band): hamma eng sekin a'zo tezligida — birga yetib boradi; reaktiv guruhga kirmaydi
+    const groupSpeed = UNIT_TUNING.GROUP_SPEED && g.length > 1 ? Math.min(...g.filter((u) => !u.jet).map((u) => u.speed)) : null;
     g.forEach((u, i) => {
       u.formationRadius = formationRadius;
+      u.groupSpeed = Number.isFinite(groupSpeed) ? groupSpeed : null;
       // Joy yetmasa (juda tor joy) — oxirgi topilgan plitka; itarilish ularni ajratadi
       const goal = slots[Math.min(i, slots.length - 1)];
       u.plannedOrder = u.order;
@@ -438,7 +456,7 @@ export function updateMovement(world) {
   const units = []; // yerdagi, suvdagi va vertolyot — yo'l topish bilan
   const jets = []; // reaktiv samolyotlar — o'z parvozi bilan (JetFlight.js)
   for (const e of world.entities.values()) {
-    if (e.kind !== 'unit' || e.hp <= 0) continue;
+    if (e.kind !== 'unit' || e.hp <= 0 || e.garrisonId != null) continue; // garnizondagi qimirlamaydi, itarilmaydi
     all.push(e);
     (e.jet ? jets : units).push(e);
   }

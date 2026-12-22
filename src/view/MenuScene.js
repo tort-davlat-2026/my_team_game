@@ -2,7 +2,8 @@
 // (yadro ko'rinishi; uslub — src/view/ui/military.js). GameScene ma'lumoti: {mode, countryId?, difficulty?, seed?} (§10).
 import { lobby } from './Online.js';
 import Phaser from 'phaser';
-import { COUNTRY_IDS, AI_DIFFICULTIES } from '../sim/core/constants.js';
+import { COUNTRY_IDS, AI_DIFFICULTIES, SCREEN } from '../sim/core/constants.js';
+import { uiScale, isTouchDevice } from './screen.js';
 import { COUNTRIES, colorToNumber } from '../countries/index.js';
 import {
   MIL, MIL_TEXT, MilButton, plate, headerStrip, hazard, tacticalBackdrop, radarSweep, stencil,
@@ -41,6 +42,19 @@ const CONTROLS = Object.freeze([
   ['Shift', 'ketma-ket qurish'],
 ]);
 
+/** Sensorli ekran boshqaruvi (qonun 04, 16-band) — telefon va planshetda shu ko'rsatiladi. */
+const TOUCH_CONTROLS = Object.freeze([
+  ['Bosish', 'tanlash / yurish / hujum'],
+  ['Ikki marta bosish', 'shu turdagi hammasi'],
+  ['Bosib turib sudrash', 'ramka bilan tanlash'],
+  ['Bir barmoq', 'xaritani surish'],
+  ['Ikki barmoq', 'zoom / burish'],
+  ['Bino tugmasi', 'joyni tanlab, Qurish'],
+  ['Hammasi / Navbat', 'chap tepada'],
+  ["To'xta / Hujum / Ov", 'tanlovdan keyin pastda'],
+  ['Kuch / General', 'tugma, keyin nishon'],
+]);
+
 export class MenuScene extends Phaser.Scene {
   constructor() {
     super('MenuScene');
@@ -57,8 +71,11 @@ export class MenuScene extends Phaser.Scene {
   }
 
   build() {
-    const W = this.scale.width;
-    const H = this.scale.height;
+    // Kichik ekranda (telefon) menyu to'liq sig'ishi uchun kamera kichraytiradi: mantiqiy W×H kattaroq
+    const zoom = uiScale(this.scale.width, this.scale.height, SCREEN.MENU_MIN_W, SCREEN.MENU_MIN_H);
+    this.cameras.main.setZoom(zoom).setOrigin(0, 0);
+    const W = this.scale.width / zoom;
+    const H = this.scale.height / zoom;
     const cx = W / 2;
     tacticalBackdrop(this, W, H);
     radarSweep(this, W * 0.82, H * 0.3, Math.min(W, H) * 0.22);
@@ -138,7 +155,8 @@ export class MenuScene extends Phaser.Scene {
     // Boshqaruv eslatmasi — pastki panel
     const hintW = Math.min(LAYOUT.HINT_W, W - 40);
     const cols = 3;
-    const rows = Math.ceil(CONTROLS.length / cols);
+    const controls = isTouchDevice() ? TOUCH_CONTROLS : CONTROLS;
+    const rows = Math.ceil(controls.length / cols);
     const hintH = 34 + rows * 20;
     const hy = y + panelH + 14;
     if (hy + hintH > H - 20) return;
@@ -148,7 +166,7 @@ export class MenuScene extends Phaser.Scene {
     headerStrip(hg, hx + 1, hy + 1, hintW - 2, 20);
     this.add.text(hx + 18, hy + 11, stencil('Boshqaruv'), { ...MIL_TEXT.HEAD, fontSize: '14px' }).setOrigin(0, 0.5);
     const colWidth = (hintW - 24) / cols;
-    CONTROLS.forEach(([key, what], i) => {
+    controls.forEach(([key, what], i) => {
       const cxk = hx + 12 + (i % cols) * colWidth;
       const cyk = hy + 32 + Math.floor(i / cols) * 20;
       const k = this.add.text(cxk, cyk, key, { fontFamily: MIL.FONT_MONO, fontSize: '12px', color: MIL.TEXT_DARK, backgroundColor: '#b9ad78', padding: { x: 4, y: 1 } }).setOrigin(0, 0.5);

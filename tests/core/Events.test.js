@@ -19,10 +19,10 @@ describe('EventBus', () => {
     expect(() => bus.emit('unitDied', {})).toThrow();
   });
 
-  it('kontraktdagi 16 ta hodisa bor', () => {
+  it('kontraktdagi 23 ta hodisa bor', () => {
     expect(Object.values(EVENTS).sort()).toEqual([
-      'abilityUsed', 'buildingCompleted', 'buildingDestroyed', 'buildingPlaced', 'buildingSold', 'commandRejected',
-      'countryEliminated', 'gameOver', 'powerChanged', 'superweaponBuilt', 'superweaponFired', 'superweaponReady', 'unitCreated', 'unitKilled', 'unitPromoted', 'wellCaptured',
+      'abilityUsed', 'buildingCaptured', 'buildingCompleted', 'buildingDestroyed', 'buildingPlaced', 'buildingSold', 'checksum', 'commandRejected',
+      'countryEliminated', 'countryPromoted', 'gameOver', 'garrisonEntered', 'garrisonLeft', 'powerBought', 'powerChanged', 'powerUsed', 'superweaponBuilt', 'superweaponFired', 'superweaponReady', 'unitCreated', 'unitKilled', 'unitPromoted', 'wellCaptured',
     ]);
   });
 });

@@ -16,12 +16,14 @@ import { CloudRenderer } from './CloudRenderer.js';
 import { RelyefRenderer } from './RelyefRenderer.js';
 import { FogRenderer } from './FogRenderer.js';
 import { Selection } from './Selection.js';
-import { BuildMenu } from './BuildMenu.js';
+import { BuildMenu, BUILDING_NAMES, COMMON_UNIT_NAMES } from './BuildMenu.js';
 import { HUD } from './HUD.js';
 import { Minimap } from './Minimap.js';
+import { TouchControls } from './TouchControls.js';
 import { StatsPanel } from './StatsPanel.js';
 import { FRAME_W, FRAME_H } from './ui/germanCatalogue.js';
 import { COMMAND_SHEET, commandLayout } from './ui/germanCommand.js';
+import { GeneralPanel } from './ui/GeneralPanel.js';
 import { Media, preloadMedia } from './media/Media.js';
 import { Effects } from './media/Effects.js';
 import { SoundDirector } from './media/Sound.js';
@@ -140,14 +142,19 @@ export class GameScene extends Phaser.Scene {
     else this.create2D();
 
     this.uiModules = [];
+    // Sensorli ekran (qonun 04, 16-band): birinchi yaratiladi — uning 'pointerdown' tinglovchisi boshqalardan oldin
+    // ishlaydi (nishon/rejim holatini ular o'zgartirmasdan ko'radi). Kuzatuvchida ham: kamerani barmoq bilan surish
+    this.touchControls = new TouchControls(this, this.ctx);
+    this.ctx.touch = this.touchControls;
     if (this.countryId) {
       this.selection = new Selection(this, this.ctx);
       this.buildMenu = new BuildMenu(this, this.ctx);
-      this.uiModules.push(this.selection, this.buildMenu);
+      this.generalPanel = new GeneralPanel(this, this.ctx); // general kuchlari menyusi (Z), qonun 03, 5-band
+      this.uiModules.push(this.selection, this.buildMenu, this.generalPanel);
     }
     this.hud = new HUD(this, this.ctx);
     this.minimap = new Minimap(this, this.ctx);
-    this.uiModules.push(this.hud, this.minimap);
+    this.uiModules.push(this.hud, this.minimap, this.touchControls);
     if (this.mode === 'observe') {
       this.statsPanel = new StatsPanel(this, this.ctx);
       this.uiModules.push(this.statsPanel);
@@ -241,7 +248,7 @@ export class GameScene extends Phaser.Scene {
    * Phaser asosiy kamerasi yashiriladi — dunyo qatlamini 3D chizadi; interfeys kamerasi ishlayveradi.
    */
   create3D() {
-    const { Scene3D, Camera3D, Terrain3D, Buildings3D, Units3D, Effects3D, Overlay3D } = this.renderers;
+    const { Scene3D, Camera3D, Terrain3D, Buildings3D, Units3D, Effects3D, Overlay3D, Inspect3D } = this.renderers;
     const ctx = this.ctx;
     this.cameras.main.setVisible(false);
     ctx.art = new ArtCache(this);
@@ -257,12 +264,17 @@ export class GameScene extends Phaser.Scene {
     this.buildings3d = new Buildings3D(this, ctx, this.s3);
     this.units3d = new Units3D(this, ctx, this.s3);
     this.overlay3d = new Overlay3D(this, ctx, this.s3, this.units3d, this.buildings3d);
+    // V — tanlangan bino/texnikani katta oynada ko'rish (Inspect3D)
+    this.inspect3d = new Inspect3D(this, { units: COMMON_UNIT_NAMES, buildings: BUILDING_NAMES });
+    this.input.keyboard.on('keydown-V', (event) => !event.repeat && this.inspect3d.toggle());
     this.worldModules = [this.terrain3d, this.buildings3d, this.units3d, ctx.fx, ctx.sound];
   }
 
   /** Oyna o'lchami o'zgarganda. */
   layoutUI(width, height) {
     this.uiCamera.setSize(width, height);
+    // Sensorli ekranda chap tomonda tugmalar turadi — urug' yozuvi yashiriladi (onlaynda u holat satri — qoladi)
+    this.seedText.setVisible(!(this.touchControls?.seenTouch && this.countryId && !this.match));
     this.seedText.setPosition(8, height - 8 - (this.countryId ? commandLayout(width, height).h : 0));
     if (this.fpsText) this.fpsText.setPosition(8, height - 30);
   }
@@ -325,6 +337,7 @@ export class GameScene extends Phaser.Scene {
 
   cleanup() {
     this.match?.close();
+    this.inspect3d?.destroy();
     this.scale.off('resize', this.onResize);
     for (const m of [...this.worldModules, ...this.uiModules, this.cameraControl]) {
       if (m && typeof m.destroy === 'function') m.destroy();

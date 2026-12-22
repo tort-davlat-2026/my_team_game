@@ -33,6 +33,11 @@ export const CORNERS = Object.freeze({
 export const TICKS_PER_SECOND = 10;
 /** Bitta tik necha millisekund. */
 export const TICK_MS = 1000 / TICKS_PER_SECOND;
+/**
+ * Onlayn (manba-kod R-2; Generals'da davriy CRC): har CHECKSUM_SECONDS da simulyatsiya holatining nazorat yig'indisi
+ * (`world.checksum()`) `checksum` hodisasi bilan chiqadi; server o'zinikiga solishtiradi, mos kelmasa `desync` yuboradi.
+ */
+export const ONLINE = Object.freeze({ CHECKSUM_SECONDS: 5 });
 /** O'yinning eng uzun davomiyligi: 25 daqiqa. */
 export const MAX_GAME_SECONDS = 25 * 60;
 /** 25 daqiqa = 15000 tik. Shundan keyin ochko bo'yicha g'olib. */
@@ -181,7 +186,9 @@ export const WELL_CAPTURE_RADIUS = 2;
 export const WELL_CAPTURE_SECONDS = 25;
 // Q4, 03-3. Faqat stansiya kuchaytirishi bino bilan birga yo'qoladi.
 export const UPGRADES = Object.freeze({
-  capture: Object.freeze({ building: 'barracks', cost: 250, seconds: 30 }),
+  // buildingSeconds / buildingRadius — dushman binosini egallash (qonun 02, 9-band, Q5): piyoda bino chetidan shuncha
+  // plitka ichida shuncha soniya tursa — bino egasi almashadi
+  capture: Object.freeze({ building: 'barracks', cost: 250, seconds: 30, buildingSeconds: 20, buildingRadius: 2 }),
   boost: Object.freeze({ building: 'powerPlant', cost: 125, seconds: 30, local: true, power: 5 }),
   ammunition: Object.freeze({ building: 'factory', cost: 400, seconds: 45, damage: 1.25 }),
   training: Object.freeze({ building: 'techCenter', cost: 375, seconds: 60, xp: 2 }),
@@ -202,12 +209,36 @@ export const MINES = Object.freeze({
   DAMAGE: 160,
 });
 export const CAPTURE_RESEARCH = UPGRADES.capture;
+/**
+ * Garnizon (qonun 02, 8-band; 05, 5-band): markaz atrofidagi xaroba binolarga piyoda kiradi va ichidan otadi.
+ * Xaroba egasiz, joni bor; joni EVICT_HP_RATIO dan tushsa hamma chiqariladi va qayta kirib bo'lmaydi (tiklanmaydi).
+ */
+export const GARRISON = Object.freeze({
+  SLOTS: 5, // bitta xarobaga nechta piyoda
+  RANGE_BONUS_TILES: 1, // ichidan otish masofasi + shuncha plitka
+  HP: 1500, // xaroba joni
+  ARMOR: 0.3, // xaroba zirhi (zarar × (1 − shu))
+  EVICT_HP_RATIO: 0.35, // joni shu ulushdan tushsa — hamma chiqadi, kirish yopiq
+  ENTER_TILES: 1.5, // piyoda xaroba chetidan shuncha plitka ichida bo'lsa kiradi
+  DAMAGE_TYPE: 'structure', // zirh jadvalida xaroba oddiy bino kabi
+});
+/**
+ * Davolash manbalari (qonun 01, 16-band; manba-kod J-5): STACK false — bir tikda bitta manba tuzatadi (quruvchi/bino
+ * ta'miri → general kuchi → veteran o'z-o'zini davolash tartibida, birinchisi oladi), tezliklar qo'shilmaydi.
+ */
+export const HEALING = Object.freeze({ STACK: false });
 /** Quruvchi binodan shu masofada (plitka, bino chetidan) tursa quradi/ta'mirlaydi; yig'uvchi ham shu masofada yuklaydi. */
 export const BUILDER_REACH = 2;
 /** Ta'minot markazi ombor chetidan kamida shuncha plitka uzoqda quriladi (qonun 01, 3-band). */
 export const SUPPLY_CENTER_GAP = 3;
 /** Ishchi maqsadga yetolmasa shuncha marta qayta yuboriladi, keyin vazifa bekor (tiqilib qolmasin). */
 export const WORKER_RETRIES = 5;
+/**
+ * Bekor quruvchi (qonun 01, 16-band; manba-kod I-4): vazifasiz va buyruqsiz shuncha soniya turgan quruvchi
+ * BUILDER_BORED_TILES (bino chetidan, plitka) ichidagi shikastlangan o'z binosini o'zi ta'mirlaydi.
+ */
+export const BUILDER_BORED_SECONDS = 3;
+export const BUILDER_BORED_TILES = BUILDER_REACH * 3;
 /** Sotilgan bino narxining qaytadigan ulushi va sotish vaqti (qonun 01, 15-band). Qurilayotgan bino — 100%. */
 export const SELL_REFUND_RATIO = 0.5;
 export const SELL_SECONDS = 6;
@@ -232,6 +263,9 @@ export const SUPPLY = Object.freeze({
   COLLECTOR_BOXES: 4, // yig'uvchi bir safarda olib ketadigan quti
   BOX_LOAD_SECONDS: 0.5, // bir qutini yuklash
   UNLOAD_SECONDS: 2, // markazda tushirish
+  // Yig'uvchi ombor tanlashi (qonun 01, 8-band; manba-kod I-1): ombor chetidan shuncha plitka ichida ko'rinib turgan
+  // dushman jangchisi bo'lsa ombor xavfli — boshqa xavfsiz ombor bo'lsa o'shanga boradi (narx = masofa, bo'sh ombor darhol tashlanadi)
+  AVOID_ENEMY_TILES: 8,
 });
 
 /**
@@ -241,6 +275,10 @@ export const SUPPLY = Object.freeze({
 export const POWER = Object.freeze({
   MIN_RATE: 0.5,
   MAX_RATE: 0.8,
+  // Kam energiya (brownout, qonun 01, 13-band) oqibatlari — hammasi yadroda (hujjat uchun ro'yxat):
+  // radar (hasRadar → minimap o'chadi), minora otmaydi (Combat), strategik qurol va general kuchi taymeri
+  // to'xtaydi (Superweapon, GeneralPowers), qurilish/ishlab chiqarish powerRate bilan sekinlashadi (Building)
+  BROWNOUT: Object.freeze(['radar', 'tower', 'superweapon', 'powerCooldown', 'production']),
 });
 
 // ---------------------------------------------------------------------------
@@ -306,7 +344,12 @@ export const PORT_SHORE_MIN_WATER = 3;
 
 // ---------------------------------------------------------------------------
 // Q3, 02-6: 35% va 70% chegaralari shikastlangan holatga kiradi.
-export const HEALTH_STATES = Object.freeze({ damaged: 0.7, reallyDamaged: 0.35 });
+export const HEALTH_STATES = Object.freeze({
+  damaged: 0.7,
+  reallyDamaged: 0.35,
+  // Og'ir shikastda tezlik ko'paytuvchisi arxetip bo'yicha (qonun 02, 6-band; manba-kod A-4)
+  slowFactor: Object.freeze({ infantry: 0.5, vehicle: 0.8 }),
+});
 
 // Q3, 02-5. Bonuslar boshlang'ich ko'rsatkichlarga nisbatan.
 export const VETERANCY = Object.freeze({
@@ -330,7 +373,10 @@ export const WORKER_TYPES = Object.freeze(['builder', 'collector']);
 
 export const UNIT_STATS = Object.freeze({
   ...ARSENAL,
-  rocket: Object.freeze({ cost: 100, hp: 80, damage: 24, range: 5, speed: 1.4, buildTime: 8, archetype: 'infantry' }),
+  // Magazin (qonun 02, 3-band; manba-kod J-3): clip — o'qdon (0/yo'q = cheksiz), reloadSeconds — bo'shagach qayta yuklash.
+  // Sikl = (clip − 1) × zarba oralig'i + reloadSeconds (Generals: qayta yuklash oxirgi o'qdan keyingi oraliqni almashtiradi).
+  // Zarar/soniya o'rtacha o'zgarmaydi: raketachi 3 × 32 har 4 s = 24/s (avval 24 har soniya); zenit 5 × 14 har 5 s = 14/s.
+  rocket: Object.freeze({ cost: 100, hp: 80, damage: 32, range: 5, speed: 1.4, buildTime: 8, archetype: 'infantry', clip: 3, reloadSeconds: 2 }),
   infantry: Object.freeze({ cost: 50, hp: 100, damage: 10, range: 4, speed: 1.6, buildTime: 5, archetype: 'infantry' }),
   tank: Object.freeze({ cost: 200, hp: 450, damage: 35, range: 5, speed: 1.2, buildTime: 12, archetype: 'vehicle' }),
   artillery: Object.freeze({
@@ -358,8 +404,40 @@ export const UNIT_STATS = Object.freeze({
   // Zenit (havo hujumiga qarshi; Sardor #73, 3-band): zavodda, yerdagiga kuchsiz, havodagiga ANTI_AIR bo'yicha kuchli
   // Suv osti kemasi hamma davlatga (Salohiddin #79, 2-band): portda, kemaga kuchli
   submarine: Object.freeze({ cost: 650, hp: 520, damage: 58, range: 8, speed: 1.7, buildTime: 26, archetype: 'vehicle', naval: true, submarine: true }),
-  zenit: Object.freeze({ cost: 300, hp: 300, damage: 14, range: 8, speed: 1.4, buildTime: 14, archetype: 'vehicle' }),
+  zenit: Object.freeze({ cost: 300, hp: 300, damage: 14, range: 8, speed: 1.4, buildTime: 14, archetype: 'vehicle', clip: 5, reloadSeconds: 1 }),
 });
+/**
+ * Birlik teglari (Generals KindOf analogi; manba-kod R-1). Yadro `type === 'tank'` kabi tekshiruv o'rniga teglarga
+ * qaraydi — zona yangi birlik bersa yadro kodi o'zgarmaydi. Teglar ko'rsatkichlardan chiqariladi:
+ *   infantry/vehicle — archetype; air — airborne; jet; naval; submarine; worker — qurolsiz ishchi (builder, harvester);
+ *   heavy — tank zirhi (kema, og'ir tank, tank, maxsus birlik); crusher — piyodani ezadi; hero — maxsus birlik;
+ *   capturer — quduq va binoni egallaydi (oddiy piyoda); garrison — xarobaga kiradi (piyoda archetype, maxsus emas).
+ */
+export const UNIT_TAG_NAMES = Object.freeze(['infantry', 'vehicle', 'air', 'jet', 'naval', 'submarine', 'worker', 'builder', 'harvester', 'heavy', 'crusher', 'hero', 'capturer', 'garrison']);
+export function unitTags(type, s) {
+  const tags = [s.archetype];
+  if (s.airborne) tags.push('air');
+  if (s.jet) tags.push('jet');
+  if (s.naval) tags.push('naval');
+  if (s.submarine) tags.push('submarine');
+  if (WORKER_TYPES.includes(type)) tags.push('worker');
+  if (type === 'builder') tags.push('builder');
+  if (type === 'collector') tags.push('harvester');
+  if (type === 'special') tags.push('hero');
+  if (s.naval || s.heavyTank || type === 'tank' || type === 'special') tags.push('heavy');
+  if (type === 'tank' || s.heavyTank) tags.push('crusher');
+  if (type === 'infantry') tags.push('capturer');
+  if (s.archetype === 'infantry' && type !== 'special') tags.push('garrison');
+  return Object.freeze(tags);
+}
+/** Standart turlar teglari: type → teglar. Maxsus birlik (`special`) teglari davlat sozlamasidan (`getUnitStats(...).tags`). */
+export const UNIT_TAGS = Object.freeze(Object.fromEntries(Object.entries(UNIT_STATS).map(([type, s]) => [type, unitTags(type, s)])));
+/** Birlik (entity, `tags` maydoni bilan) yoki tur nomi shu tegga egami. Bino uchun doim false. */
+export function hasTag(unitOrType, tag) {
+  if (typeof unitOrType === 'string') return UNIT_TAGS[unitOrType]?.includes(tag) ?? false;
+  return (unitOrType?.tags ?? UNIT_TAGS[unitOrType?.type] ?? []).includes(tag);
+}
+
 /**
  * Havoga otadigan qurollar (Sardor #73, 3-band; qonun 02, 15-band): havodagi (airborne) nishonga zarar ko'paytuvchisi.
  * Ro'yxatda yo'q qurol havoga oddiy zarar beradi.
@@ -410,6 +488,12 @@ export const REPATH_SECONDS = 3;
 /** Birliklar tizimi sozlamalari (Sardor ishlatadi; o'zgartirish — Savronga SO'ROV). */
 export const CHASE_MAX_SECONDS = 10;
 export const CHASE_MAX_TILES = 8;
+/**
+ * Javob hujumi (qonun 02, 4-band; manba-kod A-6): bekor turgan birlik shu radiusda (plitka) o'z birligi yoki binosi
+ * oxirgi RETALIATE_SECONDS ichida zarar olganini ko'rsa, hujumchiga o'zi qarshi chiqadi. Quvish — CHASE_MAX_TILES.
+ */
+export const RETALIATE_TILES = 6;
+export const RETALIATE_SECONDS = 2;
 
 /**
  * Reaktiv samolyot parvozi (o'qituvchi qarori 2026-12-18; qonun 02, 15-band). Samolyot to'xtamaydi: burilish tezligi
@@ -418,7 +502,7 @@ export const CHASE_MAX_TILES = 8;
  */
 export const JET = Object.freeze({
   TURN_DEG_PER_SEC: 120, // burilish tezligi
-  AMMO: 4, // bir parvozdagi raketalar
+  AMMO: 4, // bir parvozdagi raketalar — reaktivning magazini (`unit.clip/ammo`), faqat aerodromda to'ladi (J-3)
   SHOTS_PER_PASS: 2, // bir o'tishda ko'pi bilan
   SHOT_GAP_SECONDS: 0.4, // bir o'tishdagi raketalar orasi
   STRIKE_MULT: 2.5, // raketa zarari = damage × ATTACK_INTERVAL × shu (o'q-dori kam — zarba kuchli)
@@ -445,6 +529,12 @@ export const UNIT_TUNING = Object.freeze({
   STUCK_MIN_MOVE_TILES: 0.3, // REPATH_SECONDS ichida shundan kam yurgan birlik "tiqilgan"
   STUCK_MAX_REPATHS: 2, // ketma-ket shuncha qayta hisoblashdan keyin ham yurmasa — idle
   SPATIAL_CELL_TILES: 4, // itarilish uchun spatial hash katagi, plitka
+  GROUP_SPEED: true, // bir buyruqdagi guruh eng sekin a'zosi tezligida yuradi — birga yetib boradi (qonun 02, 14-band; manba-kod A-3)
+  // A* sifati (qonun 02, 14-band; manba-kod A-2): burilish jarimasi (teng uzunlikda to'g'riroq yo'l), bekor turgan
+  // o'z birligi turgan plitka jarimasi (aylanib o'tadi, lekin yo'l yopilmaydi), yo'lni tekislash (ko'rinadigan nuqtalargacha to'g'ri)
+  TURN_COST: 0.2, // plitka birligida, har yo'nalish o'zgarishiga
+  ALLY_COST: 0.5, // bekor turgan ittifoqchi plitkasi uchun qo'shimcha narx
+  SMOOTH_PATH: true, // yo'l navbatida topilgan yo'l tekislanadi (string-pulling)
 });
 
 /** Sinov rejimi (?test=stress): 4 davlat × 60 birlik = 240 birlik — unumdorlikni tekshirish uchun. */
@@ -495,7 +585,8 @@ export const ABILITY_TYPES = Object.freeze(['airStrike', 'freeze', 'camouflage',
 
 export const ABILITY_TEMPLATES = Object.freeze({
   airStrike: Object.freeze({ radius: [2, 4], damage: [100, 250], delaySeconds: 3 }),
-  freeze: Object.freeze({ radius: [3, 5], slow: [30, 60], duration: [5, 10] }),
+  // affects (manba-kod J-8, Generals EMP naqshi): piyodaga ta'sir qilmaydi, havodagi reaktivni yiqitadi, qolganini sekinlashtiradi
+  freeze: Object.freeze({ radius: [3, 5], slow: [30, 60], duration: [5, 10], affects: Object.freeze({ infantry: false, jet: 'kill' }) }),
   camouflage: Object.freeze({ units: [5, 15], duration: [8, 15] }),
   mobilize: Object.freeze({ soldiers: [4, 10] }),
   fortify: Object.freeze({ repair: [20, 50], armor: [20, 40], duration: 10 }),
@@ -503,6 +594,52 @@ export const ABILITY_TEMPLATES = Object.freeze({
 
 /** Qobiliyat qayta tiklanishining eng kam vaqti (soniya). */
 export const ABILITY_MIN_COOLDOWN_SECONDS = 60;
+
+/**
+ * Kamuflyajni buzish (qonun 02, 10-band; Salohiddin #81, o'qituvchi qarori 2026-12-20): otish ko'rinmaslikni buzadi;
+ * aniqlovchi binolar har `intervalSeconds` da o'z ko'rish radiusidagi (BUILDING_SIGHT) dushman ko'rinmaslarini ochadi.
+ * Hamma davlat uchun bir xil.
+ */
+export const CAMOUFLAGE_BREAK = Object.freeze({
+  onFire: true,
+  detectors: Object.freeze(['tower']),
+  intervalSeconds: 1,
+  // Otgandan yoki zarar olgandan keyin shuncha soniya qayta yashirina olmaydi (kamuflyaj qobiliyati uni o'tkazib
+  // yuboradi) — Generals'dagi stealth "qaytish vaqti" (manba-kod J-6)
+  recloakSeconds: 3,
+});
+
+/**
+ * General unvoni (qonun 03, 4-band; manba-kod 03 §5): davlat tajribasi faqat dushman birlik va binolarini yo'q
+ * qilishdan keladi (xpValue — qonun 02, 5-band, qurbon darajasi bo'yicha). 5 unvon; har unvon kuch sotib olish
+ * ochkosi beradi. Boshlang'ich: 1-unvon va 1 ochko. Raqamlar Generals ÷ 4.
+ */
+export const RANK = Object.freeze({
+  XP: Object.freeze([0, 200, 375, 625, 1250]), // 1..5-unvon uchun kerakli tajriba
+  POINTS: Object.freeze([1, 1, 1, 1, 3]), // har unvon beradigan ochko (jami 7)
+  SUPERWEAPON_XP: 100, // strategik qurol binosi yo'q qilinganda beriladigan tajriba
+});
+
+/**
+ * General kuchlari (qonun 03, 5–6-band). Har daraja 1 ochko turadi; `rank` — ochiladigan unvon; `levels` — darajalar.
+ * Taymer davlatga bitta va har kuch uchun alohida (`cooldownSeconds`), kam energiyada to'xtaydi; shtab yo'q — kuch yo'q.
+ * `passive` kuchlar ishlatilmaydi, o'zi ta'sir qiladi: `special` — maxsus birlikka ruxsat, `drill` — piyoda tajribali
+ * (`veterancy` daraja) chiqadi. `ability` — davlat kuchi (`config.ability`), taymeri `abilityCooldownSeconds`.
+ * Hamma davlat uchun bir xil menyu; UNLOCK_ALL dagi davlatda hammasi eng yuqori darajada ochiq (qonun 03, 12-band).
+ */
+export const GENERAL_POWERS = Object.freeze({
+  special: Object.freeze({ rank: 1, levels: 1, passive: true }),
+  ability: Object.freeze({ rank: 1, levels: 1 }),
+  drill: Object.freeze({ rank: 1, levels: 1, passive: true, veterancy: 1 }),
+  paradrop: Object.freeze({ rank: 3, levels: 3, cooldownSeconds: 240, soldiers: Object.freeze([4, 8, 16]), unitType: 'infantry' }),
+  strike: Object.freeze({ rank: 3, levels: 3, cooldownSeconds: 240, blasts: Object.freeze([1, 2, 3]), damage: 150, radius: 1.5, scatter: 1, delaySeconds: 3 }),
+  repair: Object.freeze({ rank: 3, levels: 3, cooldownSeconds: 240, radius: 3, percentPerSecond: Object.freeze([3, 5, 8]), seconds: 10 }),
+  scout: Object.freeze({ rank: 3, levels: 1, cooldownSeconds: 90, radius: 6, seconds: 30 }),
+  heavyStrike: Object.freeze({ rank: 5, levels: 1, cooldownSeconds: 360, damage: 1000, radius: 3, delaySeconds: 3 }),
+});
+
+/** Kuch ishlatilgan nuqta atrofi shuncha vaqt ko'rinib turadi (qonun 03, 5-band). Plitka, soniya. */
+export const POWER_REVEAL = Object.freeze({ radius: 3, seconds: 30 });
 
 // ---------------------------------------------------------------------------
 // AI qoidalari (O'yin qonuni 06-ai-taktika.md, Q1). Hamma AI uchun bir xil: umumiy AIController ham,
@@ -521,13 +658,30 @@ export const AI = Object.freeze({
   // EXPAND_OWN_WEIGHT × (o'z bazasigacha masofa)² > EXPAND_ENEMY_WEIGHT × (eng yaqin dushman bazasigacha masofa)²
   EXPAND_OWN_WEIGHT: 0.4,
   EXPAND_ENEMY_WEIGHT: 0.6,
+  // 06, 2-band: bo'sh quruvchi joni shu ulushdan tushgan bitgan binoni tuzatadi (xavf bo'lmasa; manba-kod A-13)
+  REPAIR_BELOW: 0.6,
+  // 06, 8-band: mudofaa aylanasi (manba-kod A-11). Zona base.js bergan minoralar hisobga kiradi; yetmagani avtomatik —
+  // shtab markazidan DEFENSE_RING_TILES radiusdagi aylanada, kirish yo'llari (approaches: center, side1, side2) tomonga
+  DEFENSE_TOWERS: 3, // jami minora (base.js dagilar + avtomatik)
+  DEFENSE_RING_TILES: 8, // aylana radiusi (plitka, shtab markazidan)
+  DEFENSE_SEARCH_TILES: 4, // aylanadagi nuqta band bo'lsa shu radiusda eng yaqin bo'sh joy
   // 06, 5-band: dushman tanlash
   ENEMY_REASSESS_SECONDS: 5, // har 5 s qayta baholanadi (joriy dushmanning birlik yoki zavodi qolmasa almashadi)
   ENEMY_TARGETED_PENALTY: 17, // plitka: boshqa AI hujum qilayotgan dushmanga masofa jarimasi
   // 06, 6-band: nishon tanlash usuli qiyinlik bo'yicha
   TARGETING: Object.freeze({ easy: 'random', normal: 'closest', hard: 'focus' }),
+  // 06, 6-band / 02, 4-band (manba-kod A-7): AI birligi avto-nishonni (range + bonus) × shuncha masofada sezadi.
+  // Generals'da AI ko'rish radiusining 1,1 baravarida jangga kiradi. Pul/jon/zarar bonusi emas — faqat sezgirlik.
+  ACQUIRE_FACTOR: Object.freeze({ easy: 1.0, normal: 1.2, hard: 1.5 }),
   // 06, 10-band: pul to'plab o'tirmaslik — bundan ko'p pul bo'lsa albatta biror narsa qurish/chiqarish
   MONEY_FLOAT: 400,
+  // 06, 2-band (manba-kod A-8): AI sur'ati puldan — kambag'al (POOR_MONEY dan kam) o'ylash oralig'i va navbat ×POOR_FACTOR,
+  // boy (WEALTHY_MONEY dan ko'p) ×WEALTHY_FACTOR. Pul bonusi emas — faqat qaror tezligi.
+  PACE: Object.freeze({ POOR_MONEY: 300, POOR_FACTOR: 0.5, WEALTHY_MONEY: 2000, WEALTHY_FACTOR: 2 }),
+  // 06, 7-band: zarba kuchlari va strategik qurol nishoni — "eng qimmat nuqta" (manba-kod A-12). Nomzod nuqta —
+  // har ko'rinayotgan dushman obyekti (va arvoh bino); ball = radiusdagi obyektlar narxi × vazn (markazda 1,
+  // chetda EDGE_WEIGHT); havodagi birlik hisob emas; dushman strategik quroli SUPERWEAPON_WEIGHT bilan
+  VALUE_TARGET: Object.freeze({ EDGE_WEIGHT: 0.5, SUPERWEAPON_WEIGHT: 3, MIN_VALUE: 300 }),
   // 06, 4-band: to'lqinlar va yo'llar
   TEAM_WAIT_SECONDS: 60, // jamoa to'planish nuqtasida hamma yig'ilguncha, ko'pi bilan shuncha kutadi
   WAVE_MAX: Object.freeze({ easy: 3, normal: 4, hard: 5 }), // to'lqin shu raqamgacha kattalashadi
@@ -556,6 +710,9 @@ export const DEFAULT_AI = Object.freeze({
   PORT_SEARCH_TILES: 140, // plitka: port joyi shtabdan shu radiusda (daryo xarita o'rtasida), asosiy suv qirg'og'ida
   MAX_SHIPS: 4, // AI kemalari soni (tirik + navbatda) shundan oshmaydi
   FLEET_MIN: 2, // shuncha kema yig'ilsa — flot dushman tomonga daryo bo'ylab suzadi
+  // General kuchlari (qonun 06, 7-band): sotib olish tartibi (zona `aiPersonality.powerOrder` bersa — o'shaniki)
+  POWER_ORDER: Object.freeze(['special', 'ability', 'drill', 'strike', 'paradrop', 'repair', 'scout', 'heavyStrike']),
+  REPAIR_POWER_HP_RATIO: 0.5, // o'z binosi joni shu ulushdan tushsa — shoshilinch ta'mir kuchi
 });
 
 // ---------------------------------------------------------------------------
@@ -587,12 +744,40 @@ export const VIEW = Object.freeze({
   SPEED_OPTIONS: Object.freeze([1, 2, 5, 10]), // tezlik tugmalari
   MAX_STEPS_PER_FRAME: 40, // bir kadrda eng ko'p tik (sekin kompyuterda qotib qolmaslik uchun)
   ZOOM_MIN: 0.5,
-  ZOOM_MAX: 2,
+  ZOOM_MAX: 4, // yaqindan ko'rish (2026-12-20: 2 → 4)
   ZOOM_STEP: 0.1, // g'ildirak bir marta aylanganda
   PAN_SPEED: 900, // kamera tezligi, px/soniya (zoom 1 da)
   EDGE_SCROLL_MARGIN: 12, // ekran chetidan necha px ichida kamera suriladi
   RIGHT_DRAG_MIN_PX: 6, // o'ng tugma shundan ko'p sudralsa — kamera suriladi (buyruq berilmaydi), qonun 04-2
   RESULT_DELAY_MS: 1500, // o'yin tugagach natija sahnasigacha kutish
+});
+
+/**
+ * Sensorli ekran (telefon, planshet) — qonun 04, 16-band (o'qituvchi qarori, 2026-12-21). Faqat kiritish usuli:
+ * buyruqlar sichqonchadagi bilan bir xil, o'yin qoidasi o'zgarmaydi.
+ */
+export const TOUCH = Object.freeze({
+  TAP_MOVE_PX: 12, // barmoq shundan kam siljisa — bosish (ko'p bo'lsa — kamerani surish)
+  LONG_PRESS_MS: 450, // bosib turish: ramka bilan tanlash (birlik ustida — shu turdagi hammasi)
+  FLING_DECAY: 0.006, // qo'yib yuborilgan kamera sekinlashishi (1/ms)
+  FLING_MIN_SPEED: 0.04, // shundan sekin bo'lsa to'xtaydi (px/ms)
+  FLING_MAX_IDLE_MS: 80, // barmoq to'xtab, shundan keyin qo'yilsa — kamera davom etmaydi
+  FLING_SMOOTH: 0.5, // tezlikni o'rtachalash (0 — faqat oxirgi harakat)
+  MAX_POINTERS: 3, // bir vaqtda kuzatiladigan barmoqlar
+  VIBRATE_MS: 15, // bosib turish sezildi — qisqa titrash (Android)
+});
+
+/**
+ * Ekranga moslash: shundan kichik ekranda butun interfeys mutanosib kichrayadi (Phaser zoom),
+ * katta ekranda 1:1. Menyu o'z kattaligiga qarab alohida moslanadi (MENU_MIN_*).
+ */
+export const SCREEN = Object.freeze({
+  MIN_W: 640,
+  MIN_H: 360,
+  MENU_MIN_W: 600, // bosh menyu to'liq sig'ishi uchun
+  MENU_MIN_H: 640,
+  MOBILE_PIXEL_RATIO: 1.5, // telefonda 3D aniqligi (batareya va FPS uchun)
+  DESKTOP_PIXEL_RATIO: 2,
 });
 
 /** Tuman va bulutlar ko'rinishi (FogRenderer, CloudRenderer). */

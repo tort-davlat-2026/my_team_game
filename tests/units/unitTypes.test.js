@@ -4,7 +4,7 @@ import { getUnitStats } from '../../src/sim/units/unitTypes.js';
 import { createUnit } from '../../src/sim/units/Unit.js';
 import { Simulation } from '../../src/sim/core/Simulation.js';
 import { EVENTS } from '../../src/sim/core/Events.js';
-import { UNIT_STATS } from '../../src/sim/core/constants.js';
+import { UNIT_TAGS, UNIT_STATS } from '../../src/sim/core/constants.js';
 import { specialUnitCost } from '../../src/sim/balance/costFormula.js';
 
 /** getUnitStats faqat world.countries[owner].config ni o'qiydi — shuning uchun soxta dunyo yetadi. */
@@ -50,8 +50,8 @@ describe('getUnitStats: modifierlar', () => {
   });
 
   it("modifiers bo'lmasa yoki davlat yo'q bo'lsa — asosiy qiymatlar", () => {
-    expect(getUnitStats(fakeWorld({}), 'russia', 'tank')).toEqual(UNIT_STATS.tank);
-    expect(getUnitStats({ countries: {} }, 'usa', 'infantry')).toEqual(UNIT_STATS.infantry);
+    expect(getUnitStats(fakeWorld({}), 'russia', 'tank')).toEqual({ ...UNIT_STATS.tank, tags: UNIT_TAGS.tank }); // tags — R-1
+    expect(getUnitStats({ countries: {} }, 'usa', 'infantry')).toEqual({ ...UNIT_STATS.infantry, tags: UNIT_TAGS.infantry });
   });
 
   it('constants.js dagi UNIT_STATS o\'zgarmaydi', () => {
@@ -70,8 +70,9 @@ describe('getUnitStats: maxsus birlik', () => {
     expect(s).toEqual({
       archetype: 'vehicle', hp: 220, damage: 50, range: 11, speed: 0.8, buildTime: 16,
       vsInfantry: 1.2, vsVehicle: 0.8, vsBuilding: 1, // vsBuilding berilmagan → 1
-      minRange: 0, splash: 1, projectiles: 3,
+      minRange: 0, splash: 1, projectiles: 3, clip: 0, reloadSeconds: 0, // magazin yo'q — cheksiz
       cost: specialUnitCost(RUSSIA_LIKE.special),
+      tags: ['vehicle', 'hero', 'heavy'], // R-1
     });
   });
 

@@ -18,8 +18,10 @@ function withZona(id, zona) {
 describe('zona.js shakli', () => {
   it.each(all)('%s: faqat ma\'lum kalitlar, funksiyalar va bino qismlari', (_id, c) => {
     expect(c.zona).toBeTypeOf('object');
-    for (const key of Object.keys(c.zona)) expect([...ZONA_KEYS, 'skin', 'architecture', 'detail3D', 'vehicleDetail3D']).toContain(key);
+    for (const key of Object.keys(c.zona)) expect([...ZONA_KEYS, 'skin', 'architecture', 'detail3D', 'vehicleDetail3D', 'unitModel3D', 'buildingModel3D', 'unitGlb3D']).toContain(key);
+    if (c.zona.unitGlb3D != null) expect(c.zona.unitGlb3D).toBeTypeOf('object');
     if (c.zona.vehicleDetail3D) expect(c.zona.vehicleDetail3D).toBeTypeOf('function');
+    for (const key of ['unitModel3D', 'buildingModel3D']) if (c.zona[key] != null) expect(c.zona[key]).toBeTypeOf('function');
     for (const [type, draw] of Object.entries(c.zona.detail3D ?? {})) {
       expect(BUILDING_TYPES).toContain(type);
       expect(draw).toBeTypeOf('function');

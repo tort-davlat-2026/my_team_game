@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { WebSocket } from 'ws';
 import { expect, it } from 'vitest';
 import { gameServer } from '../server.js';
-import { COUNTRY_IDS } from '../src/sim/core/constants.js';
+import { COUNTRY_IDS, ONLINE, TICKS_PER_SECOND } from '../src/sim/core/constants.js';
 import { Simulation } from '../src/sim/core/Simulation.js';
 
 it('five seats, shared command order, isolation and token-based recovery', async () => {
@@ -52,6 +52,17 @@ it('five seats, shared command order, isolation and token-based recovery', async
     for (const f of frames) expect(f).toEqual(frames[0]);
     expect(frames[0].orders[0].id).toBe('usa');
     for (const sim of sims) expect(sim.world.entities.get(hq.id).queue).toEqual(['builder']);
+    // Nazorat yig'indisi (R-2): to'g'ri qiymatga javob yo'q, noto'g'risiga 'desync'
+    const period = ONLINE.CHECKSUM_SECONDS * TICKS_PER_SECOND;
+    const mark = Math.ceil((sims[0].tick + 1) / period) * period;
+    while (sims[0].tick < mark) {
+      const f = await hostPlayer.read('frame');
+      for (const order of f.orders) sims[0].issueCommand(order.id, order.command);
+      sims[0].step();
+    }
+    hostPlayer.send(JSON.stringify({ type: 'checksum', tick: mark, value: sims[0].world.checksum() }));
+    hostPlayer.send(JSON.stringify({ type: 'checksum', tick: mark, value: 12345 }));
+    expect((await hostPlayer.read('desync')).tick).toBe(mark);
     hostPlayer.close();
     await once(hostPlayer, 'close');
     const resume = await join('usa', code, token);
