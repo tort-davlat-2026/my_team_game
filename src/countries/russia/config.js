@@ -19,19 +19,20 @@ export default {
   colors: { primary: '#ef4444', secondary: '#7f1d1d' },
   emblem: 'shield',
 
-  // Buyruq paneli, holat paneli va V-oynadagi nomlar (faqat ko'rinish; haqiqiy texnika nomi yo'q — o'zimiz o'ylab topdik).
+  // Buyruq paneli, holat paneli va V-oynadagi nomlar (faqat ko'rinish). Haqiqiy texnika nomi ishlatilmaydi (skill
+  // oyin-dizayni, 12-bo'lim), shuning uchun harbiy uslubdagi o'z belgilarimiz: indeks + o'zbekcha nom.
   unitNames: {
-    tank: 'Ayiq',
-    artillery: "Shimol to'pi",
-    zenit: 'Qalqon',
-    fighter: 'Burgut',
-    attackJet: "Qora qarg'a",
-    helicopter: "Qo'sh parrak",
-    drone: "Boyo'g'li",
-    ship: 'Kreyser',
-    submarine: 'Chuqurlik',
+    tank: "PT-21 Po'lat",
+    artillery: 'SG-152 Zarb',
+    zenit: 'HM-30 Qalqon',
+    fighter: 'QS-50 Lochin',
+    attackJet: "HS-25 Tig'",
+    helicopter: "JV-52 Bo'ron",
+    drone: "BD-7 Qirg'iy",
+    ship: 'RK-3 Shimol',
+    submarine: 'SK-9 Chuqurlik',
     infantry: 'Avtomatchi',
-    rocket: 'Raketachi',
+    rocket: 'Granatomyotchi',
   },
 
   modifiers: {
@@ -44,7 +45,7 @@ export default {
   // (har biri 1 plitka splash), joni kam — yaqin jangga kirmasligi kerak.
   // Kuch (costFormula.powerRatio): ≈ 1.52 × tank (chegara 1.6) → narx ≈ 305, kuchli bo'lgani uchun qimmatroq.
   special: {
-    name: 'Raketa qurilmasi',
+    name: 'RT-13 Yashin', // raketali tank
     archetype: 'vehicle',
     producedAt: 'factory',
     hp: 160, // juda uzoq va tez — evaziga joni kam

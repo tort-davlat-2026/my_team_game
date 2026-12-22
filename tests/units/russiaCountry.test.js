@@ -99,7 +99,7 @@ describe('Rossiya config.js', () => {
     expect(config.modifiers.infantry.hp).toBeLessThan(0);
   });
 
-  it('maxsus birlik "Raketa qurilmasi": zavodda, 3 raketa, splash 1, kuchi ≤ tank × 1.6', () => {
+  it('maxsus birlik "RT-13 Yashin" (raketali tank): zavodda, 3 raketa, splash 1, kuchi ≤ tank × 1.6', () => {
     const s = config.special;
     expect(s.archetype).toBe('vehicle');
     expect(s.producedAt).toBe('factory');
