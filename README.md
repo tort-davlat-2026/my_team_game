@@ -21,6 +21,8 @@ npm run dev        # o'yin: http://localhost:5173
 
 ## O'zgarish kiritish
 
+Hech kimning ruxsatini kutmaysiz: o'zgartirdingiz, tekshirdingiz, push qildingiz — saytga chiqdi.
+
 ```bash
 git pull                          # 1. avval sheriklarning yangiliklarini oling
 # 2. fayllarni o'zgartiring, o'yinda sinab ko'ring
@@ -31,17 +33,20 @@ git pull                          # 4. shu orada kimdir push qilgan bo'lishi mum
 git push
 ```
 
-Claude Code ishlatsangiz, shunchaki yozing: **"Falon narsani qo'sh, tekshir va push qil"**.
+Claude Code ishlatsangiz, shunchaki yozing: **"Falon narsani qo'sh"**. Tekshirib, o'zi push qiladi.
 
 Kichik qoidalar:
 
+- **Asosiy o'yin qoidalari hamma davlat uchun bir xil.** O'z davlatingizga maxsus ustunlik qo'shmang.
 - **Tez-tez va kichik commit qiling**, shunda to'qnashuv (conflict) kam bo'ladi.
 - **Conflict chiqsa**, sherigingizning kodini o'chirib tashlamang: ikkala o'zgarishni ham saqlang.
 - **Force push qilmang** (GitHub baribir ruxsat bermaydi).
-- **Testlar yiqilsa**, sayt yangilanmaydi. Tuzatib, qayta push qiling.
-- **Saytlar** har push'dan keyin o'zi yangilanadi.
 
-Katta yoki shubhali o'zgarish bo'lsa, branch ochib Pull Request qiling: `git switch -c yangi-goya`.
+### Branch yoki Pull Request bilan
+
+Branch'ga push qilsangiz yoki PR ochsangiz ham tasdiq kerak emas: testlar o'tsa, o'zgarish 3 daqiqacha ichida
+o'zi `main`ga qo'shiladi. O'tmasa, PR'da sababi yoziladi — tuzatib, qayta push qiling.
+Hozircha saytga chiqmasin desangiz, branch nomini `qoralama/...` qiling.
 
 ## Izoh va g'oyalar
 
