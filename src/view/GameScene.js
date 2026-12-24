@@ -6,6 +6,8 @@ import { Simulation } from '../sim/core/Simulation.js';
 import { EVENTS } from '../sim/core/Events.js';
 import { spawnStressArmy, spawnAirShow } from '../sim/core/debug.js';
 import { COUNTRY_IDS, ONLINE, TICK_MS, VIEW, MAP_PX, TILE_SIZE, COLORS, BASE_SIZE } from '../sim/core/constants.js';
+import { Replay } from '../sim/core/Replay.js';
+import { saveReplay } from './replayStore.js';
 import { createAI } from '../countries/createAI.js';
 import { MapRenderer } from './MapRenderer.js';
 import { CameraControl } from './CameraControl.js';
@@ -54,7 +56,11 @@ export class GameScene extends Phaser.Scene {
    * @param {{mode?:'observe'|'play', countryId?:string, difficulty?:'easy'|'normal'|'hard', seed?:number}} data
    */
   init(data = {}) {
+    this.selection = this.buildMenu = this.generalPanel = this.statsPanel = null;
+    this.playback = data.replay ?? null;
     this.match = data.match ?? null;
+    this.replay = null;
+    if (this.playback) data = { mode: 'observe', seed: this.playback.seed, difficulty: this.playback.difficulty };
     this.mode = data.mode === 'play' ? 'play' : 'observe';
     this.countryId = this.mode === 'play' ? (COUNTRY_IDS.includes(data.countryId) ? data.countryId : COUNTRY_IDS[0]) : null;
     this.difficulty = data.difficulty ?? 'normal';
@@ -100,19 +106,18 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     // 1) Simulyatsiya: o'yinchi davlatini odam boshqaradi (null), qolganlarini AI
-    const controllers = {};
-    for (const id of COUNTRY_IDS) {
-      // Onlayn: odamlar (match.humans) — null, bo'sh davlatlar — serverdagi bilan bir xil AI
-      if (this.match) controllers[id] = this.match.humans.includes(id) ? null : createAI(id, ONLINE.AI_DIFFICULTY);
-      else controllers[id] = id === this.countryId
-        ? null
-        : createAI(id, this.difficulty); // zona.js da o'z AI'si bo'lsa — o'shani, bo'lmasa umumiy AI
-    }
+    const humans = this.playback?.humans ?? this.match?.humans ?? (this.countryId ? [this.countryId] : []);
+    const difficulty = this.match ? ONLINE.AI_DIFFICULTY : this.difficulty;
+    const controllers = Object.fromEntries(COUNTRY_IDS.map(id => [id, humans.includes(id) ? null : createAI(id, difficulty)]));
     this.sim = new Simulation({ seed: this.seed, controllers });
     this.sim.speed = this.speed;
     // ?test=stress — 240 birlik bilan unumdorlik sinovi (Sardor, Fozil uchun)
     this.match?.attach(this.sim);
-    this.testMode = this.match ? null : resolveTestMode();
+    this.testMode = this.match || this.playback ? null : resolveTestMode();
+    if (!this.testMode) {
+      this.replay = new Replay({ seed: this.seed, humans, difficulty }, this.playback);
+      this.replay.attach(this.sim);
+    }
     if (this.testMode === 'stress') spawnStressArmy(this.sim.world);
     if (this.testMode === 'havo') spawnAirShow(this.sim.world); // reaktiv samolyotlar sinovi
 
@@ -196,10 +201,17 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-COMMA', (event) => !event.repeat && this.changeSpeed(-1));
     this.input.keyboard.on('keydown-PERIOD', (event) => !event.repeat && this.changeSpeed(1));
 
+    if (this.playback) {
+      this.seedText.setText('JANG YOZUVI  ·  Menyuga qaytish  [Esc]');
+      this.input.keyboard.on('keydown-ESC', () => this.scene.start('MenuScene'));
+      this.seedText.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.scene.start('MenuScene'));
+    }
     // 8) O'yin tugashi → natija sahnasi
     this.sim.events.on(EVENTS.GAME_OVER, (e) => {
+      const replay = this.replay?.data;
+      const saved = replay && !this.playback ? saveReplay(replay) : true;
       this.resultTimer = this.time.delayedCall(VIEW.RESULT_DELAY_MS, () => {
-        this.scene.start('ResultScene', { ...e, online: Boolean(this.match), seed: this.seed, mode: this.mode, countryId: this.countryId, difficulty: this.difficulty });
+        this.scene.start('ResultScene', { ...e, replay, saved, errorTick: this.replay?.errorTick, online: Boolean(this.match), seed: this.seed, mode: this.mode, countryId: this.countryId, difficulty: this.difficulty });
       });
     });
 
@@ -322,6 +334,10 @@ export class GameScene extends Phaser.Scene {
     } else if (!this.paused && !this.sim.isOver) {
       const realDelta = this.game.loop.rawDelta ?? delta;
       this.accumulator = advanceFrame(this.sim, this.accumulator + realDelta * this.speed);
+      if (this.replay?.errorTick != null) {
+        this.seedText.setText('Yozuv mos kelmadi · Esc — menyu');
+        this.setPaused(true);
+      }
     }
     // Interpolyatsiya koeffitsienti: 0 — oldingi tik, 1 — joriy tik
     const alpha = this.sim.isOver ? 1 : Math.min(1, this.accumulator / TICK_MS);

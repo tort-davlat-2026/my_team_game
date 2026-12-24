@@ -33,6 +33,25 @@ export function drawGarrisons(g, ctx, selected) {
         g.fillRect(x, y + 6, 6, 2);
       }
     }
+    // Postning xizmat belgisi: aloqa to'lqini yoki garaj tomi.
+    if (r.style === 'relay' || r.style === 'garage') {
+      const x = left - 10, cy = y + 3;
+      g.fillStyle(BG, 0.94);
+      g.fillRect(x - 7, cy - 7, 14, 14);
+      g.lineStyle(1.5, color, 1);
+      if (r.style === 'relay') {
+        g.lineBetween(x, cy - 1, x, cy + 5);
+        for (const radius of [3, 5]) {
+          g.beginPath();
+          g.arc(x, cy, radius, Math.PI * 1.2, Math.PI * 1.8);
+          g.strokePath();
+        }
+      } else {
+        g.lineBetween(x - 5, cy - 1, x, cy - 5);
+        g.lineBetween(x, cy - 5, x + 5, cy - 1);
+        g.strokeRect(x - 4, cy, 8, 5);
+      }
+    }
     if (r.hp < r.maxHp) {
       const ratio = r.hp / r.maxHp;
       const hpColor = ratio > HEALTH_STATES.damaged ? 0x22c55e : ratio >= HEALTH_STATES.reallyDamaged ? 0xeab308 : 0xef4444;

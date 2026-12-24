@@ -3,7 +3,7 @@
 // Davlat zona.js da o'z createAI sini bermasa — shu ishlaydi. Faqat view ni o'qiydi va buyruq qaytaradi,
 // odam bilan bir xil buyruqlar. AI ALDAMAYDI: qiyinlik pul, jon, zarar yoki tezlik qo'shmaydi — faqat nishon usuli.
 import {
-  AI, AI_DIFFICULTIES, DEFAULT_AI, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS, UNIT_STATS,
+  AI, FOG, GARRISON, TACTICS, AI_DIFFICULTIES, DEFAULT_AI, TILE_SIZE, TICKS_PER_SECOND, MAP_PX, BASE_SIZE, BUILDING_STATS, UNIT_STATS,
   PRODUCTION_QUEUE_MAX, COUNTRY_IDS, SUPPLY_CENTER_GAP,
   BASE_WALLS, TERRAIN, UPGRADES, CAPTURE_RESEARCH, UNIT_CAP, GENERAL_POWERS, SUPERWEAPONS, JET, MAP_TILES, hasTag } from '../core/constants.js';
 import { Rng } from '../core/Rng.js';
@@ -743,7 +743,9 @@ export class AIController {
   produce(view, ctx, cmds) {
     this.produceWorkers(view, ctx, cmds);
     const researchBudget = this.research(view, ctx, cmds) ?? 0;
-    let units = ctx.ownUnits.length + ctx.ships.length + ctx.builders.length + ctx.collectors.length;
+    // Shu qadamda buyurtma qilingan ishchilar hali bino navbatida ko'rinmaydi.
+    const workers = cmds.filter(c => c.type === COMMANDS.PRODUCE).length;
+    let units = workers + ctx.ownUnits.length + ctx.ships.length + ctx.builders.length + ctx.collectors.length;
     for (const b of ctx.ownBuildings) units += b.queue?.length ?? 0;
     // Pul MONEY_FLOAT dan oshsa — navbat to'liq to'ldiriladi (qonun 06, 10-band); kambag'al — qisqaroq navbat (A-8)
     const target = ctx.money > AI.MONEY_FLOAT ? PRODUCTION_QUEUE_MAX
@@ -851,7 +853,7 @@ export class AIController {
       }
       for (let i = guards.length; i < DEFAULT_AI.WELL_GUARDS; i++) {
         const free = ctx.ownUnits
-          .filter((u) => hasTag(u, 'capturer') && !busy.has(u.id) && !u.order)
+          .filter((u) => hasTag(u, 'capturer') && u.garrisonId == null && !busy.has(u.id) && !u.order)
           .sort((a, b) => tilesBetween(a.x, a.y, t.x, t.y) - tilesBetween(b.x, b.y, t.x, t.y) || a.id - b.id)[0];
         if (!free) return;
         this.wellGuards.set(free.id, t.well.id);
@@ -953,8 +955,38 @@ export class AIController {
     cmds.push({ type: COMMANDS.MOVE, unitIds: army.map((u) => u.id), x: rally.x, y: rally.y });
   }
 
+  // Faqat hozir ko'rinayotgan bo'sh postga yaqin piyodani ajratamiz.
+  occupyPost(view, ctx, army, cmds) {
+    if (ctx.threats.length || army.length < TACTICS.OUTPOST_MIN || !view.ruins?.length) return;
+    for (const u of army) {
+      if (!hasTag(u, 'garrison') || u.order || u.targetId != null) continue;
+      const post = view.ruins.filter(r => {
+        if (r.style !== 'relay' && r.style !== 'garage') return false;
+        const { tx, ty } = view.grid.worldToTile(r.x, r.y);
+        if (view.fog && view.fog[ty * view.grid.width + tx] !== FOG.VISIBLE) return false;
+        return !r.owner && r.hp > r.maxHp * GARRISON.EVICT_HP_RATIO
+          && tilesBetween(u.x, u.y, r.x, r.y) <= TACTICS.OUTPOST_RANGE
+          && !view.entities.some(e => e.owner === u.owner && e.order?.ruinId === r.id);
+      }).sort((a, b) => tilesBetween(u.x, u.y, a.x, a.y) - tilesBetween(u.x, u.y, b.x, b.y))[0];
+      if (!post) continue;
+      cmds.push({ type: COMMANDS.ENTER, unitIds: [u.id], ruinId: post.id });
+      army.splice(army.indexOf(u), 1);
+      return;
+    }
+  }
+
+  launchWave(view, ctx, army, cmds) {
+    const side = this.difficulty !== 'easy' && army.length >= TACTICS.FLANK_MIN
+      ? this.routesTo(view, ctx, this.enemy).find(r => r.name !== this.route.name && r.name !== 'center') : null;
+    const flank = side ? [...army].sort((a, b) => b.speed - a.speed || a.id - b.id).slice(0, Math.floor(army.length * TACTICS.FLANK_SHARE)) : [];
+    const send = (group, route) => cmds.push({ type: COMMANDS.ATTACK_MOVE, unitIds: group.map(u => u.id), ...route.entry });
+    send(army.filter(u => !flank.includes(u)), this.route);
+    if (flank.length) send(flank, side);
+  }
+
   commandArmy(view, ctx, cmds) {
-    const army = ctx.ownUnits.filter((u) => !this.wellGuards.has(u.id));
+    const army = ctx.ownUnits.filter(u => u.garrisonId == null && u.order?.type !== 'enter' && !this.wellGuards.has(u.id));
+    this.occupyPost(view, ctx, army, cmds);
     if (army.length === 0) return;
     const value = army.reduce((s, u) => s + (u.cost ?? 0), 0);
     const threshold = this.waveThreshold();
@@ -986,7 +1018,7 @@ export class AIController {
       if (far.length === 0 || waited) {
         // Hamma yig'ildi yoki 60 s o'tdi — birga kiramiz
         this.phase = 'attacking';
-        cmds.push({ type: COMMANDS.ATTACK_MOVE, unitIds: army.map((u) => u.id), x: this.route.entry.x, y: this.route.entry.y });
+        this.launchWave(view, ctx, army, cmds);
         return;
       }
       const lost = far.filter((u) => !u.order || u.order.type !== 'move');

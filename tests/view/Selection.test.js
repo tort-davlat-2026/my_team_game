@@ -101,3 +101,33 @@ it('V kuch radiusini 2D va 3D da ko‘rsatadi, buyruq yubormaydi', () => {
   expect(g.lineBetween).toHaveBeenCalledTimes(48);
   expect(s.ctx.sim.issueCommand).not.toHaveBeenCalled();
 });
+
+it('B bo‘sh quruvchilarni navbatlaydi, J faqat o‘z aviatsiyasini oladi', () => {
+  const { s, world } = setup();
+  s.ctx.camera = { jumpTo: vi.fn() };
+  for (const [i, type] of ['builder', 'builder', 'builder', 'fighter', 'helicopter', 'fighter'].entries()) {
+    world.entities.set(i, { kind: 'unit', type, owner: i === 5 ? 'russia' : 'usa', id: i, hp: 100, x: i, y: i, task: i === 1 ? {} : null });
+  }
+  s.nextBuilder();
+  expect(s.selectedIds).toEqual([0]);
+  s.nextBuilder();
+  expect(s.selectedIds).toEqual([2]);
+  expect(s.ctx.camera.jumpTo).toHaveBeenLastCalledWith(2, 2);
+  s.selectAircraft();
+  expect(s.selectedIds).toEqual([3, 4]);
+});
+
+it('piyoda mashinaga minadi, U tanlangan transportni bo‘shatadi, G kuzatadi', () => {
+  const { s, world } = postSetup();
+  const truck = { ...p, type: 'collector', kind: 'unit', id: 8, owner: 'usa', hp: 50 };
+  world.entities.set(8, truck);
+  s.rightClick(p);
+  expect(s.ctx.sim.issueCommand).toHaveBeenCalledWith('usa', { type: 'BOARD', targetId: 8, unitIds: [1] });
+  expect(s.selectedIds).toEqual([8]);
+  truck.passengers = [1];
+  s.unload();
+  expect(s.ctx.sim.issueCommand).toHaveBeenLastCalledWith('usa', { type: 'UNLOAD', targetId: 8 });
+  s.selectedIds = [1];
+  s.guardAt(p);
+  expect(s.ctx.sim.issueCommand).toHaveBeenLastCalledWith('usa', { type: 'ESCORT', targetId: 8, unitIds: [1] });
+});

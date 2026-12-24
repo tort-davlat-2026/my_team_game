@@ -28,7 +28,8 @@ const STYLE = Object.freeze({
   FONT: { fontFamily: '"Arial Narrow", Arial, sans-serif', fontSize: '13px', fontStyle: 'bold', color: '#e8e4d2' },
   HINT_FONT: { fontFamily: '"Arial Narrow", Arial, sans-serif', fontSize: '13px', fontStyle: 'bold', color: '#ffe7a3', backgroundColor: '#12150fdd', padding: { x: 8, y: 5 } },
   ARM_HINT: { ability: 'Kuch: nishonni bosing', power: 'Zarba: nishonni bosing', attackMove: "Hujum-yurish: joyni bosing",
-    guard: "Qo'riqlash: joyni bosing", forceFire: 'Otish: joyni bosing', rally: "Yig'ilish nuqtasini bosing", capture: 'Egallash: binoni bosing' },
+    line: 'Saf uchun joyni bosing', board: 'Yuk mashinasini bosing',
+    guard: "Qo‘riqlash uchun joy yoki o‘z texnikangizni bosing", forceFire: 'Otish: joyni bosing', rally: "Yig'ilish nuqtasini bosing", capture: 'Egallash: binoni bosing' },
 });
 
 /**
@@ -147,6 +148,8 @@ export class TouchControls {
 
     // Chap tepa: doimiy tugmalar
     add('top', 'Hammasi', () => sel()?.selectAllOnScreen(this.mods.has('SHIFT')));
+    add('top', 'Quruvchi', () => sel()?.nextBuilder());
+    add('top', 'Havo', () => sel()?.selectAircraft());
     add('top', 'Ramka', () => { this.boxMode = !this.boxMode; }, { on: () => this.boxMode });
     add('top', 'Navbat', () => this.toggleMod('SHIFT'), { on: () => this.mods.has('SHIFT') });
     add('top', 'Kuch', () => this.arm('ability'), { on: () => this.armed === 'ability' });
@@ -164,6 +167,14 @@ export class TouchControls {
     // Jangovar buyruqlar faqat otadigan birlik tanlanganda (quruvchi, yig'uvchi — faqat To'xta)
     const fight = { show: () => !busy() && this.hasFighters() };
     unitBtn("To'xta", () => sel()?.stop());
+    unitBtn('Tushir', () => sel()?.unload(), {
+      show: () => !busy() && sel()?.selectedIds.some(id => this.world.entities.get(id)?.passengers?.length),
+    });
+    unitBtn('Mindir', () => this.arm('board'), {
+      show: () => !busy() && sel()?.selectedIds.some(id => ['infantry', 'rocket'].includes(this.world.entities.get(id)?.type)),
+    });
+    unitBtn('Saf', () => this.arm('line'), fight);
+    unitBtn('Tarqal', () => sel()?.scatter(), fight);
     unitBtn('Hujum', () => this.arm('attackMove'), { on: () => this.armed === 'attackMove', ...fight });
     unitBtn("Qo'riq", () => this.arm('guard'), { on: () => this.armed === 'guard', ...fight });
     unitBtn('Ov', () => sel()?.hunt(), fight);
@@ -224,24 +235,28 @@ export class TouchControls {
     const W = STYLE.BTN_W;
     const H = STYLE.BTN_H;
     const G = STYLE.GAP;
+    const cols = panelTop < 320 ? 5 : STYLE.COLS;
     let i = 0;
     for (const b of this.buttons.filter((x) => x.group === 'top')) {
       b.visible = this.visible && b.show();
       if (!b.visible) continue;
-      b.x = STYLE.MARGIN + (i % STYLE.COLS) * (W + G);
-      b.y = STYLE.MARGIN + Math.floor(i / STYLE.COLS) * (H + G);
+      b.x = STYLE.MARGIN + (i % cols) * (W + G);
+      b.y = STYLE.MARGIN + Math.floor(i / cols) * (H + G);
       b.w = W;
       b.h = H;
       i += 1;
     }
     let j = 0;
     const rowY = panelTop - H - STYLE.MARGIN;
-    for (const b of this.buttons.filter((x) => x.group === 'bottom')) {
+    const bottom = this.buttons.filter(x => x.group === 'bottom');
+    const shown = this.visible ? bottom.filter(b => b.show()).length : 0;
+    const btnW = Math.min(W, Math.floor((width - 2 * STYLE.MARGIN + G) / Math.max(1, shown)) - G);
+    for (const b of bottom) {
       b.visible = this.visible && b.show();
       if (!b.visible) continue;
-      b.x = STYLE.MARGIN + j * (W + G);
+      b.x = STYLE.MARGIN + j * (btnW + G);
       b.y = rowY;
-      b.w = W;
+      b.w = btnW;
       b.h = H;
       j += 1;
     }
@@ -432,6 +447,8 @@ export class TouchControls {
     if (action === 'ability') sel.abilityAt(p, COMMANDS.ABILITY);
     else if (action === 'power') sel.abilityAt(p, COMMANDS.USE_POWER);
     else if (action === 'attackMove') sel.attackMove(p);
+    else if (action === 'board') sel.boardAt(w);
+    else if (action === 'line') sel.lineAt(p);
     else if (action === 'guard') sel.guardAt(p);
     else if (action === 'forceFire') sel.forceFireAt(p);
     else if (action === 'rally') sel.rallyClick(w.x, w.y);

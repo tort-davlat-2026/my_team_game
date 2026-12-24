@@ -1,5 +1,6 @@
 // MenuScene.js — bosh menyu (harbiy shtab stoli uslubida): davlatni tanlab "O'ynash" yoki "Kuzatish", qiyinlik
 // (yadro ko'rinishi; uslub — src/view/ui/military.js). GameScene ma'lumoti: {mode, countryId?, difficulty?, seed?} (§10).
+import { lastReplay } from './replayStore.js';
 import { lobby } from './Online.js';
 import Phaser from 'phaser';
 import { COUNTRY_IDS, AI_DIFFICULTIES, SCREEN } from '../sim/core/constants.js';
@@ -33,6 +34,9 @@ const CONTROLS = Object.freeze([
   ['G + chap', "qo'riqlash"],
   ["Shift + o'ng", "yo'l nuqtasi"],
   ['X', "to'xta"],
+  ['B / J', 'quruvchi / aviatsiya'],
+  ['L + chap / P', 'saf / tarqalish'],
+  ['T / U', 'hujum joyi / tushirish'],
   ['V / Q', 'radius / general kuchi'],
   ['W A S D', 'kamera'],
   ["G'ildirak", 'zoom'],
@@ -145,11 +149,17 @@ export class MenuScene extends Phaser.Scene {
     // 3) Kuzatish
     this.add.text(px + 16, ry, stencil('Yoki'), MIL_TEXT.LABEL).setOrigin(0, 0.5);
     ry += 14 + 26;
-    new MilButton(this, cx - (colW + LAYOUT.GAP) / 2, ry, 'Onlayn · 5 jamoa', () => lobby(this), {
-      w: colW, h: 52, size: '19px', sub: 'xona yaratish yoki kod bilan kirish', accent: MIL.AMBER,
+    const replay = lastReplay();
+    const actionW = replay ? dW : colW;
+    const first = px + 16 + actionW / 2;
+    new MilButton(this, first, ry, replay ? 'Onlayn' : 'Onlayn · 5 jamoa', () => lobby(this), {
+      w: actionW, h: 52, size: '19px', sub: replay ? 'Xona yoki kod' : 'xona yaratish yoki kod bilan kirish', accent: MIL.AMBER,
     });
-    new MilButton(this, cx + (colW + LAYOUT.GAP) / 2, ry, 'Kuzatish', () => this.start({ mode: 'observe' }), {
-      w: colW, h: 52, size: '19px', sub: '5 ta AI o‘zaro jang qiladi',
+    new MilButton(this, first + actionW + LAYOUT.GAP, ry, 'Kuzatish', () => this.start({ mode: 'observe' }), {
+      w: actionW, h: 52, size: '19px', sub: '5 ta AI o‘zaro jang qiladi',
+    });
+    if (replay) new MilButton(this, first + 2 * (actionW + LAYOUT.GAP), ry, 'Jang yozuvi', () => this.start({ replay }), {
+      w: actionW, h: 52, size: '18px', sub: 'Oxirgi jangni ko‘rish', accent: MIL.GREEN,
     });
 
     // Boshqaruv eslatmasi — pastki panel

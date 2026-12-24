@@ -62,7 +62,7 @@ export class Selection {
     ctx.worldLayer.add(this.markerGfx);
 
     const kb = scene.input.keyboard;
-    this.keys = kb.addKeys({ F: 'F', G: 'G', ALT: 'ALT', V: 'V', SHIFT: 'SHIFT', C: 'C' }); // C + o'ng — binoni egallash
+    this.keys = kb.addKeys({ L: 'L', F: 'F', G: 'G', ALT: 'ALT', V: 'V', SHIFT: 'SHIFT', C: 'C' }); // C + o'ng — binoni egallash
 
     this.onPointerDown = (p) => this.pointerDown(p);
     this.onPointerMove = (p) => this.pointerMove(p);
@@ -82,6 +82,11 @@ export class Selection {
       const b = this.world.buildingsOf(me.id).find(b => b.type === 'barracks' && b.completed && !b.selling && b.hp > 0);
       if (b) this.issue({ type: COMMANDS.RESEARCH, buildingId: b.id, upgrade: 'capture' });
     });
+    onKey('B', () => this.nextBuilder());
+    onKey('J', () => this.selectAircraft());
+    onKey('P', () => this.scatter());
+    onKey('U', () => this.unload());
+    onKey('T', () => this.scene.hud?.jumpToHit());
     onKey('X', () => this.stop());
     onKey('H', () => this.hunt()); // ov (HUNT, qonun 02, 4-band)
     onKey('Q', () => this.ability());
@@ -114,7 +119,7 @@ export class Selection {
   myUnits() {
     const out = [];
     for (const e of this.world.entities.values()) {
-      if (e.kind === 'unit' && e.owner === this.ctx.countryId && e.hp > 0) out.push(e);
+      if (e.kind === 'unit' && e.owner === this.ctx.countryId && e.hp > 0 && !(e.garrisonId > 0)) out.push(e);
     }
     return out;
   }
@@ -187,6 +192,7 @@ export class Selection {
       return;
     }
     if (!p.leftButtonDown()) return;
+    if (this.held('L') && this.selectedIds.length) return this.lineAt(p);
     if (this.held('G') && this.selectedIds.length) {
       this.guardAt(p);
       return;
@@ -324,11 +330,57 @@ export class Selection {
     this.inspectBuilding = null;
   }
 
+  nextBuilder() {
+    const idle = this.myUnits().filter(u => u.type === 'builder' && !u.task && !u.order);
+    if (!idle.length) return this.scene.hud?.push("Bo‘sh quruvchi yo‘q");
+    const i = idle.findIndex(u => u.id === this.lastBuilder);
+    const b = idle[(i + 1) % idle.length];
+    this.lastBuilder = b.id;
+    this.setSelection([b.id], false);
+    this.ctx.camera.jumpTo(b.x, b.y);
+  }
+
+  selectAircraft() {
+    const air = this.myUnits().filter(u => hasTag(u, 'air'));
+    if (!air.length) return this.scene.hud?.push("Havo birliklari yo‘q");
+    this.setSelection(air.map(u => u.id), false);
+  }
+
+  scatter() {
+    if (this.selectedIds.length) this.issue({ type: COMMANDS.SCATTER, unitIds: [...this.selectedIds] });
+  }
+
+  lineAt(p) {
+    const { x, y } = this.toWorld(p.x, p.y);
+    this.issue({ type: COMMANDS.LINE, unitIds: [...this.selectedIds], x, y });
+    this.addMarker(x, y, STYLE.MARKER_MOVE);
+  }
+
+  boardAt(w) {
+    const truck = this.entityAt(w.x, w.y, e => e.owner === this.ctx.countryId && e.type === 'collector');
+    if (!truck) return false;
+    const ids = this.selectedIds.filter(id => hasTag(this.world.entities.get(id), 'garrison'));
+    if (!ids.length) return false;
+    this.issue({ type: COMMANDS.BOARD, targetId: truck.id, unitIds: ids });
+    this.setSelection([truck.id], false);
+    return true;
+  }
+
+  unload() {
+    for (const id of this.selectedIds) {
+      if (this.world.entities.get(id)?.passengers?.length) this.issue({ type: COMMANDS.UNLOAD, targetId: id });
+    }
+  }
+
   /** G + chap tugma: tanlanganlar shu nuqtani qo'riqlaydi (GUARD). p — ekran nuqtasi. */
   guardAt(p) {
     if (this.selectedIds.length === 0) return;
     const { x, y } = this.toWorld(p.x, p.y);
-    this.issue({ type: COMMANDS.GUARD, unitIds: [...this.selectedIds], x, y });
+    const friend = this.entityAt(x, y, e => e.owner === this.ctx.countryId && e.kind === 'unit'
+      && !e.airborne && !e.naval && e.garrisonId == null);
+    this.issue(friend
+      ? { type: COMMANDS.ESCORT, unitIds: [...this.selectedIds], targetId: friend.id }
+      : { type: COMMANDS.GUARD, unitIds: [...this.selectedIds], x, y });
     this.addMarker(x, y, 0x55caff);
   }
 
@@ -415,6 +467,7 @@ export class Selection {
       this.addMarker(w.x, w.y, STYLE.MARKER_MOVE);
       return;
     }
+    if (this.boardAt(w)) return;
     if (this.repairClick(w.x, w.y)) return;
     const enemy = this.entityAt(w.x, w.y, (e) => this.isEnemyTarget(e));
     if (enemy && enemy.kind === 'building' && this.held('C') && this.captureBuildingClick(enemy, w)) return;
@@ -547,8 +600,9 @@ export class Selection {
     const selected = this.selectedIds.length > 0;
     const canFight = () => this.selectedIds.some(id => this.world.entities.get(id)?.damage > 0);
     if (selected && (this.held('G') || this.held('ALT'))) return canFight() ? 'crosshair' : 'not-allowed';
-    if (selected && this.held('F')) return 'crosshair';
+    if (selected && (this.held('L') || this.held('F'))) return 'crosshair';
     const e = this.entityAt(x, y, obj => obj.owner === this.ctx.countryId || this.isEnemyTarget(obj));
+    if (e?.type === 'collector' && e.owner === this.ctx.countryId && this.selectedIds.some(id => hasTag(this.world.entities.get(id), 'garrison'))) return 'copy';
     if (e?.owner === this.ctx.countryId) return 'pointer';
     if (!selected) return 'default';
     if (this.held('SHIFT')) return 'move';
@@ -594,7 +648,8 @@ export class Selection {
     // O'lgan birliklar tanlovdan chiqadi
     if (this.selectedIds.length > 0) {
       const ents = this.world.entities;
-      if (this.selectedIds.some((id) => !ents.has(id))) this.selectedIds = this.selectedIds.filter((id) => ents.has(id));
+      const available = id => ents.has(id) && !(ents.get(id).garrisonId > 0);
+      if (!this.selectedIds.every(available)) this.selectedIds = this.selectedIds.filter(available);
     }
 
     // Ramka (ekran koordinatasi, ui qatlam)

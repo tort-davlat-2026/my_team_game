@@ -44,6 +44,16 @@ const sim = new Simulation({ seed, countries, controllers });
 | `sim.winner` | G'olib ID yoki `null` (getter). |
 | `sim.destroy()` | Obunalarni tozalash. |
 
+### Jang yozuvi
+
+`src/sim/core/Replay.js` ichidagi `new Replay({seed, humans, difficulty}, playback = null).attach(sim)` yozishni yoki takrorlashni ulaydi.
+`beforeStep(tick, queue)` AI qadamidan oldin odamlarning buyruqlarini tartib bilan yozadi yoki tiklaydi. AI o‘sha urug‘ va qiyinlikda qayta ishlaydi.
+Qayta ko‘rishda `sim.issueCommand` tashqi buyruqni rad etadi. `replay.data` ichida
+`version, seed, humans, difficulty, orders[{tick,countryId,cmd}], checks, duration, final` bor.
+`checks` har besh soniyadagi nazorat yig‘indilarini qadam raqami bo‘yicha saqlaydi. `errorTick` birinchi farq yoki `null`.
+`GameScene` ga `{replay}` berilsa kuzatuvchi rejimi ochiladi. `src/view/replayStore.js` oxirgi tugagan jangni brauzerda saqlaydi.
+Bir-biriga mos kelmaydigan qoidalar yangilanganda yozuvning `VERSION` raqamini oshiring.
+
 ### 2.1. Har tik ichidagi tartib (`step()`) — O'ZGARMAYDI
 
 | # | Bosqich | Kim | Funksiya |
@@ -54,7 +64,7 @@ const sim = new Simulation({ seed, countries, controllers });
 | 2 | **Iqtisod** (daromad, quduqlar) | Salohiddin | `updateEconomy(world)` |
 | 3 | **Qurilish / ishlab chiqarish** | Salohiddin | `updateProduction(world)` |
 | 4 | **Qobiliyatlar** | Salohiddin | `updateAbilities(world)` |
-| 5 | **Harakat** | Sardor | `updateMovement(world)` |
+| 5 | **Harakat** | Sardor | `updateTransport(world)`, `updateMovement(world)`, `syncPassengers(world)` |
 | 6 | **Jang** (birliklar va minoralar) | Sardor | `updateCombat(world)` |
 | 7 | **O'qlar** | Sardor | `updateProjectiles(world)` |
 | 8 | **O'liklarni tozalash**, keyin **tuman** (kim nimani ko'radi) | Savron | `removeDead()`, `updateVision(world)` |
@@ -76,7 +86,7 @@ const sim = new Simulation({ seed, countries, controllers });
 | `entities` | `Map<id, entity>` | Barcha birlik va binolar. Aylanish tartibi = qo'shilish tartibi (determinizm uchun) |
 | `projectiles` | `object[]` | Uchayotgan o'qlar (Sardor) |
 | `wells` | `object[]` | `WELL_COUNT` ta quduq: `{id, tx, ty, home, owner, captureOwner, captureProgress}`; `home` — uy qudug'i bo'lsa davlat ID'si, aks holda null (§5.4) |
-| `ruins` | `object[]` | **Garnizon binolari** `{id, kind:'ruin', style, tx, ty, w, h, x, y, hp, maxHp, owner, garrison: unitId[]}`. `style` ko'rinishni belgilaydi. `relay` — aloqa posti, `garage` — garaj, `ruin` — xaroba. `world.getEntity(id)` manfiy id'ni shu yerdan topadi. Plitkalari `TERRAIN.RUIN` (o'tib bo'lmaydi). `owner` — ichidagilarning davlati yoki `null` |
+| `ruins` | `object[]` | **Garnizon binolari** `{id, kind:'ruin', style, tx, ty, w, h, x, y, hp, maxHp, owner, garrison: unitId[]}`. `style` ko‘rinish va xizmatni belgilaydi. Ichida piyoda bor `relay` 15 plitka radiusda kuzatadi. `garage` 4 plitka ichidagi o‘z yer texnikasiga so‘nggi zarbadan 5 soniya o‘tgach har soniyada 2,5% jon qaytaradi. `healEntity` tiklanish manbalarini jamlamaydi. Oxirgi piyoda chiqsa xizmat to‘xtaydi va tuman odatdagi muddatda qaytadi. `relay` — aloqa posti, `garage` — garaj, `ruin` — xaroba. `world.getEntity(id)` manfiy id'ni shu yerdan topadi. Plitkalari `TERRAIN.RUIN` (o'tib bo'lmaydi). `owner` — ichidagilarning davlati yoki `null` |
 | `supplies` | `object[]` | Ta'minot omborlari (Q2, §3.3): `{id, kind, tx, ty, w, h, boxes, home, loaderId}` |
 | `countries` | `{id: CountryState}` | Davlatlar holati |
 | `units` | `object` | **Sardorning** ichki joyi (masalan `world.units.pathQueue`, `world.units.spatialHash`). Boshqalar tegmaydi |
@@ -170,7 +180,8 @@ O‘z birliklariga zarar tegmaydi. Zirh umumiy jang qoidasi bilan hisoblanadi.
 | `angle` | Qarash burchagi, radian (chizish uchun) |
 | `task` | Ishchi vazifasi (`WORKER_TYPES`, Q2) yoki `null`. Quruvchi: `{type:'build'\|'repair', buildingId, tries}`; yig'uvchi: `{type:'collect', state:'toSupply'\|'loading'\|'toCenter'\|'unloading', supplyId, centerId, timer}`. `MOVE`/`ATTACK_MOVE`/`STOP` uni `null` qiladi |
 | `carry` | Yig'uvchidagi quti soni (0..`COLLECTOR_BOXES`) |
-| `garrisonId` | Ichida turgan xaroba id'si yoki `null` (§6 ENTER). Ichidagi: qimirlamaydi, nishon bo'lmaydi, dushman ko'rinishida yo'q, masofa + `GARRISON.RANGE_BONUS_TILES` |
+| `garrisonId` | Xaritadagi garnizonda manfiy id, mashina ichida musbat id, tashqarida `null`. Garnizondagi askar qo‘shimcha masofadan otadi. Mashinadagi piyoda alohida ko‘rmaydi, otmaydi, nishon bo‘lmaydi va faqat tushirilgach yuradi. |
+| `passengers?` | Yig‘uvchidagi piyodalar id ro‘yxati. `order.boardId` minishga ketayotgan piyodada, `order.escortId` kuzatuvchida bo‘ladi. |
 
 Ishchilar (`builder`, `collector`) qurolsiz (`damage: 0`): jang qilmaydi, `ATTACK` ularni tashlab ketadi, `armyValue` va ochkoga kirmaydi, lekin `UNIT_CAP` ga kiradi.
 
@@ -304,7 +315,12 @@ Hamma buyruq `{type, ...}` obyekt. `type` — `COMMANDS` dan.
 
 | Buyruq | Maydonlar | Kim bajaradi |
 | --- | --- | --- |
-| `MOVE` | `{type:'MOVE', unitIds:number[], x, y}` (piksel) | Yadro: `unit.order = {type:'move',x,y}`, `path=null`, `targetId=null` |
+| `LINE` | `{type:'LINE', unitIds, x, y}` | Jangchilar yo‘nalishga ko‘ndalang safga o‘tadi. Yo‘lda eng sekin a’zo tezligiga moslashadi. |
+| `SCATTER` | `{type:'SCATTER', unitIds}` | Jangchilar guruh markazidan tarqaladi. Reaktiv samolyot va kemalar ikkala saf buyrug‘iga kirmaydi. |
+| `ESCORT` | `{type:'ESCORT', unitIds, targetId}` | O‘z yer birligini harakatda qo‘riqlash. Nishon yo‘qolsa tugaydi. |
+| `BOARD` | `{type:'BOARD', unitIds, targetId}` | Piyoda va raketachilar o‘z yig‘uvchisiga minadi. `TACTICS.SEATS` tagacha joy band qilinadi, qutilar saqlanadi. |
+| `UNLOAD` | `{type:'UNLOAD', targetId}` | Yig‘uvchi to‘xtaydi, piyoda atrofiga tushadi. Mashina vayron bo‘lganda ham piyoda chiqadi. |
+| `MOVE` | `{type:'MOVE', unitIds:number[], x, y, append?:boolean}` (piksel) | Yadro: `unit.order = {type:'move',x,y}`, `path=null`, `targetId=null` |
 | `FORCE_FIRE` | `{type:'FORCE_FIRE', unitIds, x, y}` | Alt + o'ng. Nuqtaga otadi, o'z kuchlariga ham zarar tegadi. |
 | `RESEARCH` | `{type:'RESEARCH', buildingId, upgrade:'capture'}` | Y. Kazarmada 250 pul, 30 s. Kazarma sotilsa yoki vayron bo'lsa bekor qilinadi. |
 | `CAPTURE` | `{type:'CAPTURE', unitIds, wellId}` | Oddiy piyodalar quduqqa boradi va egallaydi. |
@@ -380,6 +396,7 @@ Har bir hodisada `tick` maydoni bor (Yadro qo'shadi). Hodisani chiqarish: `world
 | `unitCreated` | `unitId, owner, type, x, y` | `createUnit` (Sardor) |
 | `unitPromoted` | `unitId, owner, level` (bir martada erishilgan eng yuqori daraja) | Yadro (`removeDead`) |
 | `unitKilled` | `unitId, owner, type, x, y, killerId, killerOwner, value` | Yadro (`removeDead`) |
+| `baseHit` | `owner, buildingId, x, y` | Devorlardan boshqa bino raqibdan zarar olganda bir qadamda bir marta. Faqat jabrlangan bino manzili beriladi. |
 | `buildingPlaced` | `buildingId, owner, type, tx, ty` | `createBuilding` (Salohiddin) |
 | `buildingCompleted` | `buildingId, owner, type` | `createBuilding` (completed=true) yoki `updateProduction` |
 | `buildingDestroyed` | `buildingId, owner, type, tx, ty, killerOwner, value` | Yadro (`removeDead`) |
@@ -752,6 +769,9 @@ GameScene ochiq API: `scene.speed`, `scene.paused`, `setSpeed(1|2|5|10)`, `chang
 | O'ng tugmani bosib sudrash | Camera3D, CameraControl | Xaritani surish; qisqa bosish (`VIEW.RIGHT_DRAG_MIN_PX` dan kam) — buyruq, Selection (qonun 04-2) |
 | Ko'rinib turgan garnizon ustida o'ng tugma | Selection | `garrison` tegli piyodalar bo'sh o'rin bo'lsa kiradi. Dushman joylashgan binoga hujum buyrug'i beriladi. O'z garnizoningizni chap tugma bilan bossangiz, ichidagi askarlar birga tanlanadi. |
 | Space, `,` `.` | GameScene | Pauza, tezlik −/+ |
+| B, J, T | Selection, HUD | Bo‘sh quruvchi, barcha havo birliklari, so‘nggi hujum joyi |
+| L + chap, P, G + o‘z birligi | Selection | Saf, tarqalish, kuzatib qo‘riqlash |
+| Piyoda bilan yig‘uvchiga o‘ng tugma, U | Selection | Mindirish, tanlangan mashinalardan tushirish |
 | F + chap, X, 1..9, Shift+1..9, Q | Selection | ATTACK_MOVE, STOP, guruhlar, qobiliyat |
 | Esc | BuildMenu | Bino joylashni bekor qilish |
 | M | SoundDirector | Ovozni o'chirish/yoqish |

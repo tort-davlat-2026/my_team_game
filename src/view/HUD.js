@@ -224,6 +224,20 @@ export class HUD {
     for (const [event, label] of [[EVENTS.SUPERWEAPON_BUILT, 'qurildi'], [EVENTS.SUPERWEAPON_READY, 'tayyor'], [EVENTS.SUPERWEAPON_FIRED, 'otildi']]) {
       on(event, (e) => this.push(name(e.owner) + ' · ' + e.weapon + ' ' + label, e.owner === countryId ? STYLE.GOOD : STYLE.WARN));
     }
+    on(EVENTS.BASE_HIT, e => {
+      if (e.owner !== countryId) return;
+      this.lastHit = e;
+      const alert = this.feed.find(f => f.hit);
+      if (alert) alert.hit = e;
+      else this.push('BAZA HUJUMDA  ·  Joyiga borish  [T]', STYLE.WARN, e);
+    });
+    on(EVENTS.GARRISON_ENTERED, e => {
+      if (e.owner !== countryId) return;
+      const post = sim.world.getEntity(e.ruinId);
+      if (post.garrison.length !== 1) return;
+      if (post.style === 'relay') this.push("Aloqa posti · Kuzatuv hududi kengaydi", STYLE.GOOD);
+      if (post.style === 'garage') this.push("Garaj · Yaqin texnika jangdan so‘ng ta’mirlanadi", STYLE.GOOD);
+    });
     on(EVENTS.COMMAND_REJECTED, (e) => {
       if (countryId && e.countryId === countryId) this.push(REASON_TEXT[e.reason] ?? e.reason, STYLE.WARN);
     });
@@ -253,10 +267,10 @@ export class HUD {
     return () => offs.forEach((off) => typeof off === 'function' && off());
   }
 
-  push(message, color = MIL.TEXT) {
+  push(message, color = MIL.TEXT, hit = null) {
     const t = this.scene.add.text(0, 0, message, { ...MIL_TEXT.BODY, fontSize: '14px', color }).setOrigin(0.5, 0.5);
     this.ctx.uiLayer.add(t);
-    this.feed.push({ text: t, born: this.scene.time.now, bar: FEED_BAR[color] ?? MIL.AMBER });
+    this.feed.push({ text: t, hit, born: this.scene.time.now, bar: FEED_BAR[color] ?? MIL.AMBER });
     while (this.feed.length > STYLE.FEED_MAX) this.feed.shift().text.destroy();
   }
 
@@ -443,6 +457,7 @@ export class HUD {
       const fy = feedTop + i * STYLE.FEED_LINE_H;
       const fw = f.text.width + 2 * STYLE.FEED_PAD_X + 6;
       const fh = STYLE.FEED_LINE_H - 6;
+      if (f.hit) f.rect = { x: cx - fw / 2, y: fy, w: fw, h: fh };
       const age = (now - f.born) / STYLE.FEED_MS;
       const alpha = age > 0.8 ? (1 - age) / 0.2 : 1; // oxirida so'nadi
       fg.fillStyle(MIL.EDGE_DARK, 0.9 * alpha);
@@ -455,7 +470,16 @@ export class HUD {
     });
   }
 
+  alertAt(x, y) {
+    return this.feed.find(({ rect: r }) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)?.hit;
+  }
+
+  jumpToHit() {
+    if (this.lastHit) this.ctx.camera.jumpTo(this.lastHit.x, this.lastHit.y);
+  }
+
   pointerDown(p) {
+    if (this.alertAt(p.x, p.y)) return this.jumpToHit();
     if (this.ctx.countryId && this.ctx.sim.world.countries[this.ctx.countryId]?.alive) return; // tugmalar buyruq panelida (#74)
     const b = this.buttons.find((x) => p.x >= x.x && p.x < x.x + STYLE.BTN_W && p.y >= x.y && p.y < x.y + STYLE.BTN_H);
     if (b) b.action();
@@ -463,6 +487,7 @@ export class HUD {
 
   /** Ekran nuqtasi panel ustidami. */
   containsPoint(x, y) {
+    if (this.alertAt(x, y)) return true;
     const r = this.rect;
     return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
   }

@@ -65,6 +65,28 @@ it('five seats, shared command order, isolation and token-based recovery', async
     hostPlayer.send(JSON.stringify({ type: 'checksum', tick: mark, value: sims[0].world.checksum() }));
     hostPlayer.send(JSON.stringify({ type: 'checksum', tick: mark, value: 12345 }));
     expect((await hostPlayer.read('desync')).tick).toBe(mark);
+    const orders = [
+      { type: 'MOVE', unitIds: [2], x: 550, y: 550, append: true },
+      { type: 'CAPTURE', unitIds: [2], wellId: 1 },
+      { type: 'ENTER', unitIds: [2], ruinId: -1 },
+      { type: 'BUY_POWER', power: 'special' },
+      { type: 'USE_POWER', power: 'scout', x: 500, y: 600 },
+      { type: 'PRODUCE', buildingId: hq.id, unitType: 'f22' },
+      { type: 'LINE', unitIds: [2], x: 650, y: 650 },
+      { type: 'SCATTER', unitIds: [2] },
+      { type: 'ESCORT', unitIds: [2], targetId: 3 },
+      { type: 'BOARD', unitIds: [2], targetId: 3 },
+      { type: 'UNLOAD', targetId: 3 },
+    ];
+    for (const command of [{ type: 'USE_POWER', power: 'bad' }, ...orders]) {
+      hostPlayer.send(JSON.stringify({ type: 'order', command }));
+    }
+    const received = [];
+    while (received.length < orders.length) {
+      const frame = await others[0].read('frame');
+      if (frame.tick >= mark) received.push(...frame.orders.map(o => o.command));
+    }
+    expect(received).toEqual(orders);
     hostPlayer.close();
     await once(hostPlayer, 'close');
     const resume = await join('usa', code, token);

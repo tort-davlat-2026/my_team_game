@@ -3,7 +3,8 @@
 // Bizda: markaz atrofidagi xarobalar (world.ruins) — GARRISON.SLOTS tagacha piyoda, ichidan masofa + RANGE_BONUS_TILES,
 // ichidagilar nishon bo'lmaydi (dushman xarobani otadi), xaroba EVICT_HP_RATIO dan tushsa hamma chiqadi va kirish yopiladi.
 // Bir xarobada bir vaqtda bitta davlat. Har qanday harakat buyrug'i (MOVE, ATTACK, STOP...) ichidagini chiqaradi.
-import { GARRISON, TILE_SIZE } from '../core/constants.js';
+import { healEntity } from '../core/World.js';
+import { GARRISON, TACTICS, TICKS_PER_SECOND, TILE_SIZE, hasTag } from '../core/constants.js';
 import { EVENTS } from '../core/Events.js';
 import { distanceTo } from '../core/geometry.js';
 
@@ -109,5 +110,15 @@ export function updateGarrison(world) {
       continue;
     }
     if (distanceTo(u.x, u.y, { kind: 'building', tx: ruin.tx, ty: ruin.ty, w: ruin.w, h: ruin.h }) <= enterPx) enterGarrison(world, u, ruin);
+  }
+  for (const r of world.ruins) {
+    if (!r.owner || r.style !== 'garage' || !r.garrison.length) continue;
+    for (const u of world.entities.values()) {
+      if (u.kind !== 'unit' || u.owner !== r.owner || u.airborne || u.naval || !hasTag(u, 'vehicle') || u.hp >= u.maxHp) continue;
+      if (u.lastDamageTick != null && u.lastDamageTick >= 0 && world.tick - u.lastDamageTick < TACTICS.SAFE_SECONDS * TICKS_PER_SECOND) continue;
+      if (Math.hypot(u.x - r.x, u.y - r.y) <= TACTICS.GARAGE_RADIUS * TILE_SIZE) {
+        healEntity(u, u.maxHp * TACTICS.REPAIR_PER_SECOND / TICKS_PER_SECOND, world.tick);
+      }
+    }
   }
 }

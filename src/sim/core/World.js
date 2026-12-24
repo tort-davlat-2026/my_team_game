@@ -249,6 +249,9 @@ export class World {
       mix(e.y);
       mix(e.hp);
       mix(e.order?.type ?? '');
+      if (e.garrisonId != null) mix(e.garrisonId);
+      if (e.order?.escortId != null) mix(e.order.escortId);
+      if (e.order?.boardId != null) mix(e.order.boardId);
       if (e.queue) for (const q of e.queue) mix(q);
     }
     for (const r of this.ruins ?? []) {

@@ -1,4 +1,5 @@
 // Unit.js — birlik yaratish va harakati (egasi: Sardor).
+import { followEscort } from './Tactics.js';
 import { newFlight, updateJetMovement } from './JetFlight.js';
 import { applyDamage } from './Combat.js';
 import { EVENTS } from '../core/Events.js';
@@ -140,13 +141,16 @@ function insideFormation(unit) {
 /** Birlik maqsadiga yetdi: to'xtaydi va qaysi guruhda yetganini eslab qoladi (guruh a'zolari unga tegib to'xtaydi). */
 function arrive(unit) {
   const key = groupKey(unit, unit.order);
-  const { type, waypoints } = unit.order;
+  const { type, waypoints, escortId, x, y } = unit.order;
   makeIdle(unit);
   if (waypoints?.length) {
     unit.order = { type: 'move', ...waypoints.shift(), waypoints };
     return;
   }
-  if (type === 'guard') unit.order = { type, x: unit.x, y: unit.y, posted: true };
+  if (type === 'guard') {
+    unit.order = { type, x: unit.x, y: unit.y, posted: true };
+    if (escortId != null) Object.assign(unit.order, { escortId, anchorX: x, anchorY: y });
+  }
   unit.arrivedKey = key;
 }
 
@@ -254,7 +258,7 @@ function planNewOrders(world, units) {
     const groupSpeed = UNIT_TUNING.GROUP_SPEED && g.length > 1 ? Math.min(...g.filter((u) => !u.jet).map((u) => u.speed)) : null;
     g.forEach((u, i) => {
       u.formationRadius = formationRadius;
-      u.groupSpeed = Number.isFinite(groupSpeed) ? groupSpeed : null;
+      u.groupSpeed = u.order.lineSpeed ?? (Number.isFinite(groupSpeed) ? groupSpeed : null);
       // Joy yetmasa (juda tor joy) — oxirgi topilgan plitka; itarilish ularni ajratadi
       const goal = slots[Math.min(i, slots.length - 1)];
       u.plannedOrder = u.order;
@@ -462,6 +466,7 @@ export function updateMovement(world) {
   }
   updateJetMovement(world, jets, stepPx);
   for (const u of units) {
+    if (u.order?.escortId != null) followEscort(world, u);
     ejectFromBlocked(world, u);
     if (!isEngaged(u) && u.chaseGoal) {
       // Quvish tugadi: quvish yo'lini tashlaymiz (attackMove bo'lsa — o'z nuqtasiga qayta rejalanadi)

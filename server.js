@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes, randomInt } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import { Simulation } from './src/sim/core/Simulation.js';
-import { COUNTRY_IDS, ONLINE, TICK_MS, UNIT_CAP } from './src/sim/core/constants.js';
+import { COUNTRY_IDS, ONLINE, TICK_MS, UNIT_CAP, GENERAL_POWERS, UNIT_TYPES } from './src/sim/core/constants.js';
 import { createAI } from './src/countries/createAI.js';
 import { COMMANDS } from './src/sim/core/Commands.js';
 import { EVENTS } from './src/sim/core/Events.js';
@@ -40,10 +40,19 @@ const actions = new Set(Object.values(COMMANDS));
 function cleanCommand(c) {
   if (!actions.has(c?.type)) return null;
   const cmd = { type: c.type };
-  for (const key of ['x', 'y', 'tx', 'ty', 'targetId', 'buildingId', 'builderId', 'index']) {
+  for (const key of ['x', 'y', 'tx', 'ty', 'targetId', 'wellId', 'ruinId', 'buildingId', 'builderId', 'index']) {
     if (Number.isFinite(c[key])) cmd[key] = c[key];
   }
-  for (const key of ['buildingType', 'unitType', 'upgrade']) {
+  if (c.type === COMMANDS.MOVE && c.append === true) cmd.append = true;
+  if (c.type === COMMANDS.BUY_POWER || (c.type === COMMANDS.USE_POWER && c.power !== undefined)) {
+    if (typeof c.power !== 'string' || !Object.hasOwn(GENERAL_POWERS, c.power)) return null;
+    cmd.power = c.power;
+  }
+  if (c.type === COMMANDS.PRODUCE) {
+    if (!UNIT_TYPES.includes(c.unitType)) return null;
+    cmd.unitType = c.unitType;
+  }
+  for (const key of ['buildingType', 'upgrade']) {
     if (typeof c[key] === 'string' && /^[a-zA-Z]{1,25}$/.test(c[key])) cmd[key] = c[key];
   }
   if (Array.isArray(c.unitIds)) cmd.unitIds = [...new Set(c.unitIds.filter(Number.isSafeInteger))].slice(0, UNIT_CAP);

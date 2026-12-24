@@ -150,7 +150,7 @@ export function updateCollectors(world) {
   const loadTicks = Math.max(1, secondsToTicks(SUPPLY.BOX_LOAD_SECONDS));
   const unloadTicks = Math.max(1, secondsToTicks(SUPPLY.UNLOAD_SECONDS));
   for (const u of world.entities.values()) {
-    if (u.kind !== 'unit' || u.type !== 'collector' || u.hp <= 0) continue;
+    if (u.kind !== 'unit' || u.type !== 'collector' || u.hp <= 0 || u.passengers?.length) continue;
     if (!u.task) {
       if (u.order !== null) continue; // o'yinchi buyrug'i bajarilyapti
       u.task = { type: 'collect', state: 'toSupply', supplyId: null, centerId: null, timer: 0, tries: 0 };

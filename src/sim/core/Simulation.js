@@ -1,3 +1,4 @@
+import { releasePassengers, syncPassengers, updateTransport } from '../units/Transport.js';
 // Simulation.js — simulyatsiya sikli (egasi: Savron).
 // Har step() = 1 tik (100 ms o'yin vaqti). Tizimlar CONTRACTS.md dagi qat'iy tartibda chaqiriladi.
 import { updateSuperweapons } from '../economy/Superweapon.js';
@@ -147,6 +148,7 @@ export class Simulation {
    * Natija: rad etilsa 'commandRejected' hodisasi.
    */
   issueCommand(countryId, cmd) {
+    if (this.replay?.playing) return false;
     this.commandQueue.push({ countryId, cmd });
     return true;
   }
@@ -162,6 +164,7 @@ export class Simulation {
       e.prevY = e.y;
     }
 
+    this.replay?.beforeStep(world.tick, this.commandQueue);
     // 0) Boshqaruvchilardan buyruqlar (COUNTRY_IDS tartibida)
     for (const id of COUNTRY_IDS) {
       const c = world.countries[id];
@@ -185,7 +188,9 @@ export class Simulation {
     updateMines(world);
     updateGarrison(world); // garnizon: kirish, chiqarish (qonun 02, 8-band)
     // 5) Harakat → 6) jang → 7) o'qlar
+    updateTransport(world);
     updateMovement(world);
+    syncPassengers(world);
     updateCombat(world);
     updateProjectiles(world);
     // 8) O'liklarni tozalash → tuman (kim nimani ko'radi)
@@ -213,6 +218,7 @@ export class Simulation {
       creditRankXp(world, e); // general unvoni (qonun 03, 4-band)
       creditVeterancy(world, e);
       if (e.kind === 'unit') {
+        if (e.passengers?.length) releasePassengers(world, e);
         const value = e.cost ?? 0;
         world.removeEntity(e.id);
         this.creditKill(killerOwner, e.owner, value);
@@ -352,6 +358,7 @@ export class Simulation {
       if (!isVisibleTo(world, countryId, e)) continue;
       const copy = { ...e };
       if (e.upgrades) copy.upgrades = new Set(e.upgrades);
+      if (e.passengers) copy.passengers = e.owner === countryId ? [...e.passengers] : [];
       if (e.queue) copy.queue = [...e.queue];
       if (e.order) copy.order = { ...e.order };
       if (e.task) copy.task = { ...e.task };

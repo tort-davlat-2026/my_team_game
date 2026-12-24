@@ -213,10 +213,14 @@ export const MINES = Object.freeze({
   DAMAGE: 160,
 });
 export const CAPTURE_RESEARCH = UPGRADES.capture;
-/**
- * Garnizon (qonun 02, 8-band; 05, 5-band): markaz atrofidagi xaroba binolarga piyoda kiradi va ichidan otadi.
- * Xaroba egasiz, joni bor; joni EVICT_HP_RATIO dan tushsa hamma chiqariladi va qayta kirib bo'lmaydi (tiklanmaydi).
- */
+/** Guruh, transport va garnizon xizmatlari uchun umumiy qiymatlar. */
+export const TACTICS = Object.freeze({
+  SCATTER_TILES: 4, LINE_GAP: 1.3, FOLLOW_TILES: 2, POST_RADIUS: 15,
+  GARAGE_RADIUS: 4, REPAIR_PER_SECOND: 0.025, SAFE_SECONDS: 5, SEATS: 4,
+  BOARD_TILES: 1.65, FLANK_MIN: 8, FLANK_SHARE: 1 / 3, OUTPOST_MIN: 6, OUTPOST_RANGE: 32,
+});
+
+/** Garnizon zaiflashganda ichidagilar chiqariladi va kirish yopiladi. */
 export const GARRISON = Object.freeze({
   SLOTS: 5, // bitta xarobaga nechta piyoda
   RANGE_BONUS_TILES: 1, // ichidan otish masofasi + shuncha plitka

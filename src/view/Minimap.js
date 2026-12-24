@@ -1,7 +1,7 @@
 // Minimap.js — o'ng-past "taktik xarita": relyef (harbiy xarita ranglarida), sektor to'ri, quduqlar, binolar,
 // birliklar, kamera ramkasi, radar supurgichi; bosilsa kamera sakraydi (yadro ko'rinishi; qonun 04-interfeys;
 // uslub — ui/military.js). Tuman: o'yinchi dushmanni faqat ko'rib turgan bo'lsa ko'radi.
-import { TILE_SIZE, MAP_TILES, MAP_PX, TERRAIN, COLORS } from '../sim/core/constants.js';
+import { TICKS_PER_SECOND, TILE_SIZE, MAP_TILES, MAP_PX, TERRAIN, COLORS } from '../sim/core/constants.js';
 import { ghostsOf } from '../sim/core/Vision.js';
 import { visibleOnMap } from './visibility.js';
 import { hasRadar } from '../sim/economy/Building.js';
@@ -245,6 +245,11 @@ export class Minimap {
         g.fillStyle(color(b.owner), STYLE.GHOST_ALPHA);
         g.fillRect(b.tx * TILE_SIZE * k, b.ty * TILE_SIZE * k, Math.max(1, b.w * TILE_SIZE * k), Math.max(1, b.h * TILE_SIZE * k));
       }
+    }
+    const hit = this.scene.hud?.lastHit;
+    if (hit && world.tick - hit.tick < TICKS_PER_SECOND * 5) {
+      g.lineStyle(2, MIL.RED, 1);
+      g.strokeCircle(hit.x * k, hit.y * k, 4 + 5 * ((world.tick - hit.tick) % TICKS_PER_SECOND) / TICKS_PER_SECOND);
     }
     const v = this.ctx.camera?.getViewRect?.();
     if (v) {

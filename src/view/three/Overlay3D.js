@@ -54,7 +54,7 @@ export class Overlay3D {
     const k = Math.min(1.25, Math.max(0.7, cam.zoom));
     drawGarrisons(this.g, this.ctx, selected);
     for (const e of world.entities.values()) {
-      if (e.hp <= 0) continue;
+      if (e.hp <= 0 || e.garrisonId > 0) continue;
       const isB = e.kind === 'building';
       const showHp = e.hp < e.maxHp || selected.has(e.id);
       const building = isB && !e.completed;

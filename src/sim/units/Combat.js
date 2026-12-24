@@ -1,5 +1,6 @@
 // Combat.js — jang: nishon tanlash, zarar, minoralar otishi (egasi: Sardor).
 // Shartnoma: CONTRACTS.md §8.1 (updateCombat, zarar ko'paytuvchilari, zirh, masofa, ko'rinmas birliklar), §4.4 (o'q).
+import { EVENTS } from '../core/Events.js';
 import { wrapAngle } from './JetFlight.js';
 import {
   UPGRADES, TILE_SIZE, UNIT_STATS, UNIT_TUNING, ARMOR_TABLE, DAMAGE_TYPES, ARMOR_MAX, BUILDING_STATS, VETERANCY, CHASE_MAX_SECONDS, CHASE_MAX_TILES, JET, TICKS_PER_SECOND, ANTI_AIR, CAMOUFLAGE_BREAK, GARRISON, hasTag,
@@ -65,6 +66,7 @@ function armorOf(target) {
  * @returns {number} berilgan zarar
  */
 export function applyDamage(world, target, baseDamage, sourceId, sourceOwner, sourceType, forced = false) {
+  if (target?.garrisonId > 0) return 0;
   if (target.hp <= 0 || (!forced && target.owner === sourceOwner)) return 0;
   const strong = (sourceType === 'infantry' || sourceType === 'tower') && world.countries[sourceOwner]?.upgrades?.has('ammunition');
   const armored = sourceType !== 'crush' && target.kind === 'unit' && target.archetype === 'vehicle' &&
@@ -73,6 +75,9 @@ export function applyDamage(world, target, baseDamage, sourceId, sourceOwner, so
   const dmg = factor * Math.max(0, baseDamage) * damageMultiplier(world, sourceOwner, sourceType, target) * (1 - armorOf(target));
   if (dmg <= 0) return 0;
   target.hp -= dmg;
+  if (target.kind === 'building' && target.type !== 'wall' && target.owner !== sourceOwner && target.lastDamageTick !== world.tick) {
+    world.emit(EVENTS.BASE_HIT, { owner: target.owner, buildingId: target.id, x: target.x, y: target.y });
+  }
   target.lastDamageTick = world.tick;
   target.lastAttackerId = sourceId;
   target.lastAttackerOwner = sourceOwner;
@@ -276,7 +281,7 @@ function updateUnit(world, u, hash, buildingHash) {
     return;
   }
   const order = u.order;
-  if (order?.type === 'capture' || order?.type === 'enter' || order?.type === 'move' || (order?.type === 'guard' && !order.posted)) {
+  if (order?.type === 'capture' || order?.type === 'enter' || order?.type === 'move' || (order?.type === 'guard' && !order.posted && order.escortId == null)) {
     u.targetId = null;
     u.inRange = false;
     return;
@@ -336,7 +341,7 @@ function updateUnit(world, u, hash, buildingHash) {
     }
     if (!t) {
       u.autoChase = null;
-      if (order?.type === 'guard' && Math.hypot(u.x - order.x, u.y - order.y) > UNIT_TUNING.ARRIVE_DISTANCE_PX) {
+      if (order?.type === 'guard' && order.posted && Math.hypot(u.x - order.x, u.y - order.y) > UNIT_TUNING.ARRIVE_DISTANCE_PX) {
         order.posted = false;
         u.plannedOrder = null;
       }
@@ -455,6 +460,7 @@ export function updateCombat(world) {
   for (const e of world.entities.values()) {
     if (e.hp <= 0) continue;
     if (e.kind === 'unit') {
+      if (e.garrisonId > 0) continue;
       regenerate(e, world.tick);
       units.push(e);
     }

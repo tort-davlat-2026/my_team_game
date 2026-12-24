@@ -35,8 +35,10 @@ export class ResultScene extends Phaser.Scene {
 
   /** @param {{winner:string|null, reason:'conquest'|'timeout', scores:object, stats?:object, tick:number, seed:number, mode:string, countryId:string|null}} data */
   create(data) {
-    const W = this.scale.width;
-    const H = this.scale.height;
+    const zoom = Math.min(1, this.scale.width / STYLE.PANEL_W, this.scale.height / 510);
+    const W = this.scale.width / zoom;
+    const H = this.scale.height / zoom;
+    this.cameras.main.setZoom(zoom).setOrigin(0, 0);
     const cx = W / 2;
     tacticalBackdrop(this, W, H);
     const fg = this.add.graphics();
@@ -104,10 +106,17 @@ export class ResultScene extends Phaser.Scene {
 
     // Tugmalar
     const by = y + panelH + 46;
-    new MilButton(this, cx - 130, by, data.online ? 'Yangi xona' : "Yana o'ynash", () => data.online
+    const offset = data.replay ? 260 : 130;
+    if (data.replay) {
+      new MilButton(this, cx, by, 'Jangni ko‘rish', () => this.scene.start('GameScene', { replay: data.replay }),
+        { w: 240, h: 50, size: '20px', accent: MIL.GREEN });
+      const warning = data.errorTick != null ? 'Jang yozuvi mos kelmadi' : data.saved === false ? 'Yozuv faqat shu oynada mavjud' : '';
+      if (warning) this.add.text(cx, by + 34, warning, MIL_TEXT.LABEL).setOrigin(0.5);
+    }
+    new MilButton(this, cx - offset, by, data.online ? 'Yangi xona' : "Yana o'ynash", () => data.online
       ? this.scene.start('MenuScene', { online: true }) : this.scene.start('GameScene', {
       mode: data.mode, countryId: data.countryId, difficulty: data.difficulty,
     }), { w: 240, h: 50, size: '20px' });
-    new MilButton(this, cx + 130, by, 'Bosh menyu', () => this.scene.start('MenuScene'), { w: 240, h: 50, size: '20px' });
+    new MilButton(this, cx + offset, by, 'Bosh menyu', () => this.scene.start('MenuScene'), { w: 240, h: 50, size: '20px' });
   }
 }

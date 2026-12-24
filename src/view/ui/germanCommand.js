@@ -1,4 +1,4 @@
-import { ARMOR_MAX, BUILDING_STATS, TICKS_PER_SECOND, UPGRADES, unitCapOf } from '../../sim/core/constants.js';
+import { TACTICS, ARMOR_MAX, BUILDING_STATS, TICKS_PER_SECOND, UPGRADES, unitCapOf } from '../../sim/core/constants.js';
 import { getUnitStats } from '../../sim/units/unitTypes.js';
 import { activeAbility } from '../../sim/economy/Abilities.js';
 import { COLS, FRAME_H, FRAME_W, sheetFrame, exhibitTypes, germanNames } from './germanCatalogue.js';
@@ -196,7 +196,7 @@ export class CommandPreview {
     const focus=menu.buttonAt(pointer.x,pointer.y);
     const buttons=menu.buttons.filter(b=>!b.hidden);
     const tick=Math.floor(world.tick/(TICKS_PER_SECOND/5));
-    const signature=[r.y,r.w,me.money,tick,focus?.type,focus?.mode,focus?.label,focus?.kind,obj?.id,obj?.hp,
+    const signature=[r.y,r.w,me.money,tick,focus?.type,focus?.mode,focus?.label,focus?.kind,obj?.id,obj?.hp,obj?.passengers?.length,
       this.index,menu.mode?.type,menu.mode?.kind,Boolean(this.ctx.touch?.visible),menu.showResearch,menu.arsenalPage,this.scene.speed,this.scene.paused,
       ...buttons.map(b=>b.state+b.description),...[...(this.scene.selection?.groups?.values()??[])].map(g=>g.length),sel?.selectedIds?.length].join('|');
     if(this.last===signature)return;
@@ -309,7 +309,13 @@ export class CommandPreview {
       line('Zirh  '+Math.round(armor*100)+'%',1);
       line(obj.kind==='building'?'Navbat  '+obj.queue.length:'Zarar '+Math.round(obj.damage??0)+' · Masofa '+(obj.range??0)+' · Daraja '+obj.veterancy,2,gold);
       const many=obj.kind==='unit'&&(sel?.selectedIds?.length??0)>1?mixOf(world,sel.selectedIds,menu):null;
-      line(many??(!obj.completed&&obj.kind==='building'?'Qurilish  '+Math.round(100*obj.buildProgress)+'%':obj.queue?.length?'Ishlab chiqarilmoqda':obj.order?.type?orderName(obj.order.type):me.config.name),3,dim);
+      if (obj.type === 'collector' && !many) {
+        const n = obj.passengers?.length ?? 0;
+        line(n ? 'Piyoda '+n+'/'+TACTICS.SEATS+' · '+(this.ctx.touch?.visible?'Tushir':'U — tushir') :
+          obj.order?.type === 'loading' ? 'Piyoda kutilmoqda' : 'Yuk va piyoda tashish',3,gold);
+      } else if (!this.ctx.touch?.visible && obj.kind === 'unit' && ['infantry','rocket'].includes(obj.type) && !many && !obj.order) {
+        line("O‘ng · mashinaga minish",3,gold);
+      } else line(many??(!obj.completed&&obj.kind==='building'?'Qurilish  '+Math.round(100*obj.buildProgress)+'%':obj.queue?.length?'Ishlab chiqarilmoqda':obj.order?.type?orderName(obj.order.type):me.config.name),3,dim);
     }else{
       line(gallery?'Ko‘rgazma':'Qo‘mondonlik',0,gold);
       const touch=Boolean(this.ctx.touch?.visible); // sensorli ekranda klaviatura yozuvlari o'rniga tugmalar haqida

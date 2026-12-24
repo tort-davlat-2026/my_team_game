@@ -27,6 +27,7 @@ it('warns once during sustained base damage and distinguishes building loss', ()
   audio.update();
   for (let i = 0; i < 5; i++) {
     base.hp--;
+    events.emit(EVENTS.BASE_HIT, { owner: 'usa', buildingId: base.id, x: 10, y: 20 });
     audio.update();
   }
   expect(audio.play.mock.calls).toEqual([['ogoh-baza-hujumda']]);

@@ -10,10 +10,17 @@ import {
 } from '../economy/Building.js';
 import { usePower } from '../economy/Superweapon.js';
 import { buyPower, useGeneralPower } from '../economy/GeneralPowers.js';
+import { maneuver, canEscort } from '../units/Tactics.js';
+import { boardTruck, unloadTruck } from '../units/Transport.js';
 import { garrisonProblem, approachPoint, leaveGarrison } from '../units/Garrison.js';
 
 /** Buyruq turlari. */
 export const COMMANDS = Object.freeze({
+  SCATTER: 'SCATTER',
+  LINE: 'LINE',
+  ESCORT: 'ESCORT',
+  BOARD: 'BOARD',
+  UNLOAD: 'UNLOAD',
   RESEARCH: 'RESEARCH',
   CANCEL_RESEARCH: 'CANCEL_RESEARCH',
   CAPTURE: 'CAPTURE',
@@ -99,6 +106,7 @@ function ownUnits(world, countryId, unitIds) {
   for (const id of new Set(unitIds)) {
     const e = world.entities.get(id);
     if (e && e.kind === 'unit' && e.owner === countryId && e.hp > 0) {
+      if (e.garrisonId > 0) continue; // mashinadan faqat UNLOAD chiqaradi
       if (e.garrisonId != null) leaveGarrison(world, e, 'order');
       out.push(e);
     }
@@ -179,6 +187,31 @@ function execute(world, countryId, cmd) {
       }
       return { ok: true };
     }
+    case COMMANDS.BOARD:
+      return boardTruck(world, countryId, cmd);
+    case COMMANDS.UNLOAD:
+      return unloadTruck(world, countryId, cmd);
+    case COMMANDS.ESCORT:
+    case COMMANDS.SCATTER:
+    case COMMANDS.LINE: {
+      const line = cmd.type === COMMANDS.LINE;
+      if (line && !inMapPx(cmd.x, cmd.y)) return { ok: false, reason: REJECT.OUT_OF_BOUNDS };
+      const target = cmd.type === COMMANDS.ESCORT ? world.entities.get(cmd.targetId) : null;
+      if (cmd.type === COMMANDS.ESCORT && (!target || target.kind !== 'unit' || target.owner !== countryId
+        || target.hp <= 0 || target.naval || target.airborne || target.garrisonId != null)) {
+        return { ok: false, reason: REJECT.BAD_TARGET };
+      }
+      const units = Array.isArray(cmd.unitIds) ? [...new Set(cmd.unitIds)].map(id => world.entities.get(id))
+        .filter(u => u && u !== target && u.owner === countryId && u.hp > 0 && canEscort(u)) : [];
+      if (!units.length) return { ok: false, reason: REJECT.NO_UNITS };
+      for (const u of units) {
+        resetMovement(u);
+        u.targetId = null;
+        if (target) u.order = { type: 'guard', escortId: target.id, x: target.x, y: target.y };
+      }
+      if (!target) maneuver(world, units, line ? cmd : null);
+      return { ok: true };
+    }
     case COMMANDS.FORCE_FIRE:
     case COMMANDS.GUARD:
     case COMMANDS.MOVE:
@@ -215,7 +248,7 @@ function execute(world, countryId, cmd) {
     }
     case COMMANDS.ATTACK: {
       const target = world.getEntity(cmd.targetId); // bino, birlik yoki garnizonli xaroba (manfiy id)
-      if (!target || target.owner === countryId || target.hp <= 0) return { ok: false, reason: REJECT.BAD_TARGET };
+      if (!target || target.owner === countryId || target.hp <= 0 || target.garrisonId != null) return { ok: false, reason: REJECT.BAD_TARGET };
       if (target.kind === 'ruin' && !target.owner) return { ok: false, reason: REJECT.BAD_TARGET }; // bo'sh xaroba — nishon emas
       // Ko'rinmas (camouflage) dushmanni nishonga olib bo'lmaydi
       if (isHidden(target, world.tick)) return { ok: false, reason: REJECT.BAD_TARGET };
@@ -250,7 +283,7 @@ function execute(world, countryId, cmd) {
     case COMMANDS.EXIT: {
       const ids = Array.isArray(cmd.unitIds) ? cmd.unitIds
         : (world.getEntity(cmd.ruinId)?.garrison ?? []).filter((id) => world.entities.get(id)?.owner === countryId);
-      const inside = ids.filter((id) => world.entities.get(id)?.garrisonId != null && world.entities.get(id)?.owner === countryId);
+      const inside = ids.filter((id) => world.entities.get(id)?.garrisonId < 0 && world.entities.get(id)?.owner === countryId);
       if (!inside.length) return { ok: false, reason: REJECT.NO_UNITS };
       const units = ownUnits(world, countryId, inside); // ownUnits o'zi chiqaradi
       for (const u of units) {

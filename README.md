@@ -83,11 +83,28 @@ npm start              # onlayn server: http://localhost:3000 (avval build qilin
 **Boshqaruv:** WASD — kamera, g'ildirak — masshtab, `,` / `.` — tezlik, Space — pauza, R — strategik qurol,
 Home — kamerani tiklash.
 
+## Taktik boshqaruv
+
+| Tugma | Amal |
+| --- | --- |
+| B | Keyingi bo‘sh quruvchiga o‘tish |
+| J | O‘z aviatsiyangizni tanlash |
+| L + chap tugma | Tanlangan jangchilarni ko‘rsatilgan joyda safga tizish |
+| P | Jangchilarni tarqatish |
+| G + chap tugma | Nuqtani yoki harakatdagi o‘z yer birligingizni qo‘riqlash |
+| T yoki hujum xabari | Oxirgi hujumga uchragan binoga kamerani olib borish |
+
+**Transport.** Piyoda yoki raketachilarni tanlab, o‘z yig‘uvchi mashinangiz ustiga o‘ng tugmani bosing. To‘rt kishi minadi. Mashinani manzilga yuboring, so‘ng **U** bilan tushiring. Telefonda **Mindir** va **Tushir** tugmalari bor. Mashina bo‘shagach yana ta’minot yig‘adi.
+
+**Aloqa posti va garaj.** Piyodani bino ichiga kiriting. Aloqa posti atrofni kengroq ko‘rsatadi. Garaj jangdan chiqqan yaqin texnikangizni ta’mirlaydi. Oxirgi askar chiqsa xizmat to‘xtaydi.
+
+**Jang yozuvi.** Natijadan **Jangni ko‘rish** yoki menyudan **Jang yozuvi**ni bosing. Brauzerda oxirgi tugagan jang saqlanadi. Kuzatuvchi kamerani erkin boshqaradi. Space pauza qiladi, vergul va nuqta tezlikni o‘zgartiradi. Esc yoki pastdagi yozuv menyuga qaytaradi.
+
 ## Onlayn o'ynash
 
-1. Davlatni tanlang va **Yangi xona yaratish** tugmasini bosing (yoki kod bilan kiring).
+1. Davlatni tanlang va **Yangi xona yaratish** tugmasini bosing yoki kod bilan kiring.
 2. Havola yoki 8 belgili kodni to'rt sherigingizga bering.
-3. Beshinchi o'yinchi qo'shilganda jang boshlanadi.
+3. Ikki kishidan boshlab jangni boshlashingiz mumkin. Qolgan davlatlarni AI boshqaradi. Beshinchi o‘yinchi qo‘shilsa jang avtomatik boshlanadi.
 
 Xonalar server xotirasida turadi: server qayta ishga tushsa, faol janglar tugaydi.
 

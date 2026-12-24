@@ -59,13 +59,13 @@ export class SoundDirector {
     this.queue = []; // e'lonchi navbati
     this.speaking = null; // hozir gapirayotgan e'lon
     this.lastSelection = '';
-    this.buildingHp = new Map(); // o'z binolari jon (hujum bilinishi uchun)
     this.toast = null;
     this.player = ctx.countryId;
 
     const ev = ctx.sim.events;
     const mine = (id) => this.player && id === this.player;
     this.offs = [
+      ev.on(EVENTS.BASE_HIT, e => mine(e.owner) && this.announce('ogoh-baza-hujumda')),
       ev.on(EVENTS.BUILDING_PLACED, (e) => mine(e.owner) && this.play('ui-joylash')),
       ev.on(EVENTS.BUILDING_COMPLETED, (e) => mine(e.owner) && this.play('bino-tayyor')),
       ev.on(EVENTS.UNIT_CREATED, (e) => mine(e.owner) && this.play('ui-tayyor')),
@@ -229,17 +229,6 @@ export class SoundDirector {
     const sig = ids.length ? `${ids.length}:${ids[0]}` : '';
     if (sig && sig !== this.lastSelection) this.play('ui-tanlash');
     this.lastSelection = sig;
-    // 3) O'z binosi jon yo'qotsa — "bazamiz hujumda" (qonun 04, 8-band: ustuvorlik 7)
-    let hit = false;
-    const seen = new Set();
-    for (const b of this.ctx.world.buildingsOf(this.player)) {
-      seen.add(b.id);
-      const prev = this.buildingHp.get(b.id);
-      if (prev !== undefined && b.hp < prev && b.completed) hit = true;
-      this.buildingHp.set(b.id, b.hp);
-    }
-    for (const id of this.buildingHp.keys()) if (!seen.has(id)) this.buildingHp.delete(id);
-    if (hit) this.announce('ogoh-baza-hujumda');
   }
 
   destroy() {
@@ -247,7 +236,11 @@ export class SoundDirector {
     if (this.originalIssue) this.ctx.sim.issueCommand = this.originalIssue;
     this.scene.input.keyboard?.off('keydown-M', this.onKeyM);
     this.toast?.destroy();
-    for (const list of this.voices.values()) for (const s of list) if (!s.pendingRemove) s.destroy();
+    for (const list of this.voices.values()) for (const s of list) {
+      // stop tinglovchisi ovozni o'zi tozalaydi. destroy ichida yana destroy chaqirilmasin.
+      if (s.isPlaying && !s.pendingRemove) s.stop();
+      if (!s.pendingRemove) s.destroy();
+    }
     this.voices.clear();
   }
 }

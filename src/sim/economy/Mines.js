@@ -49,7 +49,7 @@ export function updateMines(world) {
   if (!world.mines.length) return;
   const ground = [];
   for (const e of world.entities.values()) {
-    if (e.kind === 'unit' && e.hp > 0 && !e.airborne && !e.naval) ground.push(e);
+    if (e.kind === 'unit' && e.hp > 0 && !(e.garrisonId > 0) && !e.airborne && !e.naval) ground.push(e);
   }
   const trigger = MINES.TRIGGER_TILES * TILE_SIZE;
   const gone = new Set();
